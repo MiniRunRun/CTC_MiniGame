@@ -221,15 +221,20 @@ export interface GlitchSpec {
  * Pattern 图案 (Natural only, scene/surface.ts): a 3D pattern computed in the part's own space, so it runs through
  * the part like a solid material (no seams, also on fused shapes).
  */
-export type PatternType = "none" | "noise" | "cells" | "spots";
+export type PatternType = "none" | "noise" | "cells" | "spots" | "scales" | "cracks" | "marble" | "wood";
 export interface PatternSpec {
-  type: PatternType; // none / noise 噪声 (clouds, marble) / cells 细胞 (Voronoi edges) / spots 斑点
+  // none / noise 噪声 (fBm clouds) / cells 细胞 (Voronoi edges) / spots 斑点 / scales 鳞片 (each cell darkens to its
+  // rim) / cracks 龟裂 (thin, wavy Voronoi lines at two sizes) / marble 大理石 (noise-bent veins) / wood 木纹 (rings)
+  type: PatternType;
   scale: number; // 1 – 40, pattern repeats across the part's length
   color: string;
   amount: number; // 0 – 1, how strongly the pattern color shows
   bump: number; // 0 – 1, pattern raised as bumps (lighting only)
   holes: number; // 0 – 1, pattern cut out as holes (insect bites, lace)
   depth: number; // 0 – 1, volume: the pattern is also seen inside the part, glowing through (jelly / glass look)
+  fade: number; // 0 – 1, pattern turns see-through (faded, worn petals)
+  glow: number; // 0 – 1, pattern (and its Depth) gives off light in its color
+  flow: number; // 0 – 1, pattern drifts through the part over time
 }
 
 export interface MaterialSpec {
@@ -340,7 +345,7 @@ function material(halo: number, translucency = 0): MaterialSpec {
     iridescence: 0,
     sheen: 0,
     sheenColor: "#fff0f6",
-    pattern: { type: "none", scale: 8, color: "#3a2a4a", amount: 0.6, bump: 0, holes: 0, depth: 0 },
+    pattern: { type: "none", scale: 8, color: "#3a2a4a", amount: 0.6, bump: 0, holes: 0, depth: 0, fade: 0, glow: 0, flow: 0 },
     look: { size: 6, levels: 4, paper: "#f4efe4", ink: "#1d1a24", outline: 0.5 },
     // Pearl defaults are picked from the user's reference image (lavender-pink highlight, olive glow, off-white body).
     pearl: {

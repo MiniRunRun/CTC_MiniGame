@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-06 — Research section B (procedural patterns) finished
+
+**Done:** Pattern 图案 gained Scales 鳞片 (Voronoi, darker to each cell's rim), Cracks 龟裂 (noise-warped Voronoi
+lines at two sizes), Marble 大理石 (noise-bent veins) and Wood 木纹 (rings around the length axis), written for
+WebGL after the tsl-textures ideas. New pattern sliders: Fade 褪色 (pattern → see-through), Glow 发光 (pattern and
+its Depth give off light) and Flow 流动 (pattern drifts through the part, uSfTime from Plant.tsx). Triplanar and
+the volume look were already in (image Project mapping; patterns are 3D in part space; Depth = 6-step march).
+Checked in the browser, no console errors.
+**Not finished / known issues:** Glow uses the pattern color, so the default dark color barely glows. Fade makes
+the whole part transparent-sorted (can draw in the wrong order against other see-through parts). No real
+Data3DTexture: the 3D noise is computed instead (same look, no memory).
+**Next:** owner feedback.
+
 ## 2026-12-06 — Drawn looks moved from screen effects into Material Style
 
 **Done:** at the owner's request ("不要后期效果，要材质选择"), Halftone 网点 / Dither 抖动 / Paint 绘画 / Ink 水墨 /

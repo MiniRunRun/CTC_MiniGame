@@ -4,11 +4,14 @@
 //                part's (aAcross, aAlong) coordinates; "project" = triplanar: the picture is projected from the three
 //                axes in the part's own space and blended by the surface direction, so it needs no coordinates
 //                (good for fused / piece shapes). Natural and tinted Pearl.
-//   pattern      Natural → Pattern 图案: noise (fBm clouds) / cells (Voronoi edges) / spots, computed in 3D in the
+//   pattern      Natural → Pattern 图案: noise (fBm clouds) / cells (Voronoi edges) / spots / scales / cracks /
+//                marble / wood (formulas in the spirit of tsl-textures, rewritten for WebGL), computed in 3D in the
 //                part's own space (a solid "volume" texture: no seams). Mixes in a color, can raise bumps
 //                (normal tilted by the pattern's screen-space slope) and cut holes (discard).
 //   depth        Pattern → Depth 体积深度: also samples the pattern 6 steps INTO the part along the view ray and
 //                lets it glow through — a cheap raymarch that reads as jelly / glass with something inside.
+//   fade / glow / flow  the pattern also makes the part see-through (worn), gives off light, or drifts over time
+//                (uSfTime, advanced by Plant.tsx).
 //   translucency Natural → Translucency 透光: thin parts lit from behind glow in a deeper version of their color.
 // Where it hooks in (MeshStandard/Physical fragment): after <color_fragment> (image, pattern color, holes, depth),
 // after <normal_fragment_maps> (bump), after <lights_fragment_end> (translucency).
@@ -24,7 +27,7 @@ export interface SurfaceOptions {
   size: number; // the part's length: patterns and projections are measured in part lengths
 }
 
-const PATTERN_TYPE = { none: 0, noise: 1, cells: 2, spots: 3 } as const;
+const PATTERN_TYPE = { none: 0, noise: 1, cells: 2, spots: 3, scales: 4, cracks: 5, marble: 6, wood: 7 } as const;
 
 const VERT_HEAD = /* glsl */ `
 #ifdef SF_IMAGE_WRAP
@@ -79,7 +82,7 @@ varying vec3 vSfView;
 #endif
 #ifdef SF_PATTERN
 uniform int uSfType;
-uniform float uSfScale, uSfAmount, uSfBump, uSfHoles, uSfDepth;
+uniform float uSfScale, uSfAmount, uSfBump, uSfHoles, uSfDepth, uSfFade, uSfGlow, uSfFlow, uSfTime;
 uniform vec3 uSfColor;
 ${HASH}
 ${NOISE}
@@ -105,9 +108,24 @@ vec2 sfCells(vec3 p) {
   return sqrt(vec2(d1, d2));
 }
 float sfPattern(vec3 p) {
+  p += vec3(0.0, uSfTime * uSfFlow * 0.6, uSfTime * uSfFlow * 0.25); // Flow: the solid pattern drifts through the part
   if (uSfType == 1) return smoothstep(0.3, 0.75, sfFbm(p));
+  if (uSfType == 6) { // marble: stripes bent by noise, kept to thin veins
+    float v = abs(sin(p.x * 1.5 + p.y * 0.7 + sfFbm(p * 0.8) * 6.0));
+    return pow(1.0 - v, 6.0);
+  }
+  if (uSfType == 7) { // wood: rings around the part's length axis, wobbled by noise
+    float r = length(p.yz) * 1.5 + sfFbm(p * vec3(0.3, 1.2, 1.2)) * 0.8;
+    return smoothstep(0.55, 0.95, fract(r));
+  }
+  if (uSfType == 5) { // cracks: thin wavy lines where cells meet, big cracks + finer ones between
+    vec3 q = p + (vec3(sfFbm(p), sfFbm(p + 5.2), sfFbm(p + 9.7)) - 0.5) * 0.6;
+    vec2 a = sfCells(q), b = sfCells(q * 2.7 + 3.0);
+    return max(1.0 - smoothstep(0.0, 0.05, a.y - a.x), (1.0 - smoothstep(0.0, 0.04, b.y - b.x)) * 0.6);
+  }
   vec2 c = sfCells(p);
   if (uSfType == 2) return 1.0 - smoothstep(0.0, 0.09, c.y - c.x); // thin lines where two cells meet
+  if (uSfType == 4) return pow(c.x / c.y, 1.6); // scales: 0 at each cell's middle → 1 at its rim
   return 1.0 - smoothstep(0.28, 0.36, c.x); // round spots at the cell centers
 }
 #endif
@@ -135,6 +153,8 @@ const FRAG_COLOR = /* glsl */ `
 float sfPat = sfPattern(vSfObj * uSfScale);
 if (uSfHoles > 0.0 && sfPat > 1.0 - uSfHoles * 0.95) discard;
 diffuseColor.rgb = mix(diffuseColor.rgb, uSfColor, sfPat * uSfAmount);
+diffuseColor.a *= 1.0 - sfPat * uSfFade; // Fade: worn, see-through where the pattern is
+totalEmissiveRadiance += uSfColor * sfPat * uSfGlow;
 #ifdef SF_DEPTH
 {
   // Look into the part along the view ray; nearer layers count more.
@@ -146,7 +166,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uSfColor, sfPat * uSfAmount);
   }
   sfAcc = clamp(sfAcc / 3.5, 0.0, 1.0) * uSfDepth;
   diffuseColor.rgb = mix(diffuseColor.rgb, uSfColor, sfAcc * 0.6);
-  totalEmissiveRadiance += uSfColor * sfAcc * 0.5;
+  totalEmissiveRadiance += uSfColor * sfAcc * (0.5 + uSfGlow * 1.5);
 }
 #endif
 #endif
@@ -209,7 +229,13 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
       uSfHoles: { value: pat.holes },
       uSfDepth: { value: pat.depth },
       uSfColor: { value: new THREE.Color(pat.color) },
+      uSfFade: { value: pat.fade },
+      uSfGlow: { value: pat.glow },
+      uSfFlow: { value: pat.flow },
+      uSfTime: { value: 0 },
     });
+    material.userData.surfaceTime = uniforms.uSfTime; // Plant.tsx advances it every frame (Flow)
+    if (pat.fade > 0) material.transparent = true;
   }
   if (trans > 0) uniforms.uTrans = { value: trans };
   const define = defs.map((d) => `#define ${d}`).join("\n");

@@ -134,6 +134,8 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           u.uAnWTime.value = t * m.userData.wholeSpeed * 2;
           u.uAnRes.value.copy(bufferSize);
         }
+        const st = m.userData.surfaceTime as { value: number } | undefined; // pattern Flow (surface.ts)
+        if (st) st.value = t;
         const lk = m.userData.look as LookUniforms | undefined; // drawn looks (look.ts) need the screen size
         if (lk) lk.uLkRes.value.copy(bufferSize);
         // Pattern motion: Dream bands flow, Glitch blocks/grain re-roll. 0 = still image.

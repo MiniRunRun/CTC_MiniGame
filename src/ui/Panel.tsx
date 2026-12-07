@@ -577,6 +577,10 @@ function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<Patt
           { value: "noise", label: "Noise 噪声" },
           { value: "cells", label: "Cells 细胞" },
           { value: "spots", label: "Spots 斑点" },
+          { value: "scales", label: "Scales 鳞片" },
+          { value: "cracks", label: "Cracks 龟裂" },
+          { value: "marble", label: "Marble 大理石" },
+          { value: "wood", label: "Wood 木纹" },
         ]}
       />
       {p.type !== "none" && (
@@ -587,7 +591,10 @@ function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<Patt
           <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
           <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
           <Slider label="Depth 体积深度" value={p.depth} min={0} max={1} step={0.01} format={pct} onChange={(depth) => set({ depth })} />
-          <p className="hint">The pattern runs through the part like a solid material. Depth lets it glow from inside.</p>
+          <Slider label="Fade 褪色" value={p.fade} min={0} max={1} step={0.01} format={pct} onChange={(fade) => set({ fade })} />
+          <Slider label="Glow 发光" value={p.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
+          <Slider label="Flow 流动" value={p.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
+          <p className="hint">The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift.</p>
         </>
       )}
     </div>

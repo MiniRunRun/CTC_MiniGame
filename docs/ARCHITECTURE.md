@@ -143,7 +143,9 @@ small JSON file, which the garden can reuse later.
 - **Surface (`src/scene/surface.ts`, `MaterialSpec.translucency / iridescence / sheen / pattern`,
   `ColorSpec.image / pixels / mapping`):** `applySurface(material, {image, pattern, translucency, size})` patches
   Natural (and tinted Pearl for images). #defines SF_IMAGE (_WRAP uses `aAcross`, `aAlong`; _PROJECT = triplanar on
-  object position), SF_PATTERN (fBm noise / Worley cells / spots), SF_BUMP (height → perturbed normal), holes =
+  object position), SF_PATTERN (fBm noise / Worley cells / spots / scales / cracks / marble / wood; uSfFade → alpha with
+  material.transparent, uSfGlow → emissive, uSfFlow × uSfTime shifts the 3D domain — Plant.tsx sets
+  `material.userData.surfaceTime` each frame), SF_BUMP (height → perturbed normal), holes =
   `discard`, SF_DEPTH (6-step march along the view ray, adds emissive), SF_TRANS (backlight per directional light).
   `makePixelTexture` draws the image onto an n×n canvas (NearestFilter). `aAcross` comes from blade.ts, fused.ts,
   or `ensureAcross` in build.ts. Iridescence/sheen switch Natural to MeshPhysicalMaterial.
