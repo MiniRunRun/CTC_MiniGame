@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-06 — Plant taxonomy built: 10 classes, presets, classifier, needs card (植物分类)
+
+**Done:** owner said "都做,按比例混合两类的需求" (do all 10 classes; blend the needs of the two closest classes in
+proportion). New `src/plant/taxonomy.ts`: 10 classes with feature signatures (weighted, flower structure heaviest),
+needs (sun / water min–opt–max, wind 0–100), abilities and a preset each; `classify()` = similarity % per class;
+`needsOf()` = top two classes blended by share (measured above the third-closest score), then nudged by traits
+(leaf area → water & wind, stem thickness → drought & wind, thick leaves → drought, tall + thin stem → wind).
+New panel section **00 Plant Type 植物种类** (`ui/PlantTypeCard.tsx`): 10 preset buttons, "X 100% · 次接近：Y 40%",
+blend bar, sun / water range bars, wind bar, ability chips, trait adjustments, and a "Why" list.
+New shapes so every class can be built: leaf **Succulent 肉质厚叶** (two puffed faces, blade.ts `puff` / `flip`),
+**Compound 羽状复叶** (leaflet pairs on a midrib), arrangement **Rosette 莲座**, petal count **0** (no petals) and
+**1** (cupped spathe), petal **Symmetry: Bilateral 两侧对称** (lip petal), architecture **None 无花**. Stem length
+now 10 cm – 2 m, thickness up to 80 mm. All 10 presets checked in the browser; each classifies as its own class
+at 100 %.
+**Not finished / known issues:** cactus spines not modeled; grass "flowers" are small columns + 2 narrow sepals;
+needs are only shown, nothing uses them yet (needs the garden). Fused whole-flower build with 0 petals untested.
+**Next:** owner review of the presets' looks; then Growing State / wind / garden simulation per PLANT_SYSTEM_REVIEW.
+
 ## 2026-12-06 — Plant taxonomy draft (植物分类)
 
 **Done:** owner's plan: classify plants (taxonomy) with sun / water / other needs → one preset per class →

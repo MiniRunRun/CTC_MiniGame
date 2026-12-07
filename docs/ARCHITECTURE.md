@@ -183,6 +183,17 @@ small JSON file, which the garden can reuse later.
   profile as radius ÷ height and are lathed.
   **Limit:** only the widest point per row counts, so notches cut into the tip and holes are filled in.
   Material is double-sided.
+- **Plant taxonomy (`src/plant/taxonomy.ts`, `ui/PlantTypeCard.tsx`):** `CLASSES` = 10 classes, each with
+  `features: [weight, label, score(shapes) → 0–1][]` (helper `near(x, lo, hi, soft)`), `needs` (sun / water
+  `[min, opt, max]`, wind), `abilities`, `preset` (DEFAULT_SPEC with shape patches). `classify(shapes)` → sorted
+  matches (Σ w·score / Σ w). `needsOf(spec)` → top two blended by `score − third score`, then `traitsOf` (leaf area
+  = count·size²·shape width, stem radius, succulent, length/radius) vs the blended presets' traits → water / wind
+  shifts, listed as `adjustments`. Preset buttons replace the whole spec (`usePlant.setState`).
+- **New shapes for the classes:** leaf `succulent` = front blade `puff` 0.85 + back blade `puff` −0.45 with flipped
+  winding, merged; leaf `compound` = midrib blade + 9 leaflet pairs (rotated ±55°, placed on the drooping midrib),
+  aAlong rewritten to x / length. Leaf arrangement `rosette` = all leaves at t 0.01, golden-angle turns, inner ones
+  smaller and more upright. Petal count 0 = no petals; 1 = spathe (cup 0.5). `symmetry: "bilateral"` = petal 0
+  ×1.55 and 35° lower (lip), others smaller and raised by distance from it. Architecture `none` = no flowers/buds.
 - **Placement on the stem (phyllotaxis):** alternate = 180° turns, opposite = pairs, whorled = N per node.
   Petals sit in rings; extra layers are smaller, rotated rings.
 - **Flower center:** disc = flattened dome; column = cone-like cylinder; stamens = thin filaments with anthers

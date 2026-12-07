@@ -25,9 +25,10 @@ Stamen and pistil are grouped together as "Flower Center".
 
 | # | Part | Controls |
 |---|------|----------|
+| 00 | **Plant Type / 植物种类** | 10 class presets · live card: closest class % + runner-up, needs (sun / water min–opt–max, wind), abilities, why (see `PLANT_TAXONOMY.md`) |
 | 01 | **Stem / 茎** | Shape: straight 直线 / curved 弯曲 / spiral 螺旋 · Length 长度 · Thickness 粗细 · Branching 分枝数量 · Direction 生长方向 |
-| 02 | **Leaves / 叶** | Shape: heart 心形 / oval 椭圆 / slender 细长 / serrated 锯齿 / *drawn* · Number 数量 · Size 大小 · Arrangement: alternate 互生 / opposite 对生 / whorled 轮生 · Angle 生长角度 |
-| 03 | **Petals / 花瓣** | Shape: round 圆形 / pointed 尖形 / wavy 波浪形 / *drawn* · Number 数量 · Layers: single 单层 / multi 多层 · Curvature 弯曲程度 · Spread 张开角度 |
+| 02 | **Leaves / 叶** | Shape: heart 心形 / oval 椭圆 / slender 细长 / serrated 锯齿 / succulent 肉质厚叶 / compound 羽状复叶 / *drawn* · Number 数量 · Size 大小 · Arrangement: alternate 互生 / opposite 对生 / whorled 轮生 / rosette 莲座 · Angle 生长角度 |
+| 03 | **Petals / 花瓣** | Shape: round 圆形 / pointed 尖形 / wavy 波浪形 / *drawn* · Number 数量 (0 = none 无花瓣, 1 = spathe 佛焰苞) · Symmetry: radial / bilateral 两侧对称 · Layers: single 单层 / multi 多层 · Curvature 弯曲程度 · Spread 张开角度 |
 | 04 | **Flower Center / 花心** (stamen 雄蕊 + pistil 雌蕊) | Type: disc 圆盘形 / column 柱状 / stamen cluster 花蕊群 · Size 直径 · Height 突出程度 · Density 花蕊密度 · Color 中心颜色 |
 | 05 | **Sepals & Buds / 萼片与花蕾** | Sepal count 萼片数量 · Sepal shape 萼片形状 (*drawable*) · Bud shape 花蕾形状 · Bud count 未开放花蕾数量 |
 
@@ -39,6 +40,7 @@ After the parts, the player picks how the whole plant is organized:
 2. **Branched Flower** 分枝多花: the stem forks; each branch ends in a flower.
 3. **Flower Spike** 穗状花序: many flowers along one tall stem (e.g. lavender).
 4. **Flower Cluster** 聚集式花序: many short stalks from one point forming a dome (e.g. hydrangea / umbel).
+5. **None** 无花: flowerless (ferns).
 
 ### Extra controls added beyond the user's list (milestone 2)
 

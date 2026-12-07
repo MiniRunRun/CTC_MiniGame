@@ -26,7 +26,7 @@ export function buildPetalGeometry(spec: PetalSpec): THREE.BufferGeometry {
     halfWidth: (v) => petalWidth(spec.shape, v, spec.drawn),
     rows: spec.shape === "drawn" ? DRAWN_ROWS : 28,
     curvature: spec.curvature,
-    cup: 0.12,
+    cup: spec.count === 1 ? 0.5 : 0.12, // a single petal is a spathe 佛焰苞: cupped so it wraps the center
     ripple: spec.shape === "wavy" ? 0.06 : 0,
     baseColor: tip.clone().lerp(new THREE.Color("#ffffff"), 0.5), // petals fade lighter toward the base
     tipColor: tip,
@@ -40,6 +40,24 @@ export function buildPetalGeometry(spec: PetalSpec): THREE.BufferGeometry {
  * copies in the Blender reference.
  */
 export function petalPlacements(spec: PetalSpec, innerRadius: number, openness = 1): RingPlacement[] {
+  const out = radialPlacements(spec, innerRadius, openness);
+  return spec.symmetry === "bilateral" && spec.count > 1 ? bilateral(out) : out;
+}
+
+/**
+ * Two-sided flower 两侧对称 (orchids): the first petal of the outer ring becomes a big lip 唇瓣 that hangs down; the
+ * other petals get a little smaller and stand up more the farther they are from the lip.
+ */
+function bilateral(list: RingPlacement[]): RingPlacement[] {
+  const DEG = Math.PI / 180;
+  return list.map((r, i) => {
+    if (i === 0) return { ...r, scale: r.scale * 1.55, tilt: r.tilt - 35 * DEG };
+    const away = (1 - Math.cos(r.angle)) / 2; // 0 next to the lip → 1 opposite it
+    return { ...r, scale: r.scale * (0.8 + 0.15 * away), tilt: r.tilt + 18 * away * DEG };
+  });
+}
+
+function radialPlacements(spec: PetalSpec, innerRadius: number, openness: number): RingPlacement[] {
   const out: RingPlacement[] = [];
   const spread = 10 + (spec.spread - 10) * openness;
   if (spec.stack) {

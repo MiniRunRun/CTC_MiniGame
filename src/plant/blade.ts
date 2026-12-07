@@ -21,6 +21,10 @@ export interface BladeOptions {
   ripple?: number;
   /** Optional shift along the length (fraction of length), e.g. to pull heart-leaf lobes back past the base. */
   lengthShift?: (u: number, v: number) => number;
+  /** Bulge of the face, as a fraction of the half-width (0 at the edges): makes one face of a thick leaf. */
+  puff?: number;
+  /** Reverse the triangle winding (the back face of a thick leaf). */
+  flip?: boolean;
   baseColor: THREE.Color;
   tipColor: THREE.Color;
 }
@@ -51,6 +55,7 @@ export function buildBlade(o: BladeOptions): THREE.BufferGeometry {
       let y = (o.curvature ?? 0) * 0.6 * L * v * v;
       y += (o.cup ?? 0) * L * u * u * hw * 2.8;
       if (o.ripple) y += o.ripple * L * u * u * Math.sin(v * Math.PI * 7);
+      if (o.puff) y += o.puff * hw * L * Math.sqrt(Math.max(0, 1 - u * u));
       positions.push(x, y, z);
 
       c.copy(o.baseColor).lerp(o.tipColor, THREE.MathUtils.smoothstep(v, 0, 0.7));
@@ -65,7 +70,8 @@ export function buildBlade(o: BladeOptions): THREE.BufferGeometry {
     for (let k = 0; k < cols; k++) {
       const a = r * row + k;
       const b = a + row;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      if (o.flip) indices.push(a, a + 1, b, b, a + 1, b + 1);
+      else indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
   }
 

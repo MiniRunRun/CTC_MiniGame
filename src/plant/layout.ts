@@ -79,7 +79,9 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     }
   };
 
-  if (arch.mode === "single") {
+  if (arch.mode === "none") {
+    // Flowerless (ferns): no flowers, no buds.
+  } else if (arch.mode === "single") {
     flowers.push({ position: tip, quaternion: pointing(tipDir), scale: 1, openness: 1 });
     budsBelowTop(spec.sepals.budCount);
   } else if (arch.mode === "branched") {
@@ -152,6 +154,23 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
   // Leaves on the lower main stem. alternate = 1 per node (turning 180°), opposite = 2 (pairs turn 90°),
   // whorled = 3 per node (turning 60°). Upper leaves are a bit smaller.
   const leafSpec = spec.leaves;
+  if (leafSpec.arrangement === "rosette") {
+    // Rosette 莲座: every leaf at the base, spiraling out by the golden angle. Outer (first) leaves are the largest and
+    // open at Angle; inner leaves are smaller and more upright, like a succulent rosette or a fern crown.
+    const p = main.getPointAt(0.01);
+    const tangent = main.getTangentAt(0.01).normalize();
+    const n = leafSpec.count;
+    for (let i = 0; i < n; i++) {
+      const s = n === 1 ? 0 : i / (n - 1); // 0 outer → 1 inner
+      const angle = leafSpec.angle * (1 - 0.55 * s);
+      const tiltR = (90 - angle) * DEG;
+      const q = frameAt(tangent, i * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tiltR));
+      leaves.push({ position: p, quaternion: q, scale: 1 - 0.45 * s, openness: 0 });
+    }
+    const stemGeometry = mergeGeometries(tubes);
+    tubes.forEach((g) => g.dispose());
+    return { stemGeometry, flowers, buds, leaves };
+  }
   const perNode = leafSpec.arrangement === "alternate" ? 1 : leafSpec.arrangement === "opposite" ? 2 : 3;
   const nodeTurn = leafSpec.arrangement === "alternate" ? Math.PI : leafSpec.arrangement === "opposite" ? Math.PI / 2 : Math.PI / 3;
   const nodes = Math.ceil(leafSpec.count / perNode);

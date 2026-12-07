@@ -117,3 +117,24 @@ body {
 .spectrum-ball { cursor: grab; touch-action: none; border-radius: 50%; flex: none; }
 .spectrum-ball:active { cursor: grabbing; }
 .spectrum-side { display: grid; gap: 4px; flex: 1; }
+
+/* 00 Plant Type 植物种类 */
+.ghost.active { border-color: #e8b923; color: #e8b923; }
+.type-card { display: grid; gap: 6px; padding: 8px; border: 1px solid #343741; border-radius: 6px; background: #22252b; }
+.type-head { font-size: 13px; }
+.type-head .zh, .type-second { color: #9a9ca3; font-size: 12px; }
+.type-blend { display: flex; height: 18px; border-radius: 4px; overflow: hidden; font-size: 11px; line-height: 18px; }
+.type-blend > div { padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.blend-a { background: #5d7a45; }
+.blend-b { background: #3f4a5a; }
+.need { display: grid; grid-template-columns: 82px 1fr 74px; align-items: center; gap: 6px; font-size: 12px; }
+.need-track { position: relative; height: 8px; border-radius: 4px; background: #343741; }
+.need-band { position: absolute; top: 0; bottom: 0; border-radius: 4px; opacity: 0.85; }
+.need-opt { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; }
+.need-value { color: #9a9ca3; text-align: right; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: #343741; }
+.adjust { margin: 0; padding-left: 16px; font-size: 12px; color: #c4c6cc; }
+.type-why summary { cursor: pointer; font-size: 12px; color: #9a9ca3; }
+.sim-bar { display: inline-block; height: 6px; border-radius: 3px; background: #e8b923; vertical-align: middle; }
+.type-why .adjust { list-style: none; padding-left: 4px; }

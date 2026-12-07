@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-06 — Plant needs = two closest classes blended by similarity, then trait-adjusted
+
+**Choice:** classify by weighted feature signatures (similarity % per class); needs = the top two classes mixed by
+their similarity above the third-closest score; then shifted by continuous traits compared with those classes'
+presets. All 10 classes are built now, with new shapes where needed.
+**Why:** owner chose "按比例混合两类的需求". Subtracting the third score removes the similarity every class gets
+from generic features, so a preset gives (almost) its own class's needs and an in-between plant gets about half
+of each. Comparing traits with the presets means a preset needs no adjustment.
+**Alternatives considered:** nearest class only (simpler, but jumps at boundaries); plain score ratio (a 100 %
+preset still took ~30 % of a 40 % runner-up's needs).
+
 ## 2026-12-06 — Gradient direction is picked by dragging on a ball, in part space
 
 **Choice:** Color → Spectrum stores a unit direction (`dir`) in the part's own space and draws a ball preview

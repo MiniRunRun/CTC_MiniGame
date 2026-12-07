@@ -1,0 +1,110 @@
+// 00 Plant Type 植物种类 (plant/taxonomy.ts): preset buttons for the 10 classes, and a live card that says which
+// class the current plant is closest to, and its needs — the two closest classes blended by similarity, then
+// adjusted by the plant's own traits.
+import { useMemo } from "react";
+import { usePlant } from "../state/store";
+import { shapesOf } from "../plant/spec";
+import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
+
+const pctOf = (x: number) => `${Math.round(x * 100)}%`;
+
+/** 0–100 track: the min–max band, the optimum as a tick. */
+function RangeBar({ label, r, color }: { label: string; r: Range3; color: string }) {
+  return (
+    <div className="need">
+      <span className="need-label">{label}</span>
+      <div className="need-track">
+        <div className="need-band" style={{ left: `${r[0]}%`, width: `${r[2] - r[0]}%`, background: color }} />
+        <div className="need-opt" style={{ left: `${r[1]}%` }} />
+      </div>
+      <span className="need-value">{r[0]} / {r[1]} / {r[2]}</span>
+    </div>
+  );
+}
+
+function LevelBar({ label, v, color }: { label: string; v: number; color: string }) {
+  return (
+    <div className="need">
+      <span className="need-label">{label}</span>
+      <div className="need-track">
+        <div className="need-band" style={{ left: 0, width: `${v}%`, background: color }} />
+      </div>
+      <span className="need-value">{v}</span>
+    </div>
+  );
+}
+
+export default function PlantTypeCard() {
+  const spec = usePlant((s) => s.spec);
+  const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
+  const needs = useMemo(() => needsOf(spec, matches), [spec, matches]);
+  const [a, b] = matches;
+  return (
+    <>
+      <div className="presets">
+        <span className="ctl-label">Preset 预设 (one per class 每类一个)</span>
+        {CLASSES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={c.id === a.cls.id ? "ghost active" : "ghost"}
+            title={`${c.en} · ${c.example}`}
+            onClick={() => usePlant.setState({ spec: c.preset })}
+          >
+            {c.zh}
+          </button>
+        ))}
+      </div>
+
+      <div className="type-card">
+        <div className="type-head">
+          <strong>{a.cls.zh} {pctOf(a.score)}</strong> <span className="zh">{a.cls.en}</span>
+          {b && <span className="type-second"> · 次接近：{b.cls.zh} {pctOf(b.score)}</span>}
+        </div>
+        <div className="type-blend">
+          {needs.blend.map((x, i) => (
+            <div key={x.cls.id} className={i ? "blend-b" : "blend-a"} style={{ flex: x.share }}>
+              {x.cls.zh} {pctOf(x.share)}
+            </div>
+          ))}
+        </div>
+        <p className="hint">Needs = the two closest classes mixed by this share 需求按比例混合两类.</p>
+        <RangeBar label="☀ 阳光 Sun" r={needs.sun} color="#e8b923" />
+        <RangeBar label="💧 水分 Water" r={needs.water} color="#4a90d9" />
+        <LevelBar label="🌬 抗风 Wind" v={needs.wind} color="#8fb9a8" />
+        <p className="hint">Bars: min – max on 0–100, white tick = optimum 最适.</p>
+        {needs.abilities.length > 0 && (
+          <div className="chips">
+            {needs.abilities.map((t) => <span key={t} className="chip">{t}</span>)}
+          </div>
+        )}
+        {needs.adjustments.length > 0 && (
+          <ul className="adjust">
+            {needs.adjustments.map((x) => (
+              <li key={x.text}>
+                {x.text}
+                {x.water !== 0 && <span> · 水 {x.water > 0 ? "+" : ""}{x.water}</span>}
+                {x.wind !== 0 && <span> · 风 {x.wind > 0 ? "+" : ""}{x.wind}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <details className="type-why">
+          <summary>Why 判断依据 · all classes 全部相似度</summary>
+          <ul className="adjust">
+            {a.hits.map((h) => (
+              <li key={h.label}>{h.score >= 0.99 ? "✓" : h.score > 0 ? "◐" : "✗"} {h.label}</li>
+            ))}
+          </ul>
+          <ul className="adjust">
+            {matches.map((m) => (
+              <li key={m.cls.id}>
+                <span className="sim-bar" style={{ width: `${m.score * 60}px` }} /> {m.cls.zh} {pctOf(m.score)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </>
+  );
+}

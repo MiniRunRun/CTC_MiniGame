@@ -13,6 +13,7 @@ import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
 import { buildPreset } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
+import PlantTypeCard from "./PlantTypeCard";
 
 /** One layer of one part from the store + a setter that merges into the latest state. */
 function useLayer<P extends PartName, L extends PartLayer>(part: P, layer: L) {
@@ -188,8 +189,8 @@ function StemControls() {
       {s.shape !== "straight" && (
         <Slider label="Bend 弯曲度" value={s.bend} min={0} max={1} step={0.01} format={pct} onChange={(bend) => set({ bend })} />
       )}
-      <Slider label="Length 长度" value={s.length} min={0.3} max={2} step={0.01} format={cm} onChange={(length) => set({ length })} />
-      <Slider label="Thickness 粗细" value={s.thickness} min={0.005} max={0.05} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
+      <Slider label="Length 长度" value={s.length} min={0.1} max={2} step={0.01} format={cm} onChange={(length) => set({ length })} />
+      <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.08} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
       <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />
       <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
@@ -212,6 +213,8 @@ function LeafControls() {
           { value: "oval", label: "Oval 椭圆" },
           { value: "slender", label: "Slender 细长" },
           { value: "serrated", label: "Serrated 锯齿" },
+          { value: "succulent", label: "Succulent 肉质厚叶" },
+          { value: "compound", label: "Compound 羽状复叶" },
           DRAWN,
         ]}
       />
@@ -228,6 +231,7 @@ function LeafControls() {
           { value: "alternate", label: "Alternate 互生" },
           { value: "opposite", label: "Opposite 对生" },
           { value: "whorled", label: "Whorled 轮生" },
+          { value: "rosette", label: "Rosette 莲座" },
         ]}
       />
       <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />
@@ -291,6 +295,7 @@ function ArchitectureControls() {
           { value: "branched", label: "Branched 分枝多花" },
           { value: "spike", label: "Spike 穗状花序" },
           { value: "cluster", label: "Cluster 聚集式花序" },
+          { value: "none", label: "None 无花 (ferns)" },
         ]}
       />
       {(a.mode === "spike" || a.mode === "cluster") && (
@@ -319,7 +324,26 @@ function PetalControls() {
       {p.shape === "drawn" && (
         <DrawPad width={(v) => petalWidth("drawn", v, p.drawn)} color={p.color} onDraw={(drawn) => set({ drawn })} />
       )}
-      <Slider label="Number 数量" value={p.count} min={3} max={24} step={1} onChange={(count) => set({ count })} />
+      <Slider
+        label="Number 数量"
+        value={p.count}
+        min={0}
+        max={24}
+        step={1}
+        format={(n) => (n === 0 ? "0 · none 无花瓣" : n === 1 ? "1 · spathe 佛焰苞" : String(n))}
+        onChange={(count) => set({ count })}
+      />
+      {p.count > 1 && (
+        <Choice
+          label="Symmetry 对称"
+          value={p.symmetry}
+          onChange={(symmetry) => set({ symmetry })}
+          options={[
+            { value: "radial", label: "Radial 辐射对称" },
+            { value: "bilateral", label: "Bilateral 两侧对称 (lip 唇瓣)" },
+          ]}
+        />
+      )}
       <Slider label="Layers 层数" value={p.layers} min={1} max={4} step={1} format={(n) => (n === 1 ? "1 · single 单层" : `${n} · multi 多层`)} onChange={(layers) => set({ layers })} />
       {p.layers > 1 && (
         <Choice
@@ -542,6 +566,9 @@ export default function Panel() {
         <h1>Flower Builder</h1>
         <button type="button" className="ghost" onClick={reset}>Reset 重置</button>
       </div>
+      <Section num="00" en="Plant Type" zh="植物种类" open>
+        <PlantTypeCard />
+      </Section>
       {PART_SECTIONS.map((sec, i) => (
         <PartSection key={sec.part} num={String(i + 1).padStart(2, "0")} {...sec} />
       ))}

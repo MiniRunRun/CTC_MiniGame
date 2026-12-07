@@ -1,6 +1,9 @@
-# Plant Taxonomy 植物分类 (proposal, 2026-12-06)
+# Plant Taxonomy 植物分类 (2026-12-06)
 
-Status: **draft for the owner to confirm**. Nothing is built yet.
+Status: **built** (`src/plant/taxonomy.ts`, panel section 00 Plant Type). Owner's answers: do all 10 classes, make
+a preset for each, show class + needs to the player, and **blend the needs of the two closest classes in
+proportion** (shares measured above the third-closest score, see DECISIONS.md). The Builder column below is the
+state before this; all ⚠️ / ❌ shapes now exist (rosette, succulent, compound, 0 / 1 petals, bilateral, no flowers).
 
 ## 需求(owner, 2026-12-06)
 
@@ -51,7 +54,7 @@ Status: **draft for the owner to confirm**. Nothing is built yet.
 4. 需求 = 最接近那一类的需求，再按连续数值**微调**:叶面积越大 → 需水越多;叶越厚 / 茎越粗 → 越耐旱;
    茎越高越细 → 抗风越差。(这一步用到 PLANT_SYSTEM_REVIEW.md 里"结构决定功能"的部分。)
 
-## 需要你确认
+## 当时需要确认的问题(已回答：都做，按比例混合两类)
 
 1. 这 10 类可以吗?要加、删、换哪些?
 2. 相似度用"最接近的一类"(简单)还是"按比例混合两类的需求"(更细)?

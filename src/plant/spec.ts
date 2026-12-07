@@ -16,8 +16,10 @@ export interface StemSpec {
   color: string;
 }
 
-export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "drawn";
-export type LeafArrangement = "alternate" | "opposite" | "whorled";
+// succulent 肉质 = thick, puffed leaf (two bulging faces); compound 复叶 = pinnate frond, leaflets along a midrib.
+export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "drawn";
+// rosette 莲座 = all leaves at the base of the stem, spiraling out in rings (succulents, ferns)
+export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette";
 
 export interface LeafSpec {
   shape: LeafShape;
@@ -32,7 +34,7 @@ export interface LeafSpec {
 export type PetalShape = "round" | "pointed" | "wavy" | "drawn";
 export interface PetalSpec {
   shape: PetalShape;
-  count: number; // per layer, 3 – 24
+  count: number; // per layer, 0 – 24 (0 = no petals, e.g. grasses; 1 = a single spathe that wraps the center)
   layers: number; // 1 = single, 2+ = multi-layer
   size: number; // petal length, 0.05 – 0.4
   curvature: number; // -1 (curls down/out) – 1 (curls up/in)
@@ -43,6 +45,9 @@ export interface PetalSpec {
   // natural = inner layers smaller, more closed and turned.
   stack: boolean;
   layerGap: number; // vertical distance between stacked layers (negative stacks downward), -0.15 – 0.15
+  // radial 辐射对称 = all petals alike; bilateral 两侧对称 = one big drooping lip petal, the rest smaller and raised
+  // toward the opposite side (orchids)
+  symmetry: "radial" | "bilateral";
 }
 
 export type CenterType = "disc" | "column" | "stamens";
@@ -68,7 +73,8 @@ export interface SepalSpec {
   drawnBud: number[]; // radius profile (base → top) used when budShape = "drawn"
 }
 
-export type ArchitectureMode = "single" | "branched" | "spike" | "cluster";
+// none 无花 = flowerless (ferns): no flowers or buds at all
+export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none";
 
 export interface ArchitectureSpec {
   mode: ArchitectureMode; // 单茎单花 / 分枝多花 / 穗状花序 / 聚集式花序
@@ -508,6 +514,7 @@ export const DEFAULT_SPEC: PlantSpec = {
         drawn: sampleProfile((v) => 0.34 * Math.pow(Math.sin(Math.PI * v), 0.5) * (0.4 + 0.6 * v)),
         stack: false,
         layerGap: 0.05,
+        symmetry: "radial",
       },
       build: build("petals"),
       color: paint(["#ff9a1f", "#f283c0", "#9fa3d6", "#8a7a2a", "#1f3a2a"]),
