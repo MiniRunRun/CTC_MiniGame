@@ -8,9 +8,10 @@ import { petalWidth } from "../plant/petal";
 import { leafWidth } from "../plant/leaf";
 import { budWidth, sepalWidth } from "../plant/sepal";
 import { paintMatcap } from "../scene/matcap";
+import { isLook, type LookType } from "../scene/look";
 import { buildPreset } from "../plant/spec";
 import { RAMP_PRESETS } from "../plant/spec";
-import type { BuildPreset, ColorBy, ColorSpec, DreamSpec, GlitchSpec, MaterialType, PartLayer, PartName, PartsSpec, PatternSpec, PearlSpec } from "../plant/spec";
+import type { BuildPreset, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LookSpec, MaterialType, PartLayer, PartName, PartsSpec, PatternSpec, PearlSpec } from "../plant/spec";
 
 /** One layer of one part from the store + a setter that merges into the latest state. */
 function useLayer<P extends PartName, L extends PartLayer>(part: P, layer: L) {
@@ -504,9 +505,16 @@ function MaterialControls({ part }: { part: PartName }) {
           { value: "pearl", label: "Pearl 珍珠" },
           { value: "dream", label: "Dream 梦境" },
           { value: "glitch", label: "Glitch 故障" },
+          { value: "halftone", label: "Halftone 网点" },
+          { value: "dither", label: "Dither 抖动" },
+          { value: "paint", label: "Paint 绘画" },
+          { value: "ink", label: "Ink 水墨" },
+          { value: "pixel", label: "Pixel 像素" },
+          { value: "ps1", label: "PS1" },
         ]}
       />
-      {m.type === "natural" && (
+      {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}
+      {(m.type === "natural" || isLook(m.type)) && (
         <>
           <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />
           <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
@@ -520,6 +528,39 @@ function MaterialControls({ part }: { part: PartName }) {
       {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={part !== "stem"} />}
       {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
     </>
+  );
+}
+
+const LOOK_HINT: Record<LookType, string> = {
+  halftone: "Printed look: CMYK dots on paper.",
+  dither: "Ordered dots in a few tones between Ink (dark) and Paper (light).",
+  paint: "Shading in a few bands with brush-like edges and streaks.",
+  ink: "Dark outline where the surface turns away, flat color washed onto paper.",
+  pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
+  ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
+};
+const LOOK_SIZE: Partial<Record<LookType, string>> = {
+  halftone: "Dot Size 网点大小",
+  dither: "Cell 颗粒大小",
+  pixel: "Pixel Size 像素大小",
+};
+
+/** Drawn looks (scene/look.ts): halftone … ps1. They sit on top of Natural, so its settings follow below. */
+function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
+  const size = LOOK_SIZE[type];
+  return (
+    <div className="subgroup">
+      <p className="hint">{LOOK_HINT[type]}</p>
+      {size && <Slider label={size} value={l.size} min={2} max={24} step={1} format={(v) => `${v} px`} onChange={(v) => set({ size: v })} />}
+      {type !== "halftone" && type !== "ps1" && (
+        <Slider label="Levels 色阶" value={l.levels} min={2} max={16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
+      )}
+      {type === "ink" && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
+      {(type === "halftone" || type === "dither" || type === "paint" || type === "ink") && (
+        <ColorPicker label="Paper 纸色" value={l.paper} onChange={(paper) => set({ paper })} />
+      )}
+      {(type === "halftone" || type === "dither" || type === "ink") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}
+    </div>
   );
 }
 
@@ -705,22 +746,6 @@ function SceneControls() {
   );
 }
 
-const STYLE_HINT: Record<string, string> = {
-  halftone: "Printed look: CMYK dots on paper. Size = dot grid.",
-  dither: "Ordered dots between the 5 ramp colors, picked by brightness.",
-  painterly: "Flat brush patches (Kuwahara filter) on paper grain. Size = brush.",
-  ink: "Dark outlines over a flattened color wash on paper.",
-  pixel: "Big pixels with fewer colors.",
-  ps1: "320×240-style picture, 15-bit color, and vertices that snap and wobble.",
-};
-const SIZE_LABEL: Record<string, string> = {
-  halftone: "Dot Size 网点大小",
-  dither: "Cell 颗粒大小",
-  painterly: "Brush 笔触",
-  ink: "Line 线宽",
-  pixel: "Pixel Size 像素大小",
-};
-
 function EffectControls() {
   const e = usePlant((st) => st.spec.effect);
   const update = usePlant((st) => st.update);
@@ -735,31 +760,8 @@ function EffectControls() {
         options={[
           { value: "none", label: "None 无" },
           { value: "dream", label: "Dream 梦境" },
-          { value: "halftone", label: "Halftone 网点" },
-          { value: "dither", label: "Dither 抖动" },
-          { value: "painterly", label: "Paint 绘画" },
-          { value: "ink", label: "Ink 水墨" },
-          { value: "pixel", label: "Pixel 像素" },
-          { value: "ps1", label: "PS1" },
         ]}
       />
-      {e.mode !== "none" && e.mode !== "dream" && (
-        <>
-          <p className="hint">{STYLE_HINT[e.mode]}</p>
-          {e.mode === "dither" && <RampEditor label="Ramp" colors={e.ramp} names={rampNames} onChange={(ramp) => set({ ramp })} />}
-          {e.mode !== "ps1" && (
-            <Slider label={SIZE_LABEL[e.mode]} value={e.size} min={2} max={24} step={1} format={(v) => `${v} px`} onChange={(size) => set({ size })} />
-          )}
-          {(e.mode === "pixel" || e.mode === "ink") && (
-            <Slider label="Levels 色阶" value={e.levels} min={2} max={32} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
-          )}
-          {(e.mode === "halftone" || e.mode === "painterly" || e.mode === "ink") && (
-            <ColorPicker label="Paper 纸色" value={e.paper} onChange={(paper) => set({ paper })} />
-          )}
-          {e.mode === "ink" && <ColorPicker label="Ink 墨色" value={e.ink} onChange={(ink) => set({ ink })} />}
-          <Slider label="Grain 颗粒" value={e.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
-        </>
-      )}
       {e.mode === "dream" && (
         <>
           <p className="hint">Blurs the picture, then recolors it by brightness with the ramp below.</p>

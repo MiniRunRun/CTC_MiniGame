@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-06 — Drawn looks moved from screen effects into Material Style
+
+**Done:** at the owner's request ("不要后期效果，要材质选择"), Halftone 网点 / Dither 抖动 / Paint 绘画 / Ink 水墨 /
+Pixel 像素 / PS1 are now Material Style options per part (`src/scene/look.ts`), not 09 Effect modes. Each is a
+lit Natural material, so Translucency / Pattern / Image / Iridescence still work under it. Shared settings in
+`material.look`: Size, Levels, Paper, Ink, Outline. 09 Effect is back to None / Dream. All six checked in the
+browser, no console errors.
+**Not finished / known issues:** Pixel can't make true screen pixels per material: it snaps vertices to a
+`size`-px grid + flat shading + color steps, so edges are diagonal. Ink outlines thin blades by their rim
+(aAcross), so the fused whole-flower may show a seam line.
+**Next:** owner feedback.
+
 ## 2026-12-06 — Texture research items: surface layer + screen styles
 
 **Done:** all seven items from the texture research doc (the owner asked to keep every one):
@@ -22,7 +34,7 @@ Template:
 - **Iridescence 虹彩 / Sheen 绒面** on Natural (switches to MeshPhysicalMaterial when > 0).
 - **Pattern 图案**: Noise / Cells (Voronoi) / Spots with Scale, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度
   (a short ray march into the noise = volume look).
-- **Screen styles** in 09 Effect: Halftone 网点, Dither 抖动, Paint 绘画 (Kuwahara), Ink 水墨, Pixel 像素, PS1
+- **Screen styles** (moved to Material Style the same day, see entry above): Halftone 网点, Dither 抖动, Paint 绘画 (Kuwahara), Ink 水墨, Pixel 像素, PS1
   (240-line, 15-bit color, vertices snap to a coarse grid).
 - All checked in the browser with no console errors; screenshots shown to the owner.
 **Not finished / known issues:** Paint is subtle at small brush sizes. Halftone / Ink "paper" multiplies the

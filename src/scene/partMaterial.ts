@@ -4,7 +4,8 @@ import * as THREE from "three";
 import type { AnimationSpec, ColorSpec, PartName, MaterialSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
-import { applyAnimation, applySnap, type AnimKind, type PlantMotion } from "./animation";
+import { applyLook, isLook } from "./look";
+import { applyAnimation, type AnimKind, type PlantMotion } from "./animation";
 import { makeMatcapTexture } from "./matcap";
 import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
@@ -49,7 +50,6 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim)
   for (const mat of [pm.material, pm.halo]) {
     if (!mat) continue;
     applyAnimation(mat, anim.spec, anim.part, anim.kind, anim.size, anim.plant, anim.follow);
-    if (anim.plant.snap) applySnap(mat); // last, so it snaps the final position
     mat.userData.animSpec = anim.spec; // Plant.tsx reads speed / pattern from here every frame
   }
   return pm;
@@ -58,7 +58,8 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim)
 function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   const side = o.doubleSide ? THREE.DoubleSide : THREE.FrontSide;
 
-  const usesImage = o.paint.by === "image" && (m.type === "natural" || (m.type === "pearl" && m.pearl.tint));
+  const natural = m.type === "natural" || isLook(m.type); // drawn looks are Natural underneath
+  const usesImage = o.paint.by === "image" && (natural || (m.type === "pearl" && m.pearl.tint));
   const image = usesImage ? makePixelTexture(o.paint) : null;
   const imageOpt = image ? { texture: image, project: o.paint.mapping === "project" } : undefined;
 
@@ -93,7 +94,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     return { material, halo: null, disposables: [material] };
   }
 
-  // Natural. Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
+  // Natural (and the drawn looks on top of it). Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
   const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: o.roughness };
   const material =
     m.iridescence > 0 || m.sheen > 0
@@ -109,5 +110,6 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size);
   applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: m.translucency, size: o.size });
+  if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, disposables: image ? [material, image] : [material] };
 }

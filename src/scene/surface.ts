@@ -29,7 +29,10 @@ const PATTERN_TYPE = { none: 0, noise: 1, cells: 2, spots: 3 } as const;
 const VERT_HEAD = /* glsl */ `
 #ifdef SF_IMAGE_WRAP
 attribute float aAlong;
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
 attribute float aAcross;
+#endif
 varying vec2 vSfUv;
 #endif
 #ifdef SF_POS

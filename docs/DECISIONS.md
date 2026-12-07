@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-06 — Drawn looks are materials, not screen effects
+
+**Choice:** Halftone / Dither / Paint / Ink / Pixel / PS1 are `MaterialType` values. `applyLook()` (scene/look.ts)
+redraws the final pixel color at the end of a Natural material's fragment shader, using gl_FragCoord for
+screen-sized dots; Pixel / PS1 also snap vertices to a screen grid. Replaces the one-day-old StyleShader pass.
+**Why:** the owner wants them as material choices, so each part can have its own look (e.g. ink stem, halftone
+petals). Neighbour-pixel filters (Kuwahara, Sobel, real pixelation) aren't possible inside one material, so Paint
+uses noisy shading bands + streaks and Ink uses facing / blade-rim outlines instead.
+**Alternatives considered:** keep them as screen effects (rejected by the owner); per-part render targets
+(much more code and cost).
+
 ## 2026-12-06 — Surface features live in one shader layer; screen styles share one pass
 
 **Choice:** translucency, image, pattern, bump, holes and depth are one `applySurface()` patch

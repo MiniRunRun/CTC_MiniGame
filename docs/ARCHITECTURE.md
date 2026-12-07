@@ -147,10 +147,13 @@ small JSON file, which the garden can reuse later.
   `discard`, SF_DEPTH (6-step march along the view ray, adds emissive), SF_TRANS (backlight per directional light).
   `makePixelTexture` draws the image onto an n×n canvas (NearestFilter). `aAcross` comes from blade.ts, fused.ts,
   or `ensureAcross` in build.ts. Iridescence/sheen switch Natural to MeshPhysicalMaterial.
-- **Screen styles:** halftone / dither / painterly / ink / pixel / ps1 use one `StyleShader` pass (uniform `mode`,
-  `size` in device px, `levels`, `paper`, `ink`, ramp) after the RenderPass; Dream's blur + ramp passes are
-  disabled then. PS1 also sets `PlantMotion.snap`, and `applySnap()` (animation.ts) snaps gl_Position to a
-  214×120 grid at the end of every part's vertex shader.
+- **Drawn looks (`src/scene/look.ts`, MaterialType halftone / dither / paint / ink / pixel / ps1,
+  `MaterialSpec.look = {size, levels, paper, ink, outline}`):** built as Natural (MeshStandardMaterial + part color
+  + surface), then `applyLook()` adds code after `#include <dithering_fragment>` that rewrites gl_FragColor
+  (LOOK_MODE define): CMYK dots on rotated gl_FragCoord grids / Bayer 8×8 between ink and paper / noisy shading
+  bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
+  only) over banded wash / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
+  snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.
 - **Screen effects (`src/scene/Effects.tsx`):** when `effect.mode = "dream"`, an EffectComposer renders the scene
   to a texture, blurs it (separable 9-tap Gaussian, 3 horizontal+vertical rounds, radius ∝ screen height ×
   `blur`), then maps perceptual brightness through `contrast`/`offset`/`repeat` onto the 5 `ramp` colors

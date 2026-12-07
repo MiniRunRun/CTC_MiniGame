@@ -1,0 +1,175 @@
+// Drawn looks (画风材质): Material Style options that make a part look printed / drawn / low-res instead of real.
+// Each is a normal lit material (MeshStandardMaterial with part color + surface, so Image / Pattern / Translucency
+// still work) whose final pixel color is redrawn at the end of the fragment shader:
+//   halftone 网点  CMYK dots on screen grids (rotated per ink), dot size from this pixel's color, on paper
+//   dither  抖动   brightness → `levels` steps between Ink (dark) and Paper (light), picked by a Bayer 8×8 pattern
+//   paint   绘画   shading cut into a few bands with noisy, brush-like edges + streaks along the part
+//   ink     水墨   dark outline where the surface turns away (silhouette) + flat bands washed onto paper
+//   pixel   像素   flat shading, vertices snapped to a `size`-px screen grid, each channel cut to `levels` steps
+//   ps1            vertices snapped to a ~240-line grid, 15-bit color with an ordered dither
+// Screen-space patterns use gl_FragCoord, so dots / pixels stay the same size on screen.
+import * as THREE from "three";
+import type { LookSpec, MaterialType } from "../plant/spec";
+import { HASH, NOISE } from "./glsl";
+import { patchShader } from "./shaderPatch";
+
+export const LOOKS = ["halftone", "dither", "paint", "ink", "pixel", "ps1"] as const;
+export type LookType = (typeof LOOKS)[number];
+export const isLook = (t: MaterialType): t is LookType => (LOOKS as readonly string[]).includes(t);
+const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6 };
+
+export interface LookUniforms {
+  uLkRes: { value: THREE.Vector2 };
+}
+
+const VERT_HEAD = /* glsl */ `
+uniform vec2 uLkRes;
+uniform float uLkSize, uLkScale;
+varying vec3 vLkObj;
+#ifdef LOOK_EDGE
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
+varying float vLkAcross;
+#endif
+`;
+const VERT_POS = /* glsl */ `
+vLkObj = position / uLkScale;
+#ifdef LOOK_EDGE
+  vLkAcross = aAcross;
+#endif
+#ifdef USE_INSTANCING
+  vLkObj += instanceMatrix[3].xyz * 3.17;
+#endif
+`;
+// End of main: snap to a screen grid (pixel: `size` px cells; ps1: 214×120 cells).
+const VERT_SNAP = /* glsl */ `
+  {
+    #if LOOK_MODE == 5
+      vec2 lkG = uLkRes / uLkSize;
+    #else
+      vec2 lkG = vec2(214.0, 120.0);
+    #endif
+    vec2 lkH = lkG * 0.5;
+    gl_Position.xy = floor(gl_Position.xy / gl_Position.w * lkH + 0.5) / lkH * gl_Position.w;
+  }
+}
+`;
+
+const FRAG_HEAD = /* glsl */ `
+uniform float uLkSize, uLkLevels, uLkOutline;
+uniform vec3 uLkPaper, uLkInk;
+uniform vec2 uLkRes;
+varying vec3 vLkObj;
+#ifdef LOOK_EDGE
+varying float vLkAcross;
+#endif
+${HASH}
+${NOISE}
+float lkLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float lkBayer(vec2 p) {
+  ivec2 q = ivec2(mod(p, 8.0));
+  int m[64] = int[](0,32,8,40,2,34,10,42, 48,16,56,24,50,18,58,26, 12,44,4,36,14,46,6,38, 60,28,52,20,62,30,54,22,
+                    3,35,11,43,1,33,9,41, 51,19,59,27,49,17,57,25, 15,47,7,39,13,45,5,37, 63,31,55,23,61,29,53,21);
+  return (float(m[q.y * 8 + q.x]) + 0.5) / 64.0;
+}
+// One ink's dot (0–1) at screen pixel px on a grid rotated by angle a, for ink amount v.
+float lkDot(vec2 px, float a, float v) {
+  mat2 r = mat2(cos(a), -sin(a), sin(a), cos(a));
+  vec2 p = r * px;
+  vec2 cell = (floor(p / uLkSize) + 0.5) * uLkSize;
+  float rad = sqrt(clamp(v, 0.0, 1.0)) * uLkSize * 0.62;
+  return 1.0 - smoothstep(rad - 0.8, rad + 0.8, length(p - cell));
+}
+// Brightness cut into uLkLevels bands; c keeps its hue.
+vec3 lkBands(vec3 c, float shift) {
+  float l = max(lkLuma(c), 1e-3);
+  float q = clamp(floor((l + shift) * uLkLevels) / (uLkLevels - 1.0), 0.05, 1.2);
+  return c * (q / l);
+}
+`;
+
+// Runs last (after three's color-space conversion), on gl_FragColor.rgb in output sRGB.
+const FRAG_LOOK = /* glsl */ `
+{
+  vec3 lkC = clamp(gl_FragColor.rgb, 0.0, 1.0);
+  vec2 px = gl_FragCoord.xy;
+  #if LOOK_MODE == 1
+    float k = 1.0 - max(max(lkC.r, lkC.g), lkC.b);
+    vec3 cmy = (1.0 - lkC - k) / max(1.0 - k, 1e-3);
+    vec3 o = uLkPaper;
+    o *= mix(vec3(1.0), vec3(0.0, 0.68, 0.94), lkDot(px, 0.2618, cmy.x));
+    o *= mix(vec3(1.0), vec3(0.93, 0.0, 0.55), lkDot(px, 1.309, cmy.y));
+    o *= mix(vec3(1.0), vec3(1.0, 0.93, 0.0), lkDot(px, 0.0, cmy.z));
+    o = mix(o, uLkInk, lkDot(px, 0.7854, k) * 0.92);
+    lkC = o;
+  #elif LOOK_MODE == 2
+    vec2 cell = floor(px / max(1.0, floor(uLkSize * 0.5)));
+    float t = clamp(lkLuma(lkC), 0.0, 1.0) * (uLkLevels - 1.0);
+    float f = fract(t);
+    float lv = (floor(t) + (f > lkBayer(cell) ? 1.0 : 0.0)) / (uLkLevels - 1.0);
+    lkC = mix(uLkInk, uLkPaper, lv);
+  #elif LOOK_MODE == 3
+    // Brush: band edges pushed around by noise, plus streaks running along the part.
+    float n = noise3(vLkObj * 3.0) - 0.5;
+    float streak = noise3(vLkObj * vec3(2.0, 14.0, 2.0) + vec3(n));
+    lkC = lkBands(lkC, n * 0.25);
+    lkC *= 0.88 + 0.24 * streak;
+    lkC = mix(lkC, lkC * uLkPaper, 0.3);
+    lkC *= 0.95 + 0.05 * hash21(floor(px / 2.0));
+  #elif LOOK_MODE == 4
+    vec3 lkN = normalize(normal);
+    float facing = abs(dot(lkN, normalize(vViewPosition)));
+    float wobble = (noise3(vLkObj * 4.0) - 0.5) * 0.12;
+    float line = 1.0 - smoothstep(uLkOutline * 0.5 + wobble, uLkOutline * 0.5 + wobble + 0.06, facing);
+    #ifdef LOOK_EDGE
+      // Thin blades have no silhouette to find: draw their rim (aAcross near 0 or 1) instead.
+      float rim = min(vLkAcross, 1.0 - vLkAcross);
+      line = max(line, 1.0 - smoothstep(uLkOutline * 0.08, uLkOutline * 0.08 + fwidth(rim) * 1.5, rim + wobble * 0.1));
+    #endif
+    vec3 wash = uLkPaper * mix(vec3(1.0), lkBands(lkC, 0.0), 0.8);
+    lkC = mix(wash, uLkInk, line);
+  #elif LOOK_MODE == 5
+    lkC = floor(lkC * (uLkLevels - 1.0) + 0.5) / (uLkLevels - 1.0);
+  #else
+    vec2 cell = floor(px / max(1.0, floor(uLkRes.y / 240.0)));
+    lkC = floor((lkC + (lkBayer(cell * 2.0) - 0.5) / 31.0) * 31.0 + 0.5) / 31.0;
+  #endif
+  gl_FragColor.rgb = clamp(lkC, 0.0, 1.0);
+}
+`;
+
+const srgbVec = (hex: string) => {
+  const c = new THREE.Color().setStyle(hex, THREE.SRGBColorSpace).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  return new THREE.Vector3(c.r, c.g, c.b);
+};
+
+/** Adds the drawn look to a Natural-style material. `size` = part length (brush noise scale). `blade` = a thin
+ *  double-sided sheet (petal, leaf, sepal): Ink outlines its rim from aAcross. */
+export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, look: LookSpec, size: number, blade = false) {
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const u = {
+    uLkRes: { value: new THREE.Vector2(1, 1) },
+    uLkSize: { value: look.size * dpr },
+    uLkScale: { value: Math.max(size, 1e-3) * 0.5 },
+    uLkLevels: { value: Math.max(2, look.levels) },
+    uLkOutline: { value: look.outline },
+    uLkPaper: { value: srgbVec(look.paper) },
+    uLkInk: { value: srgbVec(look.ink) },
+  };
+  material.userData.look = u; // Plant.tsx keeps uLkRes = drawing buffer size
+  if (type === "pixel") material.flatShading = true;
+  const snap = type === "pixel" || type === "ps1";
+  patchShader(material, `look-${type}${blade ? "-blade" : ""}`, (shader) => {
+    Object.assign(shader.uniforms, u);
+    const def = `#define LOOK_MODE ${MODE[type]}\n${blade && type === "ink" ? "#define LOOK_EDGE\n" : ""}`;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\n${def}${VERT_HEAD}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_POS}`);
+    if (snap) shader.vertexShader = shader.vertexShader.replace(/}\s*$/, VERT_SNAP);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${def}${FRAG_HEAD}`)
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>\n${FRAG_LOOK}`);
+  });
+}

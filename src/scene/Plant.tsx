@@ -12,6 +12,7 @@ import { layoutPlant, type PlantLayout } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { shapesOf, type AnimationSpec, type PlantSpec } from "../plant/spec";
+import type { LookUniforms } from "./look";
 import { buildPartMaterials, type PartMaterials } from "./partMaterial";
 import type { AnimUniforms, PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
@@ -133,6 +134,8 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           u.uAnWTime.value = t * m.userData.wholeSpeed * 2;
           u.uAnRes.value.copy(bufferSize);
         }
+        const lk = m.userData.look as LookUniforms | undefined; // drawn looks (look.ts) need the screen size
+        if (lk) lk.uLkRes.value.copy(bufferSize);
         // Pattern motion: Dream bands flow, Glitch blocks/grain re-roll. 0 = still image.
         if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = sp.type === "pattern" ? t * sp.amount * sp.speed : 0;
       }
@@ -169,10 +172,9 @@ export default function Plant() {
   const sa = p.stem.animation;
   const stemSway = sa.type === "sway" ? sa.amount : 0;
   const stemGlitch = sa.type === "glitch" ? sa.amount : 0;
-  const snap = spec.effect.mode === "ps1";
   const plant = useMemo<PlantMotion>(
-    () => ({ stemSway, stemGlitch, stemGlitchBlock: sa.glitchBlock, stemSpeed: sa.speed, stemLength: p.stem.shape.length, whole: spec.plantAnimation, snap }),
-    [stemSway, stemGlitch, sa.glitchBlock, sa.speed, p.stem.shape.length, spec.plantAnimation, snap],
+    () => ({ stemSway, stemGlitch, stemGlitchBlock: sa.glitchBlock, stemSpeed: sa.speed, stemLength: p.stem.shape.length, whole: spec.plantAnimation }),
+    [stemSway, stemGlitch, sa.glitchBlock, sa.speed, p.stem.shape.length, spec.plantAnimation],
   );
 
   return (

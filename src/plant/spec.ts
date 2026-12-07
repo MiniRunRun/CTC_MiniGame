@@ -165,7 +165,18 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  * Materials are still images; all motion lives in AnimationSpec.
  * Materials are their own layer of the part (PartSpec.material), so changing a material never rebuilds geometry.
  */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch";
+/** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
+ *  ink 水墨, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "halftone" | "dither" | "paint" | "ink" | "pixel" | "ps1";
+
+/** Settings shared by the drawn looks (scene/look.ts). */
+export interface LookSpec {
+  size: number; // 2 – 24 screen px: halftone dot grid / dither cell / pixel size
+  levels: number; // 2 – 16 steps: dither tones, paint / ink shading bands, pixel color steps
+  paper: string; // halftone paper, dither light, paint / ink wash
+  ink: string; // halftone black dots, dither dark, ink outline
+  outline: number; // 0 – 1, ink outline width
+}
 
 /** Pearl (珍珠): ramp from the dark side of a ball to its highlight. */
 export interface PearlSpec {
@@ -232,6 +243,7 @@ export interface MaterialSpec {
   sheen: number; // 0 – 1, soft velvet glow on the edges (绒面)
   sheenColor: string;
   pattern: PatternSpec;
+  look: LookSpec; // used by the drawn looks (halftone … ps1)
 }
 
 /**
@@ -268,13 +280,7 @@ export interface SceneSpec {
 }
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
-/**
- *   dream 梦境      blur + gradient map, like a blurred thermal photo
- *   halftone 网点   printed dots on paper              dither 抖动   ordered dots between the ramp colors
- *   painterly 绘画  Kuwahara brush strokes + paper     ink 水墨     dark outlines over flattened color
- *   pixel 像素      big pixels, fewer colors           ps1          320×240, 15-bit color, wobbling vertices
- */
-export type EffectMode = "none" | "dream" | "halftone" | "dither" | "painterly" | "ink" | "pixel" | "ps1";
+export type EffectMode = "none" | "dream";
 
 export interface EffectSpec {
   mode: EffectMode; // none / dream 梦境: blur + gradient map, like a blurred thermal photo
@@ -285,10 +291,6 @@ export interface EffectSpec {
   repeat: number; // 1 – 4, the ramp repeats → contour rings
   aberration: number; // 0 – 1, colored fringes at edges
   grain: number; // 0 – 1, film noise
-  size: number; // 2 – 24 screen px: halftone dot grid / dither cell / brush radius / line width / pixel size
-  levels: number; // 2 – 32 color steps (pixel, ink)
-  paper: string; // halftone / painterly / ink background tint
-  ink: string; // ink line color
 }
 
 /** Shape settings per part (外形, the Form category's first block). */
@@ -339,6 +341,7 @@ function material(halo: number, translucency = 0): MaterialSpec {
     sheen: 0,
     sheenColor: "#fff0f6",
     pattern: { type: "none", scale: 8, color: "#3a2a4a", amount: 0.6, bump: 0, holes: 0, depth: 0 },
+    look: { size: 6, levels: 4, paper: "#f4efe4", ink: "#1d1a24", outline: 0.5 },
     // Pearl defaults are picked from the user's reference image (lavender-pink highlight, olive glow, off-white body).
     pearl: {
       shadow: "#8f88a6",
@@ -510,9 +513,5 @@ export const DEFAULT_SPEC: PlantSpec = {
     repeat: 1,
     aberration: 0.35,
     grain: 0.15,
-    size: 6,
-    levels: 6,
-    paper: "#f4efe4",
-    ink: "#1d1a24",
   },
 };

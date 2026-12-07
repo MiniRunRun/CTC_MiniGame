@@ -86,10 +86,11 @@ These were not in the user's list. They were added because the 3D needs them; re
   height, Speed), on top of each part's own motion.
 - **08 Scene 场景**: Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
-  Fringe, Grain). From the user's blurred, pink-haloed reference image. Screen styles: **Halftone 网点** (CMYK
-  dots on paper), **Dither 抖动** (ordered dots between the 5 ramp colors), **Paint 绘画** (brush patches),
-  **Ink 水墨** (outlines + wash), **Pixel 像素** (big pixels, Levels), **PS1** (low-res, 15-bit color, wobbly
-  vertices). Controls: Size (dot / cell / brush / line / pixel), Levels, Paper, Ink, Grain.
+  Fringe, Grain). From the user's blurred, pink-haloed reference image.
+- **Drawn looks 画风** (Material Style options per part): **Halftone 网点** (CMYK dots on paper), **Dither 抖动**
+  (ordered dots between Ink and Paper), **Paint 绘画** (shading bands with brush edges + streaks), **Ink 水墨**
+  (outline + flat wash on paper), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
+  15-bit color). Settings: Size, Levels, Outline, Paper, Ink; the Natural settings below still apply.
 - **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
   (+ color), and Pattern 图案 None / Noise / Cells / Spots with Scale 密度, Color, Amount, Bump 凹凸, Holes 镂空,
   Depth 体积深度. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
