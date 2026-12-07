@@ -107,6 +107,9 @@ These were not in the user's list. They were added because the 3D needs them; re
   密度, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度, Fade 褪色, Glow 发光, Flow 流动. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
 - **Leaf 叶片** (Natural material on leaves / petals / sepals, after Habel 2007): Veins 叶脉, Vein Pairs 侧脉对数,
   Gloss 正面蜡质光泽, Pale Back 背面浅色哑光, Thickness 厚度 (thinner = more light through from behind), Variation 每片色差.
+- **Photo 照片贴图** (under Leaf, from the owner's Owl-lab reference): upload a real leaf photo, drag base 叶柄 / tip 叶尖
+  marks, Background Cut, Veins lighter/darker, optional own Normal / Height maps, optional Back 背面 photo; Relief 凹凸,
+  Displacement 置换; "Use photo outline → Form" sets the part's Drawn shape from the photo.
 - A **Reset 重置** button.
 - Milestone 3: **Color** for leaves and sepals/buds; **Flowers 花朵数量** (3–30) for Spike and Cluster.
   Stem **Branching 分枝数量** (1–6) only has an effect in the Branched architecture.

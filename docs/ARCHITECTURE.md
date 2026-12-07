@@ -144,6 +144,10 @@ small JSON file, which the garden can reuse later.
   vein map from the blade UVs (midrib + side veins) used as color, bump and thickness; front = glossy, back = pale and
   matte (`gl_FrontFacing`); translucency added after the lights = light color × tinted albedo × exp(−thickness·(1+3·vein))
   for light coming from behind (Habel et al. 2007). When on, Surface translucency is skipped for that part.
+- **Leaf photo maps (`src/scene/leafPhoto.ts`, `LeafLookSpec.photo / backPhoto / relief / displace`):** photo →
+  mask (border median color) → base/tip axis (guessed by PCA, editable) → per-row edge scan → straightened 256 × 512
+  maps: albedo (rgb, sRGB decoded in the shader) + thickness (a); normal (rgb) + height (a). Cached by photo + marks.
+  leafLook.ts samples them at (aAcross, aAlong) under `LF_PHOTO` / `LF_BACK_PHOTO` / `LF_DISPLACE`.
 - **Surface (`src/scene/surface.ts`, `MaterialSpec.translucency / iridescence / sheen / pattern`,
   `ColorSpec.image / pixels / mapping`):** `applySurface(material, {image, pattern, translucency, size})` patches
   Natural (and tinted Pearl for images). #defines SF_IMAGE (_WRAP uses `aAcross`, `aAlong`; _PROJECT = triplanar on

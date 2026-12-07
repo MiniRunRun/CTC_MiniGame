@@ -3,6 +3,7 @@
 // They only take a value and a setter, so they don't care which store the value lives in.
 import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
+import LeafPhotoControls from "./LeafPhotoControls";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
@@ -166,13 +167,15 @@ export function ColorEditor({ c, set, style, build }: {
  * Material category (材质) of every part section. Materials are still images; motion is in Animation.
  * Natural / Pearl 珍珠 / Dream 梦境 / Glitch 故障, each with its own settings, stored in spec.parts[part].material.
  */
-export function MaterialEditor({ m, set, latest, halo, blade = true }: {
+export function MaterialEditor({ m, set, latest, halo, blade = true, onOutline }: {
   m: MaterialSpec;
   set: (patch: Partial<MaterialSpec>) => void;
   /** The latest stored value: nested settings start from it so quick successive changes don't undo each other. */
   latest: () => MaterialSpec;
   halo: boolean; // Dream can grow a halo shell (not on the stem)
   blade?: boolean; // thin double-sided part (leaves, petals, sepals): shows the Leaf look 叶片质感
+  /** Leaf photo → the part's Form outline (Drawn); omitted where there is no Form (Lab). */
+  onOutline?: (profile: number[]) => void;
 }) {
   const setType = (type: MaterialType) => set({ type });
   const setPearl = (patch: Partial<PearlSpec>) => set({ pearl: { ...latest().pearl, ...patch } });
@@ -207,6 +210,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true }: {
           {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
           {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
           {blade && <LeafLookControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} />}
+          {blade && <LeafPhotoControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} onOutline={onOutline} />}
           <PatternControls p={m.pattern} set={setPattern} />
         </>
       )}
@@ -376,7 +380,7 @@ function LeafLookControls({ l, set }: { l: LeafLookSpec; set: (patch: Partial<Le
       <Slider label="Pale Back 背面浅色哑光" value={l.back} min={0} max={1} step={0.01} format={pct} onChange={(back) => set({ back })} />
       <Slider label="Thickness 厚度 (blocks light)" value={l.thickness} min={0} max={1} step={0.01} format={pct} onChange={(thickness) => set({ thickness })} />
       <Slider label="Variation 每片色差" value={l.vary} min={0} max={1} step={0.01} format={pct} onChange={(vary) => set({ vary })} />
-      <p className="hint">With Translucency on, look toward the light: thin leaf glows yellow-green, veins stay dark.</p>
+      <p className="hint">With Translucency on, look toward the light: thin leaf glows yellow-green, veins stay dark. A photo (below) replaces the generated veins.</p>
     </div>
   );
 }

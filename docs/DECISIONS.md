@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-06 — Leaf photos: straighten into the blade's own UV, compute maps in the browser
+**Choice:** a leaf photo + two marks (base, tip) is resampled row by row (along the axis) and edge to edge (across)
+into a rectangle that matches every blade's (aAcross, aAlong); color, height, normal and thickness maps are computed
+from it in the browser; normal mapping uses a screen-derivative tangent frame (no tangent attribute).
+**Why:** same idea as the owner's Owl lab reference (photo + hand marks → normal / depth / UV maps), and it fits any
+leaf outline (generated, drawn, or taken from the photo) without UV unwrapping. No server or AI needed.
+**Alternatives considered:** planar projection of the photo (breaks when the outline differs from the photo);
+requiring uploaded PBR maps only (most players only have a photo — kept as an option).
+
 ## 2026-12-06 — Leaf realism: procedural maps, not scanned textures
 **Choice:** implement the Habel 2007 ideas (vein/thickness map, two-sided front-gloss/back-diffuse, translucency
 attenuated by thickness) as procedural shader code in `leafLook.ts`; on blades it replaces the flat Surface

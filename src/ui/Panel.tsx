@@ -439,7 +439,13 @@ function ColorControls({ part }: { part: PartName }) {
 /** Material Style for one part (Material category); stored in spec.parts[part].material. */
 function MaterialControls({ part }: { part: PartName }) {
   const [m, set] = useLayer(part, "material");
-  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} blade={part === "leaves" || part === "petals" || part === "sepals"} />;
+  const setPart = usePlant((st) => st.setPart);
+  // Leaf photo → this part's Form outline (switches the shape to Drawn 手绘).
+  const onOutline = (drawn: number[]) => {
+    if (part === "leaves" || part === "petals") setPart(part, "shape", { shape: "drawn", drawn });
+    else if (part === "sepals") setPart("sepals", "shape", { shape: "drawn", drawnSepal: drawn });
+  };
+  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} blade={part === "leaves" || part === "petals" || part === "sepals"} onOutline={onOutline} />;
 }
 
 /** Material → Mix 融合: a second material laid over this part by a mask (made in the Lab, scene/mix.ts). */

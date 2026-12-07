@@ -282,6 +282,22 @@ export interface LeafLookSpec {
   back: number; // 0 – 1, back side paler and matte
   thickness: number; // 0 (thin, glows) – 1 (thick, little light gets through)
   vary: number; // 0 – 1, each copy a slightly different shade, yellowing toward the tip
+  // Photo maps 照片贴图 (scene/leafPhoto.ts), optional so older flowers still load:
+  photo?: LeafPhotoSpec | null; // front (upper side) photo
+  backPhoto?: LeafPhotoSpec | null; // underside photo; without it the back uses the front photo, paler
+  relief?: number; // −2 – 2, strength of the photo's normal map (negative = veins raised instead of sunk)
+  displace?: number; // 0 – 1, the photo's height map moves the surface (broad bulges; the mesh is coarse)
+}
+
+/** A real leaf photo + marks; maps (UV, color, height, normal, thickness) are computed from it in the browser. */
+export interface LeafPhotoSpec {
+  src: string; // the photo, JPEG data URL ≤ 512 px
+  base: [number, number]; // leaf base 叶柄 mark, fraction of the photo's width / height
+  tip: [number, number]; // leaf tip 叶尖 mark
+  cut: number; // 0.05 – 0.5, how different from the background a pixel must be to count as leaf
+  darkVeins: boolean; // veins darker than the blade (most leaves: lighter)
+  normalSrc: string; // optional uploaded normal map, same framing as the photo ("" = compute from the photo)
+  heightSrc: string; // optional uploaded height / displacement map, same framing ("" = compute)
 }
 
 export interface MaterialSpec {

@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-06 — Leaf photo maps 叶片照片贴图 (like the Owl lab's registered maps)
+
+**Done:** Material → **Photo 照片贴图** on leaves / petals / sepals (`src/scene/leafPhoto.ts`, `src/ui/LeafPhotoControls.tsx`).
+Upload a flat leaf photo → background removed (border median color + Background Cut), base / tip marks guessed from
+the leaf's long axis (drag to fix, Auto, Swap) → the leaf is straightened into a 256 × 512 map whose columns run edge
+→ edge and rows base → tip, i.e. the blade's own (aAcross, aAlong) = the UV. From it: color, vein map (thin lines
+lighter / darker than around them) → height (veins sunk, blade bulging) → normal map; thickness (veins thick) for the
+Habel translucency. Optional own Normal / Height maps (same framing as the photo) and an underside photo. Sliders
+Relief (normal strength, negative flips) and Displacement (height moves vertices; broad only, mesh is coarse).
+"Use photo outline → Form" turns the leaf's width per row into the Drawn profile. Tested in the browser with a
+generated leaf picture: marks found, maps and outline right, leaves show the photo with natural color.
+**Not finished / known issues:** photo is stored in the flower spec as a ≤ 512 px JPEG (not saved anywhere yet, like
+the rest of the spec); compound / succulent leaves reuse the same UV, so the photo covers each leaflet / face whole;
+the drawn profile is symmetric (asymmetric leaves are averaged); not yet tried with a real photo.
+**Next:** test real photos (owner); maybe offer the photo in the Lab specimens.
+
 ## 2026-12-06 — Realistic leaves (Habel 2007 leaf look 叶片真实感)
 
 **Done:** Natural material on blades (leaves, petals, sepals) has a new **Leaf 叶片** block, based on Habel,
