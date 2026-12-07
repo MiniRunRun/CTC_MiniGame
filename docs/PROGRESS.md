@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-06 — Texture research items: surface layer + screen styles
+
+**Done:** all seven items from the texture research doc (the owner asked to keep every one):
+- **Translucency 透光** (leaves 0.5, petals 0.6, sepals 0.4 by default): light from behind shines through.
+- **Image 图片** as a Color By option: upload a picture, shrunk to 4–128 px with nearest filtering (pixel look);
+  Mapping Wrap 包裹 (new `aAcross` × `aAlong` coordinates) or Project 三向投影 (triplanar).
+- **Iridescence 虹彩 / Sheen 绒面** on Natural (switches to MeshPhysicalMaterial when > 0).
+- **Pattern 图案**: Noise / Cells (Voronoi) / Spots with Scale, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度
+  (a short ray march into the noise = volume look).
+- **Screen styles** in 09 Effect: Halftone 网点, Dither 抖动, Paint 绘画 (Kuwahara), Ink 水墨, Pixel 像素, PS1
+  (240-line, 15-bit color, vertices snap to a coarse grid).
+- All checked in the browser with no console errors; screenshots shown to the owner.
+**Not finished / known issues:** Paint is subtle at small brush sizes. Halftone / Ink "paper" multiplies the
+scene, so they read best with a light 08 Scene background. Sepals' Depth was not checked by eye. Shadows ignore
+holes and PS1 snap.
+**Next:** owner feedback on the styles; Growing State design is still open.
+
+## 2026-11-09 — Cat game idea moved to its own repo
+
+**Done:** The owner's new idea (木木的家, a real-cat stop-motion pet game) was sketched here, then moved to a
+separate repo at `~/Desktop/MumuHome` at the owner's request. Nothing in this repo changed.
+**Next:** unchanged (see the entry below).
+
 ## 2026-11-06 — Restructure phase 4: spec.parts + part registry
 
 **Done:**

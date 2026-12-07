@@ -11,7 +11,8 @@ import type { ColorSpec } from "../plant/spec";
 import { PART_COLOR } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
-const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5 } as const;
+// image (6) is drawn by surface.ts; Dream treats it like facing.
+const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5, image: 6 } as const;
 
 export interface PartColorUniforms {
   uPcRamp: { value: THREE.Color[] };
@@ -58,7 +59,7 @@ const SET_COLOR = /* glsl */ `
  * ramp. Turns vertex colors on, since the ramp result travels in vColor. Does nothing for by = "part".
  */
 export function applyPartColor(material: THREE.Material, c: ColorSpec, size: number) {
-  if (c.by === "part") return;
+  if (c.by === "part" || c.by === "image") return;
   const u = partColorUniforms(c, size);
   (material as THREE.MeshStandardMaterial).vertexColors = true;
   // A ramp is the whole color: don't multiply by the part's single Form color.

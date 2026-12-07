@@ -168,7 +168,7 @@ export function buildFusedFlower(petals: PetalSpec, b: BuildSpec, innerRadius: n
   // "Part" colors: the petal color, a little darker toward the center. aAlong = distance from the axis (center →
   // petal tips), so Material → Color "Along" colors the flower from the middle outward.
   const P = g.getAttribute("position");
-  const col = new Float32Array(P.count * 3), al = new Float32Array(P.count);
+  const col = new Float32Array(P.count * 3), al = new Float32Array(P.count), ac = new Float32Array(P.count);
   const c1 = new THREE.Color(petals.color).multiplyScalar(0.7), c2 = new THREE.Color(petals.color), c = new THREE.Color();
   const reach = tips.reduce((m, t) => Math.max(m, Math.hypot(t.x, t.z)), 0) || 1;
   for (let i = 0; i < P.count; i++) {
@@ -176,8 +176,10 @@ export function buildFusedFlower(petals: PetalSpec, b: BuildSpec, innerRadius: n
     c.copy(c1).lerp(c2, THREE.MathUtils.smoothstep(t, 0.3, 0.8));
     c.toArray(col, i * 3);
     al[i] = t;
+    ac[i] = Math.atan2(P.getZ(i), P.getX(i)) / (2 * Math.PI) + 0.5; // around the flower
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.setAttribute("aAlong", new THREE.BufferAttribute(al, 1));
+  g.setAttribute("aAcross", new THREE.BufferAttribute(ac, 1));
   return g;
 }

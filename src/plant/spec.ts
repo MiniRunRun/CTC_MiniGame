@@ -135,14 +135,18 @@ export function buildPreset(preset: BuildPreset, part: PartName): { build: Parti
  *   along  = base → tip            up    = underside → top (object normal)
  *   facing = center → silhouette   noise = smooth 3D noise pattern
  *   piece  = each piece starts at its own random spot, with a gradient across it (Build = Pieces)
+ *   image  = a small picture wrapped onto the part as visible pixels (scene/surface.ts); no picture yet → the ramp
  */
-export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece";
+export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece" | "image";
 
 export interface ColorSpec {
   by: ColorBy;
   ramp: string[]; // 2 – 5 colors, start → end
   repeat: number; // 1 – 6, the ramp repeats back and forth (stripes / contour rings)
   spread: number; // piece: 0 (one flat color per piece) – 1 (full gradient across each piece)
+  image: string; // image: the picture as a small PNG data URL ("" = none yet); stored shrunk to ≤ 128 px
+  pixels: number; // image: 4 – 128 pixels across the picture's longer side (fewer = chunkier pixels)
+  mapping: "wrap" | "project"; // image: wrap 包裹 = across × along the part / project 三向投影 = triplanar from 3 sides
 }
 
 /** Ramp presets (from the user's references). */
@@ -202,11 +206,32 @@ export interface GlitchSpec {
   grain: number; // 0 – 1
 }
 
+/**
+ * Pattern 图案 (Natural only, scene/surface.ts): a 3D pattern computed in the part's own space, so it runs through
+ * the part like a solid material (no seams, also on fused shapes).
+ */
+export type PatternType = "none" | "noise" | "cells" | "spots";
+export interface PatternSpec {
+  type: PatternType; // none / noise 噪声 (clouds, marble) / cells 细胞 (Voronoi edges) / spots 斑点
+  scale: number; // 1 – 40, pattern repeats across the part's length
+  color: string;
+  amount: number; // 0 – 1, how strongly the pattern color shows
+  bump: number; // 0 – 1, pattern raised as bumps (lighting only)
+  holes: number; // 0 – 1, pattern cut out as holes (insect bites, lace)
+  depth: number; // 0 – 1, volume: the pattern is also seen inside the part, glowing through (jelly / glass look)
+}
+
 export interface MaterialSpec {
   type: MaterialType;
   pearl: PearlSpec; // used when type = "pearl"
   dream: DreamSpec; // used when type = "dream"
   glitch: GlitchSpec; // used when type = "glitch"
+  // Natural only (scene/surface.ts, partMaterial.ts):
+  translucency: number; // 0 – 1, light from behind shines through the thin part (透光)
+  iridescence: number; // 0 – 1, thin-film rainbow that shifts with the view angle (虹彩, MeshPhysicalMaterial)
+  sheen: number; // 0 – 1, soft velvet glow on the edges (绒面)
+  sheenColor: string;
+  pattern: PatternSpec;
 }
 
 /**
@@ -243,7 +268,13 @@ export interface SceneSpec {
 }
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
-export type EffectMode = "none" | "dream";
+/**
+ *   dream 梦境      blur + gradient map, like a blurred thermal photo
+ *   halftone 网点   printed dots on paper              dither 抖动   ordered dots between the ramp colors
+ *   painterly 绘画  Kuwahara brush strokes + paper     ink 水墨     dark outlines over flattened color
+ *   pixel 像素      big pixels, fewer colors           ps1          320×240, 15-bit color, wobbling vertices
+ */
+export type EffectMode = "none" | "dream" | "halftone" | "dither" | "painterly" | "ink" | "pixel" | "ps1";
 
 export interface EffectSpec {
   mode: EffectMode; // none / dream 梦境: blur + gradient map, like a blurred thermal photo
@@ -254,6 +285,10 @@ export interface EffectSpec {
   repeat: number; // 1 – 4, the ramp repeats → contour rings
   aberration: number; // 0 – 1, colored fringes at edges
   grain: number; // 0 – 1, film noise
+  size: number; // 2 – 24 screen px: halftone dot grid / dither cell / brush radius / line width / pixel size
+  levels: number; // 2 – 32 color steps (pixel, ink)
+  paper: string; // halftone / painterly / ink background tint
+  ink: string; // ink line color
 }
 
 /** Shape settings per part (外形, the Form category's first block). */
@@ -296,9 +331,14 @@ export function shapesOf(spec: PlantSpec): PlantShapes {
 }
 
 /** Default material: natural, with pearl and dream settings ready for when the player switches. */
-function material(halo: number): MaterialSpec {
+function material(halo: number, translucency = 0): MaterialSpec {
   return {
     type: "natural",
+    translucency,
+    iridescence: 0,
+    sheen: 0,
+    sheenColor: "#fff0f6",
+    pattern: { type: "none", scale: 8, color: "#3a2a4a", amount: 0.6, bump: 0, holes: 0, depth: 0 },
     // Pearl defaults are picked from the user's reference image (lavender-pink highlight, olive glow, off-white body).
     pearl: {
       shadow: "#8f88a6",
@@ -361,7 +401,7 @@ function build(part: PartName): BuildSpec {
 
 /** Default color: the part's own colors; ramp ready for when the player picks a driver. */
 function paint(ramp: string[]): ColorSpec {
-  return { by: "part", ramp, repeat: 1, spread: 0.8 };
+  return { by: "part", ramp, repeat: 1, spread: 0.8, image: "", pixels: 24, mapping: "wrap" };
 }
 
 /** Default animation: everything still. */
@@ -400,7 +440,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       },
       build: build("leaves"),
       color: paint(["#2f6b2a", "#4a8a3a", "#d9f2a6"]),
-      material: material(0),
+      material: material(0, 0.5),
       animation: animation(),
     },
     petals: {
@@ -419,7 +459,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       },
       build: build("petals"),
       color: paint(["#ff9a1f", "#f283c0", "#9fa3d6", "#8a7a2a", "#1f3a2a"]),
-      material: material(0.25), // petals get a halo by default when switched to Dream
+      material: material(0.25, 0.6), // petals get a halo by default when switched to Dream
       animation: animation(),
     },
     center: {
@@ -447,7 +487,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       },
       build: build("sepals"),
       color: paint(["#3c6e2c", "#5d9a45", "#d9f2a6"]),
-      material: material(0),
+      material: material(0, 0.4),
       animation: animation(),
     },
   },
@@ -470,5 +510,9 @@ export const DEFAULT_SPEC: PlantSpec = {
     repeat: 1,
     aberration: 0.35,
     grain: 0.15,
+    size: 6,
+    levels: 6,
+    paper: "#f4efe4",
+    ink: "#1d1a24",
   },
 };

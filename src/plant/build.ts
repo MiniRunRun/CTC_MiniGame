@@ -314,6 +314,7 @@ function alongRange(g: THREE.BufferGeometry, along: (p: THREE.Vector3) => number
  * rebuilt parts write their own; for the rest (stem, bud, center, receptacle) it's measured along `axis`.
  */
 export function ensureAlong(g: THREE.BufferGeometry, axis: BuildAxis): THREE.BufferGeometry {
+  ensureAcross(g, axis);
   if (g.getAttribute("aAlong")) return g;
   const along = alongFn(axis);
   const { lo, span } = alongRange(g, along);
@@ -323,6 +324,25 @@ export function ensureAlong(g: THREE.BufferGeometry, axis: BuildAxis): THREE.Buf
   for (let i = 0; i < pos.count; i++) al[i] = (along(v.fromBufferAttribute(pos, i)) - lo) / span;
   g.setAttribute("aAlong", new THREE.BufferAttribute(al, 1));
   return g;
+}
+
+/**
+ * "aAcross" (0 → 1 across the part), the second coordinate a picture is wrapped with (Color → Image). Blades
+ * write their own; otherwise: blades (axis x) = position across the width (z), round parts = angle around the axis.
+ */
+function ensureAcross(g: THREE.BufferGeometry, axis: BuildAxis) {
+  if (g.getAttribute("aAcross")) return;
+  const pos = g.getAttribute("position");
+  const ac = new Float32Array(pos.count);
+  if (axis === "x") {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < pos.count; i++) { lo = Math.min(lo, pos.getZ(i)); hi = Math.max(hi, pos.getZ(i)); }
+    const span = hi - lo || 1e-3;
+    for (let i = 0; i < pos.count; i++) ac[i] = (pos.getZ(i) - lo) / span;
+  } else {
+    for (let i = 0; i < pos.count; i++) ac[i] = Math.atan2(pos.getZ(i), pos.getX(i)) / (2 * Math.PI) + 0.5;
+  }
+  g.setAttribute("aAcross", new THREE.BufferAttribute(ac, 1));
 }
 
 /** Rebuilds `source` as pieces or a fused blob (only call when spec.mode isn't "smooth"). */

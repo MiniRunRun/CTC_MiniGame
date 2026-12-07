@@ -91,3 +91,7 @@ body {
 .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .presets .ctl-label { flex: 1 0 100%; }
 .subgroup { display: grid; gap: inherit; border-top: 1px dashed #3a3d44; padding-top: 10px; }
+
+/* Color → Image: the file picker looks like the other small buttons; a thumbnail of the picture beside it. */
+.file-button { cursor: pointer; font-size: 12px; }
+.image-thumb { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; image-rendering: pixelated; border: 1px solid #3a3f48; }

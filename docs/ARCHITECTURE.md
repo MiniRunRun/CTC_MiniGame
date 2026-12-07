@@ -140,6 +140,17 @@ small JSON file, which the garden can reuse later.
   `material.userData.anim`; `Plant.tsx` useFrame sets uAnTime = t·speed·2, uAnPlantTime (stem speed), uAnWTime
   (whole-plant speed), uAnRes, and for ShaderMaterials uTime = t·amount·speed when type = pattern (else 0). No program change when only pattern motion is on. Shadows
   don't animate (the depth pass uses three's own material).
+- **Surface (`src/scene/surface.ts`, `MaterialSpec.translucency / iridescence / sheen / pattern`,
+  `ColorSpec.image / pixels / mapping`):** `applySurface(material, {image, pattern, translucency, size})` patches
+  Natural (and tinted Pearl for images). #defines SF_IMAGE (_WRAP uses `aAcross`, `aAlong`; _PROJECT = triplanar on
+  object position), SF_PATTERN (fBm noise / Worley cells / spots), SF_BUMP (height → perturbed normal), holes =
+  `discard`, SF_DEPTH (6-step march along the view ray, adds emissive), SF_TRANS (backlight per directional light).
+  `makePixelTexture` draws the image onto an n×n canvas (NearestFilter). `aAcross` comes from blade.ts, fused.ts,
+  or `ensureAcross` in build.ts. Iridescence/sheen switch Natural to MeshPhysicalMaterial.
+- **Screen styles:** halftone / dither / painterly / ink / pixel / ps1 use one `StyleShader` pass (uniform `mode`,
+  `size` in device px, `levels`, `paper`, `ink`, ramp) after the RenderPass; Dream's blur + ramp passes are
+  disabled then. PS1 also sets `PlantMotion.snap`, and `applySnap()` (animation.ts) snaps gl_Position to a
+  214×120 grid at the end of every part's vertex shader.
 - **Screen effects (`src/scene/Effects.tsx`):** when `effect.mode = "dream"`, an EffectComposer renders the scene
   to a texture, blurs it (separable 9-tap Gaussian, 3 horizontal+vertical rounds, radius ∝ screen height ×
   `blur`), then maps perceptual brightness through `contrast`/`offset`/`repeat` onto the 5 `ramp` colors

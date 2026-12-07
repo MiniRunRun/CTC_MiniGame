@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import type { AnimationSpec, ColorSpec, PartName, MaterialSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
-import { applyAnimation, type AnimKind, type PlantMotion } from "./animation";
+import { applySurface, makePixelTexture } from "./surface";
+import { applyAnimation, applySnap, type AnimKind, type PlantMotion } from "./animation";
 import { makeMatcapTexture } from "./matcap";
 import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
@@ -48,6 +49,7 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim)
   for (const mat of [pm.material, pm.halo]) {
     if (!mat) continue;
     applyAnimation(mat, anim.spec, anim.part, anim.kind, anim.size, anim.plant, anim.follow);
+    if (anim.plant.snap) applySnap(mat); // last, so it snaps the final position
     mat.userData.animSpec = anim.spec; // Plant.tsx reads speed / pattern from here every frame
   }
   return pm;
@@ -55,6 +57,10 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim)
 
 function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   const side = o.doubleSide ? THREE.DoubleSide : THREE.FrontSide;
+
+  const usesImage = o.paint.by === "image" && (m.type === "natural" || (m.type === "pearl" && m.pearl.tint));
+  const image = usesImage ? makePixelTexture(o.paint) : null;
+  const imageOpt = image ? { texture: image, project: o.paint.mapping === "project" } : undefined;
 
   if (m.type === "pearl") {
     const matcap = makeMatcapTexture(m.pearl);
@@ -65,7 +71,11 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       color: m.pearl.tint && o.color ? o.color : "#ffffff",
     });
     if (m.pearl.tint) applyPartColor(material, o.paint, o.size); // pearl uses part colors only when tinted
-    return { material, halo: null, disposables: [material, matcap] };
+    if (m.pearl.tint && imageOpt) {
+      material.color.set("#ffffff");
+      applySurface(material, { image: imageOpt, size: o.size });
+    }
+    return { material, halo: null, disposables: image ? [material, matcap, image] : [material, matcap] };
   }
 
   if (m.type === "dream") {
@@ -83,12 +93,21 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     return { material, halo: null, disposables: [material] };
   }
 
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: !!o.vertexColors,
-    color: o.color ?? "#ffffff",
-    side,
-    roughness: o.roughness,
-  });
+  // Natural. Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
+  const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: o.roughness };
+  const material =
+    m.iridescence > 0 || m.sheen > 0
+      ? new THREE.MeshPhysicalMaterial({
+          ...params,
+          iridescence: m.iridescence,
+          iridescenceIOR: 1.3,
+          iridescenceThicknessRange: [150, 900],
+          sheen: m.sheen,
+          sheenColor: new THREE.Color(m.sheenColor),
+          sheenRoughness: 0.45,
+        })
+      : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size);
-  return { material, halo: null, disposables: [material] };
+  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: m.translucency, size: o.size });
+  return { material, halo: null, disposables: image ? [material, image] : [material] };
 }

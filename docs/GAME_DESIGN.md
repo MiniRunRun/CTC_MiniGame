@@ -86,7 +86,13 @@ These were not in the user's list. They were added because the 3D needs them; re
   height, Speed), on top of each part's own motion.
 - **08 Scene 场景**: Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
-  Fringe, Grain). From the user's blurred, pink-haloed reference image.
+  Fringe, Grain). From the user's blurred, pink-haloed reference image. Screen styles: **Halftone 网点** (CMYK
+  dots on paper), **Dither 抖动** (ordered dots between the 5 ramp colors), **Paint 绘画** (brush patches),
+  **Ink 水墨** (outlines + wash), **Pixel 像素** (big pixels, Levels), **PS1** (low-res, 15-bit color, wobbly
+  vertices). Controls: Size (dot / cell / brush / line / pixel), Levels, Paper, Ink, Grain.
+- **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
+  (+ color), and Pattern 图案 None / Noise / Cells / Spots with Scale 密度, Color, Amount, Bump 凹凸, Holes 镂空,
+  Depth 体积深度. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
 - A **Reset 重置** button.
 - Milestone 3: **Color** for leaves and sepals/buds; **Flowers 花朵数量** (3–30) for Spike and Cluster.
   Stem **Branching 分枝数量** (1–6) only has an effect in the Branched architecture.

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-06 — Surface features live in one shader layer; screen styles share one pass
+
+**Choice:** translucency, image, pattern, bump, holes and depth are one `applySurface()` patch
+(`src/scene/surface.ts`) switched by #defines, on Natural (and tinted Pearl for images). Images are tiny canvas
+textures with nearest filtering, wrapped by `aAcross`/`aAlong` or projected triplanar. Screen styles other than
+Dream are one `StyleShader` pass with a `mode` uniform; PS1 vertex snap is a material patch added last.
+**Why:** one place to add surface ideas; each combination compiles only what it uses. One style pass keeps the
+composer simple and switching styles costs no rebuild.
+**Alternatives considered:** a node/material editor (ruled out: no node UI); separate composers per style;
+real 3D volume textures (the 6-step ray march gives the look far cheaper).
+
 ## 2026-11-06 — Per-part settings live in one record; drawn meshes come from a registry
 
 **Choice:** `spec.parts[part] = { shape, build, color, material, animation }`. Drawing is driven by

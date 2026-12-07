@@ -169,9 +169,10 @@ export default function Plant() {
   const sa = p.stem.animation;
   const stemSway = sa.type === "sway" ? sa.amount : 0;
   const stemGlitch = sa.type === "glitch" ? sa.amount : 0;
+  const snap = spec.effect.mode === "ps1";
   const plant = useMemo<PlantMotion>(
-    () => ({ stemSway, stemGlitch, stemGlitchBlock: sa.glitchBlock, stemSpeed: sa.speed, stemLength: p.stem.shape.length, whole: spec.plantAnimation }),
-    [stemSway, stemGlitch, sa.glitchBlock, sa.speed, p.stem.shape.length, spec.plantAnimation],
+    () => ({ stemSway, stemGlitch, stemGlitchBlock: sa.glitchBlock, stemSpeed: sa.speed, stemLength: p.stem.shape.length, whole: spec.plantAnimation, snap }),
+    [stemSway, stemGlitch, sa.glitchBlock, sa.speed, p.stem.shape.length, spec.plantAnimation, snap],
   );
 
   return (

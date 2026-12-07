@@ -53,6 +53,7 @@ export interface PlantMotion {
   stemSpeed: number;
   stemLength: number;
   whole: PlantAnimationSpec; // whole-plant glitch
+  snap: boolean; // PS1 screen effect: vertices snap to a coarse screen grid (wobbly low-poly look)
 }
 
 const HEADER = /* glsl */ `
@@ -191,5 +192,15 @@ export function applyAnimation(
         "#include <project_vertex>",
         `#include <project_vertex>\n${followStem ? FOLLOW : ""}\n${glitch > 0 ? TEAR_PART : ""}\n${whole ? TEAR_WHOLE : ""}`,
       );
+  });
+}
+
+/** PS1 look: snap every vertex to a coarse 214×120 screen grid at the very end of the vertex shader. */
+export function applySnap(material: THREE.Material) {
+  patchShader(material, "ps1snap", (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      /}\s*$/,
+      `  { vec2 snapG = vec2(214.0, 120.0); gl_Position.xy = floor(gl_Position.xy / gl_Position.w * snapG + 0.5) / snapG * gl_Position.w; }\n}\n`,
+    );
   });
 }
