@@ -74,6 +74,25 @@ export interface SepalSpec {
 }
 
 // none 无花 = flowerless (ferns): no flowers or buds at all
+/**
+ * Fruit 果实 (plant/fruit.ts): hangs on short stalks along the stem. A lathe along +Y (base at the stalk → tip).
+ *   round 圆果 (berries, tomatoes) / pepper 辣椒形 (shoulder, tapering, can curve) / long 长条 (zucchini)
+ * Husk 宿萼 = the calyx that stays on the fruit: small = a cap on top (pepper), 1 = a closed paper lantern
+ * (golden berry 灯笼果).
+ */
+export type FruitShape = "round" | "pepper" | "long";
+export interface FruitSpec {
+  shape: FruitShape;
+  count: number; // fruits on the plant, 0 – 20
+  size: number; // fruit length, 0.01 – 0.3
+  width: number; // 0.4 – 1.6, fatter or thinner than the shape's own proportions
+  curve: number; // 0 – 1, the fruit bends sideways toward the tip (peppers)
+  hang: number; // 0 (sticks out from the stem) – 1 (hangs straight down)
+  color: string;
+  husk: number; // 0 – 1, how far the calyx covers the fruit (0 = none)
+  huskColor: string;
+}
+
 export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none";
 
 export interface ArchitectureSpec {
@@ -286,8 +305,8 @@ export interface PlantAnimationSpec {
  * The plant's parts (部件). Each has the same five layers (PartSpec). Sepals' settings also cover buds; the stem's
  * build / color / material / animation also cover receptacles (see scene/parts.ts for how each part is drawn).
  */
-export type PartName = "stem" | "leaves" | "petals" | "center" | "sepals";
-export const PART_NAMES: PartName[] = ["stem", "leaves", "petals", "center", "sepals"];
+export type PartName = "stem" | "leaves" | "petals" | "center" | "sepals" | "fruit";
+export const PART_NAMES: PartName[] = ["stem", "leaves", "petals", "center", "sepals", "fruit"];
 
 /** Scene (场景): things that aren't part of the plant. */
 export interface SceneSpec {
@@ -316,6 +335,7 @@ export interface PartShapes {
   petals: PetalSpec;
   center: CenterSpec;
   sepals: SepalSpec;
+  fruit: FruitSpec;
 }
 
 /**
@@ -366,7 +386,7 @@ export interface PlantSpec {
 export type PlantShapes = PartShapes & { architecture: ArchitectureSpec };
 export function shapesOf(spec: PlantSpec): PlantShapes {
   const p = spec.parts;
-  return { stem: p.stem.shape, leaves: p.leaves.shape, petals: p.petals.shape, center: p.center.shape, sepals: p.sepals.shape, architecture: spec.architecture };
+  return { stem: p.stem.shape, leaves: p.leaves.shape, petals: p.petals.shape, center: p.center.shape, sepals: p.sepals.shape, fruit: p.fruit.shape, architecture: spec.architecture };
 }
 
 /** Default material: natural, with pearl and dream settings ready for when the player switches. */
@@ -551,6 +571,24 @@ export const DEFAULT_SPEC: PlantSpec = {
       material: material(0, 0.4),
       animation: animation(),
       mix: mixDefault(paint(["#3c6e2c", "#5d9a45", "#d9f2a6"])),
+    },
+    fruit: {
+      shape: {
+        shape: "round",
+        count: 0, // no fruit by default
+        size: 0.05,
+        width: 1,
+        curve: 0,
+        hang: 0.7,
+        color: "#d8322a",
+        husk: 0.12,
+        huskColor: "#4f8a3c",
+      },
+      build: build("fruit"),
+      color: paint(["#3f7a2a", "#e8b923", "#d8322a"]), // unripe → ripe, for Color → Along
+      material: material(0, 0.3),
+      animation: animation(),
+      mix: mixDefault(paint(["#3f7a2a", "#e8b923", "#d8322a"])),
     },
   },
   architecture: {

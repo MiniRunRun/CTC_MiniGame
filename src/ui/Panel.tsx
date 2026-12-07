@@ -195,7 +195,7 @@ function StemControls() {
       <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
       <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />
-      {mode !== "branched" && <p className="hint">Branching is used by the Branched Flower architecture (06).</p>}
+      {mode !== "branched" && <p className="hint">Branching is used by the Branched Flower architecture (07).</p>}
     </>
   );
 }
@@ -276,6 +276,41 @@ function SepalControls() {
       )}
       <Slider label="Bud Count 花蕾数量" value={sp.budCount} min={0} max={8} step={1} onChange={(budCount) => set({ budCount })} />
       <ColorPicker label="Color 颜色" value={sp.color} onChange={(color) => set({ color })} />
+    </>
+  );
+}
+
+function FruitControls() {
+  const [f, set] = useLayer("fruit", "shape");
+  return (
+    <>
+      <Slider label="Number 果实数量" value={f.count} min={0} max={20} step={1} format={(n) => (n === 0 ? "0 · none 无" : String(n))} onChange={(count) => set({ count })} />
+      <Choice
+        label="Shape 形状"
+        value={f.shape}
+        onChange={(shape) => set({ shape })}
+        options={[
+          { value: "round", label: "Round 圆果" },
+          { value: "pepper", label: "Pepper 辣椒形" },
+          { value: "long", label: "Long 长条" },
+        ]}
+      />
+      <Slider label="Size 大小" value={f.size} min={0.01} max={0.3} step={0.005} format={cm} onChange={(size) => set({ size })} />
+      <Slider label="Width 粗细" value={f.width} min={0.4} max={1.6} step={0.01} format={pct} onChange={(width) => set({ width })} />
+      <Slider label="Curve 弯曲" value={f.curve} min={0} max={1} step={0.01} format={pct} onChange={(curve) => set({ curve })} />
+      <Slider label="Hang 下垂" value={f.hang} min={0} max={1} step={0.01} format={pct} onChange={(hang) => set({ hang })} />
+      <ColorPicker label="Color 颜色" value={f.color} onChange={(color) => set({ color })} />
+      <Slider
+        label="Husk 宿萼"
+        value={f.husk}
+        min={0}
+        max={1}
+        step={0.01}
+        format={(v) => (v < 0.02 ? "none 无" : v < 0.3 ? `${Math.round(v * 100)}% · cap 果蒂` : v < 0.98 ? `${Math.round(v * 100)}% · open lantern 半开灯笼` : "closed lantern 闭合灯笼")}
+        onChange={(husk) => set({ husk })}
+      />
+      {f.husk > 0.01 && <ColorPicker label="Husk Color 宿萼颜色" value={f.huskColor} onChange={(huskColor) => set({ huskColor })} />}
+      <p className="hint">Fruits hang along the middle of the stem. Color → Along with the ramp = unripe → ripe 生 → 熟.</p>
     </>
   );
 }
@@ -555,6 +590,7 @@ const PART_SECTIONS: PartSectionDef[] = [
   { part: "petals", en: "Petals", zh: "花瓣", open: true, Shape: PetalControls, also: "" },
   { part: "center", en: "Flower Center", zh: "花心", open: true, Shape: CenterControls, also: "" },
   { part: "sepals", en: "Sepals & Buds", zh: "萼片与花蕾", Shape: SepalControls, also: " (also buds 花蕾)" },
+  { part: "fruit", en: "Fruit", zh: "果实", Shape: FruitControls, also: " (also husks 宿萼)" },
 ];
 
 export default function Panel() {
@@ -572,16 +608,16 @@ export default function Panel() {
       {PART_SECTIONS.map((sec, i) => (
         <PartSection key={sec.part} num={String(i + 1).padStart(2, "0")} {...sec} />
       ))}
-      <Section num="06" en="Architecture" zh="整体结构" open>
+      <Section num="07" en="Architecture" zh="整体结构" open>
         <ArchitectureControls />
       </Section>
-      <Section num="07" en="Whole Plant Animation" zh="整体动画">
+      <Section num="08" en="Whole Plant Animation" zh="整体动画">
         <PlantAnimationControls />
       </Section>
-      <Section num="08" en="Scene" zh="场景">
+      <Section num="09" en="Scene" zh="场景">
         <SceneControls />
       </Section>
-      <Section num="09" en="Effect" zh="后期效果" open>
+      <Section num="10" en="Effect" zh="后期效果" open>
         <EffectControls />
       </Section>
     </aside>

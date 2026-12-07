@@ -40,6 +40,7 @@ const PART_LABEL: Record<PartName, string> = {
   petals: "Petals 花瓣",
   center: "Center 花心",
   sepals: "Sepals 萼片",
+  fruit: "Fruit 果实",
 };
 
 function LayerA() {

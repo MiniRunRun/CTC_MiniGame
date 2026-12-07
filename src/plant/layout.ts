@@ -26,6 +26,7 @@ export interface PlantLayout {
   flowers: Placement[];
   buds: Placement[];
   leaves: Placement[];
+  fruits: Placement[];
 }
 
 /** Rotation that turns +Y into the stem direction `tangent`, then spins by `azimuth` around it. */
@@ -52,6 +53,7 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
   const flowers: Placement[] = [];
   const buds: Placement[] = [];
   const leaves: Placement[] = [];
+  const fruits: Placement[] = [];
 
   const pedicelRadius = stem.thickness * 0.3;
 
@@ -153,6 +155,23 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
 
   // Leaves on the lower main stem. alternate = 1 per node (turning 180°), opposite = 2 (pairs turn 90°),
   // whorled = 3 per node (turning 60°). Upper leaves are a bit smaller.
+  // Fruits 果实: on short stalks along the middle of the stem (below the flowers of a spike), turning by the golden
+  // angle; Hang tips each one from pointing out along its stalk to hanging straight down. Flowerless plants have none.
+  const fruit = spec.fruit;
+  if (arch.mode !== "none" && fruit.count > 0) {
+    const n = Math.round(fruit.count);
+    const [f0, f1] = arch.mode === "spike" ? [0.22, 0.45] : [0.3, 0.82];
+    const down = new THREE.Vector3(0, -1, 0);
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? (f0 + f1) / 2 : f0 + (f1 - f0) * (i / (n - 1));
+      const p = main.getPointAt(t);
+      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.3, 55 * DEG);
+      const end = pedicel(p, d, fruit.size * 0.25 + stem.thickness * 2);
+      const dir = d.clone().lerp(down, fruit.hang).normalize();
+      fruits.push({ position: end, quaternion: pointing(dir), scale: 1 - 0.15 * (i / Math.max(1, n - 1)), openness: 0 });
+    }
+  }
+
   const leafSpec = spec.leaves;
   if (leafSpec.arrangement === "rosette") {
     // Rosette 莲座: every leaf at the base, spiraling out by the golden angle. Outer (first) leaves are the largest and
@@ -169,7 +188,7 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     }
     const stemGeometry = mergeGeometries(tubes);
     tubes.forEach((g) => g.dispose());
-    return { stemGeometry, flowers, buds, leaves };
+    return { stemGeometry, flowers, buds, leaves, fruits };
   }
   const perNode = leafSpec.arrangement === "alternate" ? 1 : leafSpec.arrangement === "opposite" ? 2 : 3;
   const nodeTurn = leafSpec.arrangement === "alternate" ? Math.PI : leafSpec.arrangement === "opposite" ? Math.PI / 2 : Math.PI / 3;
@@ -192,5 +211,5 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
 
   const stemGeometry = mergeGeometries(tubes);
   tubes.forEach((g) => g.dispose());
-  return { stemGeometry, flowers, buds, leaves };
+  return { stemGeometry, flowers, buds, leaves, fruits };
 }

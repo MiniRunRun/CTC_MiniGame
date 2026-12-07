@@ -136,7 +136,7 @@ function tear(amount: string, band: string, time: string, seed: string) {
 const TEAR_PART = tear("uAnGlitch", "uAnBand", "uAnTime", "uAnSeed");
 const TEAR_WHOLE = tear("uAnWGlitch", "uAnWBand", "uAnWTime", "0.0");
 
-const SEED = { stem: 1, leaves: 2, petals: 3, center: 4, sepals: 5 } as const;
+const SEED = { stem: 1, leaves: 2, petals: 3, center: 4, sepals: 5, fruit: 6 } as const;
 
 /**
  * Adds the motion to `material` (if any). `size` = the part's length (blade length, stem length…), so the

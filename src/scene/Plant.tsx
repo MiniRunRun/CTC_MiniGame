@@ -154,7 +154,7 @@ export default function Plant() {
   const layout = useMemo(
     () => layoutPlant(shapesOf(spec)),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
-    [p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size],
+    [p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang],
   );
   const assembly = useMemo(
     () => assemble(shapesOf(spec), layout),

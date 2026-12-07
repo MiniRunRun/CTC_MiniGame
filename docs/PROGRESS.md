@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-06 — Fruit part (果实) + Solanaceae (茄科): jalapeño, golden berry
+
+**Done:** owner reviewed a list of 13 plants (Chinese names, garden fit, what is new) and agreed to start with fruit +
+Solanaceae. New part **Fruit 果实** (`plant/fruit.ts`, panel section 06): shape round 圆果 / pepper 辣椒形 / long 长条,
+count, size, width, curve, hang, color, and **Husk 宿萼** (small = cap on top, 1 = closed 5-ribbed paper lantern) with
+its own color. Fruits hang on stalks along the middle of the stem (below the flowers of a spike); full part with
+Build / Material / Mix / Animation like every other part (two meshes: fruit + husk). New class **Solanaceae 茄科**
+(fruit, 5 star petals, anther cone, oval leaves, branched) and a **Plants 植物** preset row: 墨西哥辣椒 Jalapeño (the
+class preset) and 灯笼果 Golden Berry. Panel sections renumbered (Architecture is now 07).
+**Not finished / known issues:** the golden berry inside a closed lantern is hidden (husk is opaque); jalapeños are
+green and partly hidden by leaves at the default camera; fruits do not ripen over time yet (Color → Along with the
+ramp gives unripe → ripe as a look only).
+**Next:** owner review; other new classes from the list (Cucurbitaceae 西葫芦, Brassicaceae 羽衣甘蓝, snake plant,
+woody / bonsai, containers) if wanted.
+
 ## 2026-12-06 — Plant taxonomy built: 10 classes, presets, classifier, needs card (植物分类)
 
 **Done:** owner said "都做,按比例混合两类的需求" (do all 10 classes; blend the needs of the two closest classes in

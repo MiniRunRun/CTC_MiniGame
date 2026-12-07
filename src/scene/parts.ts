@@ -5,6 +5,7 @@
 // Settings come from spec.parts[entry.part]. Two parts cover two meshes each:
 //   stem   → the stem tubes and the receptacles (花托) under each flower
 //   sepals → the sepals and the buds (花蕾)
+//   fruit  → the fruits and their husks (宿萼, the calyx left on the fruit)
 import * as THREE from "three";
 import type { PlantSpec, PartName } from "../plant/spec";
 import type { PlantLayout } from "../plant/layout";
@@ -16,6 +17,7 @@ import { buildCenter } from "../plant/center";
 import { buildLeafGeometry } from "../plant/leaf";
 import { buildBudGeometry, buildSepalGeometry } from "../plant/sepal";
 import { buildFusedFlower } from "../plant/fused";
+import { buildFruitGeometry, buildHuskGeometry } from "../plant/fruit";
 
 /** A smooth geometry and the Form color it is built with (center types make several, one per color). */
 export interface SourcePiece {
@@ -167,5 +169,31 @@ export const PART_MESHES: PartMeshDef[] = [
       pieces: [{ geometry: buildBudGeometry(s.parts.sepals.shape, s.parts.petals.shape), color: s.parts.petals.shape.color }],
     }),
     place: (s) => ({ list: "buds", kind: "blob", size: s.parts.petals.shape.size * 0.6 }),
+  },
+  {
+    id: "fruit",
+    part: "fruit",
+    axis: "y",
+    roughness: 0.35, // shiny skin
+    halo: true,
+    follow: true,
+    inputs: (s) => [s.parts.fruit.shape],
+    source: (s) => ({ pieces: [{ geometry: buildFruitGeometry(s.parts.fruit.shape), color: s.parts.fruit.shape.color }] }),
+    place: (s) => ({ list: "fruits", kind: "blob", size: s.parts.fruit.shape.size }),
+  },
+  {
+    id: "husk",
+    part: "fruit",
+    axis: "y",
+    roughness: 0.75, // papery
+    doubleSide: true,
+    halo: false,
+    follow: true,
+    inputs: (s) => [s.parts.fruit.shape],
+    source: (s) => {
+      const g = buildHuskGeometry(s.parts.fruit.shape);
+      return { pieces: g ? [{ geometry: g, color: s.parts.fruit.shape.huskColor }] : [] };
+    },
+    place: (s) => ({ list: "fruits", kind: "blob", size: s.parts.fruit.shape.size * 1.3 }),
   },
 ];

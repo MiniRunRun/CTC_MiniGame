@@ -42,6 +42,8 @@ state before this; all ⚠️ / ❌ shapes now exist (rosette, succulent, compou
 
 > 你的例子"大茎大叶" → 对应 **7 天南星科**:粗茎、巨大叶片，喜阴、喜湿、不抗风。
 
+**已加(2026-12-06)**:11 **Solanaceae 茄科**(墨西哥辣椒、灯笼果):结果实、五瓣星形花、花药锥;阳光 55/80/100,水分 35/55/75,抗风 45。
+
 可以以后再加:睡莲科 Nymphaeaceae(漂浮叶，要水池)、桔梗科 Campanulaceae(钟状花)、松科(针叶)。
 
 ## 第 3 步：怎么从数值判断种类(建议做法)

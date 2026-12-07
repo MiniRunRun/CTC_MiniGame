@@ -9,7 +9,7 @@ import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type A
 
 export type ClassId =
   | "cactaceae" | "crassulaceae" | "asteraceae" | "lamiaceae" | "rosaceae"
-  | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns";
+  | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns" | "solanaceae";
 
 export type Range3 = [number, number, number]; // min / optimum / max, 0 – 100
 
@@ -54,12 +54,45 @@ type ShapePatch = { [P in keyof PartShapes]?: Partial<PartShapes[P]> } & { archi
 /** A full plant: the default plant with these shapes (materials, colors by part etc. stay default). */
 function preset(patch: ShapePatch): PlantSpec {
   const parts = { ...DEFAULT_SPEC.parts };
-  for (const k of ["stem", "leaves", "petals", "center", "sepals"] as const) {
+  for (const k of ["stem", "leaves", "petals", "center", "sepals", "fruit"] as const) {
     const p = patch[k];
     if (p) parts[k] = { ...parts[k], shape: { ...parts[k].shape, ...p } } as never;
   }
   return { ...DEFAULT_SPEC, parts, architecture: { ...DEFAULT_SPEC.architecture, ...patch.architecture } };
 }
+
+// Individual plants (not one per class): the owner's list, 2026-12-06. The class preset of Solanaceae is the jalapeño.
+const JALAPENO = preset({
+  stem: { shape: "curved", length: 0.6, thickness: 0.009, bend: 0.15, lean: 5, branches: 4, color: "#4f7f3a" },
+  leaves: { shape: "oval", count: 9, size: 0.1, arrangement: "alternate", angle: 55, color: "#3f7a32" },
+  petals: { shape: "pointed", count: 5, layers: 1, size: 0.035, curvature: -0.2, spread: 95, color: "#f6f4ee", symmetry: "radial" },
+  center: { type: "column", size: 0.012, height: 0.012, density: 40, color: "#d9c34a" },
+  sepals: { count: 5, shape: "round", budCount: 2 },
+  fruit: { shape: "pepper", count: 7, size: 0.085, width: 1.15, curve: 0.25, hang: 0.9, color: "#3f9a35", husk: 0.07, huskColor: "#2f5a22" },
+  architecture: { mode: "branched" },
+});
+
+const GOLDEN_BERRY = preset({
+  stem: { shape: "curved", length: 0.7, thickness: 0.008, bend: 0.25, lean: 10, branches: 3, color: "#5d8a45" },
+  leaves: { shape: "heart", count: 8, size: 0.11, arrangement: "alternate", angle: 50, color: "#5a9a45" },
+  petals: { shape: "round", count: 5, layers: 1, size: 0.04, curvature: 0.3, spread: 70, color: "#f2e27a", symmetry: "radial" },
+  center: { type: "column", size: 0.012, height: 0.01, density: 40, color: "#6a4a2a" },
+  sepals: { count: 5, shape: "pointed", budCount: 1 },
+  fruit: { shape: "round", count: 8, size: 0.03, width: 1, curve: 0, hang: 1, color: "#f2a81d", husk: 0.85, huskColor: "#d8c48a" },
+  architecture: { mode: "branched" },
+});
+
+export interface PlantPreset {
+  name: string;
+  en: string;
+  cls: ClassId;
+  spec: PlantSpec;
+}
+
+export const PLANT_PRESETS: PlantPreset[] = [
+  { name: "墨西哥辣椒", en: "Jalapeño", cls: "solanaceae", spec: JALAPENO },
+  { name: "灯笼果", en: "Golden Berry", cls: "solanaceae", spec: GOLDEN_BERRY },
+];
 
 export const CLASSES: PlantClass[] = [
   {
@@ -255,6 +288,19 @@ export const CLASSES: PlantClass[] = [
       sepals: { budCount: 0 },
       architecture: { mode: "none" },
     }),
+  },
+  {
+    id: "solanaceae", en: "Solanaceae", zh: "茄科", example: "辣椒、灯笼果、番茄",
+    needs: { sun: [55, 80, 100], water: [35, 55, 75], wind: 45 },
+    abilities: ["结果实", "喜温"],
+    features: [
+      [3, "fruit 结果实", (s) => is(flowering(s) && s.fruit.count > 0)],
+      [2, "5 star petals 五瓣星形花", (s) => near(petalCount(s), 5, 5, 1.5)],
+      [1, "anther cone 花药锥", (s) => is(flowering(s) && s.center.type === "column")],
+      [1, "oval leaves 椭圆叶", (s) => leafIs(s, "oval")],
+      [1, "branched 分枝", (s) => is(s.architecture.mode === "branched")],
+    ],
+    preset: JALAPENO,
   },
 ];
 

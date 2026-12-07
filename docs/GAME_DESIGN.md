@@ -31,6 +31,7 @@ Stamen and pistil are grouped together as "Flower Center".
 | 03 | **Petals / 花瓣** | Shape: round 圆形 / pointed 尖形 / wavy 波浪形 / *drawn* · Number 数量 (0 = none 无花瓣, 1 = spathe 佛焰苞) · Symmetry: radial / bilateral 两侧对称 · Layers: single 单层 / multi 多层 · Curvature 弯曲程度 · Spread 张开角度 |
 | 04 | **Flower Center / 花心** (stamen 雄蕊 + pistil 雌蕊) | Type: disc 圆盘形 / column 柱状 / stamen cluster 花蕊群 · Size 直径 · Height 突出程度 · Density 花蕊密度 · Color 中心颜色 |
 | 05 | **Sepals & Buds / 萼片与花蕾** | Sepal count 萼片数量 · Sepal shape 萼片形状 (*drawable*) · Bud shape 花蕾形状 · Bud count 未开放花蕾数量 |
+| 06 | **Fruit / 果实** | Number · Shape: round 圆果 / pepper 辣椒形 / long 长条 · Size · Width · Curve · Hang 下垂 · Color · Husk 宿萼 (cap 果蒂 → lantern 灯笼) · Husk color |
 
 ### Flower Architecture / 整体结构
 

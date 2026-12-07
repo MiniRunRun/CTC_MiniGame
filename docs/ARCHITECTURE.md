@@ -189,6 +189,11 @@ small JSON file, which the garden can reuse later.
   matches (Σ w·score / Σ w). `needsOf(spec)` → top two blended by `score − third score`, then `traitsOf` (leaf area
   = count·size²·shape width, stem radius, succulent, length/radius) vs the blended presets' traits → water / wind
   shifts, listed as `adjustments`. Preset buttons replace the whole spec (`usePlant.setState`).
+- **Fruit (`src/plant/fruit.ts`, part `fruit`):** `buildFruitGeometry` = lathe of `fruitRadius(shape, v)` × width ×
+  size along +Y, bent sideways by `curve`; `buildHuskGeometry` = 5-ribbed shell down to `husk` × 2.4 × size:
+  max(fruit radius × 1.08, lantern bulge × smoothstep(husk 0.25–0.5)). layout.ts places `fruits` on pedicels along
+  t 0.3–0.82 (spike 0.22–0.45), direction = stalk → down by `hang`; assemble list `fruits`; parts.ts meshes
+  `fruit` + `husk` (both part `fruit`). Solanaceae + `PLANT_PRESETS` in taxonomy.ts.
 - **New shapes for the classes:** leaf `succulent` = front blade `puff` 0.85 + back blade `puff` −0.45 with flipped
   winding, merged; leaf `compound` = midrib blade + 9 leaflet pairs (rotated ±55°, placed on the drooping midrib),
   aAlong rewritten to x / length. Leaf arrangement `rosette` = all leaves at t 0.01, golden-angle turns, inner ones
