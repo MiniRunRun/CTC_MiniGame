@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-06 — Trees and palms: Lauraceae, Moraceae, Arecaceae (木本科)
+
+**Done:** new architecture **Tree 树** (stem = trunk; Branching = limbs from the upper trunk at 50°, each forking
+into two twigs; flowers at twig tips; leaves and fruits spread over the limbs) and leaf arrangement **Crown 顶生叶冠**
+(all leaves at the stem top, like Rosette at the bottom). Leaf count now up to 60, fruit width up to 250 %. Presets
+can now also set a surface pattern per part (bark = Cracks on trunks, Scales on palm trunks / jackfruit / snake
+fruit). Three new families: **樟科 Lauraceae** (tree, oval glossy leaves, big one-seed fruit — avocado), **桑科
+Moraceae** (tree, huge fruit — jackfruit), **棕榈科 Arecaceae** (unbranched trunk with a crown of fronds, fruit
+cluster under it — palm / snake fruit). Receptacles are now capped by flower size, so thick trunks don't put big
+knobs under tiny flowers. 17 families; every preset classifies as its own at 100 %.
+**Not finished / known issues:** limbs fork only once; jackfruit grows on limbs, not on the trunk; the default
+camera is close for tall trees (zoom out). 番杏科 Aizoaceae and the containers (jars) still not done.
+**Next:** owner review.
+
 ## 2026-12-06 — Presets are families only; + Cucurbitaceae, Brassicaceae, Asparagaceae
 
 **Done:** owner: "我要的是不同的科，不是具体的植物" — removed the Plants 植物 row (jalapeño / golden berry presets);

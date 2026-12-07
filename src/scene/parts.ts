@@ -64,6 +64,14 @@ export function flowerFused(spec: PlantSpec): boolean {
   return b.mode === "fused" && b.flower;
 }
 
+/** Receptacle 花托 under each flower: as thick as the stem, but never much bigger than the flower (a thick tree
+ *  trunk must not put huge knobs under tiny flowers). */
+function receptacleRadius(s: PlantSpec): number {
+  const p = s.parts.petals.shape;
+  const flower = (p.count > 0 ? p.size * 0.35 : s.parts.center.shape.size * 0.6) + 0.003;
+  return Math.min(s.parts.stem.shape.thickness * 0.9, flower);
+}
+
 export const PART_MESHES: PartMeshDef[] = [
   {
     id: "stem",
@@ -84,11 +92,11 @@ export const PART_MESHES: PartMeshDef[] = [
     halo: true,
     follow: true,
     onStem: true,
-    inputs: (s) => [s.parts.stem.shape.thickness, s.parts.stem.shape.color],
+    inputs: (s) => [receptacleRadius(s), s.parts.stem.shape.color],
     source: (s) => ({
-      pieces: [{ geometry: new THREE.SphereGeometry(s.parts.stem.shape.thickness * 0.9, 16, 10), color: s.parts.stem.shape.color }],
+      pieces: [{ geometry: new THREE.SphereGeometry(receptacleRadius(s), 16, 10), color: s.parts.stem.shape.color }],
     }),
-    place: (s) => ({ list: "receptacles", kind: "blob", size: s.parts.stem.shape.thickness }),
+    place: (s) => ({ list: "receptacles", kind: "blob", size: receptacleRadius(s) }),
   },
   {
     id: "leaf",

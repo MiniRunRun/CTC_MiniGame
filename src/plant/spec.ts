@@ -19,11 +19,12 @@ export interface StemSpec {
 // succulent 肉质 = thick, puffed leaf (two bulging faces); compound 复叶 = pinnate frond, leaflets along a midrib.
 export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "drawn";
 // rosette 莲座 = all leaves at the base of the stem, spiraling out in rings (succulents, ferns)
-export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette";
+// crown 顶生叶冠 = all leaves at the top of the stem (palms)
+export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette" | "crown";
 
 export interface LeafSpec {
   shape: LeafShape;
-  count: number; // total leaves on the main stem, 0 – 16
+  count: number; // total leaves, 0 – 60 (trees need many)
   size: number; // leaf length, 0.04 – 0.3
   arrangement: LeafArrangement; // 互生 1 per node / 对生 2 per node / 轮生 3 per node
   angle: number; // angle between leaf and stem, 15 – 90°
@@ -85,7 +86,7 @@ export interface FruitSpec {
   shape: FruitShape;
   count: number; // fruits on the plant, 0 – 20
   size: number; // fruit length, 0.01 – 0.3
-  width: number; // 0.4 – 1.6, fatter or thinner than the shape's own proportions
+  width: number; // 0.4 – 2.5, fatter or thinner than the shape's own proportions
   curve: number; // 0 – 1, the fruit bends sideways toward the tip (peppers)
   hang: number; // 0 (sticks out from the stem) – 1 (hangs straight down)
   color: string;
@@ -93,7 +94,8 @@ export interface FruitSpec {
   huskColor: string;
 }
 
-export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none";
+// tree 树 = the stem is a trunk with limbs that fork into twigs; leaves and fruits spread over the limbs
+export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none" | "tree";
 
 export interface ArchitectureSpec {
   mode: ArchitectureMode; // 单茎单花 / 分枝多花 / 穗状花序 / 聚集式花序

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-06 — Trees are an architecture, palms a leaf arrangement
+
+**Choice:** woody plants reuse the stem as the trunk: `architecture.mode = "tree"` adds forking limbs that carry
+leaves, flowers and fruit; palms are a normal unbranched stem with leaf arrangement `crown`. Bark comes from the
+existing surface patterns (Cracks / Scales), set by the family preset.
+**Why:** the owner asked for tree families (樟科, 桑科, 棕榈科); this keeps one plant pipeline (same parts, layers,
+materials) instead of a separate tree generator, and palms really are "a rosette on top of a trunk".
+**Alternatives considered:** a recursive L-system tree (more realistic, much heavier, and a new set of controls);
+a separate Trunk part (duplicates the stem).
+
 ## 2026-12-06 — Fruit is a full part; the husk belongs to it
 
 **Choice:** `fruit` is a sixth PartName with the same five layers as the others; its husk (persistent calyx) is a

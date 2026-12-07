@@ -5,12 +5,13 @@
 // classify(): similarity % to every class. needsOf(): the needs of the two closest classes, blended in proportion
 // to their similarity above the third-closest class (owner decision 2026-12-06), then nudged by continuous traits (leaf area, thickness,
 // slenderness) compared with the presets of those classes. Pure logic, no three.js.
-import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type ArchitectureSpec, shapesOf } from "./spec";
+import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type ArchitectureSpec, type PatternSpec, shapesOf } from "./spec";
 
 export type ClassId =
   | "cactaceae" | "crassulaceae" | "asteraceae" | "lamiaceae" | "rosaceae"
   | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns"
-  | "solanaceae" | "cucurbitaceae" | "brassicaceae" | "asparagaceae";
+  | "solanaceae" | "cucurbitaceae" | "brassicaceae" | "asparagaceae"
+  | "lauraceae" | "moraceae" | "arecaceae";
 
 export type Range3 = [number, number, number]; // min / optimum / max, 0 – 100
 
@@ -43,6 +44,9 @@ function near(x: number, lo: number, hi: number, soft: number): number {
 }
 const is = (b: boolean) => (b ? 1 : 0);
 const flowering = (s: PlantShapes) => s.architecture.mode !== "none";
+const tree = (s: PlantShapes) => s.architecture.mode === "tree";
+const fruitSize = (s: PlantShapes) => (flowering(s) && s.fruit.count > 0 ? s.fruit.size : 0);
+const BARK: Partial<PatternSpec> = { type: "cracks", scale: 14, color: "#2e2218", amount: 0.7, bump: 0.6 };
 const petalCount = (s: PlantShapes) => (flowering(s) ? s.petals.count : -10); // flowerless never matches a count
 const leafy = (s: PlantShapes) => s.leaves.count > 0;
 const leafIs = (s: PlantShapes, ...shapes: string[]) => is(leafy(s) && shapes.includes(s.leaves.shape));
@@ -50,14 +54,23 @@ const arranged = (s: PlantShapes, a: string) => is(leafy(s) && s.leaves.arrangem
 const bilateral = (s: PlantShapes) => flowering(s) && s.petals.symmetry === "bilateral" && s.petals.count > 1;
 
 // ---- presets ----
-type ShapePatch = { [P in keyof PartShapes]?: Partial<PartShapes[P]> } & { architecture?: Partial<ArchitectureSpec> };
+type ShapePatch = { [P in keyof PartShapes]?: Partial<PartShapes[P]> } & {
+  architecture?: Partial<ArchitectureSpec>;
+  /** Surface pattern per part (bark on a trunk, scales on a fruit). */
+  patterns?: { [P in keyof PartShapes]?: Partial<PatternSpec> };
+};
 
-/** A full plant: the default plant with these shapes (materials, colors by part etc. stay default). */
+/** A full plant: the default plant with these shapes (other materials, colors by part etc. stay default). */
 function preset(patch: ShapePatch): PlantSpec {
   const parts = { ...DEFAULT_SPEC.parts };
   for (const k of ["stem", "leaves", "petals", "center", "sepals", "fruit"] as const) {
     const p = patch[k];
     if (p) parts[k] = { ...parts[k], shape: { ...parts[k].shape, ...p } } as never;
+    const pat = patch.patterns?.[k];
+    if (pat) {
+      const m = parts[k].material;
+      parts[k] = { ...parts[k], material: { ...m, pattern: { ...m.pattern, ...pat } } } as never;
+    }
   }
   return { ...DEFAULT_SPEC, parts, architecture: { ...DEFAULT_SPEC.architecture, ...patch.architecture } };
 }
@@ -340,6 +353,69 @@ export const CLASSES: PlantClass[] = [
       center: { type: "stamens", size: 0.01, height: 0.02, density: 6, color: "#e8e0b0" },
       sepals: { count: 0, budCount: 3 },
       architecture: { mode: "spike", flowers: 12 },
+    }),
+  },
+  {
+    id: "lauraceae", en: "Lauraceae", zh: "樟科", example: "牛油果、樟树、月桂",
+    needs: { sun: [50, 75, 95], water: [40, 55, 75], wind: 50 },
+    abilities: ["木本", "常绿", "结大果"],
+    features: [
+      [3, "tree 乔木", (s) => is(tree(s))],
+      [2, "glossy oval leaves 椭圆革质叶", (s) => leafIs(s, "oval")],
+      [2, "big one-seed fruit 大核果", (s) => near(fruitSize(s), 0.06, 0.16, 0.04) * is(s.fruit.shape === "round")],
+      [1, "tiny flowers 小花", (s) => is(flowering(s)) * near(s.petals.size, 0.02, 0.06, 0.03)],
+    ],
+    preset: preset({
+      stem: { shape: "curved", length: 1.4, thickness: 0.035, bend: 0.15, lean: 4, branches: 5, color: "#6a5040" },
+      leaves: { shape: "oval", count: 60, size: 0.15, arrangement: "alternate", angle: 55, color: "#3a6a30" },
+      petals: { shape: "pointed", count: 6, layers: 1, size: 0.03, curvature: 0.1, spread: 80, color: "#d8e0a0", symmetry: "radial" },
+      center: { type: "stamens", size: 0.01, height: 0.008, density: 9, color: "#e8d060" },
+      sepals: { count: 0, budCount: 0 },
+      fruit: { shape: "round", count: 6, size: 0.1, width: 0.75, curve: 0.05, hang: 1, color: "#3a5a22", husk: 0.04, huskColor: "#5a4a30" },
+      architecture: { mode: "tree" },
+      patterns: { stem: BARK },
+    }),
+  },
+  {
+    id: "moraceae", en: "Moraceae", zh: "桑科", example: "菠萝蜜、无花果、桑树",
+    needs: { sun: [60, 85, 100], water: [50, 70, 90], wind: 40 },
+    abilities: ["木本", "结巨大果", "喜热"],
+    features: [
+      [3, "tree 乔木", (s) => is(tree(s))],
+      [3, "huge fruit 巨大果", (s) => near(fruitSize(s), 0.2, 0.3, 0.06)],
+      [1, "big leaves 大叶", (s) => is(leafy(s)) * near(s.leaves.size, 0.15, 0.3, 0.05)],
+      [1, "fruit on the tree 结果", (s) => is(flowering(s) && s.fruit.count > 0)],
+    ],
+    preset: preset({
+      stem: { shape: "straight", length: 1.6, thickness: 0.045, bend: 0, lean: 2, branches: 4, color: "#5a4a3a" },
+      leaves: { shape: "oval", count: 56, size: 0.19, arrangement: "alternate", angle: 60, color: "#356a30" },
+      petals: { count: 0, symmetry: "radial" },
+      center: { type: "column", size: 0.02, height: 0.03, density: 40, color: "#a8b04a" },
+      sepals: { count: 0, budCount: 0 },
+      fruit: { shape: "long", count: 4, size: 0.24, width: 2.2, curve: 0, hang: 1, color: "#8a9a3a", husk: 0.03, huskColor: "#5a4a30" },
+      architecture: { mode: "tree" },
+      patterns: { stem: BARK, fruit: { type: "scales", scale: 30, color: "#4a5a1a", amount: 0.5, bump: 0.8 } },
+    }),
+  },
+  {
+    id: "arecaceae", en: "Arecaceae", zh: "棕榈科", example: "椰子、蛇皮果、棕榈",
+    needs: { sun: [55, 80, 100], water: [40, 60, 80], wind: 75 },
+    abilities: ["木本", "柔韧抗风", "喜热"],
+    features: [
+      [4, "crown of leaves 顶生叶冠", (s) => arranged(s, "crown")],
+      [2, "big fronds 大羽状叶", (s) => leafIs(s, "compound", "slender") * near(s.leaves.size, 0.2, 0.3, 0.08)],
+      [2, "unbranched trunk 不分枝树干", (s) => is(s.architecture.mode !== "branched" && s.architecture.mode !== "tree") * near(s.stem.thickness, 0.02, 0.08, 0.012)],
+      [1, "tall 高", (s) => near(s.stem.length, 0.9, 2, 0.4)],
+    ],
+    preset: preset({
+      stem: { shape: "curved", length: 1.3, thickness: 0.03, bend: 0.2, lean: 8, color: "#7a6a52" },
+      leaves: { shape: "compound", count: 11, size: 0.3, arrangement: "crown", angle: 70, color: "#3f7a32" },
+      petals: { shape: "pointed", count: 3, layers: 1, size: 0.03, curvature: 0, spread: 60, color: "#e8e0b0", symmetry: "radial" },
+      center: { type: "stamens", size: 0.01, height: 0.006, density: 6, color: "#d8c060" },
+      sepals: { count: 0, budCount: 0 },
+      fruit: { shape: "round", count: 9, size: 0.05, width: 0.9, curve: 0, hang: 0.85, color: "#7a2a1a", husk: 0.05, huskColor: "#5a4a30" },
+      architecture: { mode: "single" },
+      patterns: { stem: { type: "scales", scale: 10, color: "#4a3e2e", amount: 0.6, bump: 0.7 }, fruit: { type: "scales", scale: 22, color: "#2a1008", amount: 0.7, bump: 0.6 } },
     }),
   },
 ];

@@ -195,7 +195,7 @@ function StemControls() {
       <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
       <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />
-      {mode !== "branched" && <p className="hint">Branching is used by the Branched Flower architecture (07).</p>}
+      {mode !== "branched" && mode !== "tree" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
     </>
   );
 }
@@ -221,7 +221,7 @@ function LeafControls() {
       {l.shape === "drawn" && (
         <DrawPad width={(v) => leafWidth("drawn", v, l.drawn)} color={l.color} onDraw={(drawn) => set({ drawn })} />
       )}
-      <Slider label="Number 叶片数量" value={l.count} min={0} max={16} step={1} onChange={(count) => set({ count })} />
+      <Slider label="Number 叶片数量" value={l.count} min={0} max={60} step={1} onChange={(count) => set({ count })} />
       <Slider label="Size 大小" value={l.size} min={0.04} max={0.3} step={0.005} format={cm} onChange={(size) => set({ size })} />
       <Choice
         label="Arrangement 排列"
@@ -232,6 +232,7 @@ function LeafControls() {
           { value: "opposite", label: "Opposite 对生" },
           { value: "whorled", label: "Whorled 轮生" },
           { value: "rosette", label: "Rosette 莲座" },
+          { value: "crown", label: "Crown 顶生叶冠" },
         ]}
       />
       <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />
@@ -296,7 +297,7 @@ function FruitControls() {
         ]}
       />
       <Slider label="Size 大小" value={f.size} min={0.01} max={0.3} step={0.005} format={cm} onChange={(size) => set({ size })} />
-      <Slider label="Width 粗细" value={f.width} min={0.4} max={1.6} step={0.01} format={pct} onChange={(width) => set({ width })} />
+      <Slider label="Width 粗细" value={f.width} min={0.4} max={2.5} step={0.01} format={pct} onChange={(width) => set({ width })} />
       <Slider label="Curve 弯曲" value={f.curve} min={0} max={1} step={0.01} format={pct} onChange={(curve) => set({ curve })} />
       <Slider label="Hang 下垂" value={f.hang} min={0} max={1} step={0.01} format={pct} onChange={(hang) => set({ hang })} />
       <ColorPicker label="Color 颜色" value={f.color} onChange={(color) => set({ color })} />
@@ -331,12 +332,14 @@ function ArchitectureControls() {
           { value: "spike", label: "Spike 穗状花序" },
           { value: "cluster", label: "Cluster 聚集式花序" },
           { value: "none", label: "None 无花 (ferns)" },
+          { value: "tree", label: "Tree 树" },
         ]}
       />
       {(a.mode === "spike" || a.mode === "cluster") && (
         <Slider label="Flowers 花朵数量" value={a.flowers} min={3} max={30} step={1} onChange={(flowers) => set({ flowers })} />
       )}
       {a.mode === "branched" && <p className="hint">Set the number of branches in 01 Stem → Branching.</p>}
+      {a.mode === "tree" && <p className="hint">The stem is the trunk. 01 Stem → Branching = number of limbs (each forks in two). Leaves spread over the limbs unless Arrangement is Rosette or Crown.</p>}
     </>
   );
 }

@@ -194,6 +194,11 @@ small JSON file, which the garden can reuse later.
   max(fruit radius × 1.08, lantern bulge × smoothstep(husk 0.25–0.5)). layout.ts places `fruits` on pedicels along
   t 0.3–0.82 (spike 0.22–0.45), direction = stalk → down by `hang`; assemble list `fruits`; parts.ts meshes
   `fruit` + `husk` (both part `fruit`). 14 families in taxonomy.ts `CLASSES` (one preset each, no per-plant presets).
+- **Tree / Crown (layout.ts):** `mode = "tree"`: `stem.branches` limbs (CatmullRom, rising, tube r = trunk·0.6 →
+  ·0.27) from t 0.5–0.92, each forking at 60 % into two twigs; `limbs` collects every limb + the trunk top. Leaves
+  (non-rosette/crown) go over `limbs` at golden-ratio steps, fruits over the limbs (not the trunk top). `crown` =
+  rosette placement at t 0.995; fruits then sit at t 0.8–0.93. Receptacle radius = min(trunk·0.9, flower size)
+  (parts.ts `receptacleRadius`). taxonomy.ts `preset({ patterns })` patches `material.pattern` per part.
 - **New shapes for the classes:** leaf `succulent` = front blade `puff` 0.85 + back blade `puff` −0.45 with flipped
   winding, merged; leaf `compound` = midrib blade + 9 leaflet pairs (rotated ±55°, placed on the drooping midrib),
   aAlong rewritten to x / length. Leaf arrangement `rosette` = all leaves at t 0.01, golden-angle turns, inner ones
