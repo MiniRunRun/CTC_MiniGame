@@ -140,7 +140,7 @@ const FRAG_COLOR = /* glsl */ `
 #ifdef SF_TSL
 vec4 sfT = sfTsl(vSfLoc, vSfOff);
 float sfPat = sfT.a;
-vec3 sfCol = sfT.r < 0.0 ? diffuseColor.rgb : max(sfT.rgb, vec3(0.0)); // −1 = height only: keep the part's color
+vec3 sfCol = sfT.r < -50.0 ? diffuseColor.rgb : max(sfT.rgb, vec3(0.0)); // −100 = height only: keep the part's color
 #else
 float sfPat = sfPattern(vSfObj * uSfScale);
 vec3 sfCol = uSfColor;

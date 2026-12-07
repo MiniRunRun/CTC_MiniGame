@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-07 — TSL Textures: copy MaterialX noise bit for bit, check against the live library
+**Choice:** our GLSL uses the same hash (Bob Jenkins lookup3, 2/3/4 args), gradients, scales (0.6616 / 0.982) and
+Worley metric (squared distance) as three's MaterialX nodes, and each texture is compared with the original rendered
+live at default params (`compare.html` vs. the library's own page).
+**Why:** with the same noise the formulas give the same picture, so the original pages are a ground truth; smaller
+differences (sqrt vs squared, vec2 vs vec3 noise) changed looks a lot and were only visible side by side.
+**Alternatives considered:** our own cheaper hash (fine-looking but different layouts, can't verify by eye).
+
 ## 2026-12-06 — TSL Textures as one-value patterns in our own GLSL
 **Choice:** add the TSL Textures list as new `PatternType`s written in plain WebGL GLSL, each returning one 0–1 value,
 inside the existing `patternAt()`; one catalog (`scene/patterns.ts`) feeds every menu; menus became a grouped dropdown.

@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-07 — TSL Textures checked side by side with the originals
+
+**Done:** rendered the original library live (its online page, default params, same sphere / lights) next to a new
+dev page `compare.html` (`src/dev/tslCompare.ts`, `?only=a,b&cols=&cell=&p=type=v1:v2`) and went through all 42.
+Fixes: exact MaterialX hashes (lookup3 3- and 4-arg; cell noise and vec3 noise) so layouts are identical; Worley now
+returns squared distances (three's TSL wrapper uses metric 1 — circle decor, runny eggs, reticular veins, rough clay,
+smoke, caustics, roman paving); 2D Perlin where TSL noise() gets a float (bricks' per-brick color — was green);
+wood colors (the original's `Color(0.8, 0.4, 0)` is linear); the "height only" marker is now rgb −100 (−1 hid any
+texture whose red went below 0: caustics, rust showed white); water drops NaN (`sqrt` of −1e−7) → black; static
+lost a wrong lower clamp; halftone is the original's square dot grid. Now 39 of 42 match the original by eye.
+**Not finished / known issues:** halftone and static are screen-space in the original (here fixed to the part, sized
+like the demo sphere); protozoa has no matcap (view) term; karst's dark specks have slightly grayer halos. Concrete /
+rough clay / water drops are normal maps in the original, compared only as bump.
+**Next:** owner check in the app.
+
 ## 2026-12-07 — TSL Textures ported one by one, with their own parameters and colors
 
 **Done:** read every texture's source (boytchev.github.io/tsl-textures/src/*.js, MIT) and its page's slider ranges;

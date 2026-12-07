@@ -146,7 +146,9 @@ small JSON file, which the garden can reuse later.
   for light coming from behind (Habel et al. 2007). When on, Surface translucency is skipped for that part.
 - **Patterns (`src/scene/patterns.ts` + `glsl.ts patternAt`):** 47 one-value 3D patterns (7 original + 40 after TSL
   Textures), id = position in `PATTERNS` + 1; used by Surface Pattern (uSfType) and Mix masks (uMxType; along = 100,
-  up = 101). Menus use `ui/PatternPicker.tsx`.
+  up = 101). Menus use `ui/PatternPicker.tsx`. Ids ≥ 6 (marble, wood, the 40 TSL ones) are formula-by-formula GLSL ports in
+  `src/scene/tslTextures.ts` (per-texture params / colors, MaterialX noise with the same hashes); each returns
+  vec4(rgb, value), rgb −100 = height only. Dev check: `compare.html` (`src/dev/tslCompare.ts`, not in the build).
 - **Leaf photo maps (`src/scene/leafPhoto.ts`, `LeafLookSpec.photo / backPhoto / relief / displace`):** photo →
   mask (border median color) → base/tip axis (guessed by PCA, editable) → per-row edge scan → straightened 256 × 512
   maps: albedo (rgb, sRGB decoded in the shader) + thickness (a); normal (rgb) + height (a). Cached by photo + marks.

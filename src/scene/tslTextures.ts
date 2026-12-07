@@ -2,8 +2,8 @@
 // (https://boytchev.github.io/tsl-textures/, MIT License). Each texture below follows its src/<name>.js formula
 // line by line, with the same parameters (names, ranges and defaults from its online page) and colors.
 // Differences, all because we are WebGL onBeforeCompile patches, not TSL node materials:
-//   • noise  = MaterialX Perlin (same hash / gradients / fade as three's mx_noise_float); its vec3 version and the
-//              Worley cell jitter use our own hash, so the exact random layout differs, the look does not.
+//   • noise  = MaterialX Perlin, vec3 Perlin, cell noise and Worley with the same hashes (Bob Jenkins' lookup3) /
+//              gradients / fade as three's mx_noise, so the random layouts match the originals.
 //   • position = the part's own space, centered on its bounding sphere and scaled to radius ≈ 1 (like their
 //              sphere), axes turned so their y (up) runs along the part's length; each copy (leaf, petal) adds
 //              its own offset (like their `seed`), so copies differ.
@@ -11,7 +11,7 @@
 //              term is left out; the normal-map-only ones (concrete, rough clay, water drops) give a height that
 //              drives our Bump (their color stays the part's own).
 //   • `seed` is not a slider (the per-copy offset does that job). Opacity outputs are dropped (Fade does it).
-// Every texture returns vec4(rgb, value): rgb = its color (or −1 = keep the part's color), value = 0…1 where its
+// Every texture returns vec4(rgb, value): rgb = its color (or −100 = keep the part's color), value = 0…1 where its
 // feature is (stripes, spots, joints…), used by Bump / Holes / Fade / Glow / Depth and as a Lab / Mix mask.
 
 export interface TslParam {
@@ -46,7 +46,7 @@ export const TSL: Record<string, TslDef> = {
   wood: {
     params: [S(2.5, 4, 1), p("rings", "Rings 年轮", 1, 10, 4.5), p("lengths", "Lengths 长度", 1, 10, 1), p("angle", "Angle 角度", -90, 90, 0, 1),
       p("fibers", "Fibers 纤维", 0, 1, 0.3), p("fibersDensity", "Fiber Density 纤维密度", 2, 15, 10)],
-    colors: [COLOR("#cc6600"), BG("#661a00")],
+    colors: [COLOR("#e7aa00"), BG("#aa5900")], // the original's linear Color(0.8, 0.4, 0) / (0.4, 0.1, 0) as sRGB hex
   },
   brain: { params: [S(), p("smooth", "Smooth 平滑", 0, 1, 0.5)], colors: [COLOR("#ffd0d0"), BG("#500000")] },
   bricks: {
@@ -124,13 +124,40 @@ export const TSL_HELPERS = /* glsl */ `
 #define TX_PI 3.14159265
 uint txRot(uint x, uint k) { return (x << k) | (x >> (32u - k)); }
 // MaterialX hash (Bob Jenkins' final mix), as in three's mx_noise.
-uint txHash(int x, int y, int z) {
-  uint a = 0xdeadbeefu + (3u << 2u) + 13u;
-  uint b = a, c = a;
-  a += uint(x + 65536); b += uint(y + 65536); c += uint(z + 65536);
+void txFinal(inout uint a, inout uint b, inout uint c) {
   c ^= b; c -= txRot(b, 14u); a ^= c; a -= txRot(c, 11u); b ^= a; b -= txRot(a, 25u);
   c ^= b; c -= txRot(b, 16u); a ^= c; a -= txRot(c, 4u); b ^= a; b -= txRot(a, 14u);
   c ^= b; c -= txRot(b, 24u);
+}
+void txMix(inout uint a, inout uint b, inout uint c) {
+  a -= c; a ^= txRot(c, 4u); c += b;
+  b -= a; b ^= txRot(a, 6u); a += c;
+  c -= b; c ^= txRot(b, 8u); b += a;
+  a -= c; a ^= txRot(c, 16u); c += b;
+  b -= a; b ^= txRot(a, 19u); a += c;
+  c -= b; c ^= txRot(b, 4u); b += a;
+}
+uint txHash(int x, int y) {
+  uint a = 0xdeadbeefu + (2u << 2u) + 13u;
+  uint b = a, c = a;
+  a += uint(x); b += uint(y);
+  txFinal(a, b, c);
+  return c;
+}
+uint txHash(int x, int y, int z) {
+  uint a = 0xdeadbeefu + (3u << 2u) + 13u;
+  uint b = a, c = a;
+  a += uint(x); b += uint(y); c += uint(z);
+  txFinal(a, b, c);
+  return c;
+}
+uint txHash(int x, int y, int z, int w) {
+  uint a = 0xdeadbeefu + (4u << 2u) + 13u;
+  uint b = a, c = a;
+  a += uint(x); b += uint(y); c += uint(z);
+  txMix(a, b, c);
+  a += uint(w);
+  txFinal(a, b, c);
   return c;
 }
 float txGrad(uint h, float x, float y, float z) {
@@ -155,8 +182,38 @@ float txNoise(vec3 p) {
   float n111 = txGrad(txHash(X + 1, Y + 1, Z + 1), f.x - 1.0, f.y - 1.0, f.z - 1.0);
   return 0.982 * mix(mix(mix(n000, n100, u), mix(n010, n110, u), v), mix(mix(n001, n101, u), mix(n011, n111, u), v), w);
 }
+// 2D mx_noise_float: what TSL's noise() does with a float argument (it becomes vec2(x, x)).
+float txGrad2(uint h, float x, float y) {
+  h &= 7u;
+  float u = h < 4u ? x : y, v = 2.0 * (h < 4u ? y : x);
+  return ((h & 1u) != 0u ? -u : u) + ((h & 2u) != 0u ? -v : v);
+}
+float txNoise2(vec2 p) {
+  vec2 i = floor(p), f = p - i;
+  int X = int(i.x), Y = int(i.y);
+  float u = txFade(f.x), v = txFade(f.y);
+  return 0.6616 * mix(mix(txGrad2(txHash(X, Y), f.x, f.y), txGrad2(txHash(X + 1, Y), f.x - 1.0, f.y), u),
+                      mix(txGrad2(txHash(X, Y + 1), f.x, f.y - 1.0), txGrad2(txHash(X + 1, Y + 1), f.x - 1.0, f.y - 1.0), u), v);
+}
 float txNoise(vec3 p, float m, float a) { return txNoise(p) * m + a; }
-vec3 txNoise3(vec3 p) { return vec3(txNoise(p), txNoise(p + vec3(19.1, 33.4, 47.2)), txNoise(p + vec3(74.2, -124.5, 99.4))); }
+vec3 txGrad3(int X, int Y, int Z, float x, float y, float z) {
+  return vec3(txGrad(txHash(X, Y, Z, 0), x, y, z), txGrad(txHash(X, Y, Z, 1), x, y, z), txGrad(txHash(X, Y, Z, 2), x, y, z));
+}
+// mx_noise_vec3: three independent Perlin noises (MaterialX's 4-argument hash).
+vec3 txNoise3(vec3 p) {
+  vec3 i = floor(p), f = p - i;
+  int X = int(i.x), Y = int(i.y), Z = int(i.z);
+  float u = txFade(f.x), v = txFade(f.y), w = txFade(f.z);
+  vec3 n000 = txGrad3(X, Y, Z, f.x, f.y, f.z);
+  vec3 n100 = txGrad3(X + 1, Y, Z, f.x - 1.0, f.y, f.z);
+  vec3 n010 = txGrad3(X, Y + 1, Z, f.x, f.y - 1.0, f.z);
+  vec3 n110 = txGrad3(X + 1, Y + 1, Z, f.x - 1.0, f.y - 1.0, f.z);
+  vec3 n001 = txGrad3(X, Y, Z + 1, f.x, f.y, f.z - 1.0);
+  vec3 n101 = txGrad3(X + 1, Y, Z + 1, f.x - 1.0, f.y, f.z - 1.0);
+  vec3 n011 = txGrad3(X, Y + 1, Z + 1, f.x, f.y - 1.0, f.z - 1.0);
+  vec3 n111 = txGrad3(X + 1, Y + 1, Z + 1, f.x - 1.0, f.y - 1.0, f.z - 1.0);
+  return 0.982 * mix(mix(mix(n000, n100, u), mix(n010, n110, u), v), mix(mix(n001, n101, u), mix(n011, n111, u), v), w);
+}
 float txFractal(vec3 p, float oct) {
   float r = 0.0, a = 1.0;
   int n = int(oct);
@@ -169,10 +226,13 @@ vec3 txFractal3(vec3 p, float oct) {
   for (int i = 0; i < 16; i++) { if (i >= n) break; r += a * txNoise3(p); a *= 0.5; p *= 2.0; }
   return r;
 }
+// mx_cell_noise_vec3: random 0–1 per integer cell.
 vec3 txCell(vec3 c) {
-  return fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
+  int X = int(floor(c.x)), Y = int(floor(c.y)), Z = int(floor(c.z));
+  return vec3(float(txHash(X, Y, Z, 0)), float(txHash(X, Y, Z, 1)), float(txHash(X, Y, Z, 2))) / 4294967295.0;
 }
-// mx_worley_noise_vec3: distances to the nearest three cell points (F1, F2, F3), jitter 1.
+// mx_worley_noise_vec3: the nearest three cell points (F1, F2, F3), jitter 1, same hash as MaterialX. three's TSL wrapper
+// passes metric 1, so these are SQUARED distances (no sqrt) — that is what the originals were tuned with.
 vec3 txWorley(vec3 p) {
   vec3 i = floor(p), f = p - i;
   float d1 = 1e6, d2 = 1e6, d3 = 1e6;
@@ -182,7 +242,7 @@ vec3 txWorley(vec3 p) {
     float d = dot(r, r);
     if (d < d1) { d3 = d2; d2 = d1; d1 = d; } else if (d < d2) { d3 = d2; d2 = d; } else if (d < d3) { d3 = d; }
   }
-  return sqrt(vec3(d1, d2, d3));
+  return vec3(d1, d2, d3);
 }
 float txVoronoi(vec3 p) { return txWorley(p).x; }
 float txVnoise(vec3 v) { return fract(sin(dot(v, vec3(12.9898, 78.233, -97.5123))) * 43758.5453) * 2.0 - 1.0; }
@@ -268,9 +328,9 @@ const BODY: Record<string, string> = {
     * (1.0 - smoothstep(size.x - js - jb, size.x - js, ps.x + n.y)) * smoothstep(js, js + jb, ps.x + n.x)
     * (1.0 - smoothstep(size.z - js - jb, size.z - js, ps.z + n.x)) * smoothstep(js, js + jb, ps.z + n.z), 0.0, 1.0);
   vec3 id = floor(pos / size + offs).zxy;
-  float shade = mix(1.0, clamp(pow((txNoise(vec3(txNoise(id * 100.0 + TX_PI) * 10.0)) + 2.0) / 2.0, 4.0), 0.0, 1.0), P[8]);
+  float shade = mix(1.0, clamp(pow((txNoise2(vec2(txNoise(id * 100.0 + TX_PI) * 10.0)) + 2.0) / 2.0, 4.0), 0.0, 1.0), P[8]);
   float ns = txNoise(pos * txRemapExp(P[6], 0.0, 1.0, 5.0, 250.0)) * P[7] + 1.0;
-  float bn = txNoise(vec3(txNoise(id * 200.0 + TX_PI) * 10.0)) + 1.0;
+  float bn = txNoise2(vec2(txNoise(id * 200.0 + TX_PI) * 10.0)) + 1.0;
   vec3 bc = mix(C[0], C[1], bn * bn);
   return vec4(mix(C[2], shade * bc * border, border) * ns, border);`,
   camouflage: `
@@ -310,7 +370,7 @@ const BODY: Record<string, string> = {
   concrete: `
   vec3 pos = (L + O) * exp(P[0] / 2.0 + 2.0);
   float k = pow(abs(txNoise(pos, 0.5, 0.5)), mix(10.0, 0.5, P[1]));
-  return vec4(-1.0, -1.0, -1.0, clamp(k, 0.0, 1.0));`,
+  return vec4(-100.0, -100.0, -100.0, clamp(k, 0.0, 1.0));`,
   cork: `
   vec3 pos = (L + O) * exp(P[0] / 1.5 + 1.0);
   vec3 mid = floor(pos + 0.5), minCell = mid;
@@ -363,13 +423,11 @@ const BODY: Record<string, string> = {
   float k = 1.0 - smoothstep(th - 0.002, th + 0.002, ang);
   return vec4(mix(C[1], C[0], k), k);`,
   halftone: `
-  vec2 q = vec2(L.x + O.x, L.y + O.y + 0.5 * (L.z + O.z));
-  float xs = exp(5.0 - P[0]) * 0.02, xr = P[1] / sqrt(2.0);
-  float shift = mod(floor(q.y / xs + 0.5), 2.0);
-  vec2 cA = floor(q / xs + 0.5) * xs;
-  if (shift == 0.0) cA.x += xs * 0.5;
-  vec2 cB = vec2(cA.x - xs, cA.y);
-  float d = min(distance(q, cA), distance(q, cB));
+  // The original is a square grid of dots in screen pixels (screenCoordinate, spacing e^(5 − scale) px); here the grid
+  // is laid on the part, seen from the front, sized like the demo sphere.
+  vec2 q = vec2(L.x + O.x, L.y + O.y) * 90.0;
+  float xs = exp(5.0 - P[0]), xr = P[1] / sqrt(2.0);
+  float d = distance(q, floor(q / xs + 0.5) * xs);
   float k = 1.0 - smoothstep(xs * xr - fwidth(d), xs * xr, d);
   return vec4(mix(C[1], C[0], k), k);`,
   isolayers: `
@@ -463,7 +521,7 @@ const BODY: Record<string, string> = {
   vec3 pos = (L + O) * exp(P[0] / 2.0);
   float k = pow(txVoronoi(pos + txNoise(pos) * P[1]) + 0.8, 5.0);
   k += sqrt(k);
-  return vec4(-1.0, -1.0, -1.0, clamp(k * 0.05, 0.0, 1.0));`,
+  return vec4(-100.0, -100.0, -100.0, clamp(k * 0.05, 0.0, 1.0));`,
   eggs: `
   vec3 pos = (L + O) * exp(P[0]);
   float n = txVoronoi(pos);
@@ -488,10 +546,11 @@ const BODY: Record<string, string> = {
     txNoise(vec3(pos.x, pos.y, pos.z * 2.0) * xs)) * xs)), 3.0) * 20.0;
   return vec4(clamp(mix(C[1], C[0], k), 0.0, 1.0), clamp(k, 0.0, 1.0));`,
   static: `
-  vec3 pos = (L + O) * 300.0 / exp(P[0]);
+  // The original runs in screen pixels (screenCoordinate / e^scale); here it is fixed to the part, sized like the demo sphere.
+  vec3 pos = (L + O) * 90.0 / exp(P[0]);
   float speed = exp((P[1] - 1.0) * 5.0);
   float t = floor(T / speed + 0.5) * speed;
-  float k = clamp(txNoise(pos + txVnoise(vec3(sin(t))) * 1000.0), 0.0, 1.0);
+  float k = min(txNoise(pos + txVnoise(vec3(sin(t))) * 1000.0), 1.0); // TSL clamp(0, 1, n) = min(1, n): no lower clamp
   k = clamp(k * 0.5 * exp(P[3]) + 0.5 + P[2], 0.0, 1.0);
   return vec4(mix(C[1], C[0], k), k);`,
   tiger: `
@@ -531,8 +590,8 @@ const BODY: Record<string, string> = {
   drops: `
   vec3 pos = (L + O) * exp(P[0] + 1.0);
   float k = clamp(txNoise(pos, 1.0, mix(1.5, 0.7, P[1])), 0.0, 1.0);
-  k = sqrt(cos(k * TX_PI) + 1.0);
-  return vec4(-1.0, -1.0, -1.0, k / 1.4142);`,
+  k = sqrt(max(cos(k * TX_PI) + 1.0, 0.0)); // cos(π) + 1 can round below 0 → NaN (black) without the max
+  return vec4(-100.0, -100.0, -100.0, k / 1.4142);`,
   watermelon: `
   vec3 pos = (L + O) * exp(P[0] / 4.0 + 2.0);
   vec2 uv = txEquirect(normalize(L));
@@ -589,7 +648,7 @@ const BODY: Record<string, string> = {
 /** GLSL for one texture as `vec4 <name>(vec3 L, vec3 O, float P[10], vec3 C[4], float T)`. */
 export function tslFunction(type: string, name: string): string {
   const body = BODY[type];
-  if (!body) return `vec4 ${name}(vec3 L, vec3 O, float P[10], vec3 C[4], float T) { return vec4(-1.0, -1.0, -1.0, 0.0); }`;
+  if (!body) return `vec4 ${name}(vec3 L, vec3 O, float P[10], vec3 C[4], float T) { return vec4(-100.0, -100.0, -100.0, 0.0); }`;
   return `vec4 ${name}(vec3 L, vec3 O, float P[10], vec3 C[4], float T) {${body}\n}`;
 }
 
