@@ -1,0 +1,193 @@
+# Growing State 生长状态 — 研究与方案 (2026-12-07)
+
+Status: **research / proposal**, nothing built yet. 目标(owner):植物"完全 / 尽可能按照真实世界的伸长方式"生长,
+用 owner 找到的延时摄影(time-lapse)视频做参照和校准。
+
+一句话结论：**每个器官(节间、叶、花蕾、花、果)有自己的"出生时间 + 生长曲线",整株的样子 = 某一时刻所有器官
+年龄的总和**。这正是植物学和图形学里公认的做法(Prusinkiewicz 的 timed L-system / 生长函数;GreenLab / AMAP
+的"生长周期 + 器官年龄")。我们的代码已经有一半准备好了(`Placement.scale`、`Placement.openness`、按器官的
+InstancedMesh),所以不需要重写，主要是加一个"时间 → 每个器官的年龄 → 现有参数"的层。
+
+---
+
+## 1. 真实植物是怎么长的(延时视频里能看到 / 能量的东西)
+
+### 1.1 每个器官都是 S 形曲线(sigmoid),不是整株等比放大
+
+- 一片叶、一个节间、一朵花、一个果，各自的大小随时间都是 **慢 → 快 → 慢 → 停**(determinate growth)。
+- 最适合我们的公式是 **Beta growth function**(Yin et al. 2003):在明确的生长期 [0, tₑ] 里，开始和结束时
+  生长速度都正好是 0(logistic / Gompertz 永远到不了 0,做动画会"永远在长一点点")。
+
+  ```
+  w(t) = w_max · (1 + (tₑ − t)/(tₑ − tₘ)) · (t / tₑ)^(tₑ / (tₑ − tₘ))     0 ≤ t ≤ tₑ ,  w = w_max 之后
+  ```
+
+  - `tₑ` = 这个器官长完要多久(duration)
+  - `tₘ` = 长得最快的时刻(0 < tₘ < tₑ;tₘ/tₑ 小 = 一开始就猛长，大 = 后劲足)
+  - 只要 2 个数就能描述一条曲线，正好可以从视频里拟合出来。
+- 植物学里常用 **相对生长速率 RGR**(每天长了自己的百分之几)来比较快慢;对我们来说，tₑ 和 tₘ 更直观。
+
+### 1.2 器官是"一个接一个"出生的:plastochron / phyllochron
+
+- 茎尖(顶端分生组织)每隔一段固定时间产生一个新的"节 + 叶"单元(metamer)。这个间隔叫 **plastochron**
+  (原基间隔)或 **phyllochron**(叶片露出间隔)。农学里常用 **积温(thermal time, °C·日)** 表示，温度高长得快。
+- 结果：**下面的节、叶先出生，先长完;上面的还在长**。真正在伸长的只有茎尖下面几个节间(生长区),
+  所以茎是"从顶上往上推"长高的，而不是整根均匀拉长 —— 这是视频里最明显、也最容易被做错的一点。
+- 茎的总高度 = 每个节间各自的 S 曲线加起来，自然就是整株的 S 曲线。
+
+### 1.3 叶：先"露出"再"展开"
+
+- 新叶出来时是**折叠 / 卷着的**,贴着茎往上竖;然后叶片变大，同时叶柄角度从竖直慢慢打开到最终角度，叶面从
+  卷 / 折变平。视频里可量：叶长(基部到叶尖)、叶与茎的夹角、叶宽 / 叶长(展开程度)。
+- 莲座(rosette):新叶永远在中心，外圈最老最大 —— 我们 layout 里"内圈小、更竖"的排法正好就是一个时刻的快照。
+
+### 1.4 花：花蕾膨大 → 开放 → 凋谢
+
+- **花蕾**:先慢慢变大(也是 S 曲线),萼片包着。
+- **开放**:很多花在几小时到一天内完成，靠花瓣内外两面细胞伸长速度不同把花瓣"推开";花瓣在开放时还在
+  变长。很多花受光、温度、湿度和昼夜节律控制，会**每天开、晚上合**(郁金香：花瓣内外两面最适温度差 10 °C)
+  (van Doorn & van Meeteren 2003;van Doorn & Kamdee 2014)。
+- **凋谢**:花瓣下垂、边缘卷、颜色变暗 / 变褐、最后掉落;果实开始长大。
+- 花序的顺序：**穗状 / 总状(spike)从下往上开**(下面的老);**伞形(cluster)一般从外圈往中心开**;
+  单花 = 顶端一朵最早。
+
+### 1.5 运动：回旋转头(circumnutation)和向光 / 向地
+
+- 正在长的茎尖、卷须、花梗会**画椭圆 / 螺旋地转头**,周期从几分钟到几小时(小麦胚芽鞘约 150 分钟),
+  幅度因种类而不同(菜豆茎尖半径约 10 cm)。Darwin 1880 年《植物的运动本领》第一次系统记录。延时视频里
+  植物"像在跳舞"就是这个。**只有在长的部分会转，长完就停**。
+- 向光性(弯向光)、负向地性(茎往上)让茎尖慢慢"找"方向;我们的 Lean / Direction 可以看成最终结果。
+
+### 1.6 从视频里要量什么(每段视频)
+
+| 量什么 | 怎么量 | 得到 |
+|---|---|---|
+| 视频时间 ↔ 真实时间 | 延时间隔(例如 1 帧 = 10 分钟),或画面里的时钟 / 昼夜 | 时间轴(小时) |
+| 茎尖高度 | 每隔 N 帧点一下茎尖和地面 | 茎的总 S 曲线 |
+| 每个节的高度 | 点每个节(叶着生点) | 每个节间的出生时间 + tₑ、tₘ → plastochron、生长区长度 |
+| 每片叶的长度 + 角度 | 点叶基和叶尖 | 叶的出生时间、tₑ、tₘ,角度打开曲线 |
+| 花蕾直径 | 点两侧 | 花蕾膨大曲线 |
+| 花开放 | 花冠直径或花瓣与轴的角度 | 开放曲线(openness 0→1),开放时长，是否昼开夜合 |
+| 凋谢 | 花瓣角度回落、掉落帧 | 衰老开始时间、时长 |
+| 茎尖轨迹 | 每帧点茎尖(或自动追踪) | 回旋转头的周期和幅度 |
+
+工具：**Tracker**(Open Source Physics,免费开源):按住 Shift 点一下就记一个点并自动跳到下一帧，也有自动追踪，
+可导出 CSV。也可以以后在我们自己的 dev 页里做一个简化版(见第 4 节)。
+
+---
+
+## 2. 现成的模型(怎么把上面这些变成程序)
+
+| 模型 | 核心想法 | 对我们的用处 |
+|---|---|---|
+| **Timed / parametric L-system**(Prusinkiewicz & Lindenmayer 1990,*The Algorithmic Beauty of Plants* 第 6 章) | 每个器官带一个"年龄"参数，按规则出生，按**生长函数**连续变大;离散出生 + 连续生长 | 正是我们要的结构：器官出生顺序 + 每个器官一条曲线 |
+| **Animation of Plant Development**(Prusinkiewicz, Hammel & Mjolsness, SIGGRAPH 1993) | 离散的 L-system 规则 + 连续的微分方程，做出平滑的生长动画(没有跳变) | 证明"出生事件 + 连续曲线"可以做到动画里看不出跳变 |
+| **AMAP / GreenLab**(de Reffye, Hu 2003 起) | 按**生长周期**(恒定积温)出生器官;植物 = 一堆不同"生理年龄"的单元;再加光合 / 分配 | 以后接上花园的阳光、水分:生长周期变慢 / 器官变小，而不是另写一套 |
+| **Space colonization**(Runions, Lane & Prusinkiewicz 2007) | 树枝向空的空间长 | 以后"树"模式长枝条时可参考，现在不用 |
+| **4D 点云分析生长**(Li et al. SIGGRAPH Asia 2013) | 从扫描序列里找出发芽 / 分叉事件，再合成生长动画 | 说明"从真实录像抽出事件 + 曲线 → 驱动 3D 模型"是可行的路线 |
+
+**选择**:不用完整的 L-system 引擎(我们的形态已经由 `layout.ts` 按参数生成),而是借用它的**时间部分**:
+给 layout 生成的每个器官一个出生时间和一条 Beta 曲线。形态继续由现有参数决定，最终形态 = 现在玩家设计的样子。
+
+---
+
+## 3. 映射到我们的代码
+
+### 3.1 现在已经有的
+
+- `layout.ts` 的 `Placement` 已有 `scale` 和 `openness`(穗状花序已经用"上面小、半开"模拟年轻花朵)。
+- `assemble.ts` 按 openness 缓存花瓣 / 萼片的环形排布(`ringsFor(openness)`)→ 花开放只要换 openness。
+- 每种器官一个 `InstancedMesh`(Plant.tsx):每帧只改实例矩阵很便宜，几何体不用重建。
+- `parts.ts` 注释里已经预留："adding a feature to every part (e.g. Growing State) is a one-place change"。
+- `animation.ts` 已经有 per-copy `anchor` 和顶点着色器注入 → 回旋转头可以加在这里。
+- `taxonomy.ts` 每个科已有需求(阳光 / 水 / 风)→ 再加一组"生长节奏"。
+
+### 3.2 建议的结构
+
+```
+PlantSpec.growth            整株：时间 t(天)、播放 / 暂停、速度、阶段预设
+PartSpec.growing            每个部件：tₑ(时长)、tₘ/tₑ(最快时刻)、起始大小、展开 / 衰老设置
+taxonomy PlantClass.growth  每个科的默认节奏(plastochron、各器官时长),选科 / 分类时自动填
+
+src/plant/growth.ts (纯逻辑，新)
+  beta(t, te, tm)                              Beta 生长函数
+  schedule(spec, layout) → 每个器官的出生时间       (节间、叶、花蕾、花、果)
+  stateAt(schedule, t)  → 每个器官的 size / openness / unfold / senescence(0–1)
+```
+
+**出生顺序(schedule)** —— 全部由现有 layout 推出来，不用玩家手填:
+
+1. 节 k(从下往上)出生于 `k · plastochron`;节间 k 在出生后按自己的 Beta 曲线伸长 → 茎长度和每片叶的位置。
+2. 叶跟着它的节出生，再晚一点展开(角度从竖直到 `angle`,叶面从卷到平)。莲座 / 顶生叶冠：外圈先、内圈后。
+3. 营养生长结束后茎尖变成花：花蕾膨大 → 开放。花序顺序：spike 从下往上;cluster 外圈先;branched 主花先、
+   侧枝后;tree 枝条先长、花后开。
+4. 花开放一段时间后衰老(花瓣下垂 / 变色 / 掉落),同时果实按自己的 S 曲线长大。
+
+**每帧怎么画(按代价从低到高)**
+
+| 器官 | 怎么随时间变 | 代价 |
+|---|---|---|
+| 叶、花蕾、果、整朵花 | 实例矩阵的缩放 = `size(t)`;叶的倾角从竖直插值到最终角度 | 很低(只改矩阵) |
+| 花瓣开放 | `openness(t)` → `ringsFor(openness)`;把 openness 量化成 ~32 档，缓存就够用 | 低 |
+| 叶展开(卷 → 平) | 顶点着色器里沿中脉(`aAcross`)折叠，一个 0–1 uniform / 每实例属性 | 低 |
+| 茎长高 | 方案 A:每帧重建茎的管子(只有几根管子，几毫秒);方案 B:按 `aAlong` 在着色器里截断 + 每个节间的拉伸表 | A 简单;茎用 Pieces/Fused 时用 B |
+| 衰老(褪色、下垂) | 材质 uniform:从叶尖 / 花瓣边缘开始变褐(`aAlong`),弯曲度加到 curvature | 低 |
+| 回旋转头 | `animation.ts` 加一项：只对正在长的部分(按 anchor 高度和生长速度)画椭圆偏移，周期按真实小时换算 | 低 |
+
+最终形态(t = 终点)和现在完全一样，所以**不影响现有的造花流程**:Growing State 只是在时间轴上往回看。
+
+### 3.3 界面(建议)
+
+- 整株：**时间轴滑块**(种子 → 幼苗 → 营养生长 → 花蕾 → 开花 → 结果 → 衰老)+ 播放按钮 + 速度。
+- 每个部件的 Growing State 面板：时长、快慢形状(tₘ)、开始大小;花多一个"昼开夜合"开关;
+  "按植物种类自动"按钮(用 taxonomy 的默认值)。
+- 一个小的曲线预览(size 随时间),让玩家看到 S 形。
+
+---
+
+## 4. 用 owner 的视频校准(推荐流程)
+
+1. **每段视频先写清楚**:植物种类(对应哪个科)、拍摄间隔(1 帧 = 几分钟)、大概温度 / 光照。
+2. **打点**:用 Tracker(或我们之后做的 `growth-calibrate` dev 页：读视频，逐帧点"茎尖 / 节 / 叶尖 / 花直径",
+   导出 CSV)。每个器官每 5–20 帧点一次就够，S 曲线只需要 2–3 个参数。
+3. **拟合**:对每个器官拟合 `出生时间 + tₑ + tₘ`(最小二乘;浏览器里网格搜索就够快),再算：
+   - plastochron = 相邻节出生时间的平均差
+   - 各器官时长和 plastochron 的比例(换算成"节奏",和绝对速度无关)
+   - 花：开放时长、开放后多久开始衰老、昼夜节律
+   - 回旋转头：周期、幅度(相对茎长)
+4. **写进 taxonomy**:每个科一组 `growth` 默认值;视频来自哪个品种，记在注释里。
+5. **对照检查**:dev 页把视频和我们的模型并排播放(同一时间轴),和这次 TSL 纹理对照的做法一样。
+
+---
+
+## 5. 分阶段实施(建议)
+
+1. **v1 时间轴 + 器官 S 曲线**:`growth.ts`(Beta、schedule、stateAt)、整株时间滑块、
+   叶 / 花蕾 / 花 / 果的缩放和开放、茎按节间长高(方案 A)。先用文献里的大致比例，不等视频。
+2. **v2 展开和衰老**:叶从卷到平、花瓣下垂 / 变色 / 掉落、果实接着长;花昼开夜合。
+3. **v3 校准**:dev 打点 + 拟合页，用 owner 的视频把每个科的节奏填进 taxonomy。
+4. **v4 运动**:回旋转头、向光;以后接花园的阳光 / 水分(GreenLab 思路：环境好 → 生长周期快、器官大)。
+
+## 6. 需要 owner 确认的问题
+
+1. **视频链接**:请发给我，并尽量说明植物种类和拍摄间隔。最有用的是：一段整株从幼苗到开花(看节和叶的顺序)、
+   一段花蕾到开花到凋谢的近景、一段能看到茎尖转圈的。
+2. **时间怎么呈现**:玩家拖滑块看任意时刻(编辑器式)?还是在花园里真实地一天天长(游戏式)?还是两者都要?
+3. **从哪里开始**:从种子发芽(包括子叶、出土)开始，还是从小苗开始?
+4. **结束**:要不要包括凋谢、结果、枯萎(死亡)?
+5. **真实时间比例**:一个完整周期在游戏里多长(例如 1 分钟播完 = 60 天)?
+6. Growing State 的参数要不要让玩家逐个部件调，还是默认全部"按植物种类自动"、只给高级用户调?
+
+## Sources
+
+- Prusinkiewicz, Hammel & Mjolsness 1993, *Animation of Plant Development*, SIGGRAPH 93 — https://algorithmicbotany.org/papers/animdev.sig93.html
+- Prusinkiewicz & Lindenmayer 1990, *The Algorithmic Beauty of Plants* (timed L-systems, ch. 6) — https://algorithmicbotany.org/papers/#abop ; McCormack on timed L-systems — https://users.monash.edu/~jonmc/research/Papers/McCormack_DCC04.pdf
+- Prusinkiewicz et al. 1988, *Developmental models of herbaceous plants for computer imagery purposes* — https://faculty.cc.gatech.edu/~turk/bio_sim/articles/plant_development_88.pdf
+- Yin, Goudriaan, Lantinga, Vos & Spiertz 2003, *A flexible sigmoid function of determinate growth*, Annals of Botany 91:361–371, doi:10.1093/aob/mcg029
+- van Doorn & van Meeteren 2003, *Flower opening and closure: a review*, J. Exp. Bot. 54:1801–1812, doi:10.1093/jxb/erg213; van Doorn & Kamdee 2014, *Flower opening and closure: an update*, J. Exp. Bot. 65:5749–5757
+- GreenLab: https://greenlab.cirad.fr/GLUVED/html/P2_GLab/GL_intro.html ; Wang et al. 2024 review — https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11654067/
+- Phyllochron / plastochron — https://en.wikipedia.org/wiki/Phyllochron ; USDA chapter on leaf appearance — https://www.ars.usda.gov/ARSUserFiles/30980500/Kiniry%20Chapter%205.pdf
+- Circumnutation: Stolarz 2009 review — https://pmc.ncbi.nlm.nih.gov/articles/PMC2676747 ; Darwin 1880, *The Power of Movement in Plants* — https://gutenberg.org/files/5605/5605-h/5605-h.htm
+- Runions, Lane & Prusinkiewicz 2007, *Modeling Trees with a Space Colonization Algorithm* — https://algorithmicbotany.org/papers/colonization.egwnp2007.html
+- Li et al. 2013, *Analyzing growing plants from 4D point cloud data*, ACM TOG 32(6) — https://geometry.stanford.edu/lgl_2024/papers/lfmccc-agp4pcd-13/lfmccc-agp4pcd-13.pdf
+- Tracker video analysis tool — https://physlets.org/tracker/

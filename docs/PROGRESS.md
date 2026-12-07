@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State research (realistic growth)
+
+**Done:** owner wants Growing State to follow real plant growth, calibrated with their time-lapse videos. Wrote
+`docs/GROWTH_RESEARCH.md`: what real growth looks like (per-organ sigmoid curves, Beta growth function, plastochron
+/ acropetal order, leaf unfolding, bud → opening → senescence, inflorescence order, circumnutation), the models
+(timed L-systems, Prusinkiewicz 1993 animation of development, AMAP / GreenLab), a design for this codebase
+(`src/plant/growth.ts`: Beta curve + birth schedule from the existing layout + state at time t driving
+`Placement.scale / openness`, instance matrices, stem by internodes, leaf fold / senescence in shaders,
+circumnutation in `animation.ts`, per-class timing in `taxonomy.ts`) and a video calibration flow (mark organs per
+frame with Tracker or a dev page → fit birth time + tₑ + tₘ → per-class defaults).
+**Not finished / known issues:** nothing built; waiting for the owner's video links and answers (time as slider vs
+real-time garden, start from seed or seedling, include wilting / death, time scale).
+**Next:** owner answers → build v1 (time slider + organ S-curves).
+
 ## 2026-12-07 — TSL Textures checked side by side with the originals
 
 **Done:** rendered the original library live (its online page, default params, same sphere / lights) next to a new
