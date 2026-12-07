@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-06 — Review of the plant-system PDF (植物生存机制解释)
+
+**Done:** read the owner's 14-page "Virtual Garden — Plant System" design and checked its key claims against
+research (FSPM papers, trait databases, real-time wind papers). Verdict in `docs/PLANT_SYSTEM_REVIEW.md`:
+adopt now = growth stages for Growing State, visual feedback (droop / dry / fade), wind with per-plant
+flexibility, extra shape vocabulary; later = 3 environment sliders, min/opt/max needs, Water + Energy balance,
+traits computed from the designed shape, strategy tags; not now = 3-layer soil, reproduction / genetics,
+competition, root meshes. No code changed.
+**Not finished / known issues:** needs the owner's call on the direction (player designs the plant, then only
+controls the environment).
+**Next:** owner picks; suggested first build = Growing State.
+
 ## 2026-12-06 — Color → Spectrum 光谱: drag the gradient direction on a ball
 
 **Done:** new Color By option **Spectrum 光谱** (`ColorSpec.by = "direction"`, `dir`, `dirBy`): a ball painted
