@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-06 — Presets are families only; + Cucurbitaceae, Brassicaceae, Asparagaceae
+
+**Done:** owner: "我要的是不同的科，不是具体的植物" — removed the Plants 植物 row (jalapeño / golden berry presets);
+Solanaceae keeps one family preset. Added three families from the owner's plant list as classes with presets:
+**葫芦科 Cucurbitaceae** (long fruit, big heart leaves, yellow 5-lobed trumpet, sprawling stem), **十字花科
+Brassicaceae** (4 petals in a cross, leafy rosette, raceme), **天门冬科 Asparagaceae** (upright thick sword leaves
+from the base, spike of small 6-tepal flowers). Crassulaceae got a "small spreading leaves" feature and Solanaceae's
+fruit feature now excludes long fruit, so the new families don't overlap. All 14 presets classify as their own
+family at 100 %.
+**Not finished / known issues:** woody families from the list (樟科 avocado, 桑科 jackfruit, 棕榈科 snake fruit) need a
+trunk / crown of leaves at the top, not built; "alien succulent" (番杏科 Aizoaceae) and the jars (containers) not
+done. Lauraceae / Moraceae / Arecaceae / Aizoaceae are listed in PLANT_TAXONOMY.md as next.
+**Next:** owner review; decide on trees / palms and containers.
+
 ## 2026-12-06 — Fruit part (果实) + Solanaceae (茄科): jalapeño, golden berry
 
 **Done:** owner reviewed a list of 13 plants (Chinese names, garden fit, what is new) and agreed to start with fruit +

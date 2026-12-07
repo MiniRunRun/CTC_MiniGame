@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
-import { CLASSES, PLANT_PRESETS, classify, needsOf, type Range3 } from "../plant/taxonomy";
+import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -52,15 +52,6 @@ export default function PlantTypeCard() {
             onClick={() => usePlant.setState({ spec: c.preset })}
           >
             {c.zh}
-          </button>
-        ))}
-      </div>
-
-      <div className="presets">
-        <span className="ctl-label">Plants 植物</span>
-        {PLANT_PRESETS.map((p) => (
-          <button key={p.en} type="button" className="ghost" title={p.en} onClick={() => usePlant.setState({ spec: p.spec })}>
-            {p.name}
           </button>
         ))}
       </div>

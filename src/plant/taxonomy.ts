@@ -9,7 +9,8 @@ import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type A
 
 export type ClassId =
   | "cactaceae" | "crassulaceae" | "asteraceae" | "lamiaceae" | "rosaceae"
-  | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns" | "solanaceae";
+  | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns"
+  | "solanaceae" | "cucurbitaceae" | "brassicaceae" | "asparagaceae";
 
 export type Range3 = [number, number, number]; // min / optimum / max, 0 – 100
 
@@ -61,8 +62,9 @@ function preset(patch: ShapePatch): PlantSpec {
   return { ...DEFAULT_SPEC, parts, architecture: { ...DEFAULT_SPEC.architecture, ...patch.architecture } };
 }
 
-// Individual plants (not one per class): the owner's list, 2026-12-06. The class preset of Solanaceae is the jalapeño.
-const JALAPENO = preset({
+// Presets used by more than one place, or long enough to keep out of the table.
+// Solanaceae 茄科 (peppers, tomatoes, golden berries): branched, small white star flowers, hanging fruit with a cap.
+const SOLANACEAE = preset({
   stem: { shape: "curved", length: 0.6, thickness: 0.009, bend: 0.15, lean: 5, branches: 4, color: "#4f7f3a" },
   leaves: { shape: "oval", count: 9, size: 0.1, arrangement: "alternate", angle: 55, color: "#3f7a32" },
   petals: { shape: "pointed", count: 5, layers: 1, size: 0.035, curvature: -0.2, spread: 95, color: "#f6f4ee", symmetry: "radial" },
@@ -71,28 +73,6 @@ const JALAPENO = preset({
   fruit: { shape: "pepper", count: 7, size: 0.085, width: 1.15, curve: 0.25, hang: 0.9, color: "#3f9a35", husk: 0.07, huskColor: "#2f5a22" },
   architecture: { mode: "branched" },
 });
-
-const GOLDEN_BERRY = preset({
-  stem: { shape: "curved", length: 0.7, thickness: 0.008, bend: 0.25, lean: 10, branches: 3, color: "#5d8a45" },
-  leaves: { shape: "heart", count: 8, size: 0.11, arrangement: "alternate", angle: 50, color: "#5a9a45" },
-  petals: { shape: "round", count: 5, layers: 1, size: 0.04, curvature: 0.3, spread: 70, color: "#f2e27a", symmetry: "radial" },
-  center: { type: "column", size: 0.012, height: 0.01, density: 40, color: "#6a4a2a" },
-  sepals: { count: 5, shape: "pointed", budCount: 1 },
-  fruit: { shape: "round", count: 8, size: 0.03, width: 1, curve: 0, hang: 1, color: "#f2a81d", husk: 0.85, huskColor: "#d8c48a" },
-  architecture: { mode: "branched" },
-});
-
-export interface PlantPreset {
-  name: string;
-  en: string;
-  cls: ClassId;
-  spec: PlantSpec;
-}
-
-export const PLANT_PRESETS: PlantPreset[] = [
-  { name: "墨西哥辣椒", en: "Jalapeño", cls: "solanaceae", spec: JALAPENO },
-  { name: "灯笼果", en: "Golden Berry", cls: "solanaceae", spec: GOLDEN_BERRY },
-];
 
 export const CLASSES: PlantClass[] = [
   {
@@ -122,6 +102,7 @@ export const CLASSES: PlantClass[] = [
     features: [
       [3, "rosette 莲座叶", (s) => arranged(s, "rosette")],
       [3, "thick leaves 肉质叶", (s) => leafIs(s, "succulent")],
+      [1, "small spreading leaves 小叶平展", (s) => is(leafy(s)) * near(s.leaves.size, 0.04, 0.15, 0.05) * near(s.leaves.angle, 45, 90, 20)],
       [2, "flower cluster 聚集花序", (s) => is(flowering(s) && s.architecture.mode === "cluster")],
       [1, "5 petals 五瓣", (s) => near(petalCount(s), 5, 5, 1.5)],
       [1, "small flowers 小花", (s) => is(flowering(s)) * near(s.petals.size, 0.04, 0.09, 0.04)],
@@ -294,13 +275,72 @@ export const CLASSES: PlantClass[] = [
     needs: { sun: [55, 80, 100], water: [35, 55, 75], wind: 45 },
     abilities: ["结果实", "喜温"],
     features: [
-      [3, "fruit 结果实", (s) => is(flowering(s) && s.fruit.count > 0)],
+      [3, "berries / peppers 浆果或辣椒形果", (s) => is(flowering(s) && s.fruit.count > 0 && s.fruit.shape !== "long")],
       [2, "5 star petals 五瓣星形花", (s) => near(petalCount(s), 5, 5, 1.5)],
       [1, "anther cone 花药锥", (s) => is(flowering(s) && s.center.type === "column")],
       [1, "oval leaves 椭圆叶", (s) => leafIs(s, "oval")],
       [1, "branched 分枝", (s) => is(s.architecture.mode === "branched")],
     ],
-    preset: JALAPENO,
+    preset: SOLANACEAE,
+  },
+  {
+    id: "cucurbitaceae", en: "Cucurbitaceae", zh: "葫芦科", example: "西葫芦、黄瓜、南瓜",
+    needs: { sun: [60, 85, 100], water: [45, 65, 85], wind: 40 },
+    abilities: ["结大果", "需水多", "生长快"],
+    features: [
+      [3, "long fruit 长瓜", (s) => is(flowering(s) && s.fruit.count > 0 && s.fruit.shape === "long")],
+      [2, "big heart leaves 大心形叶", (s) => leafIs(s, "heart") * near(s.leaves.size, 0.18, 0.3, 0.06)],
+      [1, "5-lobed trumpet 五裂喇叭花", (s) => near(petalCount(s), 5, 5, 1.5) * near(s.petals.spread, 25, 60, 20)],
+      [1, "sprawling stem 匍匐蔓生", (s) => near(s.stem.lean, 30, 60, 20)],
+    ],
+    preset: preset({
+      stem: { shape: "curved", length: 0.7, thickness: 0.016, bend: 0.4, lean: 45, color: "#5a8a3a" },
+      leaves: { shape: "heart", count: 6, size: 0.26, arrangement: "alternate", angle: 70, color: "#3f7a32" },
+      petals: { shape: "pointed", count: 5, layers: 1, size: 0.1, curvature: -0.3, spread: 45, color: "#ffb21f", symmetry: "radial" },
+      center: { type: "column", size: 0.02, height: 0.03, density: 40, color: "#f2d04a" },
+      sepals: { count: 5, shape: "narrow", budCount: 1 },
+      fruit: { shape: "long", count: 2, size: 0.22, width: 1, curve: 0.05, hang: 0.85, color: "#2f6a2a", husk: 0.05, huskColor: "#5a8a3a" },
+      architecture: { mode: "single" },
+    }),
+  },
+  {
+    id: "brassicaceae", en: "Brassicaceae", zh: "十字花科", example: "羽衣甘蓝、油菜、白菜",
+    needs: { sun: [40, 70, 90], water: [40, 60, 80], wind: 55 },
+    abilities: ["耐寒", "叶可食"],
+    features: [
+      [4, "4 petals in a cross 十字形四瓣", (s) => near(petalCount(s), 4, 4, 1.2)],
+      [2, "leafy rosette 叶丛", (s) => arranged(s, "rosette") * is(s.leaves.shape !== "succulent" && s.leaves.shape !== "compound")],
+      [1, "big leaves 大叶", (s) => is(leafy(s)) * near(s.leaves.size, 0.18, 0.3, 0.06)],
+      [1, "flower raceme 总状花序", (s) => is(flowering(s) && s.architecture.mode === "spike")],
+    ],
+    preset: preset({
+      stem: { shape: "straight", length: 0.6, thickness: 0.014, bend: 0, lean: 3, color: "#6a8a6a" },
+      leaves: { shape: "serrated", count: 12, size: 0.25, arrangement: "rosette", angle: 50, color: "#4f7f6a" },
+      petals: { shape: "round", count: 4, layers: 1, size: 0.045, curvature: 0.1, spread: 80, color: "#f6dc3a", symmetry: "radial" },
+      center: { type: "stamens", size: 0.012, height: 0.01, density: 6, color: "#e8b923" },
+      sepals: { count: 4, shape: "narrow", budCount: 3 },
+      architecture: { mode: "spike", flowers: 14 },
+    }),
+  },
+  {
+    id: "asparagaceae", en: "Asparagaceae", zh: "天门冬科", example: "虎尾兰、龙舌兰、芦笋",
+    needs: { sun: [15, 50, 90], water: [10, 30, 55], wind: 60 },
+    abilities: ["耐阴", "耐旱", "叶厚硬"],
+    features: [
+      [3, "upright sword leaves 直立剑叶", (s) => is(leafy(s)) * near(s.leaves.angle, 5, 25, 15)],
+      [2, "leaves from the base 基生叶", (s) => arranged(s, "rosette")],
+      [2, "long leaves 长叶", (s) => is(leafy(s)) * near(s.leaves.size, 0.2, 0.3, 0.08)],
+      [1, "thick or strap leaves 厚叶或带状叶", (s) => leafIs(s, "succulent", "slender")],
+      [1, "6 small tepals 六片小花被", (s) => near(petalCount(s), 6, 6, 1.5) * near(s.petals.size, 0.03, 0.08, 0.04)],
+    ],
+    preset: preset({
+      stem: { shape: "straight", length: 0.35, thickness: 0.006, bend: 0, lean: 3, color: "#8a9a6a" },
+      leaves: { shape: "succulent", count: 8, size: 0.3, arrangement: "rosette", angle: 12, color: "#3f6a3a" },
+      petals: { shape: "pointed", count: 6, layers: 1, size: 0.05, curvature: -0.5, spread: 70, color: "#f1ecd2", symmetry: "radial" },
+      center: { type: "stamens", size: 0.01, height: 0.02, density: 6, color: "#e8e0b0" },
+      sepals: { count: 0, budCount: 3 },
+      architecture: { mode: "spike", flowers: 12 },
+    }),
   },
 ];
 

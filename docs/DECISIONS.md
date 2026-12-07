@@ -16,8 +16,8 @@ Template:
 ## 2026-12-06 — Fruit is a full part; the husk belongs to it
 
 **Choice:** `fruit` is a sixth PartName with the same five layers as the others; its husk (persistent calyx) is a
-second mesh of the fruit part, from a cap (pepper) to a closed lantern (golden berry). Plants that are not "the"
-preset of a class go in a separate `PLANT_PRESETS` list.
+second mesh of the fruit part, from a cap (pepper) to a closed lantern (golden berry). Presets are per family only
+(owner, same day: "我要的是不同的科，不是具体的植物"); the individual-plant presets were removed.
 **Why:** most plants in the owner's list bear fruit, and harvest may become a garden mechanic; a full part gets
 materials, Mix, Lab and animation for free. A cap and a lantern are the same organ, so one slider covers both.
 **Alternatives considered:** fruit as an option of Sepals (mixes two organs); fruits replacing flowers (no plant
