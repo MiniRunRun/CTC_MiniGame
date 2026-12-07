@@ -8,7 +8,7 @@
 // by = "part" means "no ramp, the part's own Form colors as built" → nothing is injected.
 import * as THREE from "three";
 import type { ColorSpec } from "../plant/spec";
-import { PART_COLOR } from "./glsl";
+import { ALONG, PART_COLOR } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
 // image (6) is drawn by surface.ts; Dream treats it like facing.
@@ -39,7 +39,7 @@ export function partColorUniforms(c: ColorSpec, size: number): PartColorUniforms
 
 /** Vertex attributes and the ramp code, pasted after `#include <common>` in the vertex shader. */
 const HEADER = /* glsl */ `
-attribute float aAlong;
+${ALONG}
 attribute vec2 aPiece;
 ${PART_COLOR}
 `;

@@ -95,3 +95,19 @@ body {
 /* Color → Image: the file picker looks like the other small buttons; a thumbnail of the picture beside it. */
 .file-button { cursor: pointer; font-size: 12px; }
 .image-thumb { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; image-rendering: pixelated; border: 1px solid #3a3f48; }
+
+/* Garden / Lab switch (ModeTabs) */
+.mode-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.mode-tabs a {
+  flex: 1; text-align: center; padding: 6px; font-size: 12px; color: #c4c6cc; text-decoration: none;
+  border: 1px solid #3a3d44; border-radius: 4px; background: #1d1f24;
+}
+.mode-tabs a.on { background: #35553f; border-color: #7fbf8f; color: #fff; }
+
+/* Lab: saved experiments */
+.text-input { flex: 1; min-width: 0; font: inherit; font-size: 12px; color: #e6e6e6; background: #1d1f24; border: 1px solid #3a3d44; border-radius: 4px; padding: 4px 6px; }
+.recipes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.recipes li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 6px; align-items: center; font-size: 12px; }
+.recipes li .zh { grid-column: 1; grid-row: 2; color: #9a9ca3; font-size: 11px; }
+.recipes li button { grid-row: 1 / span 2; }
+.panel-head .zh { color: #9a9ca3; font-size: 13px; }

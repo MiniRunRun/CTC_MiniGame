@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-06 — Materials are fused by drawing a second masked material, edited in a Lab mode
+
+**Choice:** `MixSpec` on every part: material B is a second full part material drawn on the same geometry after A
+(renderOrder 1, depth ≤, polygon offset) and masked at the end of its fragment shader (`scene/mix.ts`). The Lab
+is a second mode of the same app (`#lab`) with its own store, reusing the same material editors and pipeline,
+and can send its result to any part.
+**Why:** every existing style (including our own Dream / Glitch shaders) can be combined with every other without
+writing N×N shader combinations; the mask uses the same 3D patterns as Material → Pattern, so it lines up on both
+layers. Same app = the Lab and the Garden share the flower in memory (send / load is instant).
+**Alternatives considered:** blending two styles inside one shader (needs every pair hand-merged); a separate
+lab.html page (would need localStorage to pass recipes, and duplicate the app shell).
+
 ## 2026-12-06 — Drawn looks are materials, not screen effects
 
 **Choice:** Halftone / Dither / Paint / Ink / Pixel / PS1 are `MaterialType` values. `applyLook()` (scene/look.ts)

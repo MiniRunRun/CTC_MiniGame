@@ -1,11 +1,13 @@
 // Turns one part's MaterialSpec (natural / pearl / dream / glitch) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
-import type { AnimationSpec, ColorSpec, PartName, MaterialSpec } from "../plant/spec";
+import type { AnimationSpec, ColorSpec, PartName, MaterialSpec, MixSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
 import { applyLook, isLook } from "./look";
-import { applyAnimation, type AnimKind, type PlantMotion } from "./animation";
+import { applyMask } from "./mix";
+import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
+import type { LookUniforms } from "./look";
 import { makeMatcapTexture } from "./matcap";
 import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
@@ -40,19 +42,56 @@ export interface PartMaterials {
   material: THREE.Material;
   /** Dream halo shell material, drawn as a second copy of the part (null when off). */
   halo: THREE.Material | null;
+  /** Mix 融合: material B drawn over the part where the mask says (mix.ts); null when off. */
+  mix: THREE.Material | null;
   /** Everything to dispose when this is replaced. */
   disposables: { dispose: () => void }[];
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim): PartMaterials {
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec): PartMaterials {
   const pm = buildMaterial(m, o);
-  for (const mat of [pm.material, pm.halo]) {
+  if (mix?.on) {
+    // Material B: built like any part material (with its own Color), then masked. No halo for B.
+    const b = buildMaterial(mix.material, { ...o, paint: mix.color, haloGeometry: undefined });
+    applyMask(b.material, mix, o.size);
+    pm.mix = b.material;
+    pm.disposables.push(...b.disposables);
+  }
+  for (const mat of [pm.material, pm.halo, pm.mix]) {
     if (!mat) continue;
     applyAnimation(mat, anim.spec, anim.part, anim.kind, anim.size, anim.plant, anim.follow);
     mat.userData.animSpec = anim.spec; // Plant.tsx reads speed / pattern from here every frame
   }
   return pm;
+}
+
+/**
+ * Per-frame clocks for built part materials (Plant.tsx and the Lab call it in useFrame): animation times and
+ * screen size, pattern Flow (surface.ts), mask flow (mix.ts), look screen size (look.ts), Dream/Glitch pattern time.
+ */
+export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THREE.Vector2) {
+  for (const pm of list) {
+    for (const m of [pm.material, pm.halo, pm.mix]) {
+      if (!m) continue;
+      const sp = m.userData.animSpec as AnimationSpec;
+      const u = m.userData.anim as AnimUniforms | undefined;
+      if (u) {
+        u.uAnTime.value = t * sp.speed * 2;
+        u.uAnPlantTime.value = t * m.userData.plantSpeed * 2;
+        u.uAnWTime.value = t * m.userData.wholeSpeed * 2;
+        u.uAnRes.value.copy(bufferSize);
+      }
+      for (const key of ["surfaceTime", "mixTime"]) {
+        const c = m.userData[key] as { value: number } | undefined;
+        if (c) c.value = t;
+      }
+      const lk = m.userData.look as LookUniforms | undefined;
+      if (lk) lk.uLkRes.value.copy(bufferSize);
+      // Pattern motion: Dream bands flow, Glitch blocks/grain re-roll. 0 = still image.
+      if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = sp.type === "pattern" ? t * sp.amount * sp.speed : 0;
+    }
+  }
 }
 
 function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
@@ -76,7 +115,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       material.color.set("#ffffff");
       applySurface(material, { image: imageOpt, size: o.size });
     }
-    return { material, halo: null, disposables: image ? [material, matcap, image] : [material, matcap] };
+    return { material, halo: null, mix: null, disposables: image ? [material, matcap, image] : [material, matcap] };
   }
 
   if (m.type === "dream") {
@@ -86,12 +125,12 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     if (m.dream.halo > 0 && o.haloGeometry) {
       halo = makeDreamMaterial(m.dream, { ...info, halo: true, center: geometryCenter(o.haloGeometry) });
     }
-    return { material, halo, disposables: halo ? [material, halo] : [material] };
+    return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
   }
 
   if (m.type === "glitch") {
     const material = makeGlitchMaterial(m.glitch, o.doubleSide);
-    return { material, halo: null, disposables: [material] };
+    return { material, halo: null, mix: null, disposables: [material] };
   }
 
   // Natural (and the drawn looks on top of it). Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
@@ -111,5 +150,5 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   applyPartColor(material, o.paint, o.size);
   applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: m.translucency, size: o.size });
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
-  return { material, halo: null, disposables: image ? [material, image] : [material] };
+  return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }

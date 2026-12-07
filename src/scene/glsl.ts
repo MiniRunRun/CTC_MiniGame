@@ -82,3 +82,67 @@ float partRaw(float along, vec2 piece, vec3 objN, vec3 objP, float facing) {
 vec3 partColor(float raw) { return rampColor(pingpong(clamp(raw, 0.0, 1.0), uPcRepeat)); }
 #endif
 `;
+
+/** `attribute float aAlong;` declared once, however many layers (part color, surface, mix, dream) ask for it. */
+export const ALONG = /* glsl */ `
+#ifndef ATTR_ALONG
+#define ATTR_ALONG
+attribute float aAlong;
+#endif
+`;
+
+/** Pattern type → number used by patternAt() (PatternSpec.type). */
+export const PATTERN_TYPE = { none: 0, noise: 1, cells: 2, spots: 3, scales: 4, cracks: 5, marble: 6, wood: 7 } as const;
+
+/**
+ * 3D procedural patterns, 0–1 (scene/surface.ts Pattern, scene/mix.ts mask): `float patternAt(int type, vec3 p)`
+ * with fBm noise, Worley cells (F1/F2) and the shapes built from them. Needs nothing else.
+ */
+export const PATTERN = /* glsl */ `
+${HASH}
+${NOISE}
+#ifndef GLSL_PATTERN
+#define GLSL_PATTERN
+vec3 sfHash3(vec3 p) {
+  p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+  return fract(sin(p) * 43758.5453);
+}
+float sfFbm(vec3 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * noise3(p); p = p * 2.03 + 17.1; a *= 0.5; }
+  return s / 0.9375;
+}
+// Distances to the nearest and second-nearest random point (Worley / Voronoi).
+vec2 sfCells(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 r = g + sfHash3(i + g) - f;
+    float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+  }
+  return sqrt(vec2(d1, d2));
+}
+float patternAt(int type, vec3 p) {
+  if (type == 1) return smoothstep(0.3, 0.75, sfFbm(p));
+  if (type == 6) { // marble: stripes bent by noise, kept to thin veins
+    float v = abs(sin(p.x * 1.5 + p.y * 0.7 + sfFbm(p * 0.8) * 6.0));
+    return pow(1.0 - v, 6.0);
+  }
+  if (type == 7) { // wood: rings around the part's length axis, wobbled by noise
+    float r = length(p.yz) * 1.5 + sfFbm(p * vec3(0.3, 1.2, 1.2)) * 0.8;
+    return smoothstep(0.55, 0.95, fract(r));
+  }
+  if (type == 5) { // cracks: thin wavy lines where cells meet, big cracks + finer ones between
+    vec3 q = p + (vec3(sfFbm(p), sfFbm(p + 5.2), sfFbm(p + 9.7)) - 0.5) * 0.6;
+    vec2 a = sfCells(q), b = sfCells(q * 2.7 + 3.0);
+    return max(1.0 - smoothstep(0.0, 0.05, a.y - a.x), (1.0 - smoothstep(0.0, 0.04, b.y - b.x)) * 0.6);
+  }
+  vec2 c = sfCells(p);
+  if (type == 2) return 1.0 - smoothstep(0.0, 0.09, c.y - c.x); // thin lines where two cells meet
+  if (type == 4) return pow(c.x / c.y, 1.6); // scales: 0 at each cell's middle → 1 at its rim
+  return 1.0 - smoothstep(0.28, 0.36, c.x); // round spots at the cell centers
+}
+#endif
+`;

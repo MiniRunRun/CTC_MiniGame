@@ -1,0 +1,102 @@
+// Lab 3D view: the current experiment on a tray of specimens (petal, leaf, ball, bud) in a 2×2 grid, slowly
+// turning. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
+// material A + Mix layer B + Dream halo), so what you see here is what the flower gets.
+import { useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import * as THREE from "three";
+import { DEFAULT_SPEC } from "../plant/spec";
+import { buildPetalGeometry } from "../plant/petal";
+import { buildLeafGeometry } from "../plant/leaf";
+import { buildBudGeometry } from "../plant/sepal";
+import { ensureAlong, type BuildAxis } from "../plant/build";
+import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
+import type { AnimKind, PlantMotion } from "../scene/animation";
+import { useLab } from "./labStore";
+
+interface Specimen {
+  name: string;
+  geometry: THREE.BufferGeometry;
+  axis: BuildAxis;
+  kind: AnimKind;
+  size: number;
+  blade: boolean; // thin double-sided sheet: stood up to face the camera
+}
+
+const STILL: PlantMotion = {
+  stemSway: 0,
+  stemGlitch: 0,
+  stemGlitchBlock: 0.4,
+  stemSpeed: 0.5,
+  stemLength: 1,
+  whole: { glitch: 0, glitchBlock: 0.4, speed: 0.5 },
+};
+const NO_ANIM = { type: "none" as const, amount: 0, glitchBlock: 0.4, speed: 0.5 };
+
+function makeSpecimens(): Specimen[] {
+  const p = DEFAULT_SPEC.parts;
+  const petal = { ...p.petals.shape, size: 0.24, curvature: 0.15 };
+  const leaf = { ...p.leaves.shape, size: 0.24 };
+  return [
+    { name: "petal", geometry: ensureAlong(buildPetalGeometry(petal), "x"), axis: "x", kind: "blade", size: 0.24, blade: true },
+    { name: "leaf", geometry: ensureAlong(buildLeafGeometry(leaf), "x"), axis: "x", kind: "blade", size: 0.24, blade: true },
+    { name: "ball", geometry: ensureAlong(new THREE.SphereGeometry(0.09, 48, 32), "y"), axis: "y", kind: "blob", size: 0.18, blade: false },
+    { name: "bud", geometry: ensureAlong(buildBudGeometry(p.sepals.shape, { ...p.petals.shape, size: 0.5 }), "y"), axis: "y", kind: "blob", size: 0.2, blade: false },
+  ];
+}
+
+const bufferSize = new THREE.Vector2();
+
+function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
+  const a = useLab((st) => st.a);
+  const mix = useLab((st) => st.mix);
+  const spin = useLab((st) => st.spin);
+  const group = useRef<THREE.Group>(null);
+  const mats = useMemo(() => {
+    const vertexColors = s.geometry.hasAttribute("color");
+    return buildPartMaterials(
+      a.material,
+      { vertexColors, color: vertexColors ? undefined : "#e98bb0", doubleSide: s.blade, roughness: 0.55, paint: a.color, size: s.size, haloGeometry: s.geometry },
+      { spec: NO_ANIM, part: "petals", kind: s.kind, size: s.size, plant: STILL, follow: false },
+      mix,
+    );
+  }, [s, a, mix]);
+  useEffect(() => () => mats.disposables.forEach((d) => d.dispose()), [mats]);
+  useFrame((state, dt) => {
+    state.gl.getDrawingBufferSize(bufferSize);
+    tickMaterials([mats], state.clock.elapsedTime, bufferSize);
+    if (spin && group.current) group.current.rotation.y += dt * 0.35;
+  });
+  // Blades grow along +X with their face toward +Y: stand them up (+Y) and turn the face to the camera.
+  const inner = s.blade ? new THREE.Euler(0, Math.PI / 2, Math.PI / 2, "YXZ") : new THREE.Euler();
+  const y = s.blade ? -s.size * 0.5 : 0;
+  return (
+    <group position={[at[0], at[1], 0]}>
+      <group ref={group}>
+        <group rotation={inner} position={[0, y, 0]}>
+          <mesh geometry={s.geometry} material={mats.material} />
+          {mats.mix && <mesh geometry={s.geometry} material={mats.mix} renderOrder={1} />}
+          {mats.halo && <mesh geometry={s.geometry} material={mats.halo} renderOrder={2} />}
+        </group>
+      </group>
+    </group>
+  );
+}
+
+export default function LabView() {
+  const specimens = useMemo(makeSpecimens, []);
+  useEffect(() => () => specimens.forEach((s) => s.geometry.dispose()), [specimens]);
+  const background = useLab((s) => s.background);
+  return (
+    <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]}>
+      <color attach="background" args={[background]} />
+      <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
+      <directionalLight position={[3, 5, 3]} intensity={1.8} />
+      <directionalLight position={[-3, 2, -2]} intensity={0.6} />
+      {specimens.map((s, i) => (
+        <SpecimenMesh key={s.name} s={s} at={[(i % 2 ? 1 : -1) * 0.17, i < 2 ? 0.17 : -0.17]} />
+      ))}
+      <OrbitControls target={[0, 0, 0]} minDistance={0.3} maxDistance={4} enablePan={false} />
+    </Canvas>
+  );
+}

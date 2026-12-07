@@ -1,0 +1,131 @@
+// Lab state (材质实验室, zustand): one experiment = base layer A (Color + Material) + a Mix (material B with its
+// own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
+// and read back. Saved experiments ("recipes") live in localStorage on this browser.
+import { create } from "zustand";
+import { DEFAULT_SPEC, RAMP_PRESETS, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { usePlant } from "../state/store";
+
+export interface LabLayer {
+  color: ColorSpec;
+  material: MaterialSpec;
+}
+
+export interface Recipe {
+  name: string;
+  a: LabLayer;
+  mix: MixSpec;
+}
+
+const STORAGE = "flower-lab-recipes";
+const loadRecipes = (): Recipe[] => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+const saveRecipes = (r: Recipe[]) => {
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify(r));
+  } catch {
+    // full (big images) or blocked: keep them for this visit only
+  }
+};
+
+/** Starting experiment: natural petals split by cells into pearl. */
+function start(): { a: LabLayer; mix: MixSpec } {
+  const p = DEFAULT_SPEC.parts.petals;
+  return { a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true } };
+}
+
+interface LabState {
+  a: LabLayer;
+  mix: MixSpec;
+  recipes: Recipe[];
+  spin: boolean;
+  background: string;
+  setA: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
+  setB: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
+  setMix: (patch: Partial<MixSpec>) => void;
+  set: (patch: Partial<Pick<LabState, "spin" | "background">>) => void;
+  swap: () => void;
+  randomize: (what: "all" | "mask" | "styles") => void;
+  save: (name: string) => void;
+  load: (i: number) => void;
+  remove: (i: number) => void;
+  /** Copy the experiment onto a flower part (its Color, Material and Mix). */
+  sendTo: (part: PartName) => void;
+  /** Start from what a flower part has now. */
+  loadFrom: (part: PartName) => void;
+  reset: () => void;
+}
+
+const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "halftone", "dither", "paint", "ink", "pixel", "ps1"];
+const MASKS: MaskBy[] = ["noise", "cells", "spots", "scales", "cracks", "marble", "wood", "along", "up"];
+const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
+const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];
+const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+const rnd = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+
+function randomLayer(l: LabLayer): LabLayer {
+  const ramps = Object.values(RAMP_PRESETS);
+  return {
+    color: { ...l.color, by: pick(COLOR_BYS), ramp: pick(ramps), repeat: Math.random() < 0.3 ? rnd(1.5, 3) : 1 },
+    material: { ...l.material, type: pick(STYLES) },
+  };
+}
+
+export const useLab = create<LabState>((set, get) => ({
+  ...start(),
+  recipes: loadRecipes(),
+  spin: true,
+  background: "#1d1f24",
+  setA: (key, patch) => set((s) => ({ a: { ...s.a, [key]: { ...s.a[key], ...patch } } })),
+  setB: (key, patch) => set((s) => ({ mix: { ...s.mix, [key]: { ...s.mix[key], ...patch } } })),
+  setMix: (patch) => set((s) => ({ mix: { ...s.mix, ...patch } })),
+  set: (patch) => set(patch),
+  swap: () => set((s) => ({ a: { color: s.mix.color, material: s.mix.material }, mix: { ...s.mix, color: s.a.color, material: s.a.material } })),
+  randomize: (what) =>
+    set((s) => {
+      const mask: Partial<MixSpec> = {
+        mask: pick(MASKS),
+        scale: rnd(2, 14),
+        balance: rnd(0.3, 0.7),
+        softness: rnd(0, 0.5),
+        blend: pick(BLENDS),
+        invert: Math.random() < 0.5,
+      };
+      if (what === "mask") return { mix: { ...s.mix, ...mask } };
+      const a = randomLayer(s.a);
+      const b = randomLayer({ color: s.mix.color, material: s.mix.material });
+      if (what === "styles") return { a, mix: { ...s.mix, color: b.color, material: b.material } };
+      return { a, mix: { ...s.mix, ...mask, color: b.color, material: b.material } };
+    }),
+  save: (name) => {
+    const s = get();
+    const recipes = [...s.recipes, { name, a: s.a, mix: s.mix }];
+    saveRecipes(recipes);
+    set({ recipes });
+  },
+  load: (i) => {
+    const r = get().recipes[i];
+    if (r) set({ a: r.a, mix: { ...r.mix, on: true } });
+  },
+  remove: (i) => {
+    const recipes = get().recipes.filter((_, k) => k !== i);
+    saveRecipes(recipes);
+    set({ recipes });
+  },
+  sendTo: (part) => {
+    const { a, mix } = get();
+    const setPart = usePlant.getState().setPart;
+    setPart(part, "color", a.color);
+    setPart(part, "material", a.material);
+    setPart(part, "mix", { ...mix, on: true });
+  },
+  loadFrom: (part) => {
+    const p = usePlant.getState().spec.parts[part];
+    set({ a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true } });
+  },
+  reset: () => set(start()),
+}));

@@ -1,0 +1,327 @@
+// Material editors (材质编辑), shared by the Garden panel (one per part) and the Lab (A and B layers):
+// Color 颜色 (ramp + what drives it) and Material Style 风格 with every style's own settings.
+// They only take a value and a setter, so they don't care which store the value lives in.
+import { useMemo } from "react";
+import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
+import { paintMatcap } from "../scene/matcap";
+import { isLook, type LookType } from "../scene/look";
+import { RAMP_PRESETS } from "../plant/spec";
+import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
+
+export const COLOR_BY = [
+  { value: "part" as const, label: "Part 部件色" },
+  { value: "along" as const, label: "Along 沿长度" },
+  { value: "up" as const, label: "Up 上下" },
+  { value: "facing" as const, label: "Facing 朝向" },
+  { value: "noise" as const, label: "Noise 噪声" },
+  { value: "piece" as const, label: "Piece 每块" },
+  { value: "image" as const, label: "Image 图片" },
+];
+
+/** What the ends of the ramp mean for each driver, to label the first and last color. */
+const RAMP_ENDS: Record<ColorBy, [string, string]> = {
+  part: ["center 中心", "edge 边缘"], // used by Dream's fallback
+  along: ["base 根部", "tip 尖端"],
+  up: ["under 底面", "top 顶面"],
+  facing: ["center 中心", "edge 边缘"],
+  noise: ["low 低", "high 高"],
+  piece: ["", ""],
+  image: ["", ""],
+};
+
+/** Reads a picture file and shrinks it to at most 128 px (kept small: it is saved inside the flower's settings). */
+function shrinkImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 128 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * s));
+      c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read that image")); };
+    img.src = url;
+  });
+}
+
+/** Color → Image: upload, pixel count, wrap or project. */
+function ImageControls({ c, set }: { c: ColorSpec; set: (patch: Partial<ColorSpec>) => void }) {
+  return (
+    <>
+      <div className="presets">
+        <span className="ctl-label">Image 图片</span>
+        <label className="ghost file-button">
+          {c.image ? "Replace 更换" : "Upload 上传"}
+          <input type="file" accept="image/*" hidden onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (f) set({ image: await shrinkImage(f) });
+            e.target.value = "";
+          }} />
+        </label>
+        {c.image && (
+          <button type="button" className="ghost" onClick={() => set({ image: "" })}>Clear 清除</button>
+        )}
+        {c.image && <img className="image-thumb" src={c.image} alt="" />}
+      </div>
+      {!c.image && <p className="hint">No picture yet: showing rings of the ramp below. Works with Natural and Pearl (Part Colors on).</p>}
+      <Slider label="Pixels 像素" value={c.pixels} min={4} max={128} step={1} format={(v) => `${v} px`} onChange={(pixels) => set({ pixels })} />
+      <Choice
+        label="Mapping 贴法"
+        value={c.mapping}
+        onChange={(mapping) => set({ mapping })}
+        options={[
+          { value: "wrap", label: "Wrap 包裹" },
+          { value: "project", label: "Project 三向投影" },
+        ]}
+      />
+    </>
+  );
+}
+
+/**
+ * Color 颜色 (top of the Material category): ONE ramp per part + what picks the spot on it (scene/partColor.ts).
+ * Every material style reads it (Glitch keeps its own greys). "Part" = the Form colors as built, no ramp.
+ */
+export function ColorEditor({ c, set, style, build }: {
+  c: ColorSpec;
+  set: (patch: Partial<ColorSpec>) => void;
+  style: MaterialType; // the material that reads this color (Dream always shows the ramp)
+  build: BuildSpec["mode"]; // the part's Build (Piece colors need pieces)
+}) {
+  const showRamp = c.by !== "part" || style === "dream";
+  const ends = RAMP_ENDS[c.by];
+  const names = c.ramp.map((_, i) => (i === 0 && ends[0] ? `1 ${ends[0]}` : i === c.ramp.length - 1 && ends[1] ? `${i + 1} ${ends[1]}` : String(i + 1)));
+  return (
+    <div className="subgroup">
+      <Choice label="Color By 颜色依据" value={c.by} onChange={(by) => set({ by })} options={COLOR_BY} />
+      {c.by === "part" && style !== "dream" && <p className="hint">Uses the Form colors. Pick another option to color with a ramp.</p>}
+      {c.by === "piece" && build === "smooth" && <p className="hint">Piece colors need Form → Build = Pieces or Fused.</p>}
+      {c.by === "image" && <ImageControls c={c} set={set} />}
+      {showRamp && (
+        <>
+          <RampEditor label="Ramp" colors={c.ramp} names={names} onChange={(ramp) => set({ ramp })} />
+          <div className="presets">
+            <span className="ctl-label">Ramp 色带</span>
+            <button type="button" className="ghost" disabled={c.ramp.length >= 5} onClick={() => set({ ramp: [...c.ramp, c.ramp[c.ramp.length - 1]] })}>
+              + Color
+            </button>
+            <button type="button" className="ghost" disabled={c.ramp.length <= 2} onClick={() => set({ ramp: c.ramp.slice(0, -1) })}>
+              − Color
+            </button>
+            {Object.entries(RAMP_PRESETS).map(([name, ramp]) => (
+              <button key={name} type="button" className="ghost" onClick={() => set({ ramp })}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <Slider label="Repeat 重复" value={c.repeat} min={1} max={6} step={0.1} format={(v) => v.toFixed(1)} onChange={(repeat) => set({ repeat })} />
+          {c.by === "piece" && (
+            <Slider label="Spread 每块渐变" value={c.spread} min={0} max={1} step={0.01} format={pct} onChange={(spread) => set({ spread })} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Material category (材质) of every part section. Materials are still images; motion is in Animation.
+ * Natural / Pearl 珍珠 / Dream 梦境 / Glitch 故障, each with its own settings, stored in spec.parts[part].material.
+ */
+export function MaterialEditor({ m, set, latest, halo }: {
+  m: MaterialSpec;
+  set: (patch: Partial<MaterialSpec>) => void;
+  /** The latest stored value: nested settings start from it so quick successive changes don't undo each other. */
+  latest: () => MaterialSpec;
+  halo: boolean; // Dream can grow a halo shell (not on the stem)
+}) {
+  const setType = (type: MaterialType) => set({ type });
+  const setPearl = (patch: Partial<PearlSpec>) => set({ pearl: { ...latest().pearl, ...patch } });
+  const setDream = (patch: Partial<DreamSpec>) => set({ dream: { ...latest().dream, ...patch } });
+  const setGlitch = (patch: Partial<GlitchSpec>) => set({ glitch: { ...latest().glitch, ...patch } });
+  const setPattern = (patch: Partial<PatternSpec>) => set({ pattern: { ...latest().pattern, ...patch } });
+  return (
+    <>
+      <Choice
+        label="Style 风格"
+        value={m.type}
+        onChange={setType}
+        options={[
+          { value: "natural", label: "Natural 自然" },
+          { value: "pearl", label: "Pearl 珍珠" },
+          { value: "dream", label: "Dream 梦境" },
+          { value: "glitch", label: "Glitch 故障" },
+          { value: "halftone", label: "Halftone 网点" },
+          { value: "dither", label: "Dither 抖动" },
+          { value: "paint", label: "Paint 绘画" },
+          { value: "ink", label: "Ink 水墨" },
+          { value: "pixel", label: "Pixel 像素" },
+          { value: "ps1", label: "PS1" },
+        ]}
+      />
+      {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}
+      {(m.type === "natural" || isLook(m.type)) && (
+        <>
+          <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />
+          <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
+          <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
+          {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
+          {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
+          <PatternControls p={m.pattern} set={setPattern} />
+        </>
+      )}
+      {m.type === "pearl" && <PearlControls p={m.pearl} set={setPearl} />}
+      {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={halo} />}
+      {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
+    </>
+  );
+}
+
+const LOOK_HINT: Record<LookType, string> = {
+  halftone: "Printed look: CMYK dots on paper.",
+  dither: "Ordered dots in a few tones between Ink (dark) and Paper (light).",
+  paint: "Shading in a few bands with brush-like edges and streaks.",
+  ink: "Dark outline where the surface turns away, flat color washed onto paper.",
+  pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
+  ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
+};
+const LOOK_SIZE: Partial<Record<LookType, string>> = {
+  halftone: "Dot Size 网点大小",
+  dither: "Cell 颗粒大小",
+  pixel: "Pixel Size 像素大小",
+};
+
+/** Drawn looks (scene/look.ts): halftone … ps1. They sit on top of Natural, so its settings follow below. */
+function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
+  const size = LOOK_SIZE[type];
+  return (
+    <div className="subgroup">
+      <p className="hint">{LOOK_HINT[type]}</p>
+      {size && <Slider label={size} value={l.size} min={2} max={24} step={1} format={(v) => `${v} px`} onChange={(v) => set({ size: v })} />}
+      {type !== "halftone" && type !== "ps1" && (
+        <Slider label="Levels 色阶" value={l.levels} min={2} max={16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
+      )}
+      {type === "ink" && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
+      {(type === "halftone" || type === "dither" || type === "paint" || type === "ink") && (
+        <ColorPicker label="Paper 纸色" value={l.paper} onChange={(paper) => set({ paper })} />
+      )}
+      {(type === "halftone" || type === "dither" || type === "ink") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}
+    </div>
+  );
+}
+
+/** Natural → Pattern 图案: a 3D pattern through the part (scene/surface.ts). */
+export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<PatternSpec>) => void }) {
+  return (
+    <div className="subgroup">
+      <Choice
+        label="Pattern 图案"
+        value={p.type}
+        onChange={(type) => set({ type })}
+        options={[
+          { value: "none", label: "None 无" },
+          { value: "noise", label: "Noise 噪声" },
+          { value: "cells", label: "Cells 细胞" },
+          { value: "spots", label: "Spots 斑点" },
+          { value: "scales", label: "Scales 鳞片" },
+          { value: "cracks", label: "Cracks 龟裂" },
+          { value: "marble", label: "Marble 大理石" },
+          { value: "wood", label: "Wood 木纹" },
+        ]}
+      />
+      {p.type !== "none" && (
+        <>
+          <Slider label="Scale 密度" value={p.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />
+          <ColorPicker label="Color 图案颜色" value={p.color} onChange={(color) => set({ color })} />
+          <Slider label="Amount 颜色强度" value={p.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
+          <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
+          <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
+          <Slider label="Depth 体积深度" value={p.depth} min={0} max={1} step={0.01} format={pct} onChange={(depth) => set({ depth })} />
+          <Slider label="Fade 褪色" value={p.fade} min={0} max={1} step={0.01} format={pct} onChange={(fade) => set({ fade })} />
+          <Slider label="Glow 发光" value={p.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
+          <Slider label="Flow 流动" value={p.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
+          <p className="hint">The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PearlControls({ p, set }: { p: PearlSpec; set: (patch: Partial<PearlSpec>) => void }) {
+  // Small picture of the painted light ball, so the player sees what the colors do.
+  const preview = useMemo(() => paintMatcap(p, 96).toDataURL(), [p]);
+  return (
+    <>
+      <img className="matcap-preview" src={preview} alt="Pearl light preview" />
+      <ColorPicker label="Highlight 高光" value={p.highlight} onChange={(highlight) => set({ highlight })} />
+      <ColorPicker label="Glow 光晕/边缘" value={p.glow} onChange={(glow) => set({ glow })} />
+      <ColorPicker label="Body 主体" value={p.body} onChange={(body) => set({ body })} />
+      <ColorPicker label="Shadow 暗部" value={p.shadow} onChange={(shadow) => set({ shadow })} />
+      <Slider label="Highlight Size 高光大小" value={p.highlightSize} min={0.05} max={0.7} step={0.01} format={pct} onChange={(highlightSize) => set({ highlightSize })} />
+      <Slider label="Softness 柔和度" value={p.softness} min={0} max={1} step={0.01} format={pct} onChange={(softness) => set({ softness })} />
+      <Slider label="Rim 边缘光" value={p.rim} min={0} max={1} step={0.01} format={pct} onChange={(rim) => set({ rim })} />
+      <Slider label="Light Angle 光源方向" value={p.lightAngle} min={0} max={360} step={1} format={deg} onChange={(lightAngle) => set({ lightAngle })} />
+      <Choice
+        label="Part Colors 部件颜色"
+        value={p.tint ? "on" : "off"}
+        onChange={(v) => set({ tint: v === "on" })}
+        options={[
+          { value: "off", label: "Off 纯珍珠色" },
+          { value: "on", label: "On 叠加部件颜色" },
+        ]}
+      />
+    </>
+  );
+}
+
+/** Dream material (inside the part). The blurred whole-screen version is 08 Effect. */
+function DreamControls({ d, set, halo }: {
+  d: DreamSpec;
+  set: (patch: Partial<DreamSpec>) => void;
+  halo: boolean; // part can have a halo shell (not the stem)
+}) {
+  return (
+    <>
+      <p className="hint">Uses the Color ramp above. Color "Part" = center → edge (facing).</p>
+      <Slider label="Fringe 色散" value={d.fringe} min={0} max={1} step={0.01} format={pct} onChange={(fringe) => set({ fringe })} />
+      <Slider label="Flow 流动" value={d.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
+      <Slider label="Edge Fade 边缘淡出" value={d.edge} min={0} max={1} step={0.01} format={pct} onChange={(edge) => set({ edge })} />
+      {halo && (
+        <Slider label="Halo 光晕大小" value={d.halo} min={0} max={0.6} step={0.01} format={pct} onChange={(h) => set({ halo: h })} />
+      )}
+      {halo && d.halo > 0 && (
+        <>
+          <ColorPicker label="Halo Color 光晕颜色" value={d.haloColor} onChange={(haloColor) => set({ haloColor })} />
+          <Slider label="Halo Opacity 光晕强度" value={d.haloOpacity} min={0} max={1} step={0.01} format={pct} onChange={(haloOpacity) => set({ haloOpacity })} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Glitch material (still image): grey levels, stripes, neon accents, grain. Tearing is in Animation. */
+function GlitchControls({ g, set }: { g: GlitchSpec; set: (patch: Partial<GlitchSpec>) => void }) {
+  return (
+    <>
+      <div
+        className="ramp-preview"
+        style={{ background: `linear-gradient(90deg, ${g.dark} 0 30%, ${g.mid} 30% 60%, ${g.light} 60% 80%, ${g.accent} 80% 90%, ${g.accent2} 90%)` }}
+      />
+      <ColorPicker label="Dark 暗灰" value={g.dark} onChange={(dark) => set({ dark })} />
+      <ColorPicker label="Mid 中灰" value={g.mid} onChange={(mid) => set({ mid })} />
+      <ColorPicker label="Light 亮色" value={g.light} onChange={(light) => set({ light })} />
+      <ColorPicker label="Accent 1 强调色" value={g.accent} onChange={(accent) => set({ accent })} />
+      <ColorPicker label="Accent 2 强调色" value={g.accent2} onChange={(accent2) => set({ accent2 })} />
+      <Slider label="Levels 灰阶层数" value={g.levels} min={2} max={6} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
+      <Slider label="Stripes 竖条纹" value={g.stripes} min={0} max={1} step={0.01} format={pct} onChange={(stripes) => set({ stripes })} />
+      <Slider label="Stripe Width 条纹宽度" value={g.stripeWidth} min={2} max={12} step={0.5} format={(v) => `${v}px`} onChange={(stripeWidth) => set({ stripeWidth })} />
+      <Slider label="Block Height 色块高度" value={g.block} min={0} max={1} step={0.01} format={pct} onChange={(block) => set({ block })} />
+      <Slider label="Accents 强调色量" value={g.accents} min={0} max={1} step={0.01} format={pct} onChange={(accents) => set({ accents })} />
+      <Slider label="Grain 颗粒" value={g.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+    </>
+  );
+}

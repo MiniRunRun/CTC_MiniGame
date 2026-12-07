@@ -14,12 +14,12 @@
 // and the <project_vertex>/<defaultnormal_vertex> chunks apply it.
 import * as THREE from "three";
 import type { ColorSpec, DreamSpec } from "../plant/spec";
-import { PART_COLOR } from "./glsl";
+import { ALONG, PART_COLOR } from "./glsl";
 import { partColorUniforms } from "./partColor";
 
 const vertexShader = /* glsl */ `
 #include <common>
-attribute float aAlong;  // base → tip (see partColor.ts)
+${ALONG} // aAlong: base → tip (see partColor.ts)
 attribute vec2 aPiece;   // piece start, spot across the piece
 uniform vec3 uCenter;    // halo shell grows around this point
 uniform float uInflate;  // halo shell size (0 for the part itself)

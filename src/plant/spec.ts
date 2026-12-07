@@ -312,12 +312,33 @@ export interface PartShapes {
  *   shape → build (smooth / pieces / fused) → color (ramp) → material (lighting style) → animation.
  * Growing State will be the next layer.
  */
+/** What decides where material B shows (Mix 融合): a 3D pattern, or along the part / which way it faces up. */
+export type MaskBy = Exclude<PatternType, "none"> | "along" | "up";
+/**
+ * Mix 融合 (scene/mix.ts, made in the Lab 实验室): a second material B, with its own Color, laid over the part's
+ * material A where a mask says so. blend: cut 切分 (hard border, opaque) / mix 渐变 (soft see-through) /
+ * add 叠光 (B adds light) / multiply 正片叠底 (B darkens / tints A).
+ */
+export interface MixSpec {
+  on: boolean;
+  material: MaterialSpec;
+  color: ColorSpec;
+  mask: MaskBy;
+  scale: number; // 1 – 40, mask pattern size (along / up ignore it)
+  balance: number; // 0 – 1, how much of the part becomes B
+  softness: number; // 0 – 1, soft border between A and B
+  invert: boolean;
+  flow: number; // 0 – 1, the mask drifts through the part
+  blend: "cut" | "mix" | "add" | "multiply";
+}
+
 export interface PartSpec<S> {
   shape: S;
   build: BuildSpec;
   color: ColorSpec;
   material: MaterialSpec;
   animation: AnimationSpec;
+  mix: MixSpec;
 }
 export type PartLayer = keyof PartSpec<unknown>;
 export type PartsSpec = { [P in PartName]: PartSpec<PartShapes[P]> };
@@ -412,6 +433,22 @@ function paint(ramp: string[]): ColorSpec {
   return { by: "part", ramp, repeat: 1, spread: 0.8, image: "", pixels: 24, mapping: "wrap" };
 }
 
+/** Default Mix: off; B = Pearl with the part's own colors, split by cells. */
+export function mixDefault(color: ColorSpec): MixSpec {
+  return {
+    on: false,
+    material: { ...material(0), type: "pearl" },
+    color,
+    mask: "cells",
+    scale: 6,
+    balance: 0.5,
+    softness: 0.15,
+    invert: false,
+    flow: 0,
+    blend: "cut",
+  };
+}
+
 /** Default animation: everything still. */
 function animation(): AnimationSpec {
   return { type: "none", amount: 0.5, glitchBlock: 0.4, speed: 0.5 };
@@ -434,6 +471,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       color: paint(["#2f5d2a", "#4f8a3c", "#b8e07a"]),
       material: material(0),
       animation: animation(),
+      mix: mixDefault(paint(["#2f5d2a", "#4f8a3c", "#b8e07a"])),
     },
     leaves: {
       shape: {
@@ -450,6 +488,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       color: paint(["#2f6b2a", "#4a8a3a", "#d9f2a6"]),
       material: material(0, 0.5),
       animation: animation(),
+      mix: mixDefault(paint(["#2f6b2a", "#4a8a3a", "#d9f2a6"])),
     },
     petals: {
       shape: {
@@ -469,6 +508,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       color: paint(["#ff9a1f", "#f283c0", "#9fa3d6", "#8a7a2a", "#1f3a2a"]),
       material: material(0.25, 0.6), // petals get a halo by default when switched to Dream
       animation: animation(),
+      mix: mixDefault(paint(["#ff9a1f", "#f283c0", "#9fa3d6", "#8a7a2a", "#1f3a2a"])),
     },
     center: {
       shape: {
@@ -482,6 +522,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       color: paint(["#7a4a12", "#e8b923", "#ff8a3d"]),
       material: material(0),
       animation: animation(),
+      mix: mixDefault(paint(["#7a4a12", "#e8b923", "#ff8a3d"])),
     },
     sepals: {
       shape: {
@@ -497,6 +538,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       color: paint(["#3c6e2c", "#5d9a45", "#d9f2a6"]),
       material: material(0, 0.4),
       animation: animation(),
+      mix: mixDefault(paint(["#3c6e2c", "#5d9a45", "#d9f2a6"])),
     },
   },
   architecture: {

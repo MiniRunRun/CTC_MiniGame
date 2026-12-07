@@ -156,6 +156,16 @@ small JSON file, which the garden can reuse later.
   bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
   only) over banded wash / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
   snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.
+- **Mix 融合 (`spec.parts[part].mix`, `src/scene/mix.ts`):** `buildPartMaterials(m, o, anim, mix)` also builds
+  material B (`mix.material` + `mix.color`, same buildMaterial) and calls `applyMask`: vertex passes part-space
+  position (/size + instance offset), aAlong, up; fragment end computes `patternAt` / along / up →
+  smoothstep(1−balance ± softness/2), invert, flow (uMxTime). Blend cut = discard < ½ (opaque); mix = alpha;
+  add = AdditiveBlending; multiply = MultiplyBlending + premultipliedAlpha. Plant.tsx draws `mats.mix` as a second
+  Instances (renderOrder 1). Header goes before the source when a fragment shader has no `<common>` (dream, glitch).
+- **Lab (`src/lab/`, `src/ui/ModeTabs.tsx`):** App switches on the URL hash (`useMode`). `labStore.ts` (zustand:
+  `a` = {color, material}, `mix`, recipes in localStorage, random / swap / sendTo(part) / loadFrom(part)),
+  `LabPanel.tsx` (A / B editors from `ui/MaterialEditors.tsx`, `MaskControls` also used by Garden),
+  `LabView.tsx` (four specimen meshes through the same buildPartMaterials + `tickMaterials`).
 - **Screen effects (`src/scene/Effects.tsx`):** when `effect.mode = "dream"`, an EffectComposer renders the scene
   to a texture, blurs it (separable 9-tap Gaussian, 3 horizontal+vertical rounds, radius ∝ screen height ×
   `blur`), then maps perceptual brightness through `contrast`/`offset`/`repeat` onto the 5 `ramp` colors

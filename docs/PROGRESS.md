@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-06 — Material Lab 材质实验室 + Mix 融合
+
+**Done:**
+- New **Lab 实验室** mode (tabs at the top of the panel, URL `#lab`): one experiment = layer **A** (Color +
+  Material) + layer **B** (Color + Material) + **Mix 融合** (mask + blend), shown on four specimens (petal, leaf,
+  ball, bud) in a 2×2 grid. Random (everything / styles / mask), Swap A↔B, Reset, Spin, Background.
+  Saved experiments (localStorage), **Send to flower 用到花上** (any part) and **Load from flower 从花上读取**.
+- **Mix** is part of every flower part now (`spec.parts[part].mix`, `scene/mix.ts`): material B is drawn over
+  the part, kept by a mask (Noise / Cells / Spots / Scales / Cracks / Marble / Wood / Along / Up; Scale, Balance,
+  Softness, Invert, Flow) and blended Cut / Mix / Add / Multiply. Any two styles can mix (Pearl + Glitch, Ink +
+  Dream…). Garden → Material shows Mix on/off, the mask settings and "Edit in Lab".
+- Refactors: material editors moved to `ui/MaterialEditors.tsx` (value + setter, shared by Garden and Lab);
+  pattern GLSL moved to `glsl.ts PATTERN` (shared by surface and mix); `aAlong` declared once via `ALONG`;
+  per-frame material clocks in `partMaterial.ts tickMaterials`.
+- Checked in the browser: Lab specimens, random mixes, sending to petals; no shader errors.
+**Not finished / known issues:** B's own style and color are only editable in the Lab (Garden shows the mask).
+Mix/Add/Multiply are see-through layers, so they can sort wrongly against other see-through parts; Cut is safest.
+Halo shells are not mixed. Recipes with big images may not fit in localStorage.
+**Next:** owner feedback; maybe more specimens (stem piece, fused flower) and a compare view of saved recipes.
+
 ## 2026-12-06 — Research section B (procedural patterns) finished
 
 **Done:** Pattern 图案 gained Scales 鳞片 (Voronoi, darker to each cell's rim), Cracks 龟裂 (noise-warped Voronoi

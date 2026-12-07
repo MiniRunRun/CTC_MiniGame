@@ -11,10 +11,9 @@ import { usePlant } from "../state/store";
 import { layoutPlant, type PlantLayout } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
-import { shapesOf, type AnimationSpec, type PlantSpec } from "../plant/spec";
-import type { LookUniforms } from "./look";
-import { buildPartMaterials, type PartMaterials } from "./partMaterial";
-import type { AnimUniforms, PlantMotion } from "./animation";
+import { shapesOf, type PlantSpec } from "../plant/spec";
+import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
+import type { PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -57,7 +56,7 @@ function Instances({ geometry, material, matrices, anchors, castShadow = true, r
   );
 }
 
-/** A part drawn as instances, plus its dream halo shell (a see-through enlarged copy) when it has one. */
+/** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
 function Part({ geometry, mats, matrices, anchors }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
@@ -67,6 +66,7 @@ function Part({ geometry, mats, matrices, anchors }: {
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} anchors={anchors} />
+      {mats.mix && <Instances geometry={geometry} material={mats.mix} matrices={matrices} anchors={anchors} castShadow={false} renderOrder={1} />}
       {mats.halo && <Instances geometry={geometry} material={mats.halo} matrices={matrices} anchors={anchors} castShadow={false} renderOrder={2} />}
     </>
   );
@@ -113,38 +113,30 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           ps.material,
           { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, roughness: def.roughness, paint: ps.color, size, haloGeometry: def.halo ? geometry : undefined },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
+          ps.mix,
         );
       }),
-    [geos, ps.material, ps.color, anim, kind, size, animSize, plant, def],
+    [geos, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
-  // Animation clocks (see animation.ts): motion time, and the material's own pattern time.
+  // Animation clocks (see animation.ts), pattern / mask flow, screen size: partMaterial.ts tickMaterials.
   useFrame((state) => {
     state.gl.getDrawingBufferSize(bufferSize);
-    const t = state.clock.elapsedTime;
-    for (const pm of mats) {
-      for (const m of [pm.material, pm.halo]) {
-        if (!m) continue;
-        const sp = m.userData.animSpec as AnimationSpec;
-        const u = m.userData.anim as AnimUniforms | undefined;
-        if (u) {
-          u.uAnTime.value = t * sp.speed * 2;
-          u.uAnPlantTime.value = t * m.userData.plantSpeed * 2;
-          u.uAnWTime.value = t * m.userData.wholeSpeed * 2;
-          u.uAnRes.value.copy(bufferSize);
-        }
-        const st = m.userData.surfaceTime as { value: number } | undefined; // pattern Flow (surface.ts)
-        if (st) st.value = t;
-        const lk = m.userData.look as LookUniforms | undefined; // drawn looks (look.ts) need the screen size
-        if (lk) lk.uLkRes.value.copy(bufferSize);
-        // Pattern motion: Dream bands flow, Glitch blocks/grain re-roll. 0 = still image.
-        if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = sp.type === "pattern" ? t * sp.amount * sp.speed : 0;
-      }
-    }
+    tickMaterials(mats, state.clock.elapsedTime, bufferSize);
   });
 
-  if (!list) return <>{geos.map((g, i) => <mesh key={i} geometry={g.geometry} material={mats[i].material} castShadow />)}</>;
+  if (!list)
+    return (
+      <>
+        {geos.map((g, i) => (
+          <group key={i}>
+            <mesh geometry={g.geometry} material={mats[i].material} castShadow />
+            {mats[i].mix && <mesh geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
+          </group>
+        ))}
+      </>
+    );
   return (
     <>
       {geos.map((g, i) => (

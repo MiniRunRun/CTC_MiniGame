@@ -87,6 +87,11 @@ These were not in the user's list. They were added because the 3D needs them; re
 - **08 Scene 场景**: Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.
+- **Mix 融合** (Material category of every part): a second material B laid over the part by a mask (Noise /
+  Cells / Spots / Scales / Cracks / Marble / Wood / Along / Up) with Scale, Balance, Softness, Invert, Flow and Blend
+  Cut 切分 / Mix 渐变 / Add 叠光 / Multiply 正片叠底. "Edit in Lab" opens the part in the Lab.
+- **Lab 实验室** (tab at the top, `#lab`): experiment with A + B + Mix on four specimens (petal, leaf, ball, bud);
+  Random, Swap, Save / Load recipes, Send to flower part, Load from flower part.
 - **Drawn looks 画风** (Material Style options per part): **Halftone 网点** (CMYK dots on paper), **Dither 抖动**
   (ordered dots between Ink and Paper), **Paint 绘画** (shading bands with brush edges + streaks), **Ink 水墨**
   (outline + flat wash on paper), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
