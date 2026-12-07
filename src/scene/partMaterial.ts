@@ -23,6 +23,8 @@ export interface PartInfo {
   paint: ColorSpec;
   /** Part length, for noise scales. */
   size: number;
+  /** The geometry's bounding sphere (part space), for Color → Direction. */
+  bounds?: THREE.Sphere;
   /** Geometry to grow the dream halo shell around; omit for no halo (e.g. the stem). */
   haloGeometry?: THREE.BufferGeometry;
 }
@@ -110,7 +112,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       vertexColors: m.pearl.tint && !!o.vertexColors,
       color: m.pearl.tint && o.color ? o.color : "#ffffff",
     });
-    if (m.pearl.tint) applyPartColor(material, o.paint, o.size); // pearl uses part colors only when tinted
+    if (m.pearl.tint) applyPartColor(material, o.paint, o.size, o.bounds); // pearl uses part colors only when tinted
     if (m.pearl.tint && imageOpt) {
       material.color.set("#ffffff");
       applySurface(material, { image: imageOpt, size: o.size });
@@ -119,7 +121,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   }
 
   if (m.type === "dream") {
-    const info = { color: o.paint, size: o.size, doubleSide: o.doubleSide };
+    const info = { color: o.paint, size: o.size, doubleSide: o.doubleSide, bounds: o.bounds };
     const material = makeDreamMaterial(m.dream, info);
     let halo: THREE.ShaderMaterial | null = null;
     if (m.dream.halo > 0 && o.haloGeometry) {
@@ -147,7 +149,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
           sheenRoughness: 0.45,
         })
       : new THREE.MeshStandardMaterial(params);
-  applyPartColor(material, o.paint, o.size);
+  applyPartColor(material, o.paint, o.size, o.bounds);
   applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: m.translucency, size: o.size });
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };

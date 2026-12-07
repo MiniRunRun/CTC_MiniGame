@@ -156,6 +156,9 @@ small JSON file, which the garden can reuse later.
   bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
   only) over banded wash / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
   snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.
+- **Spectrum direction (`ColorSpec.by = "direction"`, `dir`, `dirBy`, `ui/SpectrumBall.tsx`):** partRaw by 7 =
+  `dot(objP − uPcCenter, uPcDir) / (2·uPcRadius) + 0.5` (shape) or `dot(objN, uPcDir)·0.5 + 0.5` (facing).
+  `PartInfo.bounds` = geometry bounding sphere (Plant.tsx / LabView compute it) → applyPartColor / Dream uniforms.
 - **Mix 融合 (`spec.parts[part].mix`, `src/scene/mix.ts`):** `buildPartMaterials(m, o, anim, mix)` also builds
   material B (`mix.material` + `mix.color`, same buildMaterial) and calls `applyMask`: vertex passes part-space
   position (/size + instance offset), aAlong, up; fragment end computes `patternAt` / along / up →

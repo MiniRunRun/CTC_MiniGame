@@ -60,7 +60,8 @@ vec3 rampColor(float t) {
  * Part color (Material → Color, see scene/partColor.ts): uniforms + `partRaw()` (spot on the ramp before repeat)
  * and `partColor()`. Inputs: along (geometry attribute aAlong, base → tip 0–1), piece (aPiece: x = piece's random
  * start, y = position across the piece), object-space normal and position, and facing (1 = faces the camera).
- * by: 0 part (callers fall back to facing), 1 along, 2 up, 3 facing, 4 noise, 5 piece.
+ * by: 0 part (callers fall back to facing), 1 along, 2 up, 3 facing, 4 noise, 5 piece, 7 direction (uPcDir:
+ * across the shape = position projected on it within the bounding sphere uPcCenter/uPcRadius, or facing = normal).
  */
 export const PART_COLOR = /* glsl */ `
 ${HASH}
@@ -69,7 +70,8 @@ ${PINGPONG}
 #ifndef GLSL_PART_COLOR
 #define GLSL_PART_COLOR
 uniform vec3 uPcRamp[5];
-uniform float uPcN, uPcRepeat, uPcSpread, uPcScale;
+uniform vec3 uPcDir, uPcCenter;
+uniform float uPcN, uPcRepeat, uPcSpread, uPcScale, uPcDirBy, uPcRadius;
 uniform int uPcBy;
 ${rampN("uPcRamp", "uPcN")}
 float partRaw(float along, vec2 piece, vec3 objN, vec3 objP, float facing) {
@@ -77,6 +79,9 @@ float partRaw(float along, vec2 piece, vec3 objN, vec3 objP, float facing) {
   if (uPcBy == 2) return objN.y * 0.5 + 0.5;
   if (uPcBy == 4) return noise3(objP * uPcScale);
   if (uPcBy == 5) return wrap01(piece.x + uPcSpread * piece.y);
+  if (uPcBy == 7) return uPcDirBy < 0.5
+    ? dot(objP - uPcCenter, uPcDir) / (2.0 * uPcRadius) + 0.5 // straight across the shape
+    : dot(objN, uPcDir) * 0.5 + 0.5;                          // by which way the surface faces
   return 1.0 - facing;
 }
 vec3 partColor(float raw) { return rampColor(pingpong(clamp(raw, 0.0, 1.0), uPcRepeat)); }

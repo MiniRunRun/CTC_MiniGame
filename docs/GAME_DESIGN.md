@@ -87,6 +87,8 @@ These were not in the user's list. They were added because the 3D needs them; re
 - **08 Scene 场景**: Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.
+- **Color By → Spectrum 光谱**: drag a handle on a ball painted with the ramp to set the gradient's direction
+  (Flip, Front/Back, X/Y/Z shortcuts; Follow Across shape 按形状 / Facing 按朝向).
 - **Mix 融合** (Material category of every part): a second material B laid over the part by a mask (Noise /
   Cells / Spots / Scales / Cracks / Marble / Wood / Along / Up) with Scale, Balance, Softness, Invert, Flow and Blend
   Cut 切分 / Mix 渐变 / Add 叠光 / Multiply 正片叠底. "Edit in Lab" opens the part in the Lab.

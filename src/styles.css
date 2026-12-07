@@ -111,3 +111,9 @@ body {
 .recipes li .zh { grid-column: 1; grid-row: 2; color: #9a9ca3; font-size: 11px; }
 .recipes li button { grid-row: 1 / span 2; }
 .panel-head .zh { color: #9a9ca3; font-size: 13px; }
+
+/* Color → Spectrum: drag-on-ball direction picker */
+.spectrum { display: flex; gap: 8px; align-items: center; }
+.spectrum-ball { cursor: grab; touch-action: none; border-radius: 50%; flex: none; }
+.spectrum-ball:active { cursor: grabbing; }
+.spectrum-side { display: grid; gap: 4px; flex: 1; }

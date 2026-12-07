@@ -12,7 +12,7 @@ import { ALONG, PART_COLOR } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
 // image (6) is drawn by surface.ts; Dream treats it like facing.
-const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5, image: 6 } as const;
+const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5, image: 6, direction: 7 } as const;
 
 export interface PartColorUniforms {
   uPcRamp: { value: THREE.Color[] };
@@ -21,10 +21,19 @@ export interface PartColorUniforms {
   uPcSpread: { value: number };
   uPcScale: { value: number };
   uPcBy: { value: number };
+  uPcDir: { value: THREE.Vector3 };
+  uPcDirBy: { value: number };
+  uPcCenter: { value: THREE.Vector3 };
+  uPcRadius: { value: number };
 }
 
-/** Uniforms for a part's color. `size` = the part's length, so noise has a few blobs per part. */
-export function partColorUniforms(c: ColorSpec, size: number): PartColorUniforms {
+/**
+ * Uniforms for a part's color. `size` = the part's length, so noise has a few blobs per part. `bounds` = the
+ * geometry's bounding sphere, so a Direction gradient runs exactly from one side of the shape to the other.
+ */
+export function partColorUniforms(c: ColorSpec, size: number, bounds?: THREE.Sphere): PartColorUniforms {
+  const dir = new THREE.Vector3(...(c.dir ?? [0, 1, 0]));
+  if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0);
   const ramp = c.ramp.slice(0, 5).map((h) => new THREE.Color(h)); // THREE.Color is linear; shaders convert back
   while (ramp.length < 5) ramp.push(ramp[ramp.length - 1].clone());
   return {
@@ -34,6 +43,10 @@ export function partColorUniforms(c: ColorSpec, size: number): PartColorUniforms
     uPcSpread: { value: c.spread },
     uPcScale: { value: 2.5 / Math.max(size, 0.02) },
     uPcBy: { value: BY[c.by] },
+    uPcDir: { value: dir.normalize() },
+    uPcDirBy: { value: c.dirBy === "facing" ? 1 : 0 },
+    uPcCenter: { value: bounds ? bounds.center.clone() : new THREE.Vector3() },
+    uPcRadius: { value: Math.max(bounds ? bounds.radius : size * 0.5, 1e-3) },
   };
 }
 
@@ -58,9 +71,9 @@ const SET_COLOR = /* glsl */ `
  * Makes a three.js built-in material (MeshStandardMaterial, MeshMatcapMaterial) take its colors from the part's
  * ramp. Turns vertex colors on, since the ramp result travels in vColor. Does nothing for by = "part".
  */
-export function applyPartColor(material: THREE.Material, c: ColorSpec, size: number) {
+export function applyPartColor(material: THREE.Material, c: ColorSpec, size: number, bounds?: THREE.Sphere) {
   if (c.by === "part" || c.by === "image") return;
-  const u = partColorUniforms(c, size);
+  const u = partColorUniforms(c, size, bounds);
   (material as THREE.MeshStandardMaterial).vertexColors = true;
   // A ramp is the whole color: don't multiply by the part's single Form color.
   const m = material as THREE.MeshStandardMaterial;

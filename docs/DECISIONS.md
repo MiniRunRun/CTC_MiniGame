@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-06 — Gradient direction is picked by dragging on a ball, in part space
+
+**Choice:** Color → Spectrum stores a unit direction (`dir`) in the part's own space and draws a ball preview
+with the same formula as the shader; the gradient spans the geometry's bounding sphere (passed as `bounds`).
+**Why:** the owner found Along / Up / Facing buttons indirect; on a ball "across shape" and "facing" look the
+same, so the preview is exact. Part space keeps every petal's gradient consistent with its own shape.
+**Alternatives considered:** a 2D angle dial (can't point front/back); world-space direction (every petal would
+get a different slice of the gradient).
+
 ## 2026-12-06 — Materials are fused by drawing a second masked material, edited in a Lab mode
 
 **Choice:** `MixSpec` on every part: material B is a second full part material drawn on the same geometry after A

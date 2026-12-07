@@ -54,9 +54,10 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
   const group = useRef<THREE.Group>(null);
   const mats = useMemo(() => {
     const vertexColors = s.geometry.hasAttribute("color");
+    if (!s.geometry.boundingSphere) s.geometry.computeBoundingSphere();
     return buildPartMaterials(
       a.material,
-      { vertexColors, color: vertexColors ? undefined : "#e98bb0", doubleSide: s.blade, roughness: 0.55, paint: a.color, size: s.size, haloGeometry: s.geometry },
+      { vertexColors, color: vertexColors ? undefined : "#e98bb0", doubleSide: s.blade, roughness: 0.55, paint: a.color, size: s.size, bounds: s.geometry.boundingSphere!, haloGeometry: s.geometry },
       { spec: NO_ANIM, part: "petals", kind: s.kind, size: s.size, plant: STILL, follow: false },
       mix,
     );

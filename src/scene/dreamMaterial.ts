@@ -84,6 +84,7 @@ export interface DreamPartInfo {
   /** Center to grow the halo shell around; set together with halo = true. */
   center?: THREE.Vector3;
   halo?: boolean;
+  bounds?: THREE.Sphere; // for Color → Direction
 }
 
 export function makeDreamMaterial(d: DreamSpec, part: DreamPartInfo): THREE.ShaderMaterial {
@@ -97,7 +98,7 @@ export function makeDreamMaterial(d: DreamSpec, part: DreamPartInfo): THREE.Shad
     depthWrite: !(halo || fade), // see-through surfaces shouldn't hide what's behind them
     toneMapped: false, // keep the ramp colors exactly as picked
     uniforms: {
-      ...partColorUniforms(part.color, part.size),
+      ...partColorUniforms(part.color, part.size, part.bounds),
       uCenter: { value: part.center ?? new THREE.Vector3() },
       uInflate: { value: halo ? d.halo : 0 },
       uFringe: { value: d.fringe },

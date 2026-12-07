@@ -137,7 +137,7 @@ export function buildPreset(preset: BuildPreset, part: PartName): { build: Parti
  *   piece  = each piece starts at its own random spot, with a gradient across it (Build = Pieces)
  *   image  = a small picture wrapped onto the part as visible pixels (scene/surface.ts); no picture yet → the ramp
  */
-export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece" | "image";
+export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece" | "image" | "direction";
 
 export interface ColorSpec {
   by: ColorBy;
@@ -147,6 +147,11 @@ export interface ColorSpec {
   image: string; // image: the picture as a small PNG data URL ("" = none yet); stored shrunk to ≤ 128 px
   pixels: number; // image: 4 – 128 pixels across the picture's longer side (fewer = chunkier pixels)
   mapping: "wrap" | "project"; // image: wrap 包裹 = across × along the part / project 三向投影 = triplanar from 3 sides
+  // direction 光谱方向 (dragged on the Spectrum ball, ui/SpectrumBall.tsx): the ramp runs start → end along `dir`,
+  // a unit vector in the part's own space (blades: x = toward the tip, y = front face, z = across).
+  dir: [number, number, number];
+  // shape 按形状 = straight across the part's shape (position); facing 按朝向 = by which way the surface faces (normal)
+  dirBy: "shape" | "facing";
 }
 
 /** Ramp presets (from the user's references). */
@@ -430,7 +435,7 @@ function build(part: PartName): BuildSpec {
 
 /** Default color: the part's own colors; ramp ready for when the player picks a driver. */
 function paint(ramp: string[]): ColorSpec {
-  return { by: "part", ramp, repeat: 1, spread: 0.8, image: "", pixels: 24, mapping: "wrap" };
+  return { by: "part", ramp, repeat: 1, spread: 0.8, image: "", pixels: 24, mapping: "wrap", dir: [0.6, 0.8, 0], dirBy: "shape" };
 }
 
 /** Default Mix: off; B = Pearl with the part's own colors, split by cells. */

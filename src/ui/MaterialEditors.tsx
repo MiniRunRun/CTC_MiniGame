@@ -2,6 +2,7 @@
 // Color 颜色 (ramp + what drives it) and Material Style 风格 with every style's own settings.
 // They only take a value and a setter, so they don't care which store the value lives in.
 import { useMemo } from "react";
+import SpectrumBall from "./SpectrumBall";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
@@ -16,6 +17,7 @@ export const COLOR_BY = [
   { value: "noise" as const, label: "Noise 噪声" },
   { value: "piece" as const, label: "Piece 每块" },
   { value: "image" as const, label: "Image 图片" },
+  { value: "direction" as const, label: "Spectrum 光谱 ⟲" },
 ];
 
 /** What the ends of the ramp mean for each driver, to label the first and last color. */
@@ -27,6 +29,7 @@ const RAMP_ENDS: Record<ColorBy, [string, string]> = {
   noise: ["low 低", "high 高"],
   piece: ["", ""],
   image: ["", ""],
+  direction: ["start 起点", "end 终点 (handle)"],
 };
 
 /** Reads a picture file and shrinks it to at most 128 px (kept small: it is saved inside the flower's settings). */
@@ -46,6 +49,36 @@ function shrinkImage(file: File): Promise<string> {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read that image")); };
     img.src = url;
   });
+}
+
+/** Color → Spectrum 光谱: drag the gradient's direction on a ball (SpectrumBall), across the shape or by facing. */
+function SpectrumControls({ c, set }: { c: ColorSpec; set: (patch: Partial<ColorSpec>) => void }) {
+  const dir = c.dir ?? [0.6, 0.8, 0];
+  const axis = (d: [number, number, number]) => () => set({ dir: d });
+  return (
+    <>
+      <div className="spectrum">
+        <SpectrumBall dir={dir} ramp={c.ramp} repeat={c.repeat} onChange={(d) => set({ dir: d })} />
+        <div className="spectrum-side">
+          <button type="button" className="ghost" onClick={() => set({ dir: [-dir[0], -dir[1], -dir[2]] })}>Flip 反向</button>
+          <button type="button" className="ghost" onClick={() => set({ dir: [dir[0], dir[1], -dir[2]] })}>{dir[2] < 0 ? "Front 前面" : "Back 背面"}</button>
+          <button type="button" className="ghost" onClick={axis([1, 0, 0])}>→ X</button>
+          <button type="button" className="ghost" onClick={axis([0, 1, 0])}>↑ Y</button>
+          <button type="button" className="ghost" onClick={axis([0, 0, 1])}>⊙ Z</button>
+        </div>
+      </div>
+      <p className="hint">Drag the white handle: the ramp runs from the dark dot to it. Blades: right = toward the tip, up = front face.</p>
+      <Choice
+        label="Follow 依据"
+        value={c.dirBy ?? "shape"}
+        onChange={(dirBy) => set({ dirBy })}
+        options={[
+          { value: "shape", label: "Across shape 按形状" },
+          { value: "facing", label: "Facing 按朝向" },
+        ]}
+      />
+    </>
+  );
 }
 
 /** Color → Image: upload, pixel count, wrap or project. */
@@ -101,6 +134,7 @@ export function ColorEditor({ c, set, style, build }: {
       {c.by === "part" && style !== "dream" && <p className="hint">Uses the Form colors. Pick another option to color with a ramp.</p>}
       {c.by === "piece" && build === "smooth" && <p className="hint">Piece colors need Form → Build = Pieces or Fused.</p>}
       {c.by === "image" && <ImageControls c={c} set={set} />}
+      {c.by === "direction" && <SpectrumControls c={c} set={set} />}
       {showRamp && (
         <>
           <RampEditor label="Ramp" colors={c.ramp} names={names} onChange={(ramp) => set({ ramp })} />

@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-06 — Color → Spectrum 光谱: drag the gradient direction on a ball
+
+**Done:** new Color By option **Spectrum 光谱** (`ColorSpec.by = "direction"`, `dir`, `dirBy`): a ball painted
+with the part's ramp (`ui/SpectrumBall.tsx`); drag the white handle to set where the end color is, the dark dot is
+the start. Buttons Flip 反向, Front/Back 前面/背面, → X / ↑ Y / ⊙ Z. Follow 依据: Across shape 按形状 (position
+projected on the direction inside the geometry's bounding sphere) or Facing 按朝向 (normal). Works in Garden and
+Lab (shared ColorEditor) for Natural, Pearl (tinted), Dream and the drawn looks. Checked in the browser.
+**Not finished / known issues:** the ball is the part's own space, so on a flower each petal's gradient turns with
+the petal (right = toward the tip). Thin blades barely change along ↑ Y / ⊙ Z with "Across shape" (they are flat):
+use Facing for front/back color.
+**Next:** owner feedback.
+
 ## 2026-12-06 — Material Lab 材质实验室 + Mix 融合
 
 **Done:**
