@@ -1,6 +1,6 @@
 # Growing State 生长状态 — 研究与方案 (2026-12-07)
 
-Status: **research / proposal**, nothing built yet. 目标(owner):植物"完全 / 尽可能按照真实世界的伸长方式"生长,
+Status: **research / proposal**, nothing built yet. Owner answers and video notes: §7 and §8 (at the end). 目标(owner):植物"完全 / 尽可能按照真实世界的伸长方式"生长,
 用 owner 找到的延时摄影(time-lapse)视频做参照和校准。
 
 一句话结论：**每个器官(节间、叶、花蕾、花、果)有自己的"出生时间 + 生长曲线",整株的样子 = 某一时刻所有器官
@@ -178,6 +178,78 @@ src/plant/growth.ts (纯逻辑，新)
 5. **真实时间比例**:一个完整周期在游戏里多长(例如 1 分钟播完 = 60 天)?
 6. Growing State 的参数要不要让玩家逐个部件调，还是默认全部"按植物种类自动"、只给高级用户调?
 
+## 7. Owner 的决定(2026-12-07)
+
+| 问题 | 回答 | 对设计的影响 |
+|---|---|---|
+| 时间怎么呈现 | **两种都要**:编辑器里拖滑块看任意时刻 + 花园里真的一天天长 | 同一个 `stateAt(schedule, t)`:编辑器的 t 来自滑块，花园的 t 来自游戏日历(以后再乘环境系数) |
+| 从哪里开始 | **从播种、种子发芽开始** | 要加新的器官：种子、根(胚根)、下胚轴弯钩、子叶(见 §8.2) |
+| 结束到哪里 | **包括凋谢、结果、枯死** | 衰老分两层：单个器官(花谢、叶黄)和整株(变黄 → 干枯 → 倒伏) |
+| 时间比例 | **按每个植物种类分别设** | taxonomy 每个科一个 `growth` 节奏表(总周期天数 + 各阶段比例) |
+| 调参 | **默认按种类自动设好，owner 再调** | 每个部件的 Growing State 面板显示自动值，可改、可"恢复自动" |
+
+## 8. Owner 视频的笔记 ([youtube QYMPB9Wkw6s](https://www.youtube.com/watch?v=QYMPB9Wkw6s), "I filmed 20 Plants for 3653 Days")
+
+### 8.1 好消息：视频本身就是校准数据
+
+- 每个画面左上角都有 **"Day N" 天数** 和 **温度**(例如 21 °C)→ 不用知道拍摄间隔，直接读出真实天数;
+  温度还能算积温。
+- 种子发芽的片段是**贴着玻璃从侧面拍的**,能看到土里的根和下胚轴。
+- 20 个章节几乎都对应 taxonomy 里已有的科(很多科本来就是按 owner 这份植物清单加的):
+
+| 时间 | 植物 | 科(taxonomy) | 看得到的阶段 | 用来校准 |
+|---|---|---|---|---|
+| 0:00 | Burro's Tail 玉珠帘 | 景天科 Crassulaceae | 扦插 → 垂枝变长(Day 0 → 253) | 多肉：很慢、叶一颗颗冒出 |
+| 1:08 | Mouse Melon 拇指西瓜 | 葫芦科 Cucurbitaceae | 发芽 → 攀爬藤 → 小瓜 | 藤、卷须转头、果实 |
+| 2:20 | Kiwano 火参果 | 葫芦科 | 发芽 → 藤 → 带刺果实 | 同上 |
+| 3:22 | 厨余再生 | (多种) | 从切下的根部长新叶 | 不用 |
+| 4:12 | Prickly Pear 仙人掌 | 仙人掌科 Cactaceae | 种子 → 小苗 → 一节节长出新茎节(Day 0 → 124+) | 仙人掌：分节生长 |
+| 5:01 | Alien Succulent | 番杏科 Aizoaceae(**还没有这个科**) | 种子 → 密丛 | 以后加科时用 |
+| 5:59 | Jalapeño 辣椒 | 茄科 Solanaceae | **完整一生**:发芽(侧拍)→ 子叶 → 真叶 → 分枝 → 白花(约 Day 98–118)→ 果(约 Day 134–148) | **主校准样本** |
+| 7:11 | 生态瓶 | (容器) | 苔藓、小植物长满瓶 | 不用 |
+| 8:08 | Golden Berries 灯笼果 | 茄科 | 发芽 → 灌丛 → 灯笼果 | 茄科第二样本、宿萼(husk)长大 |
+| 9:13 | Avocado 牛油果 | 樟科 Lauraceae | 种子裂开 → 主根 → 茎 → 叶冠 | 大种子发芽、树 |
+| 11:16 | Snake Plant 虎尾兰 | 天门冬科 Asparagaceae | 剑叶一片片从土里竖着长出(Day 35 → 170) | 基生叶：直立、不展开角度 |
+| 12:19 | Snake Fruit 蛇皮果 | 棕榈科 Arecaceae | 发芽 → 第一片折扇叶 | 棕榈：叶从中心抽出 |
+| 13:30 | Kale 羽衣甘蓝 | 十字花科 Brassicaceae | 子叶 → 莲座 → 长高(Day 13 → 185) | 莲座：中心出新叶 |
+| 14:41 | Zucchini 西葫芦 | 葫芦科 | **完整一生**:Day 9 出土 → Day 15 第一片真叶 → Day 31–42 大叶 → Day 50 黄花 → Day 56–81 结瓜、采收 | **主校准样本**(花开放、果实 S 曲线) |
+| 15:44 | 多肉瓶 | 景天科等 | 多肉在瓶里慢慢变大 | 不用 |
+| 16:52 | Potato 土豆 | 茄科 | **完整一生 + 枯死**:约 Day 20 出土 → 营养生长 → 约 Day 199 开花 → Day 222+ 整株变黄、干枯、倒下 → 收获(234 天) | **枯死阶段的样本** |
+| 18:11 | Lychee 荔枝 | 无患子科(**没有**) | 种子 → 小苗 | 以后 |
+| 19:14 | Monstera 龟背竹(种子) | 天南星科 Araceae | 发芽 → 心形小叶 → 叶越来越大、开始裂(Day 68 → 237) | 叶形随年龄变化 |
+| 21:01 | Jackfruit 菠萝蜜 | 桑科 Moraceae | 发芽 → 小树苗 | 树苗 |
+| 21:40 | Oak 橡树 | 壳斗科(**没有**) | 橡子 → 小树 | 以后 |
+
+### 8.2 种子发芽长什么样(辣椒侧拍 6:04–6:21)
+
+1. Day 0–7:种子在土里，先长出**胚根**(向下)。
+2. Day 9:**下胚轴弯成钩**往上顶(弯钩保护顶端)。
+3. Day 11:钩顶出土面，种皮还套在子叶上。
+4. Day 14:钩伸直、种皮脱落、**两片子叶**张开。
+5. Day 21–26:子叶变大，中间长出第一对真叶 → 从这里开始就是现在的 layout(节、叶一个接一个)。
+
+所以发芽阶段需要 4 个新"器官":种子、根、下胚轴(带弯钩的那段茎)、子叶。土面以下默认看不到;
+以后可以加一个"透明花盆 / 剖面"视图(像视频一样)。
+
+### 8.3 生命周期的阶段(用于时间轴，按每个科的总天数缩放)
+
+| 阶段 | 内容 | 西葫芦 | 辣椒 | 土豆 |
+|---|---|---|---|---|
+| 播种 → 出土 | 胚根、弯钩、出土 | 0 → 9 天 | 0 → 11 天 | 0 → ~20 天(块茎) |
+| 子叶 → 营养生长 | 节和叶依次出现 | 9 → 50 | 11 → ~98 | 20 → ~199 |
+| 开花 | 花蕾 → 开放 → 谢 | 50 → | ~98 → | ~199 → |
+| 结果 | 果实 S 曲线 | 56 → 81 | ~134 → 148 | 地下块茎 |
+| 衰老 → 枯死 | 整株变黄、干枯、倒伏 | (视频在采收前结束) | (未拍到) | ~222 → 234 |
+
+(以上天数是看截图读的，正式校准时逐帧打点再拟合。)
+
+### 8.4 下一步
+
+1. **v1**:`growth.ts`(Beta 曲线、schedule、stateAt)+ 编辑器时间滑块;发芽阶段(种子、根、弯钩、子叶)+
+   节 / 叶 / 花 / 果依次生长 + 衰老枯死;taxonomy 每个科的默认节奏先用 §8.1 / §8.3 的大致数字。
+2. **校准页**:dev 页里打开视频(或 owner 下载的文件),逐帧点器官，读屏幕上的 Day N,拟合曲线，结果写回 taxonomy。
+3. 花园里的"真实一天天长"接在同一个 `stateAt` 上。
+
 ## Sources
 
 - Prusinkiewicz, Hammel & Mjolsness 1993, *Animation of Plant Development*, SIGGRAPH 93 — https://algorithmicbotany.org/papers/animdev.sig93.html
@@ -191,3 +263,4 @@ src/plant/growth.ts (纯逻辑，新)
 - Runions, Lane & Prusinkiewicz 2007, *Modeling Trees with a Space Colonization Algorithm* — https://algorithmicbotany.org/papers/colonization.egwnp2007.html
 - Li et al. 2013, *Analyzing growing plants from 4D point cloud data*, ACM TOG 32(6) — https://geometry.stanford.edu/lgl_2024/papers/lfmccc-agp4pcd-13/lfmccc-agp4pcd-13.pdf
 - Tracker video analysis tool — https://physlets.org/tracker/
+- Owner's reference video: *I filmed 20 Plants for 3653 DAYS*, Interesting as FCK — https://www.youtube.com/watch?v=QYMPB9Wkw6s

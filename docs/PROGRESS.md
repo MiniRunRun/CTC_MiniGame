@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: owner decisions + reference video notes
+
+**Done:** owner answered: both editor slider and real day-by-day garden growth; start from sowing / germination;
+include wilting, fruiting and death; cycle length per plant class; parts auto-set by class, owner adjusts (DECISIONS).
+Went through the owner's video (youtube QYMPB9Wkw6s, 20 plants, Day counter + temperature on screen) with frame
+contact sheets: mapped its 20 chapters to taxonomy classes, read rough stage days for zucchini / jalapeño / potato,
+and the germination sequence (radicle → hypocotyl hook → cotyledons → first true leaves) from the side-view clip.
+Added §7–8 to `docs/GROWTH_RESEARCH.md`.
+**Not finished / known issues:** stage days are read from screenshots, not fitted; Aizoaceae, Sapindaceae (lychee)
+and Fagaceae (oak) from the video have no class yet.
+**Next:** build v1 (growth.ts + time slider + germination organs + organ S-curves + senescence), then a calibration
+dev page.
+
 ## 2026-12-07 — Growing State research (realistic growth)
 
 **Done:** owner wants Growing State to follow real plant growth, calibrated with their time-lapse videos. Wrote

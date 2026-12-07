@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: full life cycle, two time modes, per-class timing
+**Choice (owner):** both an editor time slider (look at any moment) and real day-by-day growth in the garden; the
+cycle starts at sowing (seed → germination) and goes through flowering, fruiting, wilting and death; each plant
+class has its own cycle length; every part's growth settings are filled in automatically from the class and the
+owner can adjust them. Method: per-organ birth time + Beta growth curve (docs/GROWTH_RESEARCH.md), calibrated with
+the owner's time-lapse compilation (youtube QYMPB9Wkw6s, which shows a Day counter and temperature on screen).
+**Why:** matches how real plants grow (organs one after another, each its own S-curve) and keeps today's designed
+plant as the end state, so the builder is unchanged.
+**Alternatives considered:** scaling the whole plant up (not realistic); a full L-system engine (our forms already
+come from layout.ts parameters).
+
 ## 2026-12-07 — TSL Textures: copy MaterialX noise bit for bit, check against the live library
 **Choice:** our GLSL uses the same hash (Bob Jenkins lookup3, 2/3/4 args), gradients, scales (0.6616 / 0.982) and
 Worley metric (squared distance) as three's MaterialX nodes, and each texture is compared with the original rendered
