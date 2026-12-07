@@ -10,6 +10,7 @@ import { ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { PART_NAMES, type MaskBy, type PartName } from "../plant/spec";
 import { useLab } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
+import { PatternPicker } from "../ui/PatternPicker";
 
 function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
@@ -22,14 +23,8 @@ function Section(props: { num: string; en: string; zh: string; open?: boolean; c
   );
 }
 
-export const MASK_OPTIONS: { value: MaskBy; label: string }[] = [
-  { value: "noise", label: "Noise 噪声" },
-  { value: "cells", label: "Cells 细胞" },
-  { value: "spots", label: "Spots 斑点" },
-  { value: "scales", label: "Scales 鳞片" },
-  { value: "cracks", label: "Cracks 龟裂" },
-  { value: "marble", label: "Marble 大理石" },
-  { value: "wood", label: "Wood 木纹" },
+/** Mask choices besides the patterns (scene/patterns.ts). */
+const MASK_EXTRA: { value: MaskBy; label: string }[] = [
   { value: "along", label: "Along 沿长度" },
   { value: "up", label: "Up 上下" },
 ];
@@ -69,7 +64,7 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
   const pattern = mix.mask !== "along" && mix.mask !== "up";
   return (
     <>
-      <Choice label="Mask 遮罩 (where B shows)" value={mix.mask} onChange={(mask) => set({ mask })} options={MASK_OPTIONS} />
+      <PatternPicker label="Mask 遮罩 (where B shows)" value={mix.mask} onChange={(mask) => set({ mask })} extra={MASK_EXTRA} />
       {pattern && <Slider label="Scale 密度" value={mix.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
       <Slider label="Balance A↔B 比例" value={mix.balance} min={0} max={1} step={0.01} format={pct} onChange={(balance) => set({ balance })} />
       <Choice

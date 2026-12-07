@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
+import { PatternPicker } from "./PatternPicker";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
@@ -258,21 +259,7 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
 export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<PatternSpec>) => void }) {
   return (
     <div className="subgroup">
-      <Choice
-        label="Pattern 图案"
-        value={p.type}
-        onChange={(type) => set({ type })}
-        options={[
-          { value: "none", label: "None 无" },
-          { value: "noise", label: "Noise 噪声" },
-          { value: "cells", label: "Cells 细胞" },
-          { value: "spots", label: "Spots 斑点" },
-          { value: "scales", label: "Scales 鳞片" },
-          { value: "cracks", label: "Cracks 龟裂" },
-          { value: "marble", label: "Marble 大理石" },
-          { value: "wood", label: "Wood 木纹" },
-        ]}
-      />
+      <PatternPicker label="Pattern 图案" value={p.type} onChange={(type) => set({ type })} extra={[{ value: "none", label: "None 无" }]} />
       {p.type !== "none" && (
         <>
           <Slider label="Scale 密度" value={p.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />

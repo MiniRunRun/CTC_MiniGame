@@ -144,6 +144,9 @@ small JSON file, which the garden can reuse later.
   vein map from the blade UVs (midrib + side veins) used as color, bump and thickness; front = glossy, back = pale and
   matte (`gl_FrontFacing`); translucency added after the lights = light color × tinted albedo × exp(−thickness·(1+3·vein))
   for light coming from behind (Habel et al. 2007). When on, Surface translucency is skipped for that part.
+- **Patterns (`src/scene/patterns.ts` + `glsl.ts patternAt`):** 47 one-value 3D patterns (7 original + 40 after TSL
+  Textures), id = position in `PATTERNS` + 1; used by Surface Pattern (uSfType) and Mix masks (uMxType; along = 100,
+  up = 101). Menus use `ui/PatternPicker.tsx`.
 - **Leaf photo maps (`src/scene/leafPhoto.ts`, `LeafLookSpec.photo / backPhoto / relief / displace`):** photo →
   mask (border median color) → base/tip axis (guessed by PCA, editable) → per-row edge scan → straightened 256 × 512
   maps: albedo (rgb, sRGB decoded in the shader) + thickness (a); normal (rgb) + height (a). Cached by photo + marks.

@@ -103,7 +103,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   (outline + flat wash on paper), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
   15-bit color). Settings: Size, Levels, Outline, Paper, Ink; the Natural settings below still apply.
 - **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
-  (+ color), and Pattern 图案 None / Noise / Cells / Spots / Scales 鳞片 / Cracks 龟裂 / Marble 大理石 / Wood 木纹 with Scale
+  (+ color), and Pattern 图案 None + 47 patterns in a grouped dropdown with ◀ ▶ (Basic / Nature / Animal / Stone & Material / Geometric / Light; the original 7 plus 40 after TSL Textures, list in `src/scene/patterns.ts`; also the Lab / Mix masks) with Scale
   密度, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度, Fade 褪色, Glow 发光, Flow 流动. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
 - **Leaf 叶片** (Natural material on leaves / petals / sepals, after Habel 2007): Veins 叶脉, Vein Pairs 侧脉对数,
   Gloss 正面蜡质光泽, Pale Back 背面浅色哑光, Thickness 厚度 (thinner = more light through from behind), Variation 每片色差.

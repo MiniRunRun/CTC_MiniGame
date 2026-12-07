@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { DEFAULT_SPEC, RAMP_PRESETS, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
+import { PATTERNS } from "../scene/patterns";
 
 export interface LabLayer {
   color: ColorSpec;
@@ -61,7 +62,7 @@ interface LabState {
 }
 
 const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "halftone", "dither", "paint", "ink", "pixel", "ps1"];
-const MASKS: MaskBy[] = ["noise", "cells", "spots", "scales", "cracks", "marble", "wood", "along", "up"];
+const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
 const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];

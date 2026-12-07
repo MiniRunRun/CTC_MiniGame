@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-06 — TSL Textures as one-value patterns in our own GLSL
+**Choice:** add the TSL Textures list as new `PatternType`s written in plain WebGL GLSL, each returning one 0–1 value,
+inside the existing `patternAt()`; one catalog (`scene/patterns.ts`) feeds every menu; menus became a grouped dropdown.
+**Why:** our materials are WebGL `onBeforeCompile` patches, not TSL / WebGPU node materials, so the library can't be
+imported directly; one value per pattern plugs into everything that already exists (Pattern sliders, Mix masks, Lab).
+**Alternatives considered:** switch to WebGPU + TSL (rewrites every material); bake textures to images (loses the 3D
+"solid" look and Flow).
+
 ## 2026-12-06 — Leaf photos: straighten into the blade's own UV, compute maps in the browser
 **Choice:** a leaf photo + two marks (base, tip) is resampled row by row (along the axis) and edge to edge (across)
 into a rectangle that matches every blade's (aAcross, aAlong); color, height, normal and thickness maps are computed

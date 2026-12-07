@@ -15,7 +15,7 @@ import type { MixSpec } from "../plant/spec";
 import { ALONG, PATTERN, PATTERN_TYPE } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
-const MASK_TYPE = { ...PATTERN_TYPE, along: 8, up: 9 } as const;
+const MASK_TYPE = { ...PATTERN_TYPE, along: 100, up: 101 } as Record<string, number>;
 const BLEND = { cut: 0, mix: 1, add: 2, multiply: 3 } as const;
 
 const VERT_HEAD = /* glsl */ `
@@ -47,8 +47,8 @@ varying float vMxUp;
 const FRAG_END = /* glsl */ `
   {
     float mxV;
-    if (uMxType == 8) mxV = vMxAlong;
-    else if (uMxType == 9) mxV = vMxUp;
+    if (uMxType == 100) mxV = vMxAlong;
+    else if (uMxType == 101) mxV = vMxUp;
     else mxV = patternAt(uMxType, vMxObj * uMxScale + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25));
     float mxEdge = 1.0 - uMxBalance;
     float mxS = max(uMxSoft * 0.5, 0.002);

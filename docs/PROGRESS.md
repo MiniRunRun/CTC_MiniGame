@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-06 — 40 new patterns after TSL Textures (Lab + every Pattern menu)
+
+**Done:** owner asked to add https://boytchev.github.io/tsl-textures/ to the Lab. New catalog `src/scene/patterns.ts`
+(47 patterns in 6 groups: Basic, Nature, Animal, Stone & Material, Geometric, Light) and their GLSL in
+`glsl.ts patternAt` (ids 8–47: brain, bricks, camouflage, caustics, circle decor, circles, clouds, concrete, cork,
+crumpled fabric, dalmatian, entangled, fordite, grid, halftone, isolayers, isolines, karst rock, neon lights, perlin,
+polka dots, processed wood, protozoa, reticular veins, roman paving, rough clay, runny eggs, rust, satin, static,
+tiger fur, turbulent smoke, voronoi cells, water drops, watermelon, waves, zebra, stars, gas giant, photosphere).
+Each is one 0–1 value, so they work as Natural Pattern (color / bump / holes / depth / glow / flow) and as the Lab /
+Mix mask. New `ui/PatternPicker.tsx`: grouped dropdown + ◀ ▶ to step through. Lab Random picks from all. Mix mask
+ids for along / up moved to 100 / 101. Checked in a Lab tab: bricks, tiger, polka, watermelon, dalmatian, veins,
+paving render; fixed bricks / grid (lines were inverted).
+**Not finished / known issues:** written from the textures' look, not ported code, so they are not identical; they use
+one pattern color (TSL's multi-color ones like camouflage / fordite show as levels of one color). Left out: whole-
+object textures (planet, dyson sphere, darth maul, scream, scepter head, cave art) and the deformers.
+**Next:** maybe let Pattern color use the part's Color ramp for multi-color patterns.
+
 ## 2026-12-06 — Leaf photo maps 叶片照片贴图 (like the Owl lab's registered maps)
 
 **Done:** Material → **Photo 照片贴图** on leaves / petals / sepals (`src/scene/leafPhoto.ts`, `src/ui/LeafPhotoControls.tsx`).

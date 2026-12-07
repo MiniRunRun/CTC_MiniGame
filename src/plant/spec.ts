@@ -253,7 +253,14 @@ export interface GlitchSpec {
  * Pattern 图案 (Natural only, scene/surface.ts): a 3D pattern computed in the part's own space, so it runs through
  * the part like a solid material (no seams, also on fused shapes).
  */
-export type PatternType = "none" | "noise" | "cells" | "spots" | "scales" | "cracks" | "marble" | "wood";
+export type PatternType =
+  | "none" | "noise" | "cells" | "spots" | "scales" | "cracks" | "marble" | "wood"
+  // after TSL Textures (scene/patterns.ts):
+  | "brain" | "bricks" | "camouflage" | "caustics" | "circleDecor" | "circles" | "clouds" | "concrete" | "cork"
+  | "crumpled" | "dalmatian" | "entangled" | "fordite" | "grid" | "halftone" | "isolayers" | "isolines" | "karst"
+  | "neon" | "perlin" | "polka" | "processedWood" | "protozoa" | "veins" | "paving" | "clay" | "eggs" | "rust"
+  | "satin" | "static" | "tiger" | "smoke" | "voronoi" | "drops" | "watermelon" | "waves" | "zebra" | "stars"
+  | "gasGiant" | "photosphere";
 export interface PatternSpec {
   // none / noise 噪声 (fBm clouds) / cells 细胞 (Voronoi edges) / spots 斑点 / scales 鳞片 (each cell darkens to its
   // rim) / cracks 龟裂 (thin, wavy Voronoi lines at two sizes) / marble 大理石 (noise-bent veins) / wood 木纹 (rings)
