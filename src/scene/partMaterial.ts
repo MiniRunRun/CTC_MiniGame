@@ -57,7 +57,7 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
     const b = buildMaterial(mix.material, { ...o, paint: mix.color, haloGeometry: undefined });
-    applyMask(b.material, mix, o.size);
+    applyMask(b.material, mix, o.size, o.bounds);
     pm.mix = b.material;
     pm.disposables.push(...b.disposables);
   }
@@ -154,7 +154,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
-  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf ? 0 : m.translucency, size: o.size });
+  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf ? 0 : m.translucency, size: o.size, bounds: o.bounds });
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };

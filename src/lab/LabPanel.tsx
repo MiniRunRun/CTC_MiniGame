@@ -10,7 +10,8 @@ import { ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { PART_NAMES, type MaskBy, type PartName } from "../plant/spec";
 import { useLab } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
-import { PatternPicker } from "../ui/PatternPicker";
+import { PatternPicker, TslControls } from "../ui/PatternPicker";
+import { TSL } from "../scene/tslTextures";
 
 function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
@@ -65,7 +66,8 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
   return (
     <>
       <PatternPicker label="Mask 遮罩 (where B shows)" value={mix.mask} onChange={(mask) => set({ mask })} extra={MASK_EXTRA} />
-      {pattern && <Slider label="Scale 密度" value={mix.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
+      {pattern && !TSL[mix.mask] && <Slider label="Scale 密度" value={mix.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
+      {TSL[mix.mask] && <TslControls type={mix.mask} params={mix.maskParams} setParams={(maskParams) => set({ maskParams })} noColors />}
       <Slider label="Balance A↔B 比例" value={mix.balance} min={0} max={1} step={0.01} format={pct} onChange={(balance) => set({ balance })} />
       <Choice
         label="Blend 融合方式"

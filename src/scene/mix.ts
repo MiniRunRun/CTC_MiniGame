@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import type { MixSpec } from "../plant/spec";
 import { ALONG, PATTERN, PATTERN_TYPE } from "./glsl";
+import { TSL, TSL_HELPERS, tslFunction, tslUniforms } from "./tslTextures";
 import { patchShader } from "./shaderPatch";
 
 const MASK_TYPE = { ...PATTERN_TYPE, along: 100, up: 101 } as Record<string, number>;
@@ -21,7 +22,11 @@ const BLEND = { cut: 0, mix: 1, add: 2, multiply: 3 } as const;
 const VERT_HEAD = /* glsl */ `
 ${ALONG}
 uniform float uMxSize;
+uniform vec3 uMxCenter;
+uniform float uMxRadius;
 varying vec3 vMxObj;
+varying vec3 vMxLoc;
+varying vec3 vMxOff;
 varying float vMxAlong;
 varying float vMxUp;
 `;
@@ -32,6 +37,8 @@ const VERT_MAIN = /* glsl */ `
     mxOff = instanceMatrix[3].xyz * 7.31; // each copy gets its own stretch of the mask
   #endif
   vMxObj = position / uMxSize + mxOff;
+  vMxLoc = (position - uMxCenter) / uMxRadius;
+  vMxOff = mxOff;
   vMxAlong = aAlong;
   vMxUp = normalize(objectNormal).y * 0.5 + 0.5;
 }
@@ -41,15 +48,27 @@ ${PATTERN}
 uniform int uMxType, uMxBlend;
 uniform float uMxScale, uMxBalance, uMxSoft, uMxInvert, uMxFlow, uMxTime;
 varying vec3 vMxObj;
+varying vec3 vMxLoc;
+varying vec3 vMxOff;
 varying float vMxAlong;
 varying float vMxUp;
+uniform float uMxP[10];
+uniform vec3 uMxC[4];
+MX_TSL_CODE
 `;
 const FRAG_END = /* glsl */ `
   {
     float mxV;
     if (uMxType == 100) mxV = vMxAlong;
     else if (uMxType == 101) mxV = vMxUp;
-    else mxV = patternAt(uMxType, vMxObj * uMxScale + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25));
+    else {
+      #ifdef MX_TSL
+        vec3 mxO = vMxOff + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25);
+        mxV = txPatternMx(vMxLoc.zxy, mxO.zxy, uMxP, uMxC, uMxTime).a;
+      #else
+        mxV = patternAt(uMxType, vMxObj * uMxScale + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25));
+      #endif
+    }
     float mxEdge = 1.0 - uMxBalance;
     float mxS = max(uMxSoft * 0.5, 0.002);
     float mxM = smoothstep(mxEdge - mxS, mxEdge + mxS, mxV);
@@ -63,8 +82,14 @@ const FRAG_END = /* glsl */ `
 `;
 
 /** Turns material B into the masked top layer of a Mix. `size` = the part's length (pattern scale). */
-export function applyMask(material: THREE.Material, mix: MixSpec, size: number) {
+export function applyMask(material: THREE.Material, mix: MixSpec, size: number, bounds?: THREE.Sphere) {
+  const tsl = TSL[mix.mask] ? mix.mask : null;
+  const { P, C } = tslUniforms(tsl ?? "", mix.maskParams, undefined, (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
   const u = {
+    uMxP: { value: P },
+    uMxC: { value: C.map((c) => new THREE.Vector3(...c)) },
+    uMxCenter: { value: bounds ? bounds.center.clone() : new THREE.Vector3() },
+    uMxRadius: { value: bounds && bounds.radius > 0 ? bounds.radius : Math.max(size, 0.01) * 0.5 },
     uMxSize: { value: Math.max(size, 0.01) },
     uMxType: { value: MASK_TYPE[mix.mask] },
     uMxBlend: { value: BLEND[mix.blend] },
@@ -89,14 +114,15 @@ export function applyMask(material: THREE.Material, mix: MixSpec, size: number) 
     material.blending = THREE.MultiplyBlending;
     material.premultipliedAlpha = true; // three only supports Multiply with premultiplied alpha
   }
-  patchShader(material, "mix", (shader) => {
+  const head = FRAG_HEAD.replace("MX_TSL_CODE", tsl ? `#define MX_TSL\n${TSL_HELPERS}\n${tslFunction(tsl, "txPatternMx")}` : "");
+  patchShader(material, `mix-${tsl ?? ""}`, (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${VERT_HEAD}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
     // Our own ShaderMaterials (dream, glitch) have no <common> in the fragment shader: put the header first.
     const f = shader.fragmentShader;
-    shader.fragmentShader = (f.includes("#include <common>") ? f.replace("#include <common>", `#include <common>\n${FRAG_HEAD}`) : FRAG_HEAD + f)
+    shader.fragmentShader = (f.includes("#include <common>") ? f.replace("#include <common>", `#include <common>\n${head}`) : head + f)
       .replace(/}\s*$/, FRAG_END);
   });
 }

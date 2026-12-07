@@ -18,6 +18,7 @@
 import * as THREE from "three";
 import type { ColorSpec, PatternSpec } from "../plant/spec";
 import { ALONG, PATTERN, PATTERN_TYPE } from "./glsl";
+import { TSL, TSL_HELPERS, tslFunction, tslUniforms } from "./tslTextures";
 import { patchShader } from "./shaderPatch";
 
 export interface SurfaceOptions {
@@ -25,6 +26,7 @@ export interface SurfaceOptions {
   pattern?: PatternSpec;
   translucency?: number;
   size: number; // the part's length: patterns and projections are measured in part lengths
+  bounds?: THREE.Sphere; // part-space bounding sphere: TSL Textures are centered on it (radius → 1)
 }
 
 
@@ -40,6 +42,12 @@ varying vec2 vSfUv;
 #endif
 #ifdef SF_POS
 uniform float uSfSize;
+#ifdef SF_TSL
+uniform vec3 uSfCenter;
+uniform float uSfRadius;
+varying vec3 vSfLoc;
+varying vec3 vSfOff;
+#endif
 varying vec3 vSfObj;
 varying vec3 vSfObjN;
 varying vec3 vSfView;
@@ -60,6 +68,10 @@ vSfUv = vec2(aAcross, aAlong);
     sfM = modelMatrix * instanceMatrix;
   #endif
   vSfObj = position / uSfSize + sfOff;
+  #ifdef SF_TSL
+    vSfLoc = (position - uSfCenter) / uSfRadius;
+    vSfOff = sfOff;
+  #endif
   vSfObjN = objectNormal;
   vec3 sfCam = (inverse(sfM) * vec4(cameraPosition, 1.0)).xyz;
   vSfView = (position - sfCam) / uSfSize; // camera → point, in part lengths
@@ -76,6 +88,10 @@ varying vec2 vSfUv;
 #endif
 #ifdef SF_POS
 uniform float uSfSize, uSfTrip;
+#ifdef SF_TSL
+varying vec3 vSfLoc;
+varying vec3 vSfOff;
+#endif
 varying vec3 vSfObj;
 varying vec3 vSfObjN;
 varying vec3 vSfView;
@@ -89,6 +105,16 @@ float sfPattern(vec3 p) {
   // Flow: the solid pattern drifts through the part.
   return patternAt(uSfType, p + vec3(0.0, uSfTime * uSfFlow * 0.6, uSfTime * uSfFlow * 0.25));
 }
+#ifdef SF_TSL
+uniform float uSfP[10];
+uniform vec3 uSfC[4];
+SF_TSL_CODE
+// TSL Texture at a centered part-space point (axes turned so its "up" runs along the part) + this copy's offset.
+vec4 sfTsl(vec3 loc, vec3 off) {
+  vec3 o = off + vec3(0.0, uSfTime * uSfFlow * 0.6, uSfTime * uSfFlow * 0.25);
+  return txPatternSf(loc.zxy, o.zxy, uSfP, uSfC, uSfTime);
+}
+#endif
 #endif
 #ifdef SF_TRANS
 uniform float uTrans;
@@ -111,11 +137,22 @@ const FRAG_COLOR = /* glsl */ `
 }
 #endif
 #ifdef SF_PATTERN
+#ifdef SF_TSL
+vec4 sfT = sfTsl(vSfLoc, vSfOff);
+float sfPat = sfT.a;
+vec3 sfCol = sfT.r < 0.0 ? diffuseColor.rgb : max(sfT.rgb, vec3(0.0)); // −1 = height only: keep the part's color
+#else
 float sfPat = sfPattern(vSfObj * uSfScale);
+vec3 sfCol = uSfColor;
+#endif
 if (uSfHoles > 0.0 && sfPat > 1.0 - uSfHoles * 0.95) discard;
-diffuseColor.rgb = mix(diffuseColor.rgb, uSfColor, sfPat * uSfAmount);
+#ifdef SF_TSL
+diffuseColor.rgb = mix(diffuseColor.rgb, sfCol, uSfAmount); // a TSL Texture is a full color image
+#else
+diffuseColor.rgb = mix(diffuseColor.rgb, sfCol, sfPat * uSfAmount);
+#endif
 diffuseColor.a *= 1.0 - sfPat * uSfFade; // Fade: worn, see-through where the pattern is
-totalEmissiveRadiance += uSfColor * sfPat * uSfGlow;
+totalEmissiveRadiance += sfCol * sfPat * uSfGlow;
 #ifdef SF_DEPTH
 {
   // Look into the part along the view ray; nearer layers count more.
@@ -123,11 +160,15 @@ totalEmissiveRadiance += uSfColor * sfPat * uSfGlow;
   float sfAcc = 0.0;
   for (int i = 1; i <= 6; i++) {
     float k = float(i) / 6.0;
-    sfAcc += sfPattern((vSfObj + sfDir * k * uSfDepth * 0.3) * uSfScale) * (1.0 - k * 0.7);
+    #ifdef SF_TSL
+      sfAcc += sfTsl(vSfLoc + sfDir * k * uSfDepth * 0.6, vSfOff).a * (1.0 - k * 0.7);
+    #else
+      sfAcc += sfPattern((vSfObj + sfDir * k * uSfDepth * 0.3) * uSfScale) * (1.0 - k * 0.7);
+    #endif
   }
   sfAcc = clamp(sfAcc / 3.5, 0.0, 1.0) * uSfDepth;
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSfColor, sfAcc * 0.6);
-  totalEmissiveRadiance += uSfColor * sfAcc * (0.5 + uSfGlow * 1.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb, sfCol, sfAcc * 0.6);
+  totalEmissiveRadiance += sfCol * sfAcc * (0.5 + uSfGlow * 1.5);
 }
 #endif
 #endif
@@ -169,8 +210,10 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
   if (!o.image && !pat && trans <= 0) return;
   const defs: string[] = [];
   if (o.image) defs.push("SF_IMAGE", o.image.project ? "SF_IMAGE_PROJECT" : "SF_IMAGE_WRAP");
+  const tsl = pat && TSL[pat.type] ? pat.type : null;
   if (pat) {
     defs.push("SF_PATTERN");
+    if (tsl) defs.push("SF_TSL");
     if (pat.bump > 0) defs.push("SF_BUMP");
     if (pat.depth > 0) defs.push("SF_DEPTH");
   }
@@ -195,18 +238,26 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
       uSfFlow: { value: pat.flow },
       uSfTime: { value: 0 },
     });
+    if (tsl) {
+      const { P, C } = tslUniforms(tsl, pat.params, pat.colors, linear);
+      uniforms.uSfP = { value: P };
+      uniforms.uSfC = { value: C.map((c) => new THREE.Vector3(...c)) };
+      uniforms.uSfCenter = { value: o.bounds ? o.bounds.center.clone() : new THREE.Vector3() };
+      uniforms.uSfRadius = { value: o.bounds && o.bounds.radius > 0 ? o.bounds.radius : Math.max(o.size, 0.01) * 0.5 };
+    }
     material.userData.surfaceTime = uniforms.uSfTime; // Plant.tsx advances it every frame (Flow)
     if (pat.fade > 0) material.transparent = true;
   }
   if (trans > 0) uniforms.uTrans = { value: trans };
   const define = defs.map((d) => `#define ${d}`).join("\n");
-  patchShader(material, `surface-${defs.join("-")}`, (shader) => {
+  const head = tsl ? FRAG_HEAD.replace("SF_TSL_CODE", `${TSL_HELPERS}\n${tslFunction(tsl, "txPatternSf")}`) : FRAG_HEAD.replace("SF_TSL_CODE", "");
+  patchShader(material, `surface-${defs.join("-")}-${tsl ?? ""}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${define}\n${VERT_HEAD}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${define}\n${FRAG_HEAD}`)
+      .replace("#include <common>", `#include <common>\n${define}\n${head}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${FRAG_COLOR}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${FRAG_BUMP}`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${FRAG_TRANS}`);
@@ -249,4 +300,10 @@ export function makePixelTexture(c: ColorSpec): THREE.CanvasTexture {
     }
   }
   return tex;
+}
+
+/** Hex color → linear RGB (the shader works in linear, like three's Color). */
+function linear(hex: string): [number, number, number] {
+  const c = new THREE.Color(hex);
+  return [c.r, c.g, c.b];
 }

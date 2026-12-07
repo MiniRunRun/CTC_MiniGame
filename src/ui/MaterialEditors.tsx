@@ -4,7 +4,8 @@
 import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
-import { PatternPicker } from "./PatternPicker";
+import { PatternPicker, TslControls } from "./PatternPicker";
+import { TSL } from "../scene/tslTextures";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
@@ -259,12 +260,28 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
 export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<PatternSpec>) => void }) {
   return (
     <div className="subgroup">
-      <PatternPicker label="Pattern 图案" value={p.type} onChange={(type) => set({ type })} extra={[{ value: "none", label: "None 无" }]} />
+      <PatternPicker
+        label="Pattern 图案"
+        value={p.type}
+        onChange={(type) => {
+          // A TSL Texture is a full image: show it whole; height-only ones need Bump to be seen.
+          const t = TSL[type];
+          const wasTsl = !!TSL[p.type];
+          set({ type, ...(t && !wasTsl ? { amount: 1 } : {}), ...(t?.height && p.bump === 0 ? { bump: 0.6 } : {}) });
+        }}
+        extra={[{ value: "none", label: "None 无" }]}
+      />
       {p.type !== "none" && (
         <>
-          <Slider label="Scale 密度" value={p.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />
-          <ColorPicker label="Color 图案颜色" value={p.color} onChange={(color) => set({ color })} />
-          <Slider label="Amount 颜色强度" value={p.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
+          {TSL[p.type] ? (
+            <TslControls type={p.type} params={p.params} colors={p.colors} setParams={(params) => set({ params })} setColors={(colors) => set({ colors })} />
+          ) : (
+            <>
+              <Slider label="Scale 密度" value={p.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />
+              <ColorPicker label="Color 图案颜色" value={p.color} onChange={(color) => set({ color })} />
+            </>
+          )}
+          <Slider label={TSL[p.type] ? "Amount 显示强度" : "Amount 颜色强度"} value={p.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
           <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
           <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
           <Slider label="Depth 体积深度" value={p.depth} min={0} max={1} step={0.01} format={pct} onChange={(depth) => set({ depth })} />

@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-07 — TSL Textures ported one by one, with their own parameters and colors
+
+**Done:** read every texture's source (boytchev.github.io/tsl-textures/src/*.js, MIT) and its page's slider ranges;
+new `src/scene/tslTextures.ts` ports all 40 + marble + wood formula by formula into GLSL (MaterialX Perlin hash /
+gradients, Worley, fractal, HSL helpers), each with its own sliders (`PatternSpec.params`, per pattern) and colors
+(`PatternSpec.colors`); only the chosen texture is compiled. Surface: a TSL texture is a full color image (Amount
+= how much), value 0–1 drives Bump / Holes / Fade / Glow / Depth; height-only ones (concrete, rough clay, water drops)
+drive Bump. Mix / Lab masks use the same textures with their own sliders (`MixSpec.maskParams`). Panel shows each
+texture's sliders + colors + "Defaults". Checked in a Lab tab: tiger fur (A) + zebra mask (B) render, no shader errors.
+**Not finished / known issues:** only 2 of 42 checked by eye; not yet compared side by side with the site. Screen-
+space ones (halftone, static) use the surface instead; protozoa without matcap term; random layouts differ.
+**Next:** compare each against its online page and fix differences.
+
 ## 2026-12-06 — 40 new patterns after TSL Textures (Lab + every Pattern menu)
 
 **Done:** owner asked to add https://boytchev.github.io/tsl-textures/ to the Lab. New catalog `src/scene/patterns.ts`

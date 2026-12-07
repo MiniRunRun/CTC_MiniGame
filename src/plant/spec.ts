@@ -274,6 +274,10 @@ export interface PatternSpec {
   fade: number; // 0 – 1, pattern turns see-through (faded, worn petals)
   glow: number; // 0 – 1, pattern (and its Depth) gives off light in its color
   flow: number; // 0 – 1, pattern drifts through the part over time
+  // TSL Textures (scene/tslTextures.ts): each one's own sliders and colors, kept per pattern so switching back
+  // remembers them. Missing = that texture's defaults (optional so older flowers still load).
+  params?: Record<string, number[]>;
+  colors?: Record<string, string[]>;
 }
 
 /**
@@ -400,6 +404,7 @@ export interface MixSpec {
   balance: number; // 0 – 1, how much of the part becomes B
   softness: number; // 0 – 1, soft border between A and B
   invert: boolean;
+  maskParams?: Record<string, number[]>; // TSL Texture masks: their own sliders (per pattern), see PatternSpec.params
   flow: number; // 0 – 1, the mask drifts through the part
   blend: "cut" | "mix" | "add" | "multiply";
 }
