@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-06 — Plant taxonomy draft (植物分类)
+
+**Done:** owner's plan: classify plants (taxonomy) with sun / water / other needs → one preset per class →
+a player's flower is classified from its part values and inherits that class's needs. Drafted 10 classes (real
+families with consistent shape + habitat: Cactaceae, Crassulaceae, Asteraceae, Lamiaceae, Rosaceae, Liliaceae,
+Araceae, Poaceae, Orchidaceae, ferns) with shape signatures, min/opt/max needs and what the builder can already
+make, plus a similarity-% classification method, in `docs/PLANT_TAXONOMY.md`. No code changed.
+**Not finished / known issues:** waiting for the owner to confirm the list and the 4 open questions.
+**Next:** presets for the 5 classes the builder can already make, then the classifier.
+
 ## 2026-12-06 — Review of the plant-system PDF (植物生存机制解释)
 
 **Done:** read the owner's 14-page "Virtual Garden — Plant System" design and checked its key claims against
