@@ -439,7 +439,7 @@ function ColorControls({ part }: { part: PartName }) {
 /** Material Style for one part (Material category); stored in spec.parts[part].material. */
 function MaterialControls({ part }: { part: PartName }) {
   const [m, set] = useLayer(part, "material");
-  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} />;
+  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} blade={part === "leaves" || part === "petals" || part === "sepals"} />;
 }
 
 /** Material → Mix 融合: a second material laid over this part by a mask (made in the Lab, scene/mix.ts). */

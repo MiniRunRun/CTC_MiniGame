@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-06 — Realistic leaves (Habel 2007 leaf look 叶片真实感)
+
+**Done:** Natural material on blades (leaves, petals, sepals) has a new **Leaf 叶片** block, based on Habel,
+Kusternig & Wimmer 2007 "Physically Based Real-Time Translucency for Leaves": procedural vein map (midrib +
+Vein Pairs side veins, sunk on the front as bump, lighter/yellower), two-sided shading (glossy waxy front, pale matte
+back), thickness-based translucency (light through the leaf from behind, veins and thick leaves block it, warm
+yellow-green tint), per-copy shade variation + tip yellowing. New file `src/scene/leafLook.ts`; sliders Veins, Vein
+Pairs, Gloss, Pale Back, Thickness, Variation. Leaves default to it; petals/sepals start off.
+**Not finished / known issues:** maps are procedural, not scanned like the paper; compound/succulent leaves use the
+same vein UV so veins there are approximate. During testing the Lab A material was overwritten by "Load from flower".
+**Next:** maybe a vein-pattern choice (parallel for grasses/lilies, palmate), and shadow-based thickness.
+
 ## 2026-12-06 — Trees and palms: Lauraceae, Moraceae, Arecaceae (木本科)
 
 **Done:** new architecture **Tree 树** (stem = trunk; Branching = limbs from the upper trunk at 50°, each forking

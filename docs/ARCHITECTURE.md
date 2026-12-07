@@ -140,6 +140,10 @@ small JSON file, which the garden can reuse later.
   `material.userData.anim`; `Plant.tsx` useFrame sets uAnTime = t·speed·2, uAnPlantTime (stem speed), uAnWTime
   (whole-plant speed), uAnRes, and for ShaderMaterials uTime = t·amount·speed when type = pattern (else 0). No program change when only pattern motion is on. Shadows
   don't animate (the depth pass uses three's own material).
+- **Leaf look (`src/scene/leafLook.ts`, `MaterialSpec.leaf`):** Natural material on double-sided blades. Procedural
+  vein map from the blade UVs (midrib + side veins) used as color, bump and thickness; front = glossy, back = pale and
+  matte (`gl_FrontFacing`); translucency added after the lights = light color × tinted albedo × exp(−thickness·(1+3·vein))
+  for light coming from behind (Habel et al. 2007). When on, Surface translucency is skipped for that part.
 - **Surface (`src/scene/surface.ts`, `MaterialSpec.translucency / iridescence / sheen / pattern`,
   `ColorSpec.image / pixels / mapping`):** `applySurface(material, {image, pattern, translucency, size})` patches
   Natural (and tinted Pearl for images). #defines SF_IMAGE (_WRAP uses `aAcross`, `aAlong`; _PROJECT = triplanar on

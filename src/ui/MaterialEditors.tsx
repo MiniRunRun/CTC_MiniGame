@@ -6,8 +6,8 @@ import SpectrumBall from "./SpectrumBall";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
-import { RAMP_PRESETS } from "../plant/spec";
-import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
+import { LEAF_OFF, RAMP_PRESETS } from "../plant/spec";
+import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
   { value: "part" as const, label: "Part 部件色" },
@@ -166,12 +166,13 @@ export function ColorEditor({ c, set, style, build }: {
  * Material category (材质) of every part section. Materials are still images; motion is in Animation.
  * Natural / Pearl 珍珠 / Dream 梦境 / Glitch 故障, each with its own settings, stored in spec.parts[part].material.
  */
-export function MaterialEditor({ m, set, latest, halo }: {
+export function MaterialEditor({ m, set, latest, halo, blade = true }: {
   m: MaterialSpec;
   set: (patch: Partial<MaterialSpec>) => void;
   /** The latest stored value: nested settings start from it so quick successive changes don't undo each other. */
   latest: () => MaterialSpec;
   halo: boolean; // Dream can grow a halo shell (not on the stem)
+  blade?: boolean; // thin double-sided part (leaves, petals, sepals): shows the Leaf look 叶片质感
 }) {
   const setType = (type: MaterialType) => set({ type });
   const setPearl = (patch: Partial<PearlSpec>) => set({ pearl: { ...latest().pearl, ...patch } });
@@ -205,6 +206,7 @@ export function MaterialEditor({ m, set, latest, halo }: {
           <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
           {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
           {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
+          {blade && <LeafLookControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} />}
           <PatternControls p={m.pattern} set={setPattern} />
         </>
       )}
@@ -357,5 +359,24 @@ function GlitchControls({ g, set }: { g: GlitchSpec; set: (patch: Partial<Glitch
       <Slider label="Accents 强调色量" value={g.accents} min={0} max={1} step={0.01} format={pct} onChange={(accents) => set({ accents })} />
       <Slider label="Grain 颗粒" value={g.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
     </>
+  );
+}
+
+/**
+ * Leaf look 叶片质感 (scene/leafLook.ts, after Habel et al. 2007): a generated vein map, glossy front / pale matte
+ * back, and light through the leaf that is blocked where it is thick (veins), so a backlit leaf shows dark veins.
+ */
+function LeafLookControls({ l, set }: { l: LeafLookSpec; set: (patch: Partial<LeafLookSpec>) => void }) {
+  return (
+    <div className="subgroup">
+      <span className="ctl-label">Leaf 叶片质感 (real leaf)</span>
+      <Slider label="Veins 叶脉" value={l.veins} min={0} max={1} step={0.01} format={pct} onChange={(veins) => set({ veins })} />
+      {l.veins > 0 && <Slider label="Vein Pairs 侧脉对数" value={l.veinCount} min={3} max={14} step={1} onChange={(veinCount) => set({ veinCount })} />}
+      <Slider label="Gloss 正面蜡质光泽" value={l.gloss} min={0} max={1} step={0.01} format={pct} onChange={(gloss) => set({ gloss })} />
+      <Slider label="Pale Back 背面浅色哑光" value={l.back} min={0} max={1} step={0.01} format={pct} onChange={(back) => set({ back })} />
+      <Slider label="Thickness 厚度 (blocks light)" value={l.thickness} min={0} max={1} step={0.01} format={pct} onChange={(thickness) => set({ thickness })} />
+      <Slider label="Variation 每片色差" value={l.vary} min={0} max={1} step={0.01} format={pct} onChange={(vary) => set({ vary })} />
+      <p className="hint">With Translucency on, look toward the light: thin leaf glows yellow-green, veins stay dark.</p>
+    </div>
   );
 }

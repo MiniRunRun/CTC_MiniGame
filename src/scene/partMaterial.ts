@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { AnimationSpec, ColorSpec, PartName, MaterialSpec, MixSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
+import { applyLeafLook, leafLookOn } from "./leafLook";
 import { applyLook, isLook } from "./look";
 import { applyMask } from "./mix";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
@@ -150,7 +151,11 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
         })
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds);
-  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: m.translucency, size: o.size });
+  // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
+  // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
+  const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
+  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf ? 0 : m.translucency, size: o.size });
+  if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }

@@ -269,6 +269,21 @@ export interface PatternSpec {
   flow: number; // 0 – 1, pattern drifts through the part over time
 }
 
+/**
+ * Leaf 叶片质感 (Natural, thin blades only: scene/leafLook.ts), after Habel et al. 2007 "Physically Based Real-Time
+ * Translucency for Leaves": a leaf's two sides look different (waxy glossy front, pale matte back), its veins show as
+ * bumps and lighter lines, and light from behind passes through less where the leaf is thicker — so a backlit leaf
+ * glows yellow-green with dark vein lines. The vein map is generated, not scanned.
+ */
+export interface LeafLookSpec {
+  veins: number; // 0 – 1, how strongly the vein map shows (bumps, color, blocks light)
+  veinCount: number; // 3 – 14 pairs of side veins
+  gloss: number; // 0 (matte, hazel) – 1 (waxy, laurel): front side highlight
+  back: number; // 0 – 1, back side paler and matte
+  thickness: number; // 0 (thin, glows) – 1 (thick, little light gets through)
+  vary: number; // 0 – 1, each copy a slightly different shade, yellowing toward the tip
+}
+
 export interface MaterialSpec {
   type: MaterialType;
   pearl: PearlSpec; // used when type = "pearl"
@@ -281,6 +296,7 @@ export interface MaterialSpec {
   sheenColor: string;
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
+  leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
 }
 
 /**
@@ -392,10 +408,15 @@ export function shapesOf(spec: PlantSpec): PlantShapes {
 }
 
 /** Default material: natural, with pearl and dream settings ready for when the player switches. */
-function material(halo: number, translucency = 0): MaterialSpec {
+export const LEAF_OFF: LeafLookSpec = { veins: 0, veinCount: 7, gloss: 0, back: 0, thickness: 0.3, vary: 0 };
+/** Leaves start with the realistic leaf look switched on. */
+const LEAF_ON: LeafLookSpec = { veins: 0.6, veinCount: 7, gloss: 0.4, back: 0.5, thickness: 0.35, vary: 0.3 };
+
+function material(halo: number, translucency = 0, leaf: LeafLookSpec = LEAF_OFF): MaterialSpec {
   return {
     type: "natural",
     translucency,
+    leaf,
     iridescence: 0,
     sheen: 0,
     sheenColor: "#fff0f6",
@@ -519,7 +540,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       },
       build: build("leaves"),
       color: paint(["#2f6b2a", "#4a8a3a", "#d9f2a6"]),
-      material: material(0, 0.5),
+      material: material(0, 0.6, LEAF_ON),
       animation: animation(),
       mix: mixDefault(paint(["#2f6b2a", "#4a8a3a", "#d9f2a6"])),
     },

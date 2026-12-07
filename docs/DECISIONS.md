@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-06 — Leaf realism: procedural maps, not scanned textures
+**Choice:** implement the Habel 2007 ideas (vein/thickness map, two-sided front-gloss/back-diffuse, translucency
+attenuated by thickness) as procedural shader code in `leafLook.ts`; on blades it replaces the flat Surface
+translucency.
+**Why:** every leaf shape is generated and can be drawn by the player, so scanned maps would not fit; sliders keep
+it editable per family.
+**Alternatives considered:** scanned leaf textures (don't fit drawn shapes); full subsurface scattering (too slow).
+
 ## 2026-12-06 — Trees are an architecture, palms a leaf arrangement
 
 **Choice:** woody plants reuse the stem as the trunk: `architecture.mode = "tree"` adds forking limbs that carry
