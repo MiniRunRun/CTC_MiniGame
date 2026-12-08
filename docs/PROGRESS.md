@@ -13,14 +13,27 @@ Template:
 
 ---
 
+## 2026-12-08 — Natural motion redone to the owner's picks
+
+**Done:** The owner said the suggested motions were not what they wanted, and we are now tuning them one style at a time. For **Natural** they picked four motions, built in the new `scene/naturalMotion.ts` (runs only when Motion = Pattern 图案流动):
+- **Breathing gloss 呼吸光泽**: roughness eases down to 35 % and back, about every 6 s.
+- **Color flow 颜色流动**: the part's own color ramp slides along its length, root → tip, re-computed in the vertex shader. Parts without a ramp get a soft light/dark band that travels instead.
+- **Light sweep 光扫过**: a bright band with a slightly noisy edge sweeps from one end to the other and loops.
+- **Ripple 表面起伏**: small vertex waves travel over the surface, with a matching normal bump so the shading follows.
+
+Removed the earlier Natural suggestions: the dew drip / glint in `wear.ts` and the forced pattern drift (`surfaceFlow`). Wear is static again.
+
+**Checked in my own Lab tab:** Natural + Motion Pattern, color by Along. The bands move and the shapes ripple between screenshots, with no console errors. `npm run build` passes.
+
+**Next:** #2 Pearl. Ask the owner how it should move, then Dream, Glitch, Hydra, Frost, Heat, Halftone, Dither, Paint, Ink, Toon, Pixel, PS1.
+
 ## 2026-12-08 — Every style moves (Animation → Pattern 图案流动)
 
 **Done:** The owner asked for every Lab material and style to move, using my suggested motions. **Pattern 图案流动** is now offered for every style. One pattern clock per material (`patternTime` in `shaderPatch.ts`) is set by `tickMaterials`, and it is 0 unless the motion is Pattern.
 
 | Style | Motion | Where |
 |---|---|---|
-| Natural | Dew patches creep down and glint | `wear.ts` |
-| Natural with a Pattern | Pattern Flow is raised to at least Amount × 0.6 while the motion runs | `surfaceFlow` |
+| Natural | (replaced, see the entry above) | `naturalMotion.ts` |
 | Pearl | Painted light turns round the ball (matcap lookup rotated) | `partMaterial.ts` (`turnMatcap`) |
 | Frost | Grain flickers; flecks slide along; stripes scroll round | `frostMaterial.ts` |
 | Halftone | Dots breathe in rings from the screen centre; grids turn slowly | `look.ts` |

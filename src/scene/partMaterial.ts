@@ -21,6 +21,7 @@ import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
 import { makeFrostMaterial } from "./frostMaterial";
 import { makeHeatMaterial } from "./heatMaterial";
+import { applyNaturalMotion } from "./naturalMotion";
 import { patchShader, patternTime } from "./shaderPatch";
 
 export interface PartInfo {
@@ -125,9 +126,6 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
       if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = pt;
       const clock = m.userData.patternTime as { value: number } | undefined;
       if (clock) clock.value = pt;
-      // Natural with a Pattern: the Pattern motion also makes the pattern drift (at least as fast as Amount says).
-      const flow = m.userData.surfaceFlow as { value: number; base: number } | undefined;
-      if (flow) flow.value = sp.type === "pattern" ? Math.max(flow.base, sp.amount * 0.6) : flow.base;
     }
   }
 }
@@ -225,6 +223,8 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image, no Metal / Glass) gets real-world marks instead of one flat color
   // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
   if (m.type === "natural" && m.pattern.type === "none" && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide);
+  // Natural motion (Animation → Pattern): breathing gloss, color flow, light sweep, ripple (naturalMotion.ts).
+  if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image");
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }
