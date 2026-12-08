@@ -14,6 +14,7 @@ import { MaskControls } from "../lab/LabPanel";
 import { buildPreset } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
+import { GrowthControls, PartGrowth } from "./GrowthPanel";
 
 /** One layer of one part from the store + a setter that merges into the latest state. */
 function useLayer<P extends PartName, L extends PartLayer>(part: P, layer: L) {
@@ -165,7 +166,7 @@ function PartSection(props: PartSectionDef & { num: string }) {
         <AnimationControls part={props.part} />
       </Category>
       <Category en="Growing State" zh="生长状态">
-        <p className="hint">Coming later 之后再设计.</p>
+        <PartGrowth part={props.part} />
       </Category>
     </Section>
   );
@@ -613,6 +614,9 @@ export default function Panel() {
       </div>
       <Section num="00" en="Plant Type" zh="植物种类" open>
         <PlantTypeCard />
+      </Section>
+      <Section num="00b" en="Growth" zh="生长" open>
+        <GrowthControls />
       </Section>
       {PART_SECTIONS.map((sec, i) => (
         <PartSection key={sec.part} num={String(i + 1).padStart(2, "0")} {...sec} />

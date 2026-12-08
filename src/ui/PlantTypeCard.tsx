@@ -49,7 +49,7 @@ export default function PlantTypeCard() {
             type="button"
             className={c.id === a.cls.id ? "ghost active" : "ghost"}
             title={`${c.en} · ${c.example}`}
-            onClick={() => usePlant.setState({ spec: c.preset })}
+            onClick={() => usePlant.setState((st) => ({ spec: { ...c.preset, growth: st.spec.growth } }))} // keep the growth day / timing
           >
             {c.zh}
           </button>

@@ -420,12 +420,38 @@ export interface PartSpec<S> {
 export type PartLayer = keyof PartSpec<unknown>;
 export type PartsSpec = { [P in PartName]: PartSpec<PartShapes[P]> };
 
+/** Growing State 生长状态 timing in days (docs/GROWTH_RESEARCH.md). Defaults come per plant class (plant/growth.ts). */
+export interface GrowthTiming {
+  germinate: number; // sowing → the hook breaks the soil (emergence)
+  vegetative: number; // emergence → the first flower opens (nodes and leaves appear one after another)
+  internode: number; // one internode takes this long to stretch
+  leaf: number; // one leaf takes this long to grow and unfold
+  bud: number; // a flower bud swells this long before it opens
+  open: number; // a flower takes this long to open
+  bloom: number; // a flower stays open this long, then wilts and drops its petals
+  flowering: number; // the flowers open one after another over this many days
+  fruit: number; // a fruit takes this long to grow
+  life: number; // sowing → the whole plant starts to decline
+  decline: number; // yellowing → dry → dead
+}
+
+/** Growing State: the plant at one day of its life, from sowing to death. Off = the finished plant as designed. */
+export interface GrowthSpec {
+  on: boolean;
+  day: number; // days since sowing
+  auto: boolean; // timing from the plant class (true) or the edited `timing` (false)
+  timing: GrowthTiming; // used when auto = false
+  speed: number; // play speed, days per second
+  underground: boolean; // see-through ground, so the seed and roots show
+}
+
 export interface PlantSpec {
   parts: PartsSpec;
   architecture: ArchitectureSpec;
   plantAnimation: PlantAnimationSpec;
   scene: SceneSpec;
   effect: EffectSpec;
+  growth: GrowthSpec;
 }
 
 /** What layout / assemble need: every part's shape plus the architecture. */
@@ -647,6 +673,14 @@ export const DEFAULT_SPEC: PlantSpec = {
     flowers: 12,
   },
   plantAnimation: { glitch: 0, glitchBlock: 0.4, speed: 0.5 },
+  growth: {
+    on: false,
+    day: 0,
+    auto: true,
+    timing: { germinate: 9, vegetative: 41, internode: 6, leaf: 10, bud: 6, open: 0.5, bloom: 1, flowering: 25, fruit: 20, life: 95, decline: 20 },
+    speed: 5,
+    underground: true,
+  },
   scene: {
     background: "#1d1f24",
     ground: true,

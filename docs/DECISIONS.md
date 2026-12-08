@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State v1: grow the designed plant, not a second model
+**Choice:** the finished plant from the builder is the end state; the grower only answers "how far along is this
+organ today" (size, open, wither) and layout.ts places the same organs at that state. Cotyledons are one generic
+oval for every class; drying is a shader color change (yellow → brown) per copy, not new geometry; the camera
+scales with the plant's height so a 1 cm seedling and a 1 m plant are both readable.
+**Why:** every existing part, material and animation keeps working while growing, and the owner's design is never
+changed by the growth settings.
+**Alternatives considered:** per-class cotyledon shapes (later, if wanted); swapping in a separate seedling model.
+
 ## 2026-12-07 — Growing State: full life cycle, two time modes, per-class timing
 **Choice (owner):** both an editor time slider (look at any moment) and real day-by-day growth in the garden; the
 cycle starts at sowing (seed → germination) and goes through flowering, fruiting, wilting and death; each plant

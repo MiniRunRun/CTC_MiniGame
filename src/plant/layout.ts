@@ -3,8 +3,9 @@
 // The meshes for a single flower/bud/leaf are built elsewhere and reused at every placement.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { PlantShapes } from "./spec";
+import type { PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
+import { sowDepth, type Grower } from "./growth";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
@@ -19,6 +20,10 @@ export interface Placement {
   scale: number;
   /** Flowers only: 1 = fully open, lower = more closed (younger flowers at the top of a spike). */
   openness: number;
+  /** Growing State: 0 fresh → 1 dry and brown (scene draws it as a per-copy color change). */
+  wither?: number;
+  /** Growing State, flowers only: petal size 1 → 0 as they wilt and drop. */
+  petals?: number;
 }
 
 export interface PlantLayout {
@@ -27,7 +32,55 @@ export interface PlantLayout {
   buds: Placement[];
   leaves: Placement[];
   fruits: Placement[];
+  /** Growing State only (empty otherwise): the two seed leaves and the seed in the soil. */
+  cotyledons: Placement[];
+  seeds: Placement[];
+  /** Growing State only: tap root + side roots below the seed (null when not growing). */
+  rootGeometry: THREE.BufferGeometry | null;
+  /** Growing State: whole-plant wither for the stem and roots (0 – 1). */
+  stemWither: number;
 }
+
+/** What layout reads from a stem: the designed curve, or the growing one remapped so stem fractions stay attached. */
+type Path = Pick<THREE.Curve<THREE.Vector3>, "getPointAt" | "getTangentAt">;
+
+/**
+ * The stem on a growing day: the hypocotyl climbing from the seed (below ground) to the surface, then the stem above
+ * ground at its grown length, the top bent over in a hook until it straightens after emergence. `toArc` turns a
+ * final stem fraction into a fraction of this curve, so leaves and branches stay at their own node as it grows.
+ */
+function grownStem(stem: StemSpec, g: Grower): { curve: THREE.CatmullRomCurve3; toArc: (f: number) => number } {
+  const L = stem.length, depth = sowDepth(L);
+  const under = Math.max(1e-4, depth * g.underground);
+  const above = g.underground >= 1 ? L * g.stemLength : 0;
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(0, -depth + (under * i) / 6, 0));
+  if (above > 1e-4) {
+    const grown = stemCurve({ ...stem, length: above, lean: Math.min(85, stem.lean + g.droop * 50) });
+    for (let i = 1; i <= 30; i++) pts.push(grown.getPointAt(i / 30));
+  }
+  // Arc length along the polyline, then bend the top over by the hook angle (integrated, so lengths stay).
+  const arc = [0];
+  for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const total = arc[arc.length - 1];
+  const hookLen = Math.min(total * 0.6, Math.max(0.006, depth * 0.6));
+  const theta = g.hook * Math.PI * 0.85;
+  const out = [pts[0].clone()];
+  const seg = new THREE.Vector3();
+  for (let i = 1; i < pts.length; i++) {
+    const mid = (arc[i] + arc[i - 1]) / 2;
+    const k = THREE.MathUtils.smoothstep(mid, total - hookLen, total);
+    seg.subVectors(pts[i], pts[i - 1]).applyAxisAngle(Z, -theta * k);
+    out.push(out[i - 1].clone().add(seg));
+  }
+  const toArc = (f: number) => {
+    const h = g.stemLength > 1e-6 ? g.stemAt(f) / g.stemLength : 1;
+    return Math.min(1, (under + above * h) / Math.max(total, 1e-6));
+  };
+  return { curve: new THREE.CatmullRomCurve3(out), toArc };
+}
+
+const FULL = { size: 1, open: 1, petals: 1, wither: 0 };
 
 /** Rotation that turns +Y into the stem direction `tangent`, then spins by `azimuth` around it. */
 function frameAt(tangent: THREE.Vector3, azimuth: number): THREE.Quaternion {
@@ -45,11 +98,22 @@ function pointing(dir: THREE.Vector3): THREE.Quaternion {
   return new THREE.Quaternion().setFromUnitVectors(UP, dir);
 }
 
-export function layoutPlant(spec: PlantShapes): PlantLayout {
+/** Where everything goes. With a Grower (Growing State), the plant on that day; without, the finished plant. */
+export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const { stem, architecture: arch } = spec;
   const L = stem.length;
-  const main = stemCurve(stem);
-  const tubes: THREE.BufferGeometry[] = [taperedTube(main, stemRadius(stem, 0), stemRadius(stem, 1))];
+  const raw = g ? grownStem(stem, g) : { curve: stemCurve(stem), toArc: (f: number) => f };
+  const main: Path = g
+    ? {
+        getPointAt: (f: number, o?: THREE.Vector3) => raw.curve.getPointAt(raw.toArc(f), o),
+        getTangentAt: (f: number, o?: THREE.Vector3) => raw.curve.getTangentAt(raw.toArc(f), o),
+      }
+    : raw.curve;
+  const thick = g ? g.thickness : 1;
+  const tubes: THREE.BufferGeometry[] = [taperedTube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick)];
+  const flowerAt = (rank: number) => (g ? g.flower(rank) : FULL);
+  const cotyledons: Placement[] = [];
+  const seeds: Placement[] = [];
   const flowers: Placement[] = [];
   const buds: Placement[] = [];
   const leaves: Placement[] = [];
@@ -57,7 +121,7 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
 
   const pedicelRadius = stem.thickness * 0.3;
   /** Tree limbs (branches and twigs, tree mode only): leaves and fruits are spread over them. */
-  const limbs: THREE.Curve<THREE.Vector3>[] = [];
+  const limbs: Path[] = [];
 
   /** Short stalk from `from` along `dir`; returns its end point. Slightly arched upward. */
   const pedicel = (from: THREE.Vector3, dir: THREE.Vector3, length: number): THREE.Vector3 => {
@@ -75,27 +139,33 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
   const budsBelowTop = (count: number) => {
     const stalk = spec.petals.size * 1.2 + L * 0.05;
     for (let j = 0; j < count; j++) {
+      const b = g ? g.bud(count > 1 ? j / (count - 1) : 0) : FULL;
+      if (b.size <= 0) continue;
       const t = 0.75 - 0.07 * j;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), j * GOLDEN_ANGLE + 1, 40 * DEG);
-      const end = pedicel(p, d, stalk);
-      buds.push({ position: end, quaternion: pointing(d), scale: 1 - 0.08 * j, openness: 0 });
+      const end = pedicel(p, d, stalk * Math.max(0.3, b.size));
+      buds.push({ position: end, quaternion: pointing(d), scale: (1 - 0.08 * j) * b.size, openness: 0, wither: b.wither });
     }
   };
 
   if (arch.mode === "none") {
     // Flowerless (ferns): no flowers, no buds.
   } else if (arch.mode === "single") {
-    flowers.push({ position: tip, quaternion: pointing(tipDir), scale: 1, openness: 1 });
+    const fl = flowerAt(0);
+    if (fl.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither });
     budsBelowTop(spec.sepals.budCount);
   } else if (arch.mode === "branched") {
-    flowers.push({ position: tip, quaternion: pointing(tipDir), scale: 1, openness: 1 });
+    const fl0 = flowerAt(0);
+    if (fl0.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl0.size, openness: fl0.open, petals: fl0.petals, wither: fl0.wither });
     const n = Math.round(stem.branches);
     for (let i = 0; i < n; i++) {
       const t = 0.45 + 0.4 * ((i + 0.5) / n);
+      const gb = g ? g.branch(t) : 1;
+      if (gb < 0.02) continue;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, 40 * DEG);
-      const len = L * (0.45 - 0.25 * ((t - 0.45) / 0.4)); // lower branches are longer
+      const len = L * (0.45 - 0.25 * ((t - 0.45) / 0.4)) * gb; // lower branches are longer
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 8; k++) {
         const s = k / 8;
@@ -105,12 +175,17 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
       const branch = new THREE.CatmullRomCurve3(pts);
       const r0 = stemRadius(stem, t) * 0.7;
       tubes.push(taperedTube(branch, r0, r0 * 0.55, 32, 8));
-      flowers.push({
-        position: branch.getPointAt(1),
-        quaternion: pointing(branch.getTangentAt(1).normalize()),
-        scale: 0.8,
-        openness: 1,
-      });
+      const fl = flowerAt((i + 1) / (n + 1));
+      if (fl.size > 0) {
+        flowers.push({
+          position: branch.getPointAt(1),
+          quaternion: pointing(branch.getTangentAt(1).normalize()),
+          scale: 0.8 * fl.size,
+          openness: fl.open,
+          petals: fl.petals,
+          wither: fl.wither,
+        });
+      }
     }
     budsBelowTop(spec.sepals.budCount);
   } else if (arch.mode === "tree") {
@@ -128,9 +203,11 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     };
     for (let i = 0; i < n; i++) {
       const t = 0.5 + 0.42 * ((i + 0.5) / n);
+      const gb = g ? g.branch(t) : 1;
+      if (gb < 0.02) continue;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, 50 * DEG);
-      const len = L * (0.5 - 0.2 * ((t - 0.5) / 0.42));
+      const len = L * (0.5 - 0.2 * ((t - 0.5) / 0.42)) * gb;
       const limb = curved(p, d, len, 0.3);
       const r0 = stemRadius(stem, t) * 0.6;
       tubes.push(taperedTube(limb, r0, r0 * 0.45, 32, 8));
@@ -146,8 +223,11 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
       }
     }
     limbs.push(new THREE.CatmullRomCurve3([0.75, 0.85, 0.92, 1].map((t) => main.getPointAt(t)))); // trunk top
-    flowers.push({ position: tip, quaternion: pointing(tipDir), scale: 0.6, openness: 1 });
-    for (const tw of twigTips) flowers.push({ position: tw.p, quaternion: pointing(tw.d), scale: 0.6, openness: 1 });
+    const heads = [{ p: tip, d: tipDir }, ...twigTips];
+    heads.forEach((h, k) => {
+      const fl = flowerAt(heads.length > 1 ? k / (heads.length - 1) : 0);
+      if (fl.size > 0) flowers.push({ position: h.p, quaternion: pointing(h.d), scale: 0.6 * fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither });
+    });
   } else if (arch.mode === "spike") {
     // Many small flowers on short stalks up the top half of the stem; younger (smaller, more closed) toward the top.
     const n = Math.round(arch.flowers);
@@ -156,19 +236,23 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     for (let i = 0; i < n; i++) {
       const s = (i + 0.5) / n;
       const t = t0 + (t1 - t0) * s;
+      const fl = flowerAt(s); // bottom flowers open first
+      if (g && fl.size <= 0) continue;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE, 55 * DEG);
       const end = pedicel(p, d, L * 0.035);
-      flowers.push({ position: end, quaternion: pointing(d), scale: 0.5 * (1 - 0.45 * s), openness: 1 - 0.5 * s });
+      flowers.push({ position: end, quaternion: pointing(d), scale: 0.5 * (1 - 0.45 * s) * fl.size, openness: g ? fl.open : 1 - 0.5 * s, petals: fl.petals, wither: fl.wither });
     }
     // Buds finish the spike at the very top.
     const nb = spec.sepals.budCount;
     for (let j = 0; j < nb; j++) {
       const t = 0.955 + 0.04 * ((j + 0.5) / nb);
+      const b = g ? g.bud(nb > 1 ? j / (nb - 1) : 0) : FULL;
+      if (b.size <= 0) continue;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), (n + j) * GOLDEN_ANGLE, 35 * DEG);
       const end = pedicel(p, d, L * 0.02);
-      buds.push({ position: end, quaternion: pointing(d), scale: 0.6, openness: 0 });
+      buds.push({ position: end, quaternion: pointing(d), scale: 0.6 * b.size, openness: 0, wither: b.wither });
     }
   } else {
     // Cluster (umbel): equal stalks fan out from the stem tip, so the flowers form a dome.
@@ -177,16 +261,20 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     const stalk = L * 0.13;
     for (let i = 0; i < n; i++) {
       const polar = maxAngle * Math.sqrt((i + 0.5) / n);
+      const fl = flowerAt(1 - Math.sqrt((i + 0.5) / n)); // umbels open from the outside in
+      if (fl.size <= 0) continue;
       const d = sideDirection(tipDir, i * GOLDEN_ANGLE, polar);
       const end = pedicel(tip, d, stalk);
-      flowers.push({ position: end, quaternion: pointing(d), scale: 0.4, openness: 1 });
+      flowers.push({ position: end, quaternion: pointing(d), scale: 0.4 * fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither });
     }
     // Buds sit on shorter stalks inside the dome.
     const nb = spec.sepals.budCount;
     for (let j = 0; j < nb; j++) {
+      const b = g ? g.bud(nb > 1 ? j / (nb - 1) : 0) : FULL;
+      if (b.size <= 0) continue;
       const d = sideDirection(tipDir, j * GOLDEN_ANGLE + 2, maxAngle * 0.5);
       const end = pedicel(tip, d, stalk * 0.7);
-      buds.push({ position: end, quaternion: pointing(d), scale: 0.6, openness: 0 });
+      buds.push({ position: end, quaternion: pointing(d), scale: 0.6 * b.size, openness: 0, wither: b.wither });
     }
   }
 
@@ -200,6 +288,8 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     const [f0, f1] = crown ? [0.8, 0.93] : arch.mode === "spike" ? [0.22, 0.45] : [0.3, 0.82];
     const down = new THREE.Vector3(0, -1, 0);
     for (let i = 0; i < n; i++) {
+      const fs = g ? g.fruit(n > 1 ? i / (n - 1) : 0) : FULL;
+      if (fs.size <= 0) continue;
       const onLimb = arch.mode === "tree" && !crown && limbs.length > 1;
       const curve = onLimb ? limbs[i % (limbs.length - 1)] : main; // tree: every limb but the trunk top
       const t = onLimb ? 0.45 + 0.5 * ((i * 0.618) % 1) : n === 1 ? (f0 + f1) / 2 : f0 + (f1 - f0) * (i / (n - 1));
@@ -207,15 +297,39 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
       const d = sideDirection(curve.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.3, 55 * DEG);
       const end = pedicel(p, d, fruit.size * 0.25 + stem.thickness * 2);
       const dir = d.clone().lerp(down, fruit.hang).normalize();
-      fruits.push({ position: end, quaternion: pointing(dir), scale: 1 - 0.15 * (i / Math.max(1, n - 1)), openness: 0 });
+      fruits.push({ position: end, quaternion: pointing(dir), scale: (1 - 0.15 * (i / Math.max(1, n - 1))) * fs.size, openness: 0, wither: fs.wither });
     }
   }
 
   const leafSpec = spec.leaves;
+  /** A leaf born on `born` (day): its size, its angle unfolding from the stem, drooping as the plant dies. */
+  const leafAt = (born: number) => {
+    if (!g) return { size: 1, angle: leafSpec.angle, wither: 0 };
+    const s = g.leaf(born);
+    const a = 5 + (leafSpec.angle - 5) * s.unfold;
+    return { size: s.size, angle: a + (150 - a) * g.droop * 0.6, wither: s.wither };
+  };
+  if (g) {
+    // Seed in the soil, and the two seed leaves (cotyledons) on top of the hypocotyl: shut inside the hook, then open.
+    const depth = sowDepth(L);
+    if (g.seed > 0) seeds.push({ position: new THREE.Vector3(0, -depth, 0), quaternion: new THREE.Quaternion(), scale: g.seed, openness: 0 });
+    const c = g.cotyledons;
+    if (c.size > 0) {
+      const p = main.getPointAt(g.cotNode);
+      const tangent = main.getTangentAt(g.cotNode).normalize();
+      const a = 3 + 67 * c.open;
+      const angle = a + (150 - a) * g.droop * 0.6;
+      for (const az of [0, Math.PI]) {
+        const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - angle) * DEG));
+        cotyledons.push({ position: p, quaternion: q, scale: c.size, openness: 0, wither: c.wither });
+      }
+    }
+  }
+  const rootGeometry = g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
   const done = () => {
     const stemGeometry = mergeGeometries(tubes);
-    tubes.forEach((g) => g.dispose());
-    return { stemGeometry, flowers, buds, leaves, fruits };
+    tubes.forEach((t) => t.dispose());
+    return { stemGeometry, flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry, stemWither: g ? g.wither : 0 };
   };
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
     // Rosette 莲座: every leaf at the base; Crown 顶生叶冠: every leaf at the top of the stem (palms). Both spiral out
@@ -227,21 +341,25 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
     const n = leafSpec.count;
     for (let i = 0; i < n; i++) {
       const s = n === 1 ? 0 : i / (n - 1); // 0 outer → 1 inner
-      const angle = leafSpec.angle * (1 - 0.55 * s);
+      const lf = leafAt(g ? g.bornAt(0.08 + 0.6 * s) : 0); // outer leaves are the oldest
+      if (lf.size <= 0) continue;
+      const angle = lf.angle * (1 - 0.55 * s);
       const tiltR = (90 - angle) * DEG;
       const q = frameAt(tangent, i * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tiltR));
-      leaves.push({ position: p, quaternion: q, scale: 1 - 0.45 * s, openness: 0 });
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.45 * s) * lf.size, openness: 0, wither: lf.wither });
     }
     return done();
   }
   if (arch.mode === "tree" && limbs.length > 0) {
     // Tree: leaves spread over every limb (outer part), facing outward at Angle; Arrangement is not used.
-    const tilt = (90 - leafSpec.angle) * DEG;
     for (let j = 0; j < leafSpec.count; j++) {
       const curve = limbs[j % limbs.length];
       const t = 0.3 + 0.7 * ((j * 0.618034) % 1);
+      const lf = leafAt(g ? g.bornAt(0.5 + 0.45 * t) : 0);
+      if (lf.size <= 0) continue;
+      const tilt = (90 - lf.angle) * DEG;
       const q = frameAt(curve.getTangentAt(t).normalize(), j * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tilt));
-      leaves.push({ position: curve.getPointAt(t), quaternion: q, scale: 0.85 + 0.15 * ((j * 0.37) % 1), openness: 0 });
+      leaves.push({ position: curve.getPointAt(t), quaternion: q, scale: (0.85 + 0.15 * ((j * 0.37) % 1)) * lf.size, openness: 0, wither: lf.wither });
     }
     return done();
   }
@@ -252,21 +370,47 @@ export function layoutPlant(spec: PlantShapes): PlantLayout {
   const nodes = Math.ceil(leafSpec.count / perNode);
   const tLow = 0.08;
   const tHigh = arch.mode === "spike" ? 0.4 : 0.6;
-  const tilt = (90 - leafSpec.angle) * DEG;
   let placed = 0;
   for (let k = 0; k < nodes; k++) {
     const t = nodes === 1 ? (tLow + tHigh) / 2 : tLow + (tHigh - tLow) * (k / (nodes - 1));
     const p = main.getPointAt(t);
     const tangent = main.getTangentAt(t).normalize();
+    const lf = leafAt(g ? g.bornAt(t) : 0); // a leaf is born with its node
     for (let j = 0; j < perNode && placed < leafSpec.count; j++, placed++) {
+      if (lf.size <= 0) continue;
       const az = k * nodeTurn + (j * 2 * Math.PI) / perNode;
       // Leaf geometry grows along +X; turn it to face outward at `az`, then lift it by `tilt`.
-      const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tilt));
-      leaves.push({ position: p, quaternion: q, scale: 1 - 0.3 * (k / Math.max(1, nodes)), openness: 0 });
+      const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - lf.angle) * DEG));
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * (k / Math.max(1, nodes))) * lf.size, openness: 0, wither: lf.wither });
     }
   }
+  return done();
+}
 
-  const stemGeometry = mergeGeometries(tubes);
-  tubes.forEach((g) => g.dispose());
-  return { stemGeometry, flowers, buds, leaves, fruits };
+/** Tap root straight down from the seed, side roots once it is long enough (Growing State). */
+function growRoots(L: number, thickness: number, g: Grower): THREE.BufferGeometry {
+  const depth = sowDepth(L);
+  const R = Math.max(0.04, L * 0.25);
+  const top = new THREE.Vector3(0, -depth, 0);
+  const len = Math.max(1e-4, R * g.root);
+  const r0 = Math.max(0.0008, thickness * 0.3 * (0.4 + 0.6 * g.thickness));
+  const pts = [0, 0.33, 0.66, 1].map((u, i) => top.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * len * 0.06, -len * u, Math.cos(i * 1.7) * len * 0.05)));
+  const tap = new THREE.CatmullRomCurve3(pts);
+  const tubes = [taperedTube(tap, r0, r0 * 0.15)];
+  const side = THREE.MathUtils.clamp((g.root - 0.3) / 0.7, 0, 1);
+  if (side > 0.02) {
+    for (let i = 0; i < 6; i++) {
+      const u = 0.2 + 0.12 * i;
+      if (u > g.root) break;
+      const from = tap.getPointAt(u);
+      const az = i * GOLDEN_ANGLE;
+      const sl = R * 0.35 * side * (1 - 0.5 * (i / 6));
+      const dir = new THREE.Vector3(Math.cos(az), -0.7, Math.sin(az)).normalize();
+      const mid = from.clone().addScaledVector(dir, sl * 0.5).add(new THREE.Vector3(0, sl * 0.12, 0));
+      tubes.push(taperedTube(new THREE.QuadraticBezierCurve3(from, mid, from.clone().addScaledVector(dir, sl)), r0 * 0.4, r0 * 0.08));
+    }
+  }
+  const out = mergeGeometries(tubes);
+  tubes.forEach((t) => t.dispose());
+  return out;
 }

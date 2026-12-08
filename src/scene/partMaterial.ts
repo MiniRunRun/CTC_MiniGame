@@ -7,6 +7,7 @@ import { applySurface, makePixelTexture } from "./surface";
 import { applyLeafLook, leafLookOn } from "./leafLook";
 import { applyLook, isLook } from "./look";
 import { applyMask } from "./mix";
+import { applyWither } from "./wither";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
 import type { LookUniforms } from "./look";
 import { makeMatcapTexture } from "./matcap";
@@ -66,6 +67,8 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
     applyAnimation(mat, anim.spec, anim.part, anim.kind, anim.size, anim.plant, anim.follow);
     mat.userData.animSpec = anim.spec; // Plant.tsx reads speed / pattern from here every frame
   }
+  // Growing State: every part can dry up (per copy, see wither.ts). Inactive (no cost beyond a branch) at 0.
+  for (const mat of [pm.material, pm.mix]) if (mat) applyWither(mat);
   return pm;
 }
 

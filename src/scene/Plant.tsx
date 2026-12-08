@@ -15,6 +15,8 @@ import { shapesOf, type PlantSpec } from "../plant/spec";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
+import { setWither } from "./wither";
+import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
 function useDisposeOnChange(items: { dispose: () => void }[]) {
@@ -22,11 +24,12 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
 }
 
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, castShadow = true, renderOrder = 0 }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[]; // attach point on the stem per copy (for animation, see animation.ts)
+  wither: number[]; // Growing State: how dry each copy is (wither.ts)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
 }) {
@@ -40,8 +43,9 @@ function Instances({ geometry, material, matrices, anchors, castShadow = true, r
     const a = new Float32Array(anchors.length * 3);
     anchors.forEach((p, i) => p.toArray(a, i * 3));
     geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
+    geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
-  }, [matrices, anchors, geometry, material]);
+  }, [matrices, anchors, wither, geometry, material]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -57,17 +61,19 @@ function Instances({ geometry, material, matrices, anchors, castShadow = true, r
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors }: {
+function Part({ geometry, mats, matrices, anchors, wither }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[];
+  wither: number[];
 }) {
+  const w = { anchors, wither };
   return (
     <>
-      <Instances geometry={geometry} material={mats.material} matrices={matrices} anchors={anchors} />
-      {mats.mix && <Instances geometry={geometry} material={mats.mix} matrices={matrices} anchors={anchors} castShadow={false} renderOrder={1} />}
-      {mats.halo && <Instances geometry={geometry} material={mats.halo} matrices={matrices} anchors={anchors} castShadow={false} renderOrder={2} />}
+      <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
+      {mats.mix && <Instances geometry={geometry} material={mats.mix} matrices={matrices} {...w} castShadow={false} renderOrder={1} />}
+      {mats.halo && <Instances geometry={geometry} material={mats.halo} matrices={matrices} {...w} castShadow={false} renderOrder={2} />}
     </>
   );
 }
@@ -127,6 +133,10 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
     tickMaterials(mats, state.clock.elapsedTime, bufferSize);
   });
 
+  // Meshes drawn once (stem, roots) dry up with the whole plant.
+  const whole = list ? 0 : layout.stemWither;
+  useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
+
   if (!list)
     return (
       <>
@@ -141,7 +151,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   return (
     <>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} />
+        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} />
       ))}
     </>
   );
@@ -151,16 +161,21 @@ export default function Plant() {
   const spec = usePlant((s) => s.spec);
   const p = spec.parts;
 
+  // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
+  const gr = spec.growth;
+  const { timing } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
+  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length) : undefined), [gr.on, gr.day, timing, p.stem.shape.length]);
+
   const layout = useMemo(
-    () => layoutPlant(shapesOf(spec)),
+    () => layoutPlant(shapesOf(spec), grower),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
-    [p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang],
+    [grower, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang],
   );
   const assembly = useMemo(
     () => assemble(shapesOf(spec), layout),
     [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count],
   );
-  useDisposeOnChange(useMemo(() => [layout.stemGeometry], [layout]));
+  useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
 
   // What acts on the whole plant (animation.ts): the stem's sway and glitch, which every other part follows so it
   // stays attached, and the whole-plant glitch (spec.plantAnimation).

@@ -54,7 +54,14 @@ These were not in the user's list. They were added because the 3D needs them; re
   Layer Gap, like the user's Blender Geometry Nodes reference.
 - **Every part section (01–05) has four categories** (user request, 2026-11-05):
   **Form 形态** (shape, size, count, color — the original sliders) · **Material 材质** · **Animation 动画** ·
-  **Growing State 生长状态** (placeholder, to be designed with the user later).
+  **Growing State 生长状态**: the timing that part follows (stem: germination / internodes / leafy growth / life;
+  leaves: leaf growth; petals: bud / open / bloom / spread; sepals: bud; fruit: fruit growth). Shared with
+  section **00b Growth 生长**: Finished 成株 / Growing 生长中, a Day slider (sowing → death, with the stage name),
+  Play / Sow again, Speed (days per second), See-through soil (seed and roots visible), Timing (auto from the plant
+  class, or edited; "Back to auto"). The plant grows like a real one: seed → root → hooked hypocotyl breaks the soil
+  → two seed leaves open → nodes and leaves from the bottom up → buds → flowers in order (spike bottom-first,
+  umbel outside-in) → petals wilt and drop → fruits swell → leaves yellow from the bottom → the plant dries brown
+  and droops (docs/GROWTH_RESEARCH.md).
 - **Form → Build 构成** (every part; Stem's also covers receptacles, Sepals' covers buds):
   **Smooth 平滑 / Pieces 拼块 / Fused 融合** (restructure phase 2, see docs/WORKFLOW_PLAN.md).
   - Pieces: the part is rebuilt from primitives (Cube, Sphere, Gem, Cone, Torus, Capsule) placed along its surface.

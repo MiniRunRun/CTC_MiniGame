@@ -15,14 +15,19 @@ export interface Assembly {
   buds: THREE.Matrix4[];
   leaves: THREE.Matrix4[];
   fruits: THREE.Matrix4[];
+  /** Growing State only: the two seed leaves, and the seed in the soil. */
+  cotyledons: THREE.Matrix4[];
+  seeds: THREE.Matrix4[];
   /**
    * Where each copy is attached to the stem (plant space), parallel to the lists above. Animation uses it so
    * parts move together with the stem at that point (scene/animation.ts). Flower parts use the flower's point.
    */
   anchors: Record<AnchoredList, THREE.Vector3[]>;
+  /** Growing State: 0 fresh → 1 dry, parallel to the lists above (all 0 for a finished plant). */
+  wither: Record<AnchoredList, number[]>;
 }
 
-export type AnchoredList = "petals" | "sepals" | "receptacles" | "heads" | "buds" | "leaves" | "fruits";
+export type AnchoredList = "petals" | "sepals" | "receptacles" | "heads" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds";
 
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -41,8 +46,16 @@ export function ringMatrix(r: RingPlacement): THREE.Matrix4 {
 }
 
 export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
-  const anchors: Assembly["anchors"] = { petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [] };
-  const out: Assembly = { petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], anchors };
+  const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
+  const anchors: Assembly["anchors"] = lists();
+  const wither: Assembly["wither"] = lists();
+  const out: Assembly = { ...lists(), anchors, wither };
+  /** Add one copy to a list: its matrix, where it is attached, and how withered it is. */
+  const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0) => {
+    out[list].push(m);
+    anchors[list].push(at);
+    wither[list].push(w);
+  };
   const inner = spec.center.size * 0.35;
   const receptacle = new THREE.Matrix4().makeScale(1, 0.7, 1);
 
@@ -64,36 +77,29 @@ export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
 
   for (const f of layout.flowers) {
     const m = placementMatrix(f);
-    const r = ringsFor(f.openness);
-    out.heads.push(m);
-    out.receptacles.push(m.clone().multiply(receptacle));
-    for (const p of r.petals) out.petals.push(m.clone().multiply(p));
-    for (const s of r.sepals) out.sepals.push(m.clone().multiply(s));
-    anchors.heads.push(f.position);
-    anchors.receptacles.push(f.position);
-    for (let i = 0; i < r.petals.length; i++) anchors.petals.push(f.position);
-    for (let i = 0; i < r.sepals.length; i++) anchors.sepals.push(f.position);
+    const r = ringsFor(Math.round(f.openness * 32) / 32); // growing flowers: a few cached ring layouts, not one each
+    const w = f.wither ?? 0;
+    const shrink = f.petals ?? 1; // wilting petals shrink and drop
+    add("heads", m, f.position, w);
+    add("receptacles", m.clone().multiply(receptacle), f.position, w);
+    if (shrink > 0.01) {
+      const ps = new THREE.Matrix4().makeScale(shrink, shrink, shrink);
+      for (const p of r.petals) add("petals", m.clone().multiply(p).multiply(ps), f.position, w);
+    }
+    for (const s of r.sepals) add("sepals", m.clone().multiply(s), f.position, w * 0.6);
   }
 
   // Bud sepals hug the bud: a nearly upright ring.
   const hug = ring(spec.sepals.count, 18, 0.002).map(ringMatrix);
   for (const b of layout.buds) {
     const m = placementMatrix(b);
-    out.buds.push(m);
-    anchors.buds.push(b.position);
-    for (const s of hug) {
-      out.sepals.push(m.clone().multiply(s));
-      anchors.sepals.push(b.position);
-    }
+    add("buds", m, b.position, b.wither);
+    for (const s of hug) add("sepals", m.clone().multiply(s), b.position, b.wither);
   }
 
-  for (const l of layout.leaves) {
-    out.leaves.push(placementMatrix(l));
-    anchors.leaves.push(l.position);
-  }
-  for (const f of layout.fruits) {
-    out.fruits.push(placementMatrix(f));
-    anchors.fruits.push(f.position);
-  }
+  for (const l of layout.leaves) add("leaves", placementMatrix(l), l.position, l.wither);
+  for (const f of layout.fruits) add("fruits", placementMatrix(f), f.position, f.wither);
+  for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither);
+  for (const s of layout.seeds) add("seeds", placementMatrix(s), s.position, 0);
   return out;
 }

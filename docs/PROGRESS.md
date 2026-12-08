@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State v1
+
+**Done:** `plant/growth.ts` (per-class timing for all 17 classes, Beta S-curves, stage names, `makeGrower`);
+layout.ts grows the plant on a day: seed in the soil, tap + side roots, hypocotyl climbing with the hook that
+straightens after emergence, two cotyledons that open and later yellow and drop, stem growing from the top node by
+node, leaves born with their node (unfold from the stem), branches, buds, flowers in order (spike bottom-first,
+umbel outside-in), petals wilting / dropping, fruits swelling, then the whole plant yellowing, browning and
+drooping. New 00b Growth section (Finished / Growing, Day slider with stage, Play, Sow again, Speed, see-through
+soil, Timing auto / edited); each part's Growing State shows its timing. Wither shader (`scene/wither.ts`).
+Presets keep the growth settings. Camera follows the plant's height.
+**Not finished / known issues:** timing numbers are first guesses from the video notes, not fitted; Dream / Glitch
+materials don't change color when drying; no circumnutation (growing tip wobble) yet; the garden's real-time
+growth is not hooked up; with very different class timings the Play speed may need adjusting.
+**Next:** calibration page against the video; garden real-time growth using the same Grower; per-class
+cotyledon shapes if wanted.
+
 ## 2026-12-07 — Growing State: owner decisions + reference video notes
 
 **Done:** owner answered: both editor slider and real day-by-day garden growth; start from sowing / germination;

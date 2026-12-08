@@ -18,6 +18,7 @@ import { buildLeafGeometry } from "../plant/leaf";
 import { buildBudGeometry, buildSepalGeometry } from "../plant/sepal";
 import { buildFusedFlower } from "../plant/fused";
 import { buildFruitGeometry, buildHuskGeometry } from "../plant/fruit";
+import { cotyledonSize, seedSize } from "../plant/growth";
 
 /** A smooth geometry and the Form color it is built with (center types make several, one per color). */
 export interface SourcePiece {
@@ -203,5 +204,51 @@ export const PART_MESHES: PartMeshDef[] = [
       return { pieces: g ? [{ geometry: g, color: s.parts.fruit.shape.huskColor }] : [] };
     },
     place: (s) => ({ list: "fruits", kind: "blob", size: s.parts.fruit.shape.size * 1.3 }),
+  },
+  // Growing State only (nothing to draw for a finished plant): roots, the seed, the two seed leaves.
+  {
+    id: "root",
+    part: "stem",
+    axis: "y",
+    roughness: 0.85,
+    halo: false,
+    follow: false,
+    inputs: (_s, layout) => [layout.rootGeometry],
+    source: (_s, layout) => ({ pieces: layout.rootGeometry ? [{ geometry: layout.rootGeometry, color: "#d9cbb0" }] : [], borrowed: true }),
+    place: (s) => ({ list: null, kind: "stem", size: s.parts.stem.shape.length }),
+  },
+  {
+    id: "seed",
+    part: "fruit",
+    axis: "y",
+    roughness: 0.6,
+    halo: false,
+    follow: true,
+    onStem: true,
+    inputs: (s, layout) => [layout.seeds.length > 0, s.parts.stem.shape.length],
+    source: (s, layout) => {
+      if (layout.seeds.length === 0) return { pieces: [] };
+      const g = new THREE.SphereGeometry(seedSize(s.parts.stem.shape.length), 16, 10).scale(0.75, 0.55, 1);
+      return { pieces: [{ geometry: g, color: "#7a5a3a" }] };
+    },
+    place: (s) => ({ list: "seeds", kind: "blob", size: seedSize(s.parts.stem.shape.length) }),
+  },
+  {
+    id: "cotyledon",
+    part: "leaves",
+    axis: "x",
+    roughness: 0.55,
+    doubleSide: true,
+    halo: false,
+    follow: true,
+    inputs: (s, layout) => [layout.cotyledons.length > 0, s.parts.stem.shape.length, s.parts.leaves.shape.color],
+    source: (s, layout) => {
+      if (layout.cotyledons.length === 0) return { pieces: [] };
+      const leaf = s.parts.leaves.shape;
+      // Seed leaves look alike in most plants: a small smooth oval, whatever the true leaves look like.
+      const geometry = buildLeafGeometry({ ...leaf, shape: "oval", size: cotyledonSize(s.parts.stem.shape.length) });
+      return { pieces: [{ geometry, color: leaf.color }] };
+    },
+    place: (s) => ({ list: "cotyledons", kind: "blade", size: cotyledonSize(s.parts.stem.shape.length) }),
   },
 ];

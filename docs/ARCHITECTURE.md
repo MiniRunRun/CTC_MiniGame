@@ -252,6 +252,24 @@ small JSON file, which the garden can reuse later.
 | Host on GitHub Pages | ✅ Yes | Vite build + GitHub Actions deploy workflow. |
 | Mobile | ⚠️ Limited | Node editor is cramped on phones; plan desktop-first. |
 
+## Growing State (v1)
+
+- `plant/growth.ts`: `GrowthTiming` (days) per taxonomy class (`CLASS_TIMING`) or the owner's edited one
+  (`spec.growth`, `auto`). `makeGrower(timing, day, stemLength)` returns a `Grower`: stem fraction f is born on
+  `bornAt(f)` (cotyledon node at emergence, then acropetal over `vegetative`), each internode grows on a Beta curve
+  (Yin 2003) over `internode` days, grown height `stemAt(f)` = ∫ grown (a 48-step table, so the stem grows from the
+  top). Leaves / buds / flowers / fruits each have their own birth day and Beta curve; flowers take a rank 0 → 1
+  (first → last to open). Senescence: `wither` (life → life + decline), `droop`, old leaves yellow first.
+- `layoutPlant(shapes, grower?)`: no grower = the finished plant (unchanged). With one, `grownStem()` builds the
+  curve seed (−sowDepth) → soil → grown stem, bends the top by `hook`, and `main.getPointAt(f)` remaps final stem
+  fractions onto it, so every leaf / branch stays at its own node. Placements get `scale × size`, `openness`,
+  `petals` (wilting petal scale) and `wither`. Extra outputs: `cotyledons`, `seeds`, `rootGeometry`, `stemWither`.
+- `assemble.ts` adds per-copy `wither` arrays (petal openness quantized to 1/32 for the ring cache).
+- `parts.ts`: `root` (drawn once, borrowed geometry), `seed`, `cotyledon` (generic oval seed leaf) — empty when not
+  growing. `scene/wither.ts` patches natural / looks / pearl materials: instanced `aWither` (set in `<Instances>`) or
+  uniform `uWither` (stem, roots) → straw yellow → dry brown, before `<normal_fragment_begin>`. Dream / Glitch skip it.
+- `Viewport.tsx`: see-through soil when growing; `FollowGrowth` moves the camera in / out by the plant's height ratio.
+
 ## Build order (milestones)
 
 1. ✅ Vite + React + R3F app with a 3D scene, placeholder plant and empty panel sections; Pages deploy workflow.
