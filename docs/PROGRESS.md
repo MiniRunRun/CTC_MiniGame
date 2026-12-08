@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab panel UI research (proposal only)
+
+**Done:** the owner said the Lab 实验室 page is too messy. Wrote `docs/LAB_UI_RESEARCH.md`: every Lab control in
+order, measurements in the browser (panel 3663 px = 4.8 screens by default, 5246 px with patterns on A and B;
+Random / Save / Send sit at the bottom), 12 problems (A/B are full copies of the Garden editor, Leaf look + Photo
+show in the Lab, "Experiment" mixes making / viewing / output, B&W print turns B off with no visible switch, same
+names like three "Flow"), notes on Substance / Blender / Figma / node-less mixers / progressive disclosure, a new
+structure (sticky toolbar → recipes → layer list A/B → one editor → sticky Use footer; view settings on the canvas),
+a before/after table and a 5-step plan. No code changed.
+
+**Not finished / known issues:** nothing built. Open questions for the owner are at the end of the doc (labels
+language, Leaf look in the Lab, apply Core/More to the Garden too). Found in passing: "Apply B&W print" sets
+`mix.on = false` and nothing in the Lab panel turns it back on except Load / Load from flower / Reset.
+**Next:** owner picks; then step 1 (quick cleanup) of the plan.
+
 ## 2026-12-08 — Digital Garden: jump to any day
 
 **Done:** the Time section now has two parts, as the owner asked: **Play 播放时间** (play / pause, speed, clear) and
