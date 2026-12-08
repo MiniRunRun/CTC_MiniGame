@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-07 — Grass tufts on the soil
+
+**Done:** the owner sent GrassSystemThreeJS (MIT, same author as VegetationGeneratorThreeJS). I read its `src/grass.js`
+(not run, nothing installed) and ported the method into a new `scene/grass.ts`:
+- one instanced draw call; each blade is a strip that the vertex shader bends into a circular arc (exact normals),
+  turns and pushes with the wind;
+- placed as tufts (10–31 blades fanning out, outer ones shorter and more curled) in noise patches, with bare soil
+  between and a cleared ring (r < ~0.25 m) around the stem;
+- base height from `groundHeight()`; the plant's wind (same gust wave and clock as animation.ts), so grass and flower
+  sway together;
+- darker at the tuft's heart, ~10 % dry yellowed tufts, light through the blades when the sun is behind them;
+- Scene panel: **Grass 草** slider (0 – 1, default 0.6; `scene.grass`), only with realistic materials and the ground.
+Checked in the browser: finished view and the close growing camera (seed spot stays bare). ~85 fps at DPR 2
+(was ~102 without grass).
+
+**Not finished / known issues:** grass casts no shadow (cost) and doesn't bend away from the plant's leaves; no
+pebbles or leaf litter yet; grass ends at r = 4 m (the haze hides the edge).
+
+**Next:** if the owner wants: pebbles / leaf litter scatter, soil heave where the seedling breaks through.
+
 ## 2026-12-07 — Procedural soil ground
 
 **Done:** the owner asked for better soil; I researched the methods and the owner picked the procedural shader.

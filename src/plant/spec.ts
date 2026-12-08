@@ -371,7 +371,11 @@ export interface SceneSpec {
   // every part is Natural / Pearl and no screen effect is on. Optional for older saves (missing = on, garden).
   photo?: boolean;
   backdrop?: "garden" | "plain"; // photo look: blurred garden behind the plant, or the Background color
+  // Grass 草 (scene/grass.ts): tufts of grass on the soil, 0 – 1 (0 = none). Realistic materials + ground only.
+  // Optional for older saves (missing = GRASS_DEFAULT).
+  grass?: number;
 }
+export const GRASS_DEFAULT = 0.6;
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
 export type EffectMode = "none" | "dream";

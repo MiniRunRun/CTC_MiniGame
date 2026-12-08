@@ -105,6 +105,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   - With realistic materials the ground is real soil (procedural, never repeating): gentle bumps, a low mound of loose
     soil around the stem, small crumbs with dark gaps, sand grains, moss cushions, damp darker soil near the stem,
     and the plant's real shadow on it. With the photo look it is wide and fades into the backdrop.
+  - **Grass 草** (0 – 1): tufts of grass in patches on that soil, leaving bare earth around the flower; they sway with
+    the same wind as the plant.
   - Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.

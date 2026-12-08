@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-07 — Grass ported from GrassSystemThreeJS, as tufts, on the plant's wind
+**Choice:** our own `scene/grass.ts` using that repo's method (one instanced draw, circular-arc blades shaped in the
+vertex shader), not its code or textures as-is. Blades grow in tufts in noise patches, never on the planted mound,
+and use the plant's wind uniforms and clock.
+**Why:** an even carpet of blades looks like a lawn shader; real ground near a garden flower is clumpy with bare soil.
+Sharing the wind makes the whole scene move as one. Casting no grass shadow keeps ~85 fps.
+**Alternatives considered:** running / copying the repo (it is a whole soil studio with PBR photo textures and
+EffectComposer — we already have our own soil and post), card-based grass textures (look flat up close).
+
 ## 2026-12-07 — Photo look as our own two-pass post, only for realistic materials
 **Choice:** a hand-written post chain in `PhotoPost.tsx`:
 - the scene goes into a target with a depth texture;

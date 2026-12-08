@@ -2,12 +2,14 @@
 // The plant itself is built in Plant.tsx from the settings in the store.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import Plant from "./Plant";
 import Effects from "./Effects";
 import PhotoPost from "./PhotoPost";
 import { applySoil, makeGroundGeometry } from "./ground";
+import { makeGrass } from "./grass";
+import { GRASS_DEFAULT, WIND_DEFAULT } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -61,6 +63,24 @@ function TimeLapseCamera({ growing, height }: { growing: boolean; height: number
   return null;
 }
 
+/** Tufts of grass on the soil (grass.ts), moved by the plant's wind so grass and flower sway together. */
+function Grass({ radius, density }: { radius: number; density: number }) {
+  const field = useMemo(() => makeGrass(Math.min(radius, 4)), [radius]);
+  useEffect(() => () => field.dispose(), [field]);
+  useEffect(() => field.setDensity(density), [field, density]);
+  const anim = usePlant((s) => s.spec.plantAnimation);
+  useFrame((state) => {
+    const wind = anim.wind ?? WIND_DEFAULT.wind;
+    const dir = THREE.MathUtils.degToRad(anim.windDir ?? WIND_DEFAULT.windDir);
+    const u = field.uniforms;
+    u.uWdAmt.value = wind;
+    u.uWdDir.value.set(Math.cos(dir), 0, Math.sin(dir));
+    // Same clock as the plant's wind (animation.ts: material.userData.windSpeed), so the gust wave lines up.
+    u.uWdTime.value = state.clock.elapsedTime * (0.4 + 1.6 * (anim.windSpeed ?? WIND_DEFAULT.windSpeed));
+  });
+  return <primitive object={field.mesh} />;
+}
+
 export default function Viewport() {
   // Aim the camera around the upper part of the stem, where the flower is.
   const stemLength = usePlant((s) => s.spec.parts.stem.shape.length);
@@ -112,6 +132,9 @@ export default function Viewport() {
       <Plant />
 
       {scene.ground && realistic && <mesh geometry={groundGeo} material={soil} receiveShadow />}
+      {scene.ground && realistic && (scene.grass ?? GRASS_DEFAULT) > 0 && (
+        <Grass radius={photoOn ? 4 : 1.45} density={scene.grass ?? GRASS_DEFAULT} />
+      )}
       {/* Stylized looks: the flat disc with a soft contact shadow under the plant. */}
       {scene.ground && !realistic && (
         <>

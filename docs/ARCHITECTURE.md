@@ -176,6 +176,12 @@ small JSON file, which the garden can reuse later.
     - Aerial haze toward that same backdrop: 1 − exp(−(z − focus)·0.45). So the ground melts into it with no horizon line.
     - Vignette, grain, `linearToOutputTexel`.
   - In photo mode the ground disc grows to r = 14 with a seeded canvas soil/moss texture. The see-through soil writes depth, or the pass would treat it as background.
+- **Grass (`scene/grass.ts`):** with the realistic ground when `scene.grass` (default 0.6) > 0; radius 4 m with the photo look, else 1.45 m.
+  - `makeGrass(radius)`: one `InstancedBufferGeometry` (6-row strip) with per-blade `gBase` (x, ground y, z), `gShape` (yaw, height, width, curl), `gLook` (shade, dry, phase); seeded, shuffled so `setDensity` thins evenly.
+  - Tufts at noise-patch clump centers, none within ~0.25 m of the stem.
+  - Vertex: circular-arc curl (GrassSystemThreeJS), yaw, downwind lean from the plant's gust wave (`uWdAmt/uWdDir/uWdTime`, set by `Grass` in Viewport.tsx with the same clock as animation.ts) + flutter; normals leaned 30 % up.
+  - Fragment: base → tip green, per-blade shade, dry tufts, dark tuft heart; key-light glow through the blade.
+  - Receives shadows, casts none.
 - **Ground (`scene/ground.ts`):** used when every part is Natural / Pearl and no screen effect is on; stylized looks keep the flat disc + ContactShadows.
   - Mesh: `makeGroundGeometry(r)` is a polar grid (rings ×1.075 from 4 mm, 128 segments; r = 14 with the photo look, else 1.5).
   - Height: `groundHeight(x, z)` = 4-octave value-noise relief (±1 cm near the stem, growing to ~±4 cm at 4 m) plus a loose-soil mound at the stem (0.9 cm, r ≈ 7 cm, and 0.3 cm, r ≈ 16 cm).

@@ -11,7 +11,7 @@ import { ColorEditor, MaterialEditor } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { WIND_DEFAULT, buildPreset } from "../plant/spec";
+import { GRASS_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
 import { GrowthControls, PartGrowth } from "./GrowthPanel";
@@ -580,6 +580,12 @@ function SceneControls() {
           { value: "off", label: "Hide 隐藏" },
         ]}
       />
+      {sc.ground && (
+        <>
+          <Slider label="Grass 草" value={sc.grass ?? GRASS_DEFAULT} min={0} max={1} step={0.05} onChange={(grass) => set({ grass })} />
+          <p className="hint">Tufts of grass on the soil, swaying with the wind. Only with Natural / Pearl materials.</p>
+        </>
+      )}
     </>
   );
 }
