@@ -12,7 +12,8 @@ import { usePresets } from "../state/presets";
 import { CLASSES, CLASS_BY_ID, classify, type ClassId } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { shapesOf, type ArchitectureMode, type PartName, type PartsSpec, type PlantSpec } from "../plant/spec";
-import { kindInfo, MAX_PLANTS, useGarden, type BrushMode } from "./gardenStore";
+import { useShallow } from "zustand/react/shallow";
+import { isAlive, kindInfo, MAX_PLANTS, useGarden, type BrushMode } from "./gardenStore";
 
 function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
@@ -142,7 +143,7 @@ const MODES: { value: BrushMode; label: string }[] = [
 function BrushControls() {
   const brush = useGarden((s) => s.brush);
   const setBrush = useGarden((s) => s.setBrush);
-  const count = useGarden((s) => s.plants.length);
+  const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day)).length);
   return (
     <>
       <Choice label="Brush 画笔" value={brush.mode} options={MODES} onChange={(mode) => setBrush({ mode })} />
@@ -171,7 +172,7 @@ function EnvironmentControls() {
 
 /** The families growing in the garden, how many, and how long they live here. */
 function Census() {
-  const plants = useGarden((s) => s.plants);
+  const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
   const kinds = useGarden((s) => s.kinds);
   const env = useGarden((s) => s.env);
   const rows = useMemo(() => {
@@ -202,19 +203,53 @@ function Census() {
   );
 }
 
+/** Slider end: a year, or far enough to see every sown plant to its end (and a bit past today). */
+function useTimelineEnd(): number {
+  return useGarden((s) => {
+    let end = Math.max(365, s.day * 1.25);
+    for (const p of s.plants) {
+      const k = s.kinds[p.kind];
+      if (!k) continue;
+      const t = kindInfo(k, s.env).timing;
+      end = Math.max(end, p.sowDay + (p.cut ?? t.life) + t.decline);
+    }
+    return Math.ceil(end / 10) * 10;
+  });
+}
+
 function TimeControls() {
   const day = useGarden((s) => Math.floor(s.day));
   const playing = useGarden((s) => s.playing);
   const speed = useGarden((s) => s.speed);
-  const { setPlaying, setSpeed, clear } = useGarden.getState();
+  const afterJump = useGarden((s) => s.afterJump);
+  const end = useTimelineEnd();
+  const { setPlaying, setSpeed, setDay, setAfterJump, clear } = useGarden.getState();
+  // Dragging the day pauses the clock; letting go plays on from there if "After jump" says so.
+  const release = () => useGarden.getState().afterJump === "play" && setPlaying(true);
   return (
     <>
+      <span className="ctl-label">Play 播放时间</span>
       <div className="save-row">
         <button type="button" className="ghost" onClick={() => setPlaying(!playing)}>{playing ? "Pause 暂停" : "Play 播放"}</button>
         <span className="ctl-value">Day 第 {day} 天</span>
         <button type="button" className="ghost" onClick={clear}>Clear 清空</button>
       </div>
       <Slider label="Speed 天/秒" value={speed} min={1} max={100} step={1} onChange={setSpeed} format={(v) => `${v} d/s`} />
+      <span className="ctl-label">Jump to a day 跳到某一天</span>
+      <label className="ctl">
+        <span className="ctl-label">Day 天</span>
+        <input type="range" min={0} max={end} step={1} value={day} onChange={(e) => setDay(Number(e.target.value))} onPointerUp={release} onKeyUp={release} />
+        <span className="ctl-value">{day} / {end}</span>
+      </label>
+      <Choice
+        label="After jump 跳转后"
+        value={afterJump}
+        options={[
+          { value: "stay", label: "Stay 停在这天" },
+          { value: "play", label: "Play on 继续播放" },
+        ]}
+        onChange={setAfterJump}
+      />
       <Census />
     </>
   );

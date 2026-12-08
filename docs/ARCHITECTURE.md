@@ -252,7 +252,9 @@ small JSON file, which the garden can reuse later.
 - **Digital Garden (`src/garden/`, hash `#digital`):** `gardenStore.ts` (zustand: `seed` + `seedName`, `kinds`
   = seed snapshots made on sowing, `plants` {kind, x, z, rot, scale, sowDay, cut?}, `day` / `playing` / `speed`
   days per s, `env`, `brush`; `kindInfo(spec, env)` cached per spec + env → classId, needs, `fitOf`, `timingIn`,
-  cycle; `tick` marks `cut` (age when decline began) and removes plants past cut + decline). `GardenView.tsx`
+  cycle; `settle` (in `tick` and `setDay`) marks `cut` = max(life, age on the previous day); dead plants are kept and
+  hidden (`isAlive`: sowDay ≤ day < end), `setDay` pauses and clears cuts later than the new day, `afterJump`
+  stay / play, history pruned to 300). `GardenView.tsx`
   (white world: white background, invisible circle floor with ShadowMaterial, renderer `clippingPlanes` cut y < 0
   so seeds / roots don't show; brush ring, left-drag dabs every 0.6 × radius, OrbitControls on the right button; each
   plant = `<PlantView spec>` with growth on, the kind's timing and its quantized day — cycle / 60 steps — and wind

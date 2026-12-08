@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden time can be scrubbed: dead plants are kept
+**Choice:** plants are never deleted when they die, only hidden outside [sowing day, end]; the Time slider sets the
+day directly (pauses; "After jump" decides whether it plays on). Going back clears declines that began later.
+**Why:** the owner wants to jump to any time and then continue or not; keeping the plants makes going back exact
+without storing snapshots.
+**Alternatives considered:** snapshots of the garden per day (memory, and still wrong after edits).
+
 ## 2026-12-08 — Digital Garden is a white world
 **Choice:** no soil or grass, white background, an invisible shadow-only floor; everything below the floor is
 clipped away (seeds, roots).

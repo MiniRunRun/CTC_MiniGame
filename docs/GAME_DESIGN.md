@@ -172,7 +172,9 @@ the plants and their soft shadows.
 - **Global environment 全局环境:** sun 阳光, irrigation 灌溉, wind 风 for the whole garden. Each family has its own
   needs, so the same garden makes some families live long and others die young (before flowering if it is bad
   enough). Plants already growing react when the settings change.
-- **Time:** the garden grows on its own clock (play / pause / speed); a list shows each family's life there.
+- **Time:** two parts. **Play 播放时间:** the garden grows on its own clock (play / pause / speed). **Jump 跳到某一天:**
+  drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
+  life there.
 
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).

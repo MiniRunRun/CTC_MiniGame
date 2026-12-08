@@ -4,7 +4,8 @@
 // Sowing snapshots the seed into a "kind" (one PlantSpec shared by every plant sown from it), so editing the seed
 // afterwards only changes what is sown next. Each kind's family, needs and timing are worked out once per
 // environment (kindInfo, cached): its lifespan in this garden = the family's life × how well the garden fits it
-// (plant/environment.ts). Plants past their life + decline are removed by the clock.
+// (plant/environment.ts). Plants past their life + decline are hidden but kept, so the Time slider can jump back
+// (and forward) to any day: plants show if they were sown by then and not yet gone.
 import { create } from "zustand";
 import { shapesOf, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
@@ -31,7 +32,7 @@ export interface Brush {
   density: number; // seeds per dab
 }
 
-/** Too many full plants slow the page down: each is a whole Flower Builder plant. */
+/** Too many full plants slow the page down: each is a whole Flower Builder plant. Counts the living ones. */
 export const MAX_PLANTS = 40;
 
 interface GardenState {
@@ -42,6 +43,7 @@ interface GardenState {
   day: number;
   playing: boolean;
   speed: number; // garden days per second
+  afterJump: "play" | "stay"; // after jumping to a day: keep playing from there, or stay paused
   env: Environment;
   brush: Brush;
   setSeed: (spec: PlantSpec, name: string) => void;
@@ -54,6 +56,8 @@ interface GardenState {
   setPlaying: (on: boolean) => void;
   setSpeed: (v: number) => void;
   tick: (dt: number) => void;
+  setDay: (day: number) => void;
+  setAfterJump: (v: "play" | "stay") => void;
 }
 
 export interface KindInfo {
@@ -107,13 +111,15 @@ export const useGarden = create<GardenState>((set, get) => ({
   day: 0,
   playing: true,
   speed: 10,
+  afterJump: "stay",
   env: ENV_DEFAULT,
   brush: { mode: "sow", radius: 0.6, density: 3 },
   setSeed: (spec, name) => set({ seed: spec, seedName: name }),
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
     set((s) => {
-      if (s.plants.length >= MAX_PLANTS) return s;
+      const living = s.plants.filter((p) => isAlive(s, p, s.day));
+      if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
       if (s.seed !== lastSeed || !kinds[lastKind]) {
         lastSeed = s.seed;
@@ -122,11 +128,10 @@ export const useGarden = create<GardenState>((set, get) => ({
       }
       const gap = spacingOf(s.seed);
       const added: GardenPlant[] = [];
-      const all = [...s.plants];
       const room = (x: number, z: number) =>
-        all.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * 0.8);
+        living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * 0.8);
       for (let tries = 0; tries < s.brush.density * 6 && added.length < s.brush.density; tries++) {
-        if (all.length >= MAX_PLANTS) break;
+        if (living.length >= MAX_PLANTS) break;
         const a = Math.random() * Math.PI * 2;
         const r = s.brush.radius * Math.sqrt(Math.random());
         const x = cx + Math.cos(a) * r;
@@ -134,45 +139,77 @@ export const useGarden = create<GardenState>((set, get) => ({
         if (Math.hypot(x, z) > GROUND_RADIUS - 0.2 || !room(x, z)) continue;
         const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: s.day };
         added.push(p);
-        all.push(p);
+        living.push(p);
       }
-      return added.length ? { kinds, plants: all } : { kinds };
+      return added.length ? { kinds, plants: prune([...s.plants, ...added], kinds, s) } : { kinds };
     }),
   erase: (cx, cz) =>
     set((s) => {
+      // Only what is standing now; plants of other times are left alone.
       const r2 = s.brush.radius ** 2;
-      const plants = s.plants.filter((p) => (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
+      const plants = s.plants.filter((p) => !isAlive(s, p, s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
       return plants.length === s.plants.length ? s : { plants };
     }),
-  clear: () => set({ plants: [], kinds: {} }),
+  clear: () => set({ plants: [], kinds: {}, day: 0 }),
   setEnv: (patch) => set((s) => ({ env: { ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
   setSpeed: (v) => set({ speed: v }),
+  setAfterJump: (v) => set({ afterJump: v }),
+  // Jump to a day (the Time slider). Going back clears declines that hadn't begun by then, so the garden replays
+  // with today's environment. Jumping pauses; Play continues from there.
+  setDay: (day) =>
+    set((s) => {
+      day = Math.max(0, day);
+      const plants = s.plants.map((p) => {
+        if (p.cut !== undefined && p.cut > day - p.sowDay) return { ...p, cut: undefined };
+        return p;
+      });
+      return { day, playing: false, plants: settle(plants, s, s.day, day) };
+    }),
   tick: (dt) => {
     const s = get();
     if (!s.playing) return;
     const day = s.day + dt * s.speed;
-    // A plant starts declining when it reaches its life in this garden — or right now, if the garden just got worse
-    // and it is already past it (so it withers away instead of vanishing). Once its decline is over it is gone
-    // (and so are kinds nobody uses any more).
-    let changed = false;
-    const plants: GardenPlant[] = [];
-    for (const p of s.plants) {
-      const t = kindInfo(s.kinds[p.kind], s.env).timing;
-      const age = day - p.sowDay;
-      let q = p;
-      if (p.cut === undefined && age >= t.life) (q = { ...p, cut: age }), (changed = true);
-      if (q.cut !== undefined && age >= q.cut + t.decline) changed = true;
-      else plants.push(q);
-    }
-    if (changed) {
-      const used = new Set(plants.map((p) => p.kind));
-      if (lastKind) used.add(lastKind);
-      const kinds = Object.fromEntries(Object.entries(s.kinds).filter(([k]) => used.has(k)));
-      set({ day, plants, kinds });
-    } else set({ day });
+    const plants = settle(s.plants, s, s.day, day);
+    set(plants === s.plants ? { day } : { day, plants });
   },
 }));
+
+/** Day when a plant's decline is over (it stops being drawn); before cut is known, from its life in this garden. */
+function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
+  const t = kindInfo(s.kinds[p.kind], s.env).timing;
+  return p.sowDay + (p.cut ?? t.life) + t.decline;
+}
+/** Sown by `day` and not gone yet. */
+export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  return day >= p.sowDay && day < endOf(s, p) && !!s.kinds[p.kind];
+}
+
+/**
+ * A plant starts declining when it reaches its life in this garden — or right away, if the garden just got worse
+ * and it is already past its new life (so it withers instead of vanishing): cut = the later of its life and its age
+ * on the previous day. Dead plants are kept (hidden) so the Time slider can go back to them.
+ */
+function settle(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, prevDay: number, day: number): GardenPlant[] {
+  let out: GardenPlant[] | null = null;
+  plants.forEach((p, i) => {
+    if (p.cut !== undefined || day < p.sowDay) return;
+    const life = kindInfo(s.kinds[p.kind], s.env).timing.life;
+    const age = day - p.sowDay;
+    if (age < life) return;
+    out ??= [...plants];
+    out[i] = { ...p, cut: Math.max(life, Math.min(age, prevDay - p.sowDay)) };
+  });
+  return out ?? plants;
+}
+
+/** Keep the history from growing forever: drop the plants that died longest ago beyond KEEP. */
+const KEEP = 300;
+function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<GardenState, "env">): GardenPlant[] {
+  if (plants.length <= KEEP) return plants;
+  const st = { kinds, env: s.env };
+  return [...plants].sort((a, b) => endOf(st, b) - endOf(st, a)).slice(0, KEEP);
+}
 
 export const GROUND_RADIUS = 5;

@@ -7,10 +7,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantView } from "../scene/Plant";
 import type { PlantSpec } from "../plant/spec";
-import { GROUND_RADIUS, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /** One sown plant: the kind's spec on this plant's own day (stepped, so it rebuilds ~60 times over its life). */
 function GardenPlantView({ p }: { p: GardenPlant }) {
@@ -40,7 +41,8 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
 }
 
 function Plants() {
-  const plants = useGarden((s) => s.plants);
+  // Only the plants standing on the current day (the Time slider can move the day back and forth).
+  const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
   return (
     <>
       {plants.map((p) => (

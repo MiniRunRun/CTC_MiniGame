@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-08 — Digital Garden: jump to any day
+
+**Done:** the Time section now has two parts, as the owner asked: **Play 播放时间** (play / pause, speed, clear) and
+**Jump to a day 跳到某一天**: a day slider (0 → a year, or far enough to see every sown plant to its end) plus
+**After jump 跳转后**: Stay 停在这天 / Play on 继续播放. Dragging pauses; letting go plays on if chosen. Dead plants are
+kept (hidden) so going back shows them again; plants show only between their sowing day and their end. Going back
+clears declines that hadn't begun by then, so the garden replays with the current environment. The 40-plant cap,
+spacing, erase and census count only the plants standing on the current day; history kept up to 300 plants.
+Checked the store logic from the command line (tsx script): play to day 100, jump to 400 (all gone, paused), back
+to 80 (all back), dry garden → decline starts that day and they are gone ~30 days later, back to 60 in a wet garden
+→ alive again, sowing on day 5 after going back. Type check and build pass.
+
+**Not finished / known issues:** the new slider wasn't looked at in the browser (the owner was using the pane).
+Sowing on an earlier day doesn't stop plants that were sown later from being in the same spot.
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Digital Garden: white world
 
 **Done:** the owner asked to remove the soil and grass and keep the background white. The Digital Garden now stands
