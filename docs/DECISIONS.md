@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-08 — Style Input reuses the mask's texture code
+
+**Choice:** Input 输入 (`scene/texInput.ts`) builds its texture with the mask's own code. `mix.ts` now exports `textureGlsl(prefix)` and `textureSetup(prefix, …)`: the mask uses prefix "Mx", Input uses "Ti". The Input has its own texture picker, independent of the mask.
+**Why:** The owner wants to pick textures for a style the same way as for the mask ("就像遮罩那样方便调整"), and the mask must stay unchanged. With one shared code path the same choice looks identical in both places, and B can carry a mask and an Input at once without name clashes.
+**Alternatives considered:**
+- Reading the mask's own texture: it is tied to B and to the mask's settings, and A has no mask.
+- A new Color By option: it gives color only, and is per vertex on Natural, so the detail would blur.
+
 ## 2026-12-08 — Frosted Dream grain is in screen pixels
 
 **Choice:** Frost's grain is hashed from `gl_FragCoord` (1–4 px cells), not from the surface position.

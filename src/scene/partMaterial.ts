@@ -8,6 +8,7 @@ import { applyLeafLook, leafLookOn } from "./leafLook";
 import { applyPetalLook } from "./petalLook";
 import { applyLook, isLook } from "./look";
 import { applyMask } from "./mix";
+import { applyTexInput } from "./texInput";
 import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
 import { applyBloom } from "./bloom";
@@ -67,9 +68,12 @@ export interface PartMaterials {
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
 export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean): PartMaterials {
   const pm = buildMaterial(m, o);
+  // Input 输入: a texture the style draws with (texInput.ts), before B's mask so B can have one too.
+  applyTexInput(pm.material, m.input, o.paint, o.size, o.bounds, !o.doubleSide);
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
     const b = buildMaterial(mix.material, { ...o, paint: mix.color, haloGeometry: undefined });
+    applyTexInput(b.material, mix.material.input, mix.color, o.size, o.bounds, !o.doubleSide);
     applyMask(b.material, mix, o.size, o.bounds, !o.doubleSide);
     pm.mix = b.material;
     pm.disposables.push(...b.disposables);
@@ -114,7 +118,7 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
         u.uAnRes.value.copy(bufferSize);
         u.uWdTime.value = t * (m.userData.windSpeed ?? 1);
       }
-      for (const key of ["surfaceTime", "mixTime"]) {
+      for (const key of ["surfaceTime", "mixTime", "texInTime"]) {
         const c = m.userData[key] as { value: number } | undefined;
         if (c) c.value = t;
       }

@@ -423,7 +423,40 @@ export interface MaterialSpec {
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
   petal?: number; // 0 – 1 petal look 花瓣质感 (Natural on petals, scene/petalLook.ts); missing = PETAL_LOOK_DEFAULT
+  input?: TexInputSpec; // Input 输入 (scene/texInput.ts): a texture the style draws with; missing / tex "none" = off
 }
+
+/**
+ * Input 输入 (scene/texInput.ts, docs/MASK_AS_INPUT_RESEARCH.md): any mask texture (same choices and settings as
+ * Mix → Mask) fed into the style as a number 0–1 per pixel:
+ *   color 颜色   the texture picks the color on the part's Color ramp (before lighting, so the style draws it)
+ *   tone 明暗    the texture is the light / dark the style reads: Heat's heat, the drawn looks' tone (dot size…)
+ *   lines 等高线 contour lines of the texture in the line color
+ *   glow 发光    the texture gives off light, colored by the ramp
+ */
+export interface TexInputSpec {
+  tex: MaskBy | "none";
+  scale: number; // 1 – 40
+  params?: Record<string, number[]>; // TSL texture sliders, per texture
+  map?: "solid" | "surface";
+  flow: number; // 0 – 1, the texture drifts through the part
+  use: "color" | "tone" | "lines" | "glow";
+  amount: number; // 0 – 1
+  invert: boolean;
+  lines: number; // 2 – 30 contour lines over 0–1
+  color: string; // lines color
+}
+
+export const TEX_INPUT_DEFAULT: TexInputSpec = {
+  tex: "none",
+  scale: 6,
+  flow: 0,
+  use: "color",
+  amount: 1,
+  invert: false,
+  lines: 8,
+  color: "#1c1830",
+};
 
 export const PETAL_LOOK_DEFAULT = 0.6;
 export const GLASS_IOR_DEFAULT = 1.45;

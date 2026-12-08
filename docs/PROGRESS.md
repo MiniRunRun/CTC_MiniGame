@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-08 — Input 输入: styles can draw with a mask texture
+
+**Done:** Built step 1 of `docs/MASK_AS_INPUT_RESEARCH.md`, following the owner's idea: each style's settings get an **Input 输入 · texture 纹理** fold.
+- **Picking the texture:** Texture is the same picker as Mask, with Scale, TSL sliders, Map and Flow, plus Along and Up.
+- **Use as 用作:**
+  - **Color 颜色** picks the color on the layer's Color ramp before lighting, so Natural shades it, Pearl paints it and the drawn looks print it.
+  - **Tone 明暗** becomes the heat value on Heat, and the brightness the drawn looks read (halftone dot size, dither level, toon bands); on other styles it lightens or darkens the result.
+  - **Lines 等高线** draws contour lines in a chosen color.
+  - **Glow 发光** adds light colored by the ramp.
+- **Controls:** Amount and Invert.
+- **Where it works:** On every style and on both layers. The mask is unchanged.
+
+**Code:**
+- `mix.ts`: the texture part is now `textureGlsl` / `textureSetup` with a name prefix; the mask behaves as before.
+- `scene/texInput.ts` (new).
+- `MaterialSpec.input` / `TEX_INPUT_DEFAULT`.
+- `TexInputControls` in `MaterialEditors.tsx`.
+- `tickMaterials` advances `texInTime`.
+- Six Lab starters, "In · …": Heat clouds, Halftone noise, Zebra color, Contours, Toon spots, Glow veins.
+
+**Checked in my own Lab tab:**
+- All six starters render with no console errors.
+- The Pearl spots mask still cuts as before.
+- The Input panel shows.
+- `npm run build` passes.
+
+**Not finished:** Warp 扭曲 and Delay 动画延迟 from the research. Per-style "main input" for Dream, Frost, Glitch and Hydra (Tone only darkens them). Random does not pick an Input yet.
+
+**Next:** The owner looks at the six starters and says which to keep or tune. Pearl motion is still waiting.
+
 ## 2026-12-08 — Research: mask textures as an input
 
 **Done:** The owner wants the Lab's mask textures to become an input for the styles, with the mask itself unchanged. Wrote `docs/MASK_AS_INPUT_RESEARCH.md`:

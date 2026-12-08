@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, FROST_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -111,6 +111,13 @@ export const STARTERS: Recipe[] = [
   { ...starter("Hydra mint 故障纹理", { type: "hydra" }, { type: "natural" }, {}), mix: { ...start().mix, on: false } },
   // After the owner's Blender examples (docs/BLENDER_SHADERS_RESEARCH.md): Glossy, Voronoi → Power → Bump → Glossy,
   // Glass Dispersion, Noise → Bump → Glass.
+  // Input 输入 (texInput.ts): a mask texture the style draws with.
+  solo("In · Heat clouds 热度云", ["#ffffff", "#ffffff"], { type: "heat", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 2.5, use: "tone", amount: 0.85 } }),
+  solo("In · Halftone noise 网点噪声", ["#ffe0ec", "#c8d4ff"], { type: "halftone", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 3, use: "tone", amount: 1 } }),
+  solo("In · Zebra color 斑马色", ["#ffd36e", "#5468e0"], { input: { ...TEX_INPUT_DEFAULT, tex: "zebra", use: "color", amount: 1 } }),
+  solo("In · Contours 等高线", ["#f6d6e4", "#e98bb0"], { input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 1.2, use: "lines", lines: 20, amount: 1 } }),
+  solo("In · Toon spots 卡通斑点", ["#ffd36e", "#e0546e"], { type: "toon", input: { ...TEX_INPUT_DEFAULT, tex: "spots", scale: 5, use: "color", amount: 1 } }),
+  solo("In · Glow veins 发光脉络", ["#3a2a7a", "#4ff0d0"], { input: { ...TEX_INPUT_DEFAULT, tex: "cells", scale: 5, use: "glow", amount: 0.9 } }),
   solo("Glossy 光滑球", ["#9a9a9a", "#b4b4b4"], { gloss: 0.08, wear: 0, translucency: 0 }),
   solo("Hammered metal 锤纹金属", ["#d9d9d9", "#f0f0f0"], { gloss: 0.4, metal: 1, translucency: 0 }, { type: "hammered", scale: 5, amount: 0, bump: 1 }),
   solo("Glass 玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0.1, glass: 1, ior: 1.45, dispersion: 0.4, translucency: 0 }),

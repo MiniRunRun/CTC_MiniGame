@@ -22,8 +22,7 @@ import { patchShader } from "./shaderPatch";
 const MASK_TYPE = { ...PATTERN_TYPE, along: 100, up: 101 } as Record<string, number>;
 const BLEND = { cut: 0, mix: 1, add: 2, multiply: 3 } as const;
 
-const VERT_HEAD = /* glsl */ `
-${ALONG}
+const VERT_HEAD_T = /* glsl */ `
 uniform float uMxSize;
 uniform vec3 uMxCenter;
 uniform float uMxRadius;
@@ -40,7 +39,7 @@ attribute float aAcross;
 varying vec3 vMxS;
 #endif
 `;
-const VERT_MAIN = /* glsl */ `
+const VERT_MAIN_T = /* glsl */ `
 {
   vec3 mxOff = vec3(0.0);
   #ifdef USE_INSTANCING
@@ -64,10 +63,9 @@ const VERT_MAIN = /* glsl */ `
   #endif
 }
 `;
-const FRAG_HEAD = /* glsl */ `
-${PATTERN}
-uniform int uMxType, uMxBlend;
-uniform float uMxScale, uMxBalance, uMxSoft, uMxInvert, uMxFlow, uMxTime;
+const FRAG_HEAD_T = /* glsl */ `
+uniform int uMxType;
+uniform float uMxScale, uMxFlow, uMxTime;
 varying vec3 vMxObj;
 varying vec3 vMxLoc;
 varying vec3 vMxOff;
@@ -80,9 +78,12 @@ uniform float uMxP[10];
 uniform vec3 uMxC[4];
 MX_TSL_CODE
 `;
-const FRAG_END = /* glsl */ `
-  {
-    float mxV;
+const MASK_FRAG_HEAD = /* glsl */ `
+uniform int uMxBlend;
+uniform float uMxBalance, uMxSoft, uMxInvert;
+`;
+// Sets the float mxV (declared by the caller) to the texture value 0–1 at this pixel.
+const VALUE_T = /* glsl */ `
     if (uMxType == 100) mxV = vMxAlong;
     else if (uMxType == 101) mxV = vMxUp;
     else {
@@ -103,6 +104,24 @@ const FRAG_END = /* glsl */ `
         mxV = patternAt(uMxType, vMxObj * uMxScale + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25));
       #endif
     }
+`;
+
+/**
+ * The texture part of a mask, with its own names (prefix "Mx" for the mask, "Ti" for a style's Input 输入,
+ * texInput.ts), so one material can carry both. `value` sets `<p>V` (declare it first).
+ */
+export function textureGlsl(P: string) {
+  const p = P.toLowerCase();
+  const D = P.toUpperCase() + "_";
+  const r = (s: string) => s.replace(/Mx/g, P).replace(/mx/g, p).replace(/MX_/g, D);
+  return { vertHead: ALONG + r(VERT_HEAD_T), vertMain: r(VERT_MAIN_T), fragHead: PATTERN + r(FRAG_HEAD_T), value: r(VALUE_T), surface: D + "SURFACE", round: D + "ROUND", tsl: D + "TSL", tslCode: D + "TSL_CODE" };
+}
+
+const MX = textureGlsl("Mx");
+const FRAG_END = /* glsl */ `
+  {
+    float mxV;
+${MX.value}
     float mxEdge = 1.0 - uMxBalance;
     float mxS = max(uMxSoft * 0.5, 0.002);
     float mxM = smoothstep(mxEdge - mxS, mxEdge + mxS, mxV);
@@ -120,24 +139,15 @@ const FRAG_END = /* glsl */ `
  * part is round (stem, ball): surface masks wrap around it by angle.
  */
 export function applyMask(material: THREE.Material, mix: MixSpec, size: number, bounds?: THREE.Sphere, round = false) {
-  const tsl = TSL[mix.mask] ? mix.mask : null;
-  const { P, C } = tslUniforms(tsl ?? "", mix.maskParams, undefined, (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
+  const t = textureSetup("Mx", { tex: mix.mask, scale: mix.scale, params: mix.maskParams, map: mix.maskMap, flow: mix.flow }, size, bounds, round);
   const u = {
-    uMxP: { value: P },
-    uMxC: { value: C.map((c) => new THREE.Vector3(...c)) },
-    uMxCenter: { value: bounds ? bounds.center.clone() : new THREE.Vector3() },
-    uMxRadius: { value: bounds && bounds.radius > 0 ? bounds.radius : Math.max(size, 0.01) * 0.5 },
-    uMxSize: { value: Math.max(size, 0.01) },
-    uMxType: { value: MASK_TYPE[mix.mask] },
+    ...t.uniforms,
     uMxBlend: { value: BLEND[mix.blend] },
-    uMxScale: { value: mix.scale },
     uMxBalance: { value: mix.balance },
     uMxSoft: { value: mix.blend === "cut" ? 0 : mix.softness },
     uMxInvert: { value: mix.invert ? 1 : 0 },
-    uMxFlow: { value: mix.flow },
-    uMxTime: { value: 0 },
   };
-  material.userData.mixTime = u.uMxTime; // Plant.tsx / the Lab advance it every frame (flow)
+  material.userData.mixTime = t.time; // Plant.tsx / the Lab advance it every frame (flow)
   material.depthFunc = THREE.LessEqualDepth;
   material.polygonOffset = true;
   material.polygonOffsetFactor = -1;
@@ -151,18 +161,58 @@ export function applyMask(material: THREE.Material, mix: MixSpec, size: number, 
     material.blending = THREE.MultiplyBlending;
     material.premultipliedAlpha = true; // three only supports Multiply with premultiplied alpha
   }
-  const masked = mix.mask !== "along" && mix.mask !== "up";
-  const surface = masked && (mix.maskMap === "surface" || isSurfacePattern(mix.mask as Parameters<typeof isSurfacePattern>[0]));
-  const defs = surface ? `#define MX_SURFACE\n${round ? "#define MX_ROUND\n" : ""}` : "";
-  const head = defs + FRAG_HEAD.replace("MX_TSL_CODE", tsl ? `#define MX_TSL\n${TSL_HELPERS}\n${tslFunction(tsl, "txPatternMx")}` : "");
-  patchShader(material, `mix-${tsl ?? ""}-${surface ? (round ? "sr" : "s") : ""}`, (shader) => {
+  const head = t.fragHead + MASK_FRAG_HEAD;
+  patchShader(material, `mix-${t.key}`, (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${defs}${VERT_HEAD}`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
+      .replace("#include <common>", `#include <common>\n${t.vertHead}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${t.vertMain}`);
     // Our own ShaderMaterials (dream, glitch) have no <common> in the fragment shader: put the header first.
     const f = shader.fragmentShader;
     shader.fragmentShader = (f.includes("#include <common>") ? f.replace("#include <common>", `#include <common>\n${head}`) : head + f)
       .replace(/}\s*$/, FRAG_END);
   });
+}
+
+/** What a texture is (the mask, or a style's Input 输入): same settings, same look. */
+export interface TextureSettings {
+  tex: string; // MaskBy: a pattern, "along" or "up"
+  scale: number;
+  params?: Record<string, number[]>;
+  map?: "solid" | "surface";
+  flow: number;
+}
+
+/**
+ * Uniforms and GLSL for a texture with prefix P (textureGlsl). `t.uniforms.u<P>Time` must be advanced every frame
+ * for Flow (material.userData.mixTime / texInTime, tickMaterials).
+ */
+export function textureSetup(P: string, s: TextureSettings, size: number, bounds?: THREE.Sphere, round = false) {
+  const g = textureGlsl(P);
+  const tsl = TSL[s.tex] ? s.tex : null;
+  const { P: tp, C } = tslUniforms(tsl ?? "", s.params, undefined, (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
+  const uniforms: Record<string, { value: unknown }> = {
+    [`u${P}P`]: { value: tp },
+    [`u${P}C`]: { value: C.map((c) => new THREE.Vector3(...c)) },
+    [`u${P}Center`]: { value: bounds ? bounds.center.clone() : new THREE.Vector3() },
+    [`u${P}Radius`]: { value: bounds && bounds.radius > 0 ? bounds.radius : Math.max(size, 0.01) * 0.5 },
+    [`u${P}Size`]: { value: Math.max(size, 0.01) },
+    [`u${P}Type`]: { value: MASK_TYPE[s.tex] },
+    [`u${P}Scale`]: { value: s.scale },
+    [`u${P}Flow`]: { value: s.flow },
+    [`u${P}Time`]: { value: 0 },
+  };
+  const masked = s.tex !== "along" && s.tex !== "up";
+  const surface = masked && (s.map === "surface" || isSurfacePattern(s.tex as Parameters<typeof isSurfacePattern>[0]));
+  const defs = surface ? `#define ${g.surface}\n${round ? `#define ${g.round}\n` : ""}` : "";
+  const fragHead = defs + g.fragHead.replace(g.tslCode, tsl ? `#define ${g.tsl}\n${TSL_HELPERS}\n${tslFunction(tsl, `txPattern${P}`)}` : "");
+  return {
+    uniforms,
+    time: uniforms[`u${P}Time`] as { value: number },
+    vertHead: defs + g.vertHead,
+    vertMain: g.vertMain,
+    fragHead,
+    value: g.value,
+    key: `${tsl ?? ""}-${surface ? (round ? "sr" : "s") : ""}`,
+  };
 }

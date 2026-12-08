@@ -12,9 +12,9 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
-import type { FrostSpec, HeatSpec } from "../plant/spec";
+import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -272,6 +272,58 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {m.type === "frost" && <FrostControls f={{ ...FROST_DEFAULT, ...m.frost }} set={(patch) => set({ frost: { ...FROST_DEFAULT, ...latest().frost, ...patch } })} />}
       {m.type === "hydra" && (
         <GlitchFxEditor surface g={m.hydra ?? HYDRA_MATERIAL_DEFAULT} set={(patch) => set({ hydra: { ...(latest().hydra ?? HYDRA_MATERIAL_DEFAULT), ...patch } })} />
+      )}
+      <More id="texin" label="Input 输入 · texture 纹理" note={m.input && m.input.tex !== "none" ? "on 已开" : undefined}>
+        <TexInputControls i={{ ...TEX_INPUT_DEFAULT, ...m.input }} type={m.type} set={(patch) => set({ input: { ...TEX_INPUT_DEFAULT, ...latest().input, ...patch } })} />
+      </More>
+    </>
+  );
+}
+
+const TEX_EXTRA: { value: MaskBy | "none"; label: string }[] = [
+  { value: "none", label: "None 无" },
+  { value: "along", label: "Along 沿长度" },
+  { value: "up", label: "Up 上下" },
+];
+
+/** Input 输入 (scene/texInput.ts): a mask texture, picked and tuned like Mix → Mask, that the style draws with. */
+function TexInputControls({ i, type, set }: { i: TexInputSpec; type: MaterialType; set: (patch: Partial<TexInputSpec>) => void }) {
+  const pattern = i.tex !== "none" && i.tex !== "along" && i.tex !== "up";
+  const solid = pattern && !isSurfacePattern(i.tex as Parameters<typeof isSurfacePattern>[0]);
+  const tone = type === "heat" ? "Tone 明暗 → heat 热度" : isLook(type) && type !== "ps1" ? "Tone 明暗 → shading 明暗层次" : "Tone 明暗";
+  return (
+    <>
+      <p className="hint">Pick a texture like the Mask, then what the style does with it. The mask itself is unchanged.</p>
+      <PatternPicker label="Texture 纹理" value={i.tex} onChange={(tex) => set({ tex })} extra={TEX_EXTRA} />
+      {i.tex !== "none" && (
+        <>
+          {pattern && !TSL[i.tex] && <Slider label="Scale 密度" value={i.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
+          {TSL[i.tex] && <TslControls type={i.tex} params={i.params} setParams={(params) => set({ params })} noColors />}
+          <Choice
+            label="Use as 用作"
+            value={i.use}
+            onChange={(use) => set({ use })}
+            options={[
+              { value: "color", label: "Color 颜色" },
+              { value: "tone", label: tone },
+              { value: "lines", label: "Lines 等高线" },
+              { value: "glow", label: "Glow 发光" },
+            ]}
+          />
+          <Slider label="Amount 强度" value={i.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
+          {i.use === "lines" && (
+            <>
+              <Slider label="Lines 线数" value={i.lines} min={2} max={30} step={1} format={(v) => String(v)} onChange={(lines) => set({ lines })} />
+              <ColorPicker label="Line Color 线色" value={i.color} onChange={(color) => set({ color })} />
+            </>
+          )}
+          {(i.use === "color" || i.use === "glow") && <p className="hint">Colors come from this layer's Color ramp.</p>}
+          <Choice label="Invert 反转" value={i.invert ? "on" : "off"} onChange={(v) => set({ invert: v === "on" })} options={[{ value: "off", label: "Normal 正常" }, { value: "on", label: "Invert 反转" }]} />
+          {solid && (
+            <Choice label="Map 贴法" value={i.map ?? "solid"} onChange={(map) => set({ map })} options={[{ value: "solid", label: "Solid 3D 实体" }, { value: "surface", label: "Surface 沿表面" }]} />
+          )}
+          {pattern && <Slider label="Flow 流动" value={i.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />}
+        </>
       )}
     </>
   );
