@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-07 — Wind: leaves and petals flap on their stalks, the stem leans in gusts
+
+**Done:** the owner agreed that the next step for realism is wind (the plant was frozen between frames). Ported the hinge-wind model from VegetationGeneratorThreeJS `wind.ts` into our vertex shaders (`scene/animation.ts`):
+- A gust wave runs downwind. The stem leans with it, and everything attached follows.
+- Each leaf, petal and sepal flaps on its base. How far it flaps depends on how square its face is to the wind, plus its own flutter; it also twists a little.
+
+It is on by default at 30%. Settings are in **08 Whole Plant Animation 整体动画 · 风**: Wind, Wind Speed and Wind Direction.
+
+Checked in the browser, for the finished plant and for the growing plant (together with the petal bend), at 30% and 100%. No console errors.
+**Not finished / known issues:**
+- Shadows don't move with the wind (same as sway).
+- Fruits and flower heads only follow the stem; they don't swing on their own.
+
+**Next:** owner review. Then petal detail (veins, thin edges, light through) and softer lighting.
+
 ## 2026-12-07 — Petals bend as they open, scatter death, toon material (ideas from Codrops "Still")
 
 **Done:** owner compared us with Codrops "Still" and asked for three things.

@@ -16,9 +16,15 @@
 //     So when the stem tears, the leaf on that spot jumps with it.
 //   - whole-plant glitch 整体故障 (spec.plantAnimation): one set of tearing bands shared by every part, so the
 //     plant tears as one picture. A part's own glitch uses its own random bands (seeded per part).
+//   - wind 风 (spec.plantAnimation.wind, on by default so a plant is never frozen), after VegetationGeneratorThreeJS
+//     wind.ts: a gust wave runs along the wind direction (0.3 → 1 pressure, squared so gusts are short); the stem
+//     leans downwind from the ground with it, plus a little flutter (everything attached follows, like sway);
+//     every blade (leaf, petal, sepal) is a hinge at its base: it flaps by the wind pressure on its face (wind
+//     direction · blade normal, so edge-on blades barely move) plus its own detuned flutter, clamped so it swings
+//     away more than toward the wind, and twists a little along its length.
 // Shadows don't follow the motion (the shadow pass uses three's own depth material).
 import * as THREE from "three";
-import type { AnimationSpec, PlantAnimationSpec } from "../plant/spec";
+import { WIND_DEFAULT, type AnimationSpec, type PlantAnimationSpec } from "../plant/spec";
 import { HASH } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
@@ -43,6 +49,9 @@ export interface AnimUniforms {
   uAnWBand: { value: number };
   uAnSGlitch: { value: number };
   uAnSBand: { value: number };
+  uWdAmt: { value: number };
+  uWdDir: { value: THREE.Vector3 };
+  uWdTime: { value: number };
 }
 
 /** What acts on the whole plant (see top of file). */
@@ -59,13 +68,51 @@ const HEADER = /* glsl */ `
 uniform float uAnTime, uAnSway, uAnPulse, uAnGlitch, uAnBand, uAnSize, uAnPlantTime, uAnStemSway, uAnStemLen, uAnSeed;
 uniform float uAnWTime, uAnWGlitch, uAnWBand, uAnSGlitch, uAnSBand;
 uniform vec2 uAnRes;
+uniform float uWdAmt, uWdTime;
+uniform vec3 uWdDir; // plant space, horizontal unit vector the wind blows toward
 ${HASH}
+vec2 anRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
+// Gust pressure (0.3 → 1) at plant-space point p: a wave travelling downwind.
+float anGust(vec3 p) {
+  float w = 0.5 + 0.5 * sin(uWdTime * 1.1 - dot(p, uWdDir) * 1.6);
+  return 0.3 + 0.7 * w * w;
+}
+// The stem's wind offset for bend weight h (0 at the ground → 1 at the top, already squared).
+vec3 anStemWind(float h) {
+  float lean = uWdAmt * anGust(vec3(0.0));
+  float flut = (sin(uWdTime * 2.1) * 0.6 + sin(uWdTime * 3.7 + 1.3) * 0.4) * uWdAmt;
+  vec3 side = vec3(-uWdDir.z, 0.0, uWdDir.x);
+  return (uWdDir * (lean * 0.12 + flut * 0.015) + side * sin(uWdTime * 1.6 + 0.7) * uWdAmt * 0.02) * uAnStemLen * h;
+}
 // The stem's sway offset at plant-space height y (same formula as the stem itself, ANIM_KIND 0 in MOVE).
 vec3 anStemSway(float y) {
   float h = clamp(y / uAnStemLen, 0.0, 1.0); h *= h;
-  return vec3(uAnStemSway * 0.12 * uAnStemLen * h * sin(uAnPlantTime * 1.3), 0.0,
+  vec3 o = vec3(uAnStemSway * 0.12 * uAnStemLen * h * sin(uAnPlantTime * 1.3), 0.0,
               uAnStemSway * 0.08 * uAnStemLen * h * sin(uAnPlantTime * 1.7 + 1.0));
+  #ifdef ANIM_WIND
+    o += anStemWind(h);
+  #endif
+  return o;
 }
+#if defined(ANIM_WIND) && ANIM_KIND == 1
+// A blade's hinge angles (flap about its width axis Z, twist about its length X) at blade-space point p.
+vec2 anBladeWind(vec3 p) {
+  vec3 ip = vec3(0.0);
+  mat3 r = mat3(1.0);
+  #ifdef USE_INSTANCING
+    ip = instanceMatrix[3].xyz;
+    r = mat3(instanceMatrix);
+  #endif
+  float ph = dot(ip, vec3(17.1, 31.7, 11.3));
+  vec3 wl = normalize(transpose(r) * uWdDir); // wind in blade space (its face normal is +Y)
+  float s = uWdAmt * anGust(ip);
+  float flut = sin(uWdTime * 4.6 + ph) + 0.5 * sin(uWdTime * 7.3 + ph * 1.7);
+  float flap = clamp(wl.y * s * 0.9 + flut * s * 0.35, -0.45, 0.85);
+  float twist = sin(uWdTime * 3.1 + ph * 2.3) * s * 0.3;
+  float a = clamp(p.x / uAnSize, 0.0, 1.0);
+  return vec2(flap * (0.6 + 0.4 * a), twist * a); // bends a little more toward the tip
+}
+#endif
 #ifdef ANIM_FOLLOW
   attribute vec3 anchor; // where this copy is attached to the stem (plant space)
 #endif
@@ -90,15 +137,34 @@ const MOVE = /* glsl */ `
     anW = clamp(position.y / uAnSize, 0.0, 1.0); anW *= anW;
     transformed.x += uAnSway * 0.12 * uAnSize * anW * sin(uAnTime * 1.3);
     transformed.z += uAnSway * 0.08 * uAnSize * anW * sin(uAnTime * 1.7 + 1.0);
+    #ifdef ANIM_WIND
+      transformed += anStemWind(anW);
+    #endif
   #elif ANIM_KIND == 1
     anW = clamp(position.x / uAnSize, 0.0, 1.0); anW *= anW;
     transformed.y += uAnSway * 0.35 * uAnSize * anW * sin(uAnTime * 3.0 + anPh);
+    #ifdef ANIM_WIND
+      vec2 anWd = anBladeWind(position);
+      transformed.xy = anRot(transformed.xy, anWd.x);
+      transformed.yz = anRot(transformed.yz, anWd.y);
+    #endif
   #else
     anW = clamp(length(position) / uAnSize, 0.0, 1.0);
     transformed.x += uAnSway * 0.15 * uAnSize * anW * sin(uAnTime * 3.0 + anPh);
     transformed.z += uAnSway * 0.10 * uAnSize * anW * sin(uAnTime * 2.3 + anPh * 1.3);
   #endif
 }
+`;
+
+// After <beginnormal_vertex>: blades turn their normals with the wind hinge (lighting follows the flap).
+const WIND_NORMAL = /* glsl */ `
+#if defined(ANIM_WIND) && ANIM_KIND == 1
+{
+  vec2 anWd = anBladeWind(position);
+  objectNormal.xy = anRot(objectNormal.xy, anWd.x);
+  objectNormal.yz = anRot(objectNormal.yz, anWd.y);
+}
+#endif
 `;
 
 // After <project_vertex>: move rigidly with the stem at the anchor point (sway offset, then the stem's glitch jump
@@ -154,10 +220,13 @@ export function applyAnimation(
 ) {
   const amt = (t: AnimationSpec["type"]) => (a.type === t ? a.amount : 0);
   const sway = amt("sway"), pulse = amt("pulse"), glitch = amt("glitch");
-  const followStem = follow && (plant.stemSway > 0 || plant.stemGlitch > 0);
+  const w = { ...WIND_DEFAULT, ...plant.whole };
+  const wind = w.wind;
+  const followStem = follow && (plant.stemSway > 0 || plant.stemGlitch > 0 || wind > 0);
   const stemGlitch = followStem && plant.stemGlitch > 0;
   const whole = plant.whole.glitch > 0;
-  if (sway + pulse + glitch === 0 && !followStem && !whole) return;
+  if (sway + pulse + glitch === 0 && !followStem && !whole && wind === 0) return;
+  const dir = THREE.MathUtils.degToRad(w.windDir);
   const band = (b: number) => (6 + b * 90) * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
   const u: AnimUniforms = {
     uAnTime: { value: 0 },
@@ -176,16 +245,21 @@ export function applyAnimation(
     uAnWBand: { value: band(plant.whole.glitchBlock) },
     uAnSGlitch: { value: plant.stemGlitch },
     uAnSBand: { value: band(plant.stemGlitchBlock) },
+    uWdAmt: { value: wind },
+    uWdDir: { value: new THREE.Vector3(Math.cos(dir), 0, Math.sin(dir)) },
+    uWdTime: { value: 0 },
   };
+  material.userData.windSpeed = 0.4 + 1.6 * w.windSpeed;
   material.userData.plantSpeed = plant.stemSpeed;
   material.userData.wholeSpeed = plant.whole.speed;
   material.userData.anim = u;
   // Different code per kind / plant sway / glitch on-off → different compiled program (key).
-  const key = `anim-${kind}-${followStem ? 1 : 0}${stemGlitch ? 1 : 0}-${glitch > 0 ? 1 : 0}-${whole ? 1 : 0}`;
+  const key = `anim-${kind}-${followStem ? 1 : 0}${stemGlitch ? 1 : 0}-${glitch > 0 ? 1 : 0}-${whole ? 1 : 0}-${wind > 0 ? 1 : 0}`;
   patchShader(material, key, (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n#define ANIM_KIND ${KIND[kind]}\n${followStem ? "#define ANIM_FOLLOW\n" : ""}${stemGlitch ? "#define ANIM_STEM_GLITCH\n" : ""}${HEADER}`)
+      .replace("#include <common>", `#include <common>\n#define ANIM_KIND ${KIND[kind]}\n${followStem ? "#define ANIM_FOLLOW\n" : ""}${stemGlitch ? "#define ANIM_STEM_GLITCH\n" : ""}${wind > 0 ? "#define ANIM_WIND\n" : ""}${HEADER}`)
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${WIND_NORMAL}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${MOVE}`)
       .replace(
         "#include <project_vertex>",

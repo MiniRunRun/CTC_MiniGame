@@ -11,7 +11,7 @@ import { ColorEditor, MaterialEditor } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { buildPreset } from "../plant/spec";
+import { WIND_DEFAULT, buildPreset } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
 import { GrowthControls, PartGrowth } from "./GrowthPanel";
@@ -519,6 +519,14 @@ function PlantAnimationControls() {
   const set = (patch: Partial<typeof p>) => update("plantAnimation", patch);
   return (
     <>
+      <Slider label="Wind 风" value={p.wind ?? WIND_DEFAULT.wind} min={0} max={1} step={0.01} format={pct} onChange={(wind) => set({ wind })} />
+      {(p.wind ?? WIND_DEFAULT.wind) > 0 && (
+        <>
+          <Slider label="Wind Speed 风速" value={p.windSpeed ?? WIND_DEFAULT.windSpeed} min={0} max={1} step={0.01} format={pct} onChange={(windSpeed) => set({ windSpeed })} />
+          <Slider label="Wind Direction 风向" value={p.windDir ?? WIND_DEFAULT.windDir} min={0} max={360} step={5} format={(v) => `${v}°`} onChange={(windDir) => set({ windDir })} />
+        </>
+      )}
+      <p className="hint">Gusts run through the plant: the stem leans downwind, leaves and petals flap on their stalks.</p>
       <Slider label="Glitch 整体故障" value={p.glitch} min={0} max={1} step={0.01} format={pct} onChange={(glitch) => set({ glitch })} />
       {p.glitch > 0 && (
         <>
@@ -624,7 +632,7 @@ export default function Panel() {
       <Section num="07" en="Architecture" zh="整体结构" open>
         <ArchitectureControls />
       </Section>
-      <Section num="08" en="Whole Plant Animation" zh="整体动画">
+      <Section num="08" en="Whole Plant Animation" zh="整体动画 · 风" open>
         <PlantAnimationControls />
       </Section>
       <Section num="09" en="Scene" zh="场景">

@@ -93,6 +93,7 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
         u.uAnPlantTime.value = t * m.userData.plantSpeed * 2;
         u.uAnWTime.value = t * m.userData.wholeSpeed * 2;
         u.uAnRes.value.copy(bufferSize);
+        u.uWdTime.value = t * (m.userData.windSpeed ?? 1);
       }
       for (const key of ["surfaceTime", "mixTime"]) {
         const c = m.userData[key] as { value: number } | undefined;

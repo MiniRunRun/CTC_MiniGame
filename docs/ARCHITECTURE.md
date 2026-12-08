@@ -126,6 +126,17 @@ small JSON file, which the garden can reuse later.
   `spec.plantAnimation { glitch, glitchBlock, speed }`, passed to every part as `PlantMotion.whole`; its tearing
   uses shared bands (seed 0), while a part's own glitch is seeded per part (uAnSeed) so only that part tears.
   Receptacles use the stem's animation but follow (instead of repeating) its sway/glitch.
+  **Wind** (`plantAnimation.wind / windSpeed / windDir`, optional → `WIND_DEFAULT` 0.3 / 0.5 / 40°; ANIM_WIND), after
+  VegetationGeneratorThreeJS `wind.ts` but on the GPU:
+  - `anGust(p)` is a wave running downwind: pressure 0.3 → 1, squared so the gusts are short.
+  - Stem (kind 0) and everything following it (FOLLOW, through `anStemSway`): `anStemWind(h²)` = downwind lean
+    with the gust, plus a little flutter and side motion.
+  - Blades (kind 1): `anBladeWind()` is a hinge at the blade base.
+    - Wind is turned into blade space with `transpose(mat3(instanceMatrix))`.
+    - Flap about Z = clamp(wind·normal × pressure × 0.9 + detuned flutter × 0.35, −0.45, 0.85). Twist about X ∝ the distance along the blade.
+    - The same angles turn `objectNormal` at `<beginnormal_vertex>`.
+  - Time: `uWdTime = t · (0.4 + 1.6·windSpeed)` (tickMaterials).
+  - Runs after the bloom / unfold deformations; shadows don't follow.
   **Following the stem:** `assemble()` also returns `anchors[list]` — each copy's attach point on the stem
   (flower parts → flower position, bud sepals → bud position, leaves → leaf position). `<Instances>` writes them as
   an `anchor` InstancedBufferAttribute on the geometry. Non-stem parts (ANIM_FOLLOW) add the stem's sway offset at

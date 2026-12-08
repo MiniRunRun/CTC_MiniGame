@@ -340,11 +340,17 @@ export interface AnimationSpec {
   speed: number; // 0 – 1
 }
 
-/** Whole-plant animation (整体动画): glitch tearing shared by every part, so the plant tears as one picture. */
+export const WIND_DEFAULT = { wind: 0.3, windSpeed: 0.5, windDir: 40 };
+
+/** Whole-plant animation (整体动画): glitch tearing shared by every part, so the plant tears as one picture; and wind. */
 export interface PlantAnimationSpec {
   glitch: number; // 0 – 1 (0 = off)
   glitchBlock: number; // 0 – 1, band height
   speed: number; // 0 – 1
+  // Wind 风 (scene/animation.ts), always on top of everything else. Optional so older saves load (→ WIND_DEFAULT).
+  wind?: number; // 0 – 1 strength (0 = still air)
+  windSpeed?: number; // 0 – 1, how fast gusts and flutter run
+  windDir?: number; // 0 – 360°, which way it blows
 }
 
 /**
@@ -674,7 +680,7 @@ export const DEFAULT_SPEC: PlantSpec = {
     mode: "single",
     flowers: 12,
   },
-  plantAnimation: { glitch: 0, glitchBlock: 0.4, speed: 0.5 },
+  plantAnimation: { glitch: 0, glitchBlock: 0.4, speed: 0.5, ...WIND_DEFAULT },
   growth: {
     on: false,
     day: 0,

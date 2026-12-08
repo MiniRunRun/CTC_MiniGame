@@ -95,8 +95,10 @@ These were not in the user's list. They were added because the 3D needs them; re
   re-roll; only offered for Dream & Glitch materials). Then Amount 强度 and Speed 速度. Still by default.
   **Parts stay connected (user request):** whatever the stem does (Sway, Glitch), everything attached to it —
   leaves, buds, flower heads (receptacle, sepals, petals, center) — moves by the same amount at its attach point.
-- **07 Whole Plant Animation 整体动画**: Glitch 整体故障 tears every part together along shared bands (Bands
-  height, Speed), on top of each part's own motion.
+- **07 Whole Plant Animation 整体动画 · 风**:
+  - **Wind 风** is on by default (30%), so a plant is never frozen. Gusts run through the plant: the stem leans downwind and springs back, and every leaf, petal and sepal flaps and twists on its base.
+  - Wind has three settings: strength, Wind Speed 风速 and Wind Direction 风向.
+  - Glitch 整体故障 tears every part together along shared bands (Bands height, Speed), on top of each part's own motion.
 - **08 Scene 场景**: Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.
