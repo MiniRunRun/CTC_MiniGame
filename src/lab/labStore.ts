@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, MONO_DEFAULT, RAMP_PRESETS, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, MONO_DEFAULT, RAMP_PRESETS, type AnimationSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -18,6 +18,8 @@ export interface Recipe {
   mix: MixSpec;
   /** Small JPEG of the tray when it was saved (capture.ts). Older recipes have none: a color swatch shows instead. */
   thumb?: string;
+  /** Motion 动画 of the experiment (older recipes have none = keep the current one). */
+  animation?: AnimationSpec;
 }
 
 const STORAGE = "flower-lab-recipes";
@@ -45,7 +47,7 @@ function start(): { a: LabLayer; mix: MixSpec } {
 /** What a part had before the last Send, so Send can be undone. */
 export interface LastSent {
   part: PartName;
-  prev: { color: ColorSpec; material: MaterialSpec; mix: MixSpec };
+  prev: { color: ColorSpec; material: MaterialSpec; mix: MixSpec; animation: AnimationSpec };
 }
 
 const BACKGROUND = "#1d1f24";
@@ -77,8 +79,14 @@ export const STARTERS: Recipe[] = [
   starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 
+/** No motion: the tray starts still (pick a Motion in the panel). */
+const STILL_ANIM: AnimationSpec = { ...DEFAULT_SPEC.parts.petals.animation, type: "none" };
+
 interface LabState {
   a: LabLayer;
+  /** Motion 动画 of both layers, like a flower part's Animation; sent to the part with the rest. */
+  animation: AnimationSpec;
+  setAnimation: (patch: Partial<AnimationSpec>) => void;
   lastSent: LastSent | null;
   mix: MixSpec;
   recipes: Recipe[];
@@ -99,7 +107,7 @@ interface LabState {
   /** Start from a built-in starter (STARTERS[i]); also sets the View back to plain. */
   applyStarter: (i: number) => void;
   remove: (i: number) => void;
-  /** Copy the experiment onto a flower part (its Color, Material and Mix). */
+  /** Copy the experiment onto a flower part (its Color, Material, Mix and Animation). */
   sendTo: (part: PartName) => void;
   /** Put back what the part had before the last Send. */
   undoSend: () => void;
@@ -127,6 +135,8 @@ export const useLab = create<LabState>((set, get) => ({
   ...start(),
   recipes: loadRecipes(),
   lastSent: null,
+  animation: STILL_ANIM,
+  setAnimation: (patch) => set((s) => ({ animation: { ...s.animation, ...patch } })),
   spin: true,
   background: BACKGROUND,
   effect: "none",
@@ -168,13 +178,13 @@ export const useLab = create<LabState>((set, get) => ({
     }),
   save: (name) => {
     const s = get();
-    const recipes = [...s.recipes, { name, a: s.a, mix: s.mix, thumb: captureLab() }];
+    const recipes = [...s.recipes, { name, a: s.a, mix: s.mix, animation: s.animation, thumb: captureLab() }];
     saveRecipes(recipes);
     set({ recipes });
   },
   load: (i) => {
     const r = get().recipes[i];
-    if (r) set({ a: r.a, mix: { ...r.mix, on: true } });
+    if (r) set({ a: r.a, mix: { ...r.mix, on: true }, ...(r.animation ? { animation: r.animation } : {}) });
   },
   applyStarter: (i) => {
     const r = STARTERS[i];
@@ -186,14 +196,15 @@ export const useLab = create<LabState>((set, get) => ({
     set({ recipes });
   },
   sendTo: (part) => {
-    const { a, mix } = get();
+    const { a, mix, animation } = get();
     const plant = usePlant.getState();
     const old = plant.spec.parts[part];
-    set({ lastSent: { part, prev: { color: old.color, material: old.material, mix: old.mix } } });
+    set({ lastSent: { part, prev: { color: old.color, material: old.material, mix: old.mix, animation: old.animation } } });
     const setPart = plant.setPart;
     setPart(part, "color", a.color);
     setPart(part, "material", a.material);
     setPart(part, "mix", { ...mix, on: true });
+    setPart(part, "animation", animation);
   },
   undoSend: () => {
     const l = get().lastSent;
@@ -202,11 +213,12 @@ export const useLab = create<LabState>((set, get) => ({
     setPart(l.part, "color", l.prev.color);
     setPart(l.part, "material", l.prev.material);
     setPart(l.part, "mix", l.prev.mix);
+    setPart(l.part, "animation", l.prev.animation);
     set({ lastSent: null });
   },
   loadFrom: (part) => {
     const p = usePlant.getState().spec.parts[part];
-    set({ a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true } });
+    set({ a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true }, animation: p.animation });
   },
-  reset: () => set(start()),
+  reset: () => set({ ...start(), animation: STILL_ANIM }),
 }));

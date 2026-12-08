@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab motion is part of the experiment
+
+**Choice:** The Lab has one Motion (the same AnimationSpec a flower part has) for both layers; it is saved in
+recipes and Send copies it to the part along with Color + Material + Mix.
+**Why:** the owner wanted animation in the Lab; Glitch / Dream only show their full character when moving. Treating
+it like the rest of the experiment keeps "what you see in the Lab is what the flower gets".
+**Alternatives considered:** a preview-only motion in the View box (would not reach the flower, so the flower would
+look different from the Lab).
+
+---
+
 ## 2026-12-08 — Pattern thumbnails: grey value, made on demand
 
 **Choice:** The picker's pictures show each pattern's 0–1 value in grey (white = strong / where B shows), drawn on

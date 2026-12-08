@@ -4,11 +4,12 @@
 //   Recipes 配方            starters (B&W print) + saved experiments (closed)
 //   Layers 图层             B over A, like a layer stack: a short summary each, B's eye = on/off. Click to edit.
 //   editor                 ONE layer at a time. A: Color + Material. B: Mask + Blend first, then its Material.
+//   ▶ Motion 动画           one motion for both layers (closed; its title says which), sent with the rest
 //   sticky footer 使用      Save / Send to a part (undo) / Load from a part (asks first)
 // View settings (spin, background, Mono effect) are on the 3D view itself (LabView.tsx).
 import { useState, type ReactNode } from "react";
 import { Choice, More, Slider, changed, pct } from "../ui/controls";
-import { COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
+import { AnimationEditor, COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { PATTERNS, isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
 import { STARTERS, useLab, type Recipe } from "./labStore";
@@ -182,6 +183,22 @@ function Layers({ sel, select }: { sel: "a" | "b"; select: (l: "a" | "b") => voi
   );
 }
 
+/** Motion 动画 of the experiment (both layers move together), sent to the flower part with the rest. */
+function MotionSection() {
+  const anim = useLab((s) => s.animation);
+  const setAnimation = useLab((s) => s.setAnimation);
+  // A boolean, not an array: a new array each time would make zustand re-render forever.
+  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch"));
+  return (
+    <AnimationEditor
+      a={anim}
+      set={setAnimation}
+      hasPattern={hasPattern}
+      hint={anim.type === "pattern" ? "Pattern: Dream bands flow, Glitch blocks and grain jump." : "Moves both layers, like a flower part's Animation. Sent with Send 用到花上."}
+    />
+  );
+}
+
 /** Sticky toolbar at the top: the quick experiment loop (random, swap, reset) is always in reach. */
 function Toolbar() {
   const randomize = useLab((s) => s.randomize);
@@ -274,11 +291,11 @@ function UseFooter() {
         <select className="text-input" value={part} onChange={(e) => setPart(e.target.value as PartName)} aria-label="Flower part 花的部件">
           {PART_NAMES.map((p) => <option key={p} value={p}>{PART_LABEL[p]}</option>)}
         </select>
-        <button type="button" className="ghost" title="Color + Material + Mix → this part" onClick={() => lab.sendTo(part)}>Send 用到花上 →</button>
+        <button type="button" className="ghost" title="Color + Material + Mix + Motion → this part" onClick={() => lab.sendTo(part)}>Send 用到花上 →</button>
         <button
           type="button"
           className="ghost"
-          title="Replace the experiment with this part's Color + Material + Mix"
+          title="Replace the experiment with this part's Color + Material + Mix + Motion"
           onClick={() => {
             if (window.confirm(`Replace the current experiment with ${PART_LABEL[part]}? 用这个部件替换当前实验？(Unsaved changes are lost 未保存的会丢失)`)) lab.loadFrom(part);
           }}
@@ -299,6 +316,8 @@ function UseFooter() {
 export default function LabPanel() {
   const count = useLab((s) => s.recipes.length);
   const [sel, setSel] = useState<"a" | "b">("a");
+  const motion = useLab((s) => s.animation.type);
+  const motionNote = motion === "none" ? undefined : { sway: "Sway 摇摆", pulse: "Pulse 呼吸", glitch: "Glitch 故障", pattern: "Pattern 图案流动" }[motion];
   return (
     <aside className="panel">
       <ModeTabs />
@@ -317,6 +336,9 @@ export default function LabPanel() {
         </div>
         <div className="section-body">{sel === "a" ? <LayerA /> : <LayerB />}</div>
       </section>
+      <Section num="▶" en="Motion" zh="动画" note={motionNote}>
+        <MotionSection />
+      </Section>
       <UseFooter />
     </aside>
   );

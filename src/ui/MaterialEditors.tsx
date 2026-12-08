@@ -13,7 +13,7 @@ import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
-import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
+import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
   { value: "part" as const, label: "Part 部件色" },
@@ -456,6 +456,45 @@ export function MonoSliders({ m, set }: { m: MonoSpec; set: (patch: Partial<Mono
       <Slider label="Halation 白光晕" value={m.halation} min={0} max={1} step={0.01} format={pct} onChange={(halation) => set({ halation })} />
       <Slider label="Soft 柔焦" value={m.soft} min={0} max={1} step={0.01} format={pct} onChange={(soft) => set({ soft })} />
       <Slider label="Grain 颗粒" value={m.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+    </>
+  );
+}
+
+/**
+ * Animation 动画 of one part (Garden) or of the Lab experiment: ONE motion. Pattern motion (Dream bands flow,
+ * Glitch blocks / grain re-roll) is only offered when `hasPattern`; a stored "pattern" shows as None otherwise.
+ */
+export function AnimationEditor({ a, set, hasPattern, hint }: {
+  a: AnimationSpec;
+  set: (patch: Partial<AnimationSpec>) => void;
+  hasPattern: boolean;
+  hint?: string;
+}) {
+  const type = a.type === "pattern" && !hasPattern ? "none" : a.type;
+  return (
+    <>
+      <Choice
+        label="Motion 动态"
+        value={type}
+        onChange={(t) => set({ type: t })}
+        options={[
+          { value: "none", label: "None 静止" },
+          { value: "sway", label: "Sway 摇摆" },
+          { value: "pulse", label: "Pulse 呼吸" },
+          { value: "glitch", label: "Glitch 故障" },
+          ...(hasPattern ? [{ value: "pattern" as const, label: "Pattern 图案流动" }] : []),
+        ]}
+      />
+      {hint && type !== "none" && <p className="hint">{hint}</p>}
+      {type !== "none" && (
+        <>
+          <Slider label="Amount 强度" value={a.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
+          {type === "glitch" && (
+            <Slider label="Glitch Bands 撕裂条高度" value={a.glitchBlock} min={0} max={1} step={0.01} format={pct} onChange={(glitchBlock) => set({ glitchBlock })} />
+          )}
+          <Slider label="Speed 速度" value={a.speed} min={0} max={1} step={0.01} format={pct} onChange={(speed) => set({ speed })} />
+        </>
+      )}
     </>
   );
 }

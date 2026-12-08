@@ -34,7 +34,6 @@ const STILL: PlantMotion = {
   stemLength: 1,
   whole: { glitch: 0, glitchBlock: 0.4, speed: 0.5 },
 };
-const NO_ANIM = { type: "none" as const, amount: 0, glitchBlock: 0.4, speed: 0.5 };
 
 function makeSpecimens(): Specimen[] {
   const p = DEFAULT_SPEC.parts;
@@ -53,6 +52,7 @@ const bufferSize = new THREE.Vector2();
 function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
   const a = useLab((st) => st.a);
   const mix = useLab((st) => st.mix);
+  const anim = useLab((st) => st.animation);
   const spin = useLab((st) => st.spin);
   const group = useRef<THREE.Group>(null);
   const mats = useMemo(() => {
@@ -61,10 +61,10 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
     return buildPartMaterials(
       a.material,
       { vertexColors, color: vertexColors ? undefined : "#e98bb0", doubleSide: s.blade, roughness: 0.55, paint: a.color, size: s.size, bounds: s.geometry.boundingSphere!, haloGeometry: s.geometry },
-      { spec: NO_ANIM, part: "petals", kind: s.kind, size: s.size, plant: STILL, follow: false },
+      { spec: anim, part: "petals", kind: s.kind, size: s.size, plant: STILL, follow: false },
       mix,
     );
-  }, [s, a, mix]);
+  }, [s, a, mix, anim]);
   useEffect(() => () => mats.disposables.forEach((d) => d.dispose()), [mats]);
   useFrame((state, dt) => {
     state.gl.getDrawingBufferSize(bufferSize);

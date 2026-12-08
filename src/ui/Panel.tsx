@@ -7,7 +7,7 @@ import DrawPad from "./DrawPad";
 import { petalWidth } from "../plant/petal";
 import { leafWidth } from "../plant/leaf";
 import { budWidth, sepalWidth } from "../plant/sepal";
-import { ColorEditor, MaterialEditor, MonoSliders } from "./MaterialEditors";
+import { AnimationEditor, ColorEditor, MaterialEditor, MonoSliders } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
@@ -484,33 +484,13 @@ function MixControls({ part }: { part: PartName }) {
 function AnimationControls({ part }: { part: PartName }) {
   const [a, set] = useLayer(part, "animation");
   const material = usePlant((st) => st.spec.parts[part].material.type);
-  const hasPattern = material === "dream" || material === "glitch";
-  const type = a.type === "pattern" && !hasPattern ? "none" : a.type;
   return (
-    <>
-      <Choice
-        label="Motion 动态"
-        value={type}
-        onChange={(t) => set({ type: t })}
-        options={[
-          { value: "none", label: "None 静止" },
-          { value: "sway", label: "Sway 摇摆" },
-          { value: "pulse", label: "Pulse 呼吸" },
-          { value: "glitch", label: "Glitch 故障" },
-          ...(hasPattern ? [{ value: "pattern" as const, label: "Pattern 图案流动" }] : []),
-        ]}
-      />
-      {part === "stem" && type === "sway" && <p className="hint">The whole plant sways with the stem, so parts stay attached.</p>}
-      {type !== "none" && (
-        <>
-          <Slider label="Amount 强度" value={a.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
-          {type === "glitch" && (
-            <Slider label="Glitch Bands 撕裂条高度" value={a.glitchBlock} min={0} max={1} step={0.01} format={pct} onChange={(glitchBlock) => set({ glitchBlock })} />
-          )}
-          <Slider label="Speed 速度" value={a.speed} min={0} max={1} step={0.01} format={pct} onChange={(speed) => set({ speed })} />
-        </>
-      )}
-    </>
+    <AnimationEditor
+      a={a}
+      set={set}
+      hasPattern={material === "dream" || material === "glitch"}
+      hint={part === "stem" && a.type === "sway" ? "The whole plant sways with the stem, so parts stay attached." : undefined}
+    />
   );
 }
 

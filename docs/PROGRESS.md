@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-08 — Motion 动画 in the Lab
+
+**Done:** the owner asked for animation in the Lab ("实验室里也要有动画").
+- `labStore`: the experiment has an `animation` (AnimationSpec, starts None), saved in recipes (older ones keep
+  the current motion), **sent to the part with Send** (and undone by Undo), read by Load from flower; Reset sets
+  it back to None. Starters don't change it.
+- `LabPanel`: new **▶ Motion 动画** section under the layer editor (closed; its title shows the motion when on).
+- Shared `AnimationEditor` in `MaterialEditors.tsx` (Motion: None / Sway / Pulse / Glitch / Pattern 图案流动 +
+  Amount / Glitch Bands / Speed); the Garden's part Animation now uses it too (same controls as before).
+  Pattern is offered when A, or B while it is on, is Dream or Glitch.
+- `LabView`: the specimens' materials get the Lab's animation instead of a fixed "none"; `tickMaterials` already
+  advanced time every frame.
+- Checked in a tab of my own (spin off, comparing frames): still = no change; Sway, Pulse, Glitch tearing and
+  Pattern all move; no console errors. Build passes.
+
+**Not finished / known issues:** the specimens all use the "petals" part kind for motion, so Sway looks like a
+petal/leaf sway on every specimen. The Garden's whole-plant animation (wind, plant-wide tearing) is not in the Lab.
+**Next:** owner's feedback.
+
 ## 2026-12-08 — Pattern / mask thumbnails in the pattern picker
 
 **Done:** the owner asked for the mask thumbnails (last part of step 5 in `docs/LAB_UI_RESEARCH.md`).
