@@ -5,7 +5,7 @@
 //   04 Environment 全局环境 sun / irrigation / wind for the whole garden → how long each family lives here
 //   05 Time 时间          play / pause, speed, clear; the families growing in the garden and how they fare
 import { useMemo, type ReactNode } from "react";
-import { Choice, ColorPicker, Slider } from "../ui/controls";
+import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import ModeTabs from "../ui/ModeTabs";
 import { LevelBar, RangeBar } from "../ui/PlantTypeCard";
 import { usePresets } from "../state/presets";
@@ -166,6 +166,33 @@ function EnvironmentControls() {
       <Slider label="💧 Irrigation 灌溉" value={env.water} min={0} max={100} step={1} onChange={(water) => setEnv({ water })} />
       <Slider label="🌬 Wind 风" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
       <p className="hint">Each family has its own needs: the further the garden is from them, the shorter it lives. 每个科的需求不同，越不合适寿命越短，太差的开不了花。</p>
+      <LightControls />
+    </>
+  );
+}
+
+/** Light 光影 of the garden view: Soft white daylight, or Cinema (the "stage 3" light, scene/SceneLights.tsx). */
+function LightControls() {
+  const light = useGarden((s) => s.light);
+  const setLight = useGarden((s) => s.setLight);
+  return (
+    <>
+      <Choice
+        label="Light 光影"
+        value={light.mode}
+        onChange={(mode) => setLight({ mode })}
+        options={[
+          { value: "soft", label: "Soft 柔光" },
+          { value: "cinema", label: "Cinema 电影光" },
+        ]}
+      />
+      {light.mode === "cinema" && (
+        <>
+          <Slider label="Darkness 暗部" value={light.dark} min={0} max={1} step={0.01} format={pct} onChange={(dark) => setLight({ dark })} />
+          <Slider label="Warm / cool 冷暖对比" value={light.warm} min={0} max={1} step={0.01} format={pct} onChange={(warm) => setLight({ warm })} />
+          <p className="hint">Low warm sun from one side, cool fill from the other, no light from everywhere; Sun 阳光 still sets how strong the sun is. With only Natural / Pearl plants it also darkens crevices and adds vignette and grain.</p>
+        </>
+      )}
     </>
   );
 }

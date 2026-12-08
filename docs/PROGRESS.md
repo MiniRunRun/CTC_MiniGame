@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-08 — Cinema light in the Digital Garden too
+
+**Done:** the owner couldn't see Cinema in the Digital Garden. It has its own view (`garden/GardenView.tsx`) with its
+own white-world lights, so the builder's Scene setting never reached it.
+- Moved the lights to `scene/SceneLights.tsx`: `SoftEnvironment`, `SceneLights` (the builder) and `CinemaLights` (with a `sun` scale and a shadow `extent`).
+- Digital Garden → Environment 全局环境 gets its own "Light 光影" choice, Soft / Cinema, with Darkness and Warm/cool sliders (`useGarden().light`).
+- With Cinema:
+  - Sun 阳光 still scales the key light.
+  - Floor shadows are darker.
+  - When every sown kind is Natural / Pearl, it also runs PhotoPost (AO, vignette, grain) with no depth of field and no haze.
+- New PhotoPost option `keepWhite`: after tone mapping, white stays white. Without it, ACES turned the invisible white floor grey and showed the disc edge.
+- Checked in the browser: sowed 10 plants and compared Soft vs Cinema. Cinema shows long side shadows, darker plants with a lit side, and a slight vignette; the background stays white. Build passes.
+
+**Not finished / known issues:**
+- The Digital Garden light is not saved (the garden itself is not saved either).
+- It is separate from the builder's Scene → Light.
+- I only looked at young plants.
+
 ## 2026-12-08 — Garden Light 光影: Cinema 电影光 ("stage 3" of the VibeCoding video)
 
 **Done:** the owner shared a Xiaohongshu video on why AI-made 3D looks fake. In it, stage 2 changes only materials

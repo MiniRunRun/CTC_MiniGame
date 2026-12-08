@@ -4,12 +4,16 @@
 //   Left drag on the floor → sow 播种 / erase 擦除 with the brush (Look 视角 mode: left drag orbits instead)
 //   Right drag             → orbit,  wheel → zoom
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
+// Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
+// kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantView } from "../scene/Plant";
+import PhotoPost from "../scene/PhotoPost";
+import { CinemaLights } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
@@ -63,6 +67,7 @@ function Clock() {
 function Bed() {
   const brush = useGarden((s) => s.brush);
   const sun = useGarden((s) => s.env.sun) / 100;
+  const cinema = useGarden((s) => s.light.mode === "cinema");
   const ring = useRef<THREE.Mesh>(null);
   const painting = useRef<THREE.Vector3 | null>(null);
   useEffect(() => {
@@ -97,7 +102,7 @@ function Bed() {
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => ring.current && (ring.current.visible = false)}>
         <circleGeometry args={[GROUND_RADIUS, 96]} />
-        <shadowMaterial transparent opacity={0.08 + 0.17 * sun} />
+        <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <ringGeometry args={[brush.radius * 0.94, brush.radius, 64]} />
@@ -110,6 +115,12 @@ function Bed() {
 export default function GardenView() {
   const sun = useGarden((s) => s.env.sun) / 100;
   const look = useGarden((s) => s.brush.mode === "look");
+  const light = useGarden((s) => s.light);
+  const cinema = light.mode === "cinema";
+  // The photo finish tone-maps the picture, which would shift self-lit styles (Dream, Glitch, Hydra, drawn looks).
+  const photo = useGarden((s) =>
+    Object.values(s.kinds).every((k) => Object.values(k.parts).every((p) => p.material.type === "natural" || p.material.type === "pearl")),
+  );
   return (
     <Canvas
       camera={{ position: [0, 3.2, 5.2], fov: 42 }}
@@ -119,25 +130,32 @@ export default function GardenView() {
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0005)])}
     >
       <color attach="background" args={["#ffffff"]} />
-      <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
-      <directionalLight
-        position={[4, 7, 3]}
-        color="#fff3e2"
-        intensity={0.2 + 2.2 * sun}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-GROUND_RADIUS}
-        shadow-camera-right={GROUND_RADIUS}
-        shadow-camera-top={GROUND_RADIUS}
-        shadow-camera-bottom={-GROUND_RADIUS}
-      />
-      <directionalLight position={[-3, 2, -4]} color="#ffe6c8" intensity={0.25 + 0.5 * sun} />
-      <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3} />
+      {cinema ? (
+        <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} />
+      ) : (
+        <>
+          <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
+          <directionalLight
+            position={[4, 7, 3]}
+            color="#fff3e2"
+            intensity={0.2 + 2.2 * sun}
+            castShadow
+            shadow-mapSize={[2048, 2048]}
+            shadow-bias={-0.0004}
+            shadow-normalBias={0.02}
+            shadow-camera-left={-GROUND_RADIUS}
+            shadow-camera-right={GROUND_RADIUS}
+            shadow-camera-top={GROUND_RADIUS}
+            shadow-camera-bottom={-GROUND_RADIUS}
+          />
+          <directionalLight position={[-3, 2, -4]} color="#ffe6c8" intensity={0.25 + 0.5 * sun} />
+          <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3} />
+        </>
+      )}
       <Bed />
       <Plants />
       <Clock />
+      {cinema && photo && <PhotoPost garden={false} background="#ffffff" vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
       <OrbitControls
         makeDefault
         target={[0, 0.3, 0]}

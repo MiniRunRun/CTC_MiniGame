@@ -65,7 +65,7 @@ void main() {
 const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform mat4 uCamWorld;
-uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette, uGrain, uBackDim;
+uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette, uGrain, uBackDim, uKeepWhite;
 uniform vec3 uBg;
 ${COMMON}
 ${HASH}
@@ -133,6 +133,8 @@ void main() {
     col = sum / wsum;
     #ifdef TONE_MAPPING
       col = toneMapping(col);
+      // Keep white: scale so pure white stays pure white (a white world's invisible floor must match the background).
+      if (uKeepWhite > 0.5) col /= toneMapping(vec3(1.0));
     #endif
     // Aerial haze: far things fade into the backdrop behind them, so the ground melts into it with no horizon line.
     col = mix(col, back, 1.0 - exp(-max(z - uFocus, 0.0) * uHaze));
@@ -155,7 +157,15 @@ function makeTarget(depth: boolean) {
  * soft light): the "stage 3" finish — harder ambient occlusion in crevices, a stronger vignette, more film grain and
  * a darker out-of-focus garden, growing with the scene's Darkness.
  */
-export default function PhotoPost({ garden, background, vignette = 1, cinema = 0 }: { garden: boolean; background: string; vignette?: number; cinema?: number }) {
+export default function PhotoPost({ garden, background, vignette = 1, cinema = 0, dof = true, haze = true, keepWhite = false }: {
+  garden: boolean;
+  background: string;
+  vignette?: number;
+  cinema?: number;
+  dof?: boolean; // depth of field (off for a wide view such as the Digital Garden bed)
+  haze?: boolean; // aerial haze toward the backdrop
+  keepWhite?: boolean; // white stays white after tone mapping (Digital Garden: white floor on a white background)
+}) {
   const { gl, scene, camera, size } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
 
@@ -194,6 +204,7 @@ export default function PhotoPost({ garden, background, vignette = 1, cinema = 0
         uVignette: { value: 1 },
         uGrain: { value: 0.018 },
         uBackDim: { value: 1 },
+        uKeepWhite: { value: 0 },
         uHaze: { value: 0.45 },
         uBg: { value: new THREE.Color() },
       },
@@ -237,9 +248,12 @@ export default function PhotoPost({ garden, background, vignette = 1, cinema = 0
     chain.final.uniforms.uBackDim.value = 1 - 0.55 * cinema;
     chain.ao.uniforms.uStrength.value = 1.2 + 1.4 * cinema;
     chain.ao.uniforms.uRadius.value = 0.03 + 0.02 * cinema;
+    chain.final.uniforms.uAperture.value = dof ? 1.4 : 0;
+    chain.final.uniforms.uHaze.value = haze ? 0.45 : 0;
+    chain.final.uniforms.uKeepWhite.value = keepWhite ? 1 : 0;
     // The plain background is shown as picked (sRGB), not tone mapped.
     (chain.final.uniforms.uBg.value as THREE.Color).set(background);
-  }, [chain, garden, background, vignette, cinema]);
+  }, [chain, garden, background, vignette, cinema, dof, haze, keepWhite]);
 
   useFrame((state) => {
     const cam = camera as THREE.PerspectiveCamera;

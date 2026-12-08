@@ -7,7 +7,7 @@
 // (plant/environment.ts). Plants past their life + decline are hidden but kept, so the Time slider can jump back
 // (and forward) to any day: plants show if they were sown by then and not yet gone.
 import { create } from "zustand";
-import { shapesOf, type PlantSpec } from "../plant/spec";
+import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
@@ -32,6 +32,13 @@ export interface Brush {
   density: number; // seeds per dab
 }
 
+/** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
+export interface GardenLight {
+  mode: "soft" | "cinema";
+  dark: number; // 0 – 1, how dark the shadow side gets
+  warm: number; // 0 – 1, warm key / cool fill contrast
+}
+
 /** Too many full plants slow the page down: each is a whole Flower Builder plant. Counts the living ones. */
 export const MAX_PLANTS = 40;
 
@@ -46,6 +53,9 @@ interface GardenState {
   afterJump: "play" | "stay"; // after jumping to a day: keep playing from there, or stay paused
   env: Environment;
   brush: Brush;
+  /** Light 光影 of the garden view (looks only; not part of the environment the plants live in). */
+  light: GardenLight;
+  setLight: (patch: Partial<GardenLight>) => void;
   setSeed: (spec: PlantSpec, name: string) => void;
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
   sow: (cx: number, cz: number) => void;
@@ -114,6 +124,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   afterJump: "stay",
   env: ENV_DEFAULT,
   brush: { mode: "sow", radius: 0.6, density: 3 },
+  light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT },
+  setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   setSeed: (spec, name) => set({ seed: spec, seedName: name }),
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
