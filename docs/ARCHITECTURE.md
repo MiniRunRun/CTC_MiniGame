@@ -355,6 +355,12 @@ small JSON file, which the garden can reuse later.
   cross-section. Applied in buildPartMaterials between wither and unfold (so it runs after unfold, before wither);
   a posed MeshDepthMaterial becomes `userData.dsDepth`. `setLeafPose(materials, pose)` from Plant.tsx
   (`leafPoseOf(spec.leaves.shape.pose, classId)`); `parts.ts` leaf def `pose: true`; `leafMaxHalf` in leaf.ts.
+- `scene/leafDecay.ts`: dying leaf. `applyLeafDecay(material, length, half, hasAcross)` (key "leafdecay", after
+  wither so its `#define LD_DECAY` precedes wither's color block and turns it off): varyings vLdUv (along, across
+  in widest halves, local across from aAcross) + vLdW (aWither, seed from gl_InstanceID). Start of main: holes =
+  fbm > threshold, bites = |local across| past a noisy margin, discard, `ldRim` for the brown rim. Before lighting:
+  patchy straw by fbm + margin + tip, spots, late brown. `applyLeafDecayDepth` cuts the same holes in the posed
+  depth material. `setLeafDamage` ← `leaves.shape.damage` (default 0.7).
 - `plant/habit.ts`: flowering habit per class (`CLASS_HABIT`) or the owner's edited one (`spec.growth.habit`,
   undefined = auto): petal order (together / outer / inner / spiral / random) + stagger, bud cup / hook / twist,
   whole-flower turn (orchid 180°), cup hold, opening reflex, petal drop. `assemble(..., { habit })` uses order /

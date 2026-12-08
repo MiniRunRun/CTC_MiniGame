@@ -23,6 +23,7 @@ import { habitOf, type FlowerHabit } from "../plant/habit";
 import { leafPoseOf, type LeafPose } from "../plant/leafPose";
 import { leafMaxHalf } from "../plant/leaf";
 import { setLeafPose } from "./leafPose";
+import { setLeafDamage } from "./leafDecay";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -168,7 +169,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
           def.unfold ? size : undefined,
           def.bloom && list === "petals" ? size : undefined,
           growing,
-          def.pose ? { length: size, half: poseHalf } : undefined,
+          def.pose ? { length: size, half: poseHalf, across: geometry.hasAttribute("aAcross") } : undefined,
         );
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
@@ -196,6 +197,9 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex)), [mats, habit]);
   // Leaf pose: arch, droop, fold, twist … and how much each leaf differs (leafPose.ts).
   useEffect(() => { if (def.pose) mats.forEach((m) => setLeafPose([m.material, m.mix], leafPose)); }, [mats, leafPose, def.pose]);
+  // Dying leaves: how much they get eaten (holes, bitten edges), leafDecay.ts.
+  const damage = spec.parts.leaves.shape.damage ?? 0.7;
+  useEffect(() => { if (def.pose) mats.forEach((m) => setLeafDamage([m.material, m.mix, m.material.userData.dsDepth], damage)); }, [mats, damage, def.pose]);
   // Scatter death: the whole plant dissolves from the top down (the wave is measured on the finished stem height).
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);

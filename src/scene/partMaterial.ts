@@ -12,6 +12,7 @@ import { applyTexInput } from "./texInput";
 import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
 import { applyLeafPose, canPose } from "./leafPose";
+import { applyLeafDecay, applyLeafDecayDepth } from "./leafDecay";
 import { applyBloom } from "./bloom";
 import { applyDissolve } from "./dissolve";
 import { applyWear } from "./wear";
@@ -67,7 +68,7 @@ export interface PartMaterials {
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean, leafPose?: { length: number; half: number }): PartMaterials {
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean, leafPose?: { length: number; half: number; across: boolean }): PartMaterials {
   const pm = buildMaterial(m, o);
   // Input 输入: a texture the style draws with (texInput.ts), before B's mask so B can have one too.
   applyTexInput(pm.material, m.input, o.paint, o.size, o.bounds, !o.doubleSide);
@@ -89,6 +90,9 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   // Leaves: every copy bent into its own pose (leafPose.ts), after the young-leaf fold and before drying.
   const pose = leafPose && canPose(pm.material) ? applyLeafPose(pm.material, leafPose.length, leafPose.half) : undefined;
   if (pose && pm.mix && canPose(pm.mix)) applyLeafPose(pm.mix, leafPose!.length, leafPose!.half, pose);
+  // Dying leaves yellow in patches, spot and get eaten (leafDecay.ts); after wither so it replaces its colors.
+  const decay = pose ? applyLeafDecay(pm.material, leafPose!.length, leafPose!.half, leafPose!.across) : undefined;
+  if (decay && pm.mix && canPose(pm.mix)) applyLeafDecay(pm.mix, leafPose!.length, leafPose!.half, leafPose!.across, decay);
   // Leaves: young ones fold and curl (unfold.ts). Applied last so it runs first in the vertex shader.
   if (unfoldLength) for (const mat of [pm.material, pm.mix]) if (mat) applyUnfold(mat, unfoldLength);
   // Petals: bend and curl with their own openness and wilting (bloom.ts), the same way.
@@ -111,6 +115,7 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
       pm.disposables.push(depth);
     }
     applyLeafPose(depth, leafPose!.length, leafPose!.half, pose);
+    if (decay) applyLeafDecayDepth(depth, decay); // holes show in the shadow too
   }
 
   return pm;

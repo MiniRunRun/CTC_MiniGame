@@ -244,6 +244,7 @@ function LeafControls() {
       <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />
       <ColorPicker label="Color 颜色" value={l.color} onChange={(color) => set({ color })} />
       <LeafPoseControls spec={spec} setLeaves={set} />
+      <Slider label="Eaten when dying 枯死时虫洞" value={l.damage ?? 0.7} min={0} max={1} step={0.05} format={pct} onChange={(damage) => set({ damage })} />
     </>
   );
 }

@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-08 — Dying leaves: patchy yellow, spots, holes, bitten edges
+
+**Done:** worked from the owner's reference of a dying leaf. New `scene/leafDecay.ts` on leaf blades replaces the plain
+straw → brown wither (wither.ts skips its color change when `LD_DECAY` is defined). Per copy, growing with aWither:
+- yellow spreads in from the margins and tip, and green blotches hold out longest;
+- small dark brown spots appear;
+- holes are eaten through and the edge gets bitten (smooth blades), each with a thin brown rim;
+- it only turns brown all over at the very end.
+
+Every leaf is different and some are hardly eaten. The holes also show in the shadow (the posed depth material).
+New slider Leaves → "Eaten when dying 枯死时虫洞" (`leaves.shape.damage`, default 0.7).
+
+Checked in the browser on a rosette of big leaves with a custom timing, stepping through the decline: yellowing in
+patches, then spots, holes, bites and brown. No console errors with natural / pearl / dream / halftone leaves.
+
+**Not finished / known issues:**
+- The yellow reads a bit paler than the reference under our lighting.
+- The brown streak along the midrib (in the reference) isn't done.
+- Dream / Glitch leaves keep their own look.
+
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Leaf poses: leaves arch, curl, fold, twist and wave, each one different
 
 **Done:** built the plan from `docs/LEAF_POSE_RESEARCH.md`.

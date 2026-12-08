@@ -34,6 +34,7 @@ export interface LeafSpec {
   color: string;
   drawn: number[]; // width profile used when shape = "drawn"
   pose?: LeafPose; // how the blade is bent (leafPose.ts); missing = the plant family's own
+  damage?: number; // 0 – 1, holes and bitten edges as it dies (scene/leafDecay.ts); missing = 0.7
 }
 
 export type PetalShape = "round" | "pointed" | "wavy" | "drawn";

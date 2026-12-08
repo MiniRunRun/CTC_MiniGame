@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-08 — Dying leaves get eaten, not just browned
+**Choice:** leaf blades die with patchy yellowing, spots, holes and bitten edges in the fragment shader (noise in the
+flat blade's own space, cut with discard, also in the shadow), per copy, scaled by a Damage setting. The plain
+wither color change is switched off for them.
+**Why:** the owner's reference: a dying leaf is a patchwork of yellow and green with holes and bites, not a uniform
+brown. Discarding pixels costs nothing extra in geometry and works with the pose.
+**Alternatives considered:** cutting holes in the geometry (rebuild per leaf, breaks instancing).
+
 ## 2026-12-08 — Leaf pose in the vertex shader, per copy
 **Choice:** leaves are built flat and posed per copy in the vertex shader (midrib walked in 12 steps + cross-section
 fold / roll / wave + twist), varied by the instance index, with a family default pose (auto) like the flowering
