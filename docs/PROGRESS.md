@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-07 — Research: growth for every form, per-family flower opening
+
+**Done:** the owner asked why switching petals to Fused loses all the opening / wilting / blow-away work, and whether
+any form could grow the way its family does. Research only, written up in docs/GROWTH_RESEARCH.md §11. Cause
+(checked in code and in the browser at day 68): a fused whole flower is one rigid melted mesh per head, built fully
+open and drawn on the `heads` list, while all petal growth lives on the `petals` list. Families today differ only
+in timing.
+**Next:** waiting on the owner. Proposal: (1) skin the fused flower (`aOrgan` per vertex) so it follows each petal's
+opening; (2) a per-family `FLOWER_HABIT` table (bud pose, opening order, open pose, daily rhythm).
+
 ## 2026-12-07 — Dissolve dust removed
 
 **Done:** the owner asked to take the dust particles out again. Deleted `src/scene/Dust.tsx` and its mount in
