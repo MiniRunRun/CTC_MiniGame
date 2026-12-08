@@ -24,12 +24,13 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
 }
 
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, wither, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, unfold, castShadow = true, renderOrder = 0 }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[]; // attach point on the stem per copy (for animation, see animation.ts)
   wither: number[]; // Growing State: how dry each copy is (wither.ts)
+  unfold: number[]; // Growing State: how open each young leaf is (unfold.ts)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
 }) {
@@ -44,8 +45,9 @@ function Instances({ geometry, material, matrices, anchors, wither, castShadow =
     anchors.forEach((p, i) => p.toArray(a, i * 3));
     geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
     geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
+    geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
-  }, [matrices, anchors, wither, geometry, material]);
+  }, [matrices, anchors, wither, unfold, geometry, material]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -61,14 +63,15 @@ function Instances({ geometry, material, matrices, anchors, wither, castShadow =
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[];
   wither: number[];
+  unfold: number[];
 }) {
-  const w = { anchors, wither };
+  const w = { anchors, wither, unfold };
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
@@ -121,6 +124,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, roughness: def.roughness, paint: ps.color, size, bounds: geometry.boundingSphere!, haloGeometry: def.halo ? geometry : undefined },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
+          def.unfold ? size : undefined,
         );
       }),
     [geos, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def],
@@ -151,7 +155,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   return (
     <>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} />
+        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} />
       ))}
     </>
   );

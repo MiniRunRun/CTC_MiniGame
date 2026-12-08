@@ -53,6 +53,8 @@ export interface PartMeshDef {
   follow: boolean; // moves with the stem at its anchor (everything but the stem itself)
   /** Sits on the stem: when the stem sways or glitches, it only follows instead of doing it a second time. */
   onStem?: boolean;
+  /** A leaf blade: young copies are drawn folded and curled (Growing State, scene/unfold.ts). */
+  unfold?: boolean;
   /** Settings the smooth geometry depends on (memo inputs; build and color driver are added by Plant.tsx). */
   inputs: (spec: PlantSpec, layout: PlantLayout) => unknown[];
   source: (spec: PlantSpec, layout: PlantLayout) => MeshSource;
@@ -102,6 +104,7 @@ export const PART_MESHES: PartMeshDef[] = [
   {
     id: "leaf",
     part: "leaves",
+    unfold: true,
     axis: "x",
     roughness: 0.55,
     doubleSide: true,
@@ -236,6 +239,7 @@ export const PART_MESHES: PartMeshDef[] = [
   {
     id: "cotyledon",
     part: "leaves",
+    unfold: true,
     axis: "x",
     roughness: 0.55,
     doubleSide: true,

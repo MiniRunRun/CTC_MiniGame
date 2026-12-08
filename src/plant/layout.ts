@@ -24,6 +24,8 @@ export interface Placement {
   wither?: number;
   /** Growing State, flowers only: petal size 1 → 0 as they wilt and drop. */
   petals?: number;
+  /** Growing State, leaves only: 0 folded and curled (young) → 1 open (scene/unfold.ts). */
+  unfold?: number;
 }
 
 export interface PlantLayout {
@@ -110,7 +112,9 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       }
     : raw.curve;
   const thick = g ? g.thickness : 1;
-  const tubes: THREE.BufferGeometry[] = [taperedTube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick)];
+  // A growing stem ends in a pointed tip (the shoot apex), not a cut tube; it fills out as the stem finishes.
+  const pinch = g ? THREE.MathUtils.clamp((1 - g.stemLength) * 4, 0, 1) : 0;
+  const tubes: THREE.BufferGeometry[] = [taperedTube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick, 64, 10, pinch)];
   const flowerAt = (rank: number) => (g ? g.flower(rank) : FULL);
   const cotyledons: Placement[] = [];
   const seeds: Placement[] = [];
@@ -304,10 +308,10 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const leafSpec = spec.leaves;
   /** A leaf born on `born` (day): its size, its angle unfolding from the stem, drooping as the plant dies. */
   const leafAt = (born: number) => {
-    if (!g) return { size: 1, angle: leafSpec.angle, wither: 0 };
+    if (!g) return { size: 1, angle: leafSpec.angle, wither: 0, unfold: 1 };
     const s = g.leaf(born);
     const a = 5 + (leafSpec.angle - 5) * s.unfold;
-    return { size: s.size, angle: a + (150 - a) * g.droop * 0.6, wither: s.wither };
+    return { size: s.size, angle: a + (150 - a) * g.droop * 0.6, wither: s.wither, unfold: s.unfold };
   };
   if (g) {
     // Seed in the soil, and the two seed leaves (cotyledons) on top of the hypocotyl: shut inside the hook, then open.
@@ -321,7 +325,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const angle = a + (150 - a) * g.droop * 0.6;
       for (const az of [0, Math.PI]) {
         const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - angle) * DEG));
-        cotyledons.push({ position: p, quaternion: q, scale: c.size, openness: 0, wither: c.wither });
+        cotyledons.push({ position: p, quaternion: q, scale: c.size, openness: 0, wither: c.wither, unfold: c.open });
       }
     }
   }
@@ -346,7 +350,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const angle = lf.angle * (1 - 0.55 * s);
       const tiltR = (90 - angle) * DEG;
       const q = frameAt(tangent, i * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tiltR));
-      leaves.push({ position: p, quaternion: q, scale: (1 - 0.45 * s) * lf.size, openness: 0, wither: lf.wither });
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.45 * s) * lf.size, openness: 0, wither: lf.wither, unfold: lf.unfold });
     }
     return done();
   }
@@ -359,7 +363,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       if (lf.size <= 0) continue;
       const tilt = (90 - lf.angle) * DEG;
       const q = frameAt(curve.getTangentAt(t).normalize(), j * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tilt));
-      leaves.push({ position: curve.getPointAt(t), quaternion: q, scale: (0.85 + 0.15 * ((j * 0.37) % 1)) * lf.size, openness: 0, wither: lf.wither });
+      leaves.push({ position: curve.getPointAt(t), quaternion: q, scale: (0.85 + 0.15 * ((j * 0.37) % 1)) * lf.size, openness: 0, wither: lf.wither, unfold: lf.unfold });
     }
     return done();
   }
@@ -381,7 +385,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const az = k * nodeTurn + (j * 2 * Math.PI) / perNode;
       // Leaf geometry grows along +X; turn it to face outward at `az`, then lift it by `tilt`.
       const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - lf.angle) * DEG));
-      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * (k / Math.max(1, nodes))) * lf.size, openness: 0, wither: lf.wither });
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * (k / Math.max(1, nodes))) * lf.size, openness: 0, wither: lf.wither, unfold: lf.unfold });
     }
   }
   return done();

@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State v2 step 1: pointed tip, folding young leaves, ease-out
+
+**Done:** the top three from `docs/GROWTH_RESEARCH.md` §10. The growing stem ends in a pointed shoot tip that fills
+out when the stem is done; young leaves (and cotyledons before they open) come out folded along the midrib,
+curled up toward the tip and paler yellow-green, then flatten and darken (`scene/unfold.ts`, per-copy
+`aUnfold`); leaf / bud / fruit size now bursts out of the bud and settles (ease-out), with unfolding lagging
+behind, so the top of a growing shoot reads as a bud of folded leaves. Checked in the browser (day 18, day 30,
+finished plant unchanged, no console errors).
+**Not finished / known issues:** first true leaves are as big as later ones (real seedlings start with smaller
+leaves); flowers still only scale + open; no per-organ variation or movement yet.
+**Next:** §10 #6 variation, #4/#5 bloom spring and petal stagger, then branches and wind / nutation.
+
 ## 2026-12-07 — Growing State: picked techniques for v2
 
 **Done:** read the owner's suggested repo VegetationGeneratorThreeJS (MIT, same stack) and the earlier sources;

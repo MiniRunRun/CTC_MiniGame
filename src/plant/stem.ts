@@ -55,6 +55,8 @@ export function taperedTube(
   r1: number,
   segments = 64,
   radial = 10,
+  /** 0 – 1: how much the last part closes to a point (a growing shoot tip, Growing State). */
+  tipPinch = 0,
 ): THREE.BufferGeometry {
   const geometry = new THREE.TubeGeometry(curve, segments, 1, radial, false);
   // TubeGeometry has one radius. Rescale each ring around its center-line point to taper it.
@@ -65,7 +67,9 @@ export function taperedTube(
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     curve.getPointAt(t, center);
-    const r = THREE.MathUtils.lerp(r0, r1, t);
+    let r = THREE.MathUtils.lerp(r0, r1, t);
+    // Pointed tip: the last ~12% narrows to 15% (smooth, so the tip reads as a bud, not a cone).
+    if (tipPinch > 0) r *= 1 - tipPinch * 0.85 * THREE.MathUtils.smoothstep(t, 0.88, 1);
     for (let j = 0; j < ringSize; j++) {
       const k = i * ringSize + j;
       v.fromBufferAttribute(pos, k).sub(center).multiplyScalar(r).add(center);

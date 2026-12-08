@@ -11,6 +11,14 @@ import type { GrowthSpec, GrowthTiming, PlantShapes } from "./spec";
 import { classify, type ClassId } from "./taxonomy";
 
 /** Beta growth function, normalised: x = time / duration (0 → 1), tm = when it grows fastest (0 – 1). */
+/** Organ size from its bud: a fast burst, then a slow settle, 1 − (1 − x)³ (VegetationGeneratorThreeJS growEase). */
+export function easeOut(x: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const r = 1 - x;
+  return 1 - r * r * r;
+}
+
 export function beta(x: number, tm = 0.5): number {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
@@ -151,7 +159,8 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number): Gr
   const late = (from: number, dur: number) => beta((day - from) / Math.max(0.1, dur));
 
   const leaf = (born: number): LeafState => {
-    const size = beta((day - born) / Math.max(0.1, t.leaf), 0.45);
+    // Size bursts out of the bud (ease-out); unfolding lags behind it, so a young leaf is already big but still folded.
+    const size = easeOut((day - born) / Math.max(0.1, t.leaf * 1.2));
     const unfold = beta((day - born - t.leaf * 0.2) / Math.max(0.1, t.leaf * 0.8));
     // Old leaves yellow before the whole plant does (lower leaves first), then everything in the decline.
     const old = late(born + t.leaf + (t.life - E) * 0.75, t.leaf * 2);
@@ -170,11 +179,11 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number): Gr
   };
   const fruit = (rank: number): OrganState => {
     const start = F + t.open + t.bloom + rank * t.flowering;
-    return { size: beta((day - start) / Math.max(0.1, t.fruit), 0.55), wither: wither * 0.7 };
+    return { size: easeOut((day - start) / Math.max(0.1, t.fruit)), wither: wither * 0.7 };
   };
   const bud = (rank: number): OrganState => {
     const start = F - t.bud + rank * t.flowering * 0.5;
-    const s = beta((day - start) / Math.max(0.1, t.bud));
+    const s = easeOut((day - start) / Math.max(0.1, t.bud));
     return { size: s, wither };
   };
   const cotWither = late(E + t.vegetative * 0.45, t.leaf * 1.5);

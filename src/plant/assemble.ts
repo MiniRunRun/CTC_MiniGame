@@ -25,6 +25,8 @@ export interface Assembly {
   anchors: Record<AnchoredList, THREE.Vector3[]>;
   /** Growing State: 0 fresh → 1 dry, parallel to the lists above (all 0 for a finished plant). */
   wither: Record<AnchoredList, number[]>;
+  /** Growing State, leaves and cotyledons: 0 folded young leaf → 1 open (scene/unfold.ts). 1 elsewhere. */
+  unfold: Record<AnchoredList, number[]>;
 }
 
 export type AnchoredList = "petals" | "sepals" | "receptacles" | "heads" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds";
@@ -49,12 +51,14 @@ export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
   const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
   const anchors: Assembly["anchors"] = lists();
   const wither: Assembly["wither"] = lists();
-  const out: Assembly = { ...lists(), anchors, wither };
+  const unfold: Assembly["unfold"] = lists();
+  const out: Assembly = { ...lists(), anchors, wither, unfold };
   /** Add one copy to a list: its matrix, where it is attached, and how withered it is. */
-  const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0) => {
+  const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0, u = 1) => {
     out[list].push(m);
     anchors[list].push(at);
     wither[list].push(w);
+    unfold[list].push(u);
   };
   const inner = spec.center.size * 0.35;
   const receptacle = new THREE.Matrix4().makeScale(1, 0.7, 1);
@@ -97,9 +101,9 @@ export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
     for (const s of hug) add("sepals", m.clone().multiply(s), b.position, b.wither);
   }
 
-  for (const l of layout.leaves) add("leaves", placementMatrix(l), l.position, l.wither);
+  for (const l of layout.leaves) add("leaves", placementMatrix(l), l.position, l.wither, l.unfold);
   for (const f of layout.fruits) add("fruits", placementMatrix(f), f.position, f.wither);
-  for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither);
+  for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither, c.unfold);
   for (const s of layout.seeds) add("seeds", placementMatrix(s), s.position, 0);
   return out;
 }

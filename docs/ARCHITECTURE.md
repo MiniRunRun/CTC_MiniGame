@@ -268,6 +268,12 @@ small JSON file, which the garden can reuse later.
 - `parts.ts`: `root` (drawn once, borrowed geometry), `seed`, `cotyledon` (generic oval seed leaf) — empty when not
   growing. `scene/wither.ts` patches natural / looks / pearl materials: instanced `aWither` (set in `<Instances>`) or
   uniform `uWither` (stem, roots) → straw yellow → dry brown, before `<normal_fragment_begin>`. Dream / Glitch skip it.
+- v2 realism (GROWTH_RESEARCH §10 #1–3): growing stem tip closes to a point (`taperedTube(..., tipPinch)`, pinch =
+  `(1 − grown height)·4` clamped); leaves and cotyledons carry `unfold` (Placement → assemble `unfold` arrays →
+  instanced `aUnfold`) and `scene/unfold.ts` folds each half up around the midrib (X), curls the blade up toward
+  the tip and pales it while young (applied to registry entries with `unfold: true`, last patch so it runs first
+  after `<begin_vertex>`; normals rotated at `<beginnormal_vertex>`); leaf / bud / fruit size uses
+  `easeOut = 1 − (1 − x)³` (bursts from the bud), unfolding lags behind it; internodes keep the Beta curve.
 - `Viewport.tsx`: see-through soil when growing; `FollowGrowth` moves the camera in / out by the plant's height ratio.
 
 ## Build order (milestones)
