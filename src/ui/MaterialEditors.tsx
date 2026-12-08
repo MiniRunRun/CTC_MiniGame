@@ -7,8 +7,9 @@ import LeafPhotoControls from "./LeafPhotoControls";
 import { PatternPicker, TslControls } from "./PatternPicker";
 import { TSL } from "../scene/tslTextures";
 import { isSurfacePattern } from "../scene/patterns";
-import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
+import { Choice, ColorPicker, More, RampEditor, Slider, changed, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
+import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
@@ -150,22 +151,27 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
           <RampEditor label="Ramp" colors={c.ramp} names={names} onChange={(ramp) => set({ ramp })} />
           <div className="presets">
             <span className="ctl-label">Ramp 色带</span>
-            <button type="button" className="ghost" disabled={c.ramp.length >= 5} onClick={() => set({ ramp: [...c.ramp, c.ramp[c.ramp.length - 1]] })}>
-              + Color
-            </button>
-            <button type="button" className="ghost" disabled={c.ramp.length <= 2} onClick={() => set({ ramp: c.ramp.slice(0, -1) })}>
-              − Color
-            </button>
             {Object.entries(RAMP_PRESETS).map(([name, ramp]) => (
               <button key={name} type="button" className="ghost" onClick={() => set({ ramp })}>
                 {name}
               </button>
             ))}
           </div>
-          <Slider label="Repeat 重复" value={c.repeat} min={1} max={6} step={0.1} format={(v) => v.toFixed(1)} onChange={(repeat) => set({ repeat })} />
-          {c.by === "piece" && (
-            <Slider label="Spread 每块渐变" value={c.spread} min={0} max={1} step={0.01} format={pct} onChange={(spread) => set({ spread })} />
-          )}
+          <More id="color" note={changed((c.repeat !== 1 ? 1 : 0) + (c.by === "piece" && c.spread > 0 ? 1 : 0))}>
+            <div className="presets">
+              <span className="ctl-label">Colors 颜色数 ({c.ramp.length})</span>
+              <button type="button" className="ghost" disabled={c.ramp.length >= 5} onClick={() => set({ ramp: [...c.ramp, c.ramp[c.ramp.length - 1]] })}>
+                + Color
+              </button>
+              <button type="button" className="ghost" disabled={c.ramp.length <= 2} onClick={() => set({ ramp: c.ramp.slice(0, -1) })}>
+                − Color
+              </button>
+            </div>
+            <Slider label="Repeat 重复" value={c.repeat} min={1} max={6} step={0.1} format={(v) => v.toFixed(1)} onChange={(repeat) => set({ repeat })} />
+            {c.by === "piece" && (
+              <Slider label="Spread 每块渐变" value={c.spread} min={0} max={1} step={0.01} format={pct} onChange={(spread) => set({ spread })} />
+            )}
+          </More>
         </>
       )}
     </div>
@@ -215,16 +221,27 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}
       {(m.type === "natural" || isLook(m.type)) && (
         <>
-          <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />
-          <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
-          <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
-          {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
-          {petal && (
-            <Slider label="Petal Look 花瓣质感" value={m.petal ?? PETAL_LOOK_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(v) => set({ petal: v })} />
+          {/* Surface 质感: light through / rainbow / velvet. Under a drawn look it is the Natural shading beneath it. */}
+          <More
+            id="surface"
+            label={isLook(m.type) ? "Surface 质感 (Natural shading underneath 底层光影)" : "Surface 质感"}
+            note={changed([m.translucency, m.iridescence, m.sheen].filter((v) => v > 0).length)}
+          >
+            <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />
+            <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
+            <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
+            {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
+            {petal && (
+              <Slider label="Petal Look 花瓣质感" value={m.petal ?? PETAL_LOOK_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(v) => set({ petal: v })} />
+            )}
+            {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
+          </More>
+          {blade && (
+            <More id="leaf" label="Leaf 叶片质感 · Photo 照片" note={leafLookOn(m.leaf) ? (m.leaf?.photo?.src ? "photo on 照片已开" : "on 已开") : undefined}>
+              <LeafLookControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} />
+              <LeafPhotoControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} onOutline={onOutline} />
+            </More>
           )}
-          {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
-          {blade && <LeafLookControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} />}
-          {blade && <LeafPhotoControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} onOutline={onOutline} />}
           <PatternControls p={m.pattern} set={setPattern} />
         </>
       )}
@@ -296,31 +313,36 @@ export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Parti
               <ColorPicker label="Color 图案颜色" value={p.color} onChange={(color) => set({ color })} />
             </>
           )}
-          {!isSurfacePattern(p.type) && (
-            <Choice
-              label="Map 贴法"
-              value={p.map ?? "solid"}
-              onChange={(map) => set({ map })}
-              options={[
-                { value: "solid", label: "Solid 3D 实体" },
-                { value: "surface", label: "Surface 沿表面" },
-              ]}
-            />
-          )}
-          <Slider label="Sharp 锐利" value={p.sharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(sharp) => set({ sharp })} />
-          <Slider label="Bleed 扎染渗边" value={p.bleed ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(bleed) => set({ bleed })} />
           <Slider label={TSL[p.type] ? "Amount 显示强度" : "Amount 颜色强度"} value={p.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
-          <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
-          <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
-          <Slider label="Depth 体积深度" value={p.depth} min={0} max={1} step={0.01} format={pct} onChange={(depth) => set({ depth })} />
-          <Slider label="Fade 褪色" value={p.fade} min={0} max={1} step={0.01} format={pct} onChange={(fade) => set({ fade })} />
-          <Slider label="Glow 发光" value={p.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
-          <Slider label="Flow 流动" value={p.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
-          <p className="hint">
-            {isSurfacePattern(p.type) || p.map === "surface"
-              ? "Drawn along the surface: follows each blade from base to tip and wraps round stems. Sharp = hard two-tone edges; Bleed = ragged ikat-dyed edges."
-              : "The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift."}
-          </p>
+          <More
+            id="pattern"
+            note={changed([p.sharp ?? 0, p.bleed ?? 0, p.bump, p.holes, p.depth, p.fade, p.glow, p.flow].filter((v) => v > 0).length + (p.map === "surface" ? 1 : 0))}
+          >
+            {!isSurfacePattern(p.type) && (
+              <Choice
+                label="Map 贴法"
+                value={p.map ?? "solid"}
+                onChange={(map) => set({ map })}
+                options={[
+                  { value: "solid", label: "Solid 3D 实体" },
+                  { value: "surface", label: "Surface 沿表面" },
+                ]}
+              />
+            )}
+            <Slider label="Sharp 锐利" value={p.sharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(sharp) => set({ sharp })} />
+            <Slider label="Bleed 扎染渗边" value={p.bleed ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(bleed) => set({ bleed })} />
+            <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
+            <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
+            <Slider label="Depth 体积深度" value={p.depth} min={0} max={1} step={0.01} format={pct} onChange={(depth) => set({ depth })} />
+            <Slider label="Fade 褪色" value={p.fade} min={0} max={1} step={0.01} format={pct} onChange={(fade) => set({ fade })} />
+            <Slider label="Glow 发光" value={p.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
+            <Slider label="Flow 流动" value={p.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
+            <p className="hint">
+              {isSurfacePattern(p.type) || p.map === "surface"
+                ? "Drawn along the surface: follows each blade from base to tip and wraps round stems. Sharp = hard two-tone edges; Bleed = ragged ikat-dyed edges."
+                : "The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift."}
+            </p>
+          </More>
         </>
       )}
     </div>
@@ -337,10 +359,12 @@ function PearlControls({ p, set }: { p: PearlSpec; set: (patch: Partial<PearlSpe
       <ColorPicker label="Glow 光晕/边缘" value={p.glow} onChange={(glow) => set({ glow })} />
       <ColorPicker label="Body 主体" value={p.body} onChange={(body) => set({ body })} />
       <ColorPicker label="Shadow 暗部" value={p.shadow} onChange={(shadow) => set({ shadow })} />
-      <Slider label="Highlight Size 高光大小" value={p.highlightSize} min={0.05} max={0.7} step={0.01} format={pct} onChange={(highlightSize) => set({ highlightSize })} />
-      <Slider label="Softness 柔和度" value={p.softness} min={0} max={1} step={0.01} format={pct} onChange={(softness) => set({ softness })} />
-      <Slider label="Rim 边缘光" value={p.rim} min={0} max={1} step={0.01} format={pct} onChange={(rim) => set({ rim })} />
-      <Slider label="Light Angle 光源方向" value={p.lightAngle} min={0} max={360} step={1} format={deg} onChange={(lightAngle) => set({ lightAngle })} />
+      <More id="pearl">
+        <Slider label="Highlight Size 高光大小" value={p.highlightSize} min={0.05} max={0.7} step={0.01} format={pct} onChange={(highlightSize) => set({ highlightSize })} />
+        <Slider label="Softness 柔和度" value={p.softness} min={0} max={1} step={0.01} format={pct} onChange={(softness) => set({ softness })} />
+        <Slider label="Rim 边缘光" value={p.rim} min={0} max={1} step={0.01} format={pct} onChange={(rim) => set({ rim })} />
+        <Slider label="Light Angle 光源方向" value={p.lightAngle} min={0} max={360} step={1} format={deg} onChange={(lightAngle) => set({ lightAngle })} />
+      </More>
       <Choice
         label="Part Colors 部件颜色"
         value={p.tint ? "on" : "off"}
@@ -387,17 +411,19 @@ function GlitchControls({ g, set }: { g: GlitchSpec; set: (patch: Partial<Glitch
         className="ramp-preview"
         style={{ background: `linear-gradient(90deg, ${g.dark} 0 30%, ${g.mid} 30% 60%, ${g.light} 60% 80%, ${g.accent} 80% 90%, ${g.accent2} 90%)` }}
       />
-      <ColorPicker label="Dark 暗灰" value={g.dark} onChange={(dark) => set({ dark })} />
-      <ColorPicker label="Mid 中灰" value={g.mid} onChange={(mid) => set({ mid })} />
-      <ColorPicker label="Light 亮色" value={g.light} onChange={(light) => set({ light })} />
-      <ColorPicker label="Accent 1 强调色" value={g.accent} onChange={(accent) => set({ accent })} />
-      <ColorPicker label="Accent 2 强调色" value={g.accent2} onChange={(accent2) => set({ accent2 })} />
       <Slider label="Levels 灰阶层数" value={g.levels} min={2} max={6} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
       <Slider label="Stripes 竖条纹" value={g.stripes} min={0} max={1} step={0.01} format={pct} onChange={(stripes) => set({ stripes })} />
-      <Slider label="Stripe Width 条纹宽度" value={g.stripeWidth} min={2} max={12} step={0.5} format={(v) => `${v}px`} onChange={(stripeWidth) => set({ stripeWidth })} />
-      <Slider label="Block Height 色块高度" value={g.block} min={0} max={1} step={0.01} format={pct} onChange={(block) => set({ block })} />
       <Slider label="Accents 强调色量" value={g.accents} min={0} max={1} step={0.01} format={pct} onChange={(accents) => set({ accents })} />
-      <Slider label="Grain 颗粒" value={g.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+      <More id="glitch" label="Colors & more 颜色与更多">
+        <ColorPicker label="Dark 暗灰" value={g.dark} onChange={(dark) => set({ dark })} />
+        <ColorPicker label="Mid 中灰" value={g.mid} onChange={(mid) => set({ mid })} />
+        <ColorPicker label="Light 亮色" value={g.light} onChange={(light) => set({ light })} />
+        <ColorPicker label="Accent 1 强调色" value={g.accent} onChange={(accent) => set({ accent })} />
+        <ColorPicker label="Accent 2 强调色" value={g.accent2} onChange={(accent2) => set({ accent2 })} />
+        <Slider label="Stripe Width 条纹宽度" value={g.stripeWidth} min={2} max={12} step={0.5} format={(v) => `${v}px`} onChange={(stripeWidth) => set({ stripeWidth })} />
+        <Slider label="Block Height 色块高度" value={g.block} min={0} max={1} step={0.01} format={pct} onChange={(block) => set({ block })} />
+        <Slider label="Grain 颗粒" value={g.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+      </More>
     </>
   );
 }

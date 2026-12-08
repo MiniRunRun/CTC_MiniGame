@@ -196,3 +196,9 @@ button.layer-eye:hover { border-color: #7fbf8f; }
 .layer-editor-head { padding: 10px 12px; font-size: 14px; }
 .layer-editor-head .zh { color: #9a9ca3; }
 .group-title { color: #7fbf8f; }
+
+/* More 更多: fold for less-used settings inside a group */
+.more { border-top: 1px dashed #3a3d44; }
+.more summary { cursor: pointer; padding: 6px 0 0; font-size: 12px; color: #9a9ca3; }
+.more summary .dim { color: #7fbf8f; }
+.more-body { display: grid; gap: 10px; padding-top: 10px; }

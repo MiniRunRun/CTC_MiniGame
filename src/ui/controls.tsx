@@ -1,4 +1,5 @@
-// Reusable panel controls: slider, option buttons, color picker, color ramp.
+// Reusable panel controls: slider, option buttons, color picker, color ramp, and the "More 更多" fold.
+import { useState, type ReactNode } from "react";
 
 interface SliderProps {
   label: string;
@@ -97,3 +98,43 @@ export const cm = (m: number) => `${Math.round(m * 100)} cm`;
 export const mm = (m: number) => `${(m * 1000).toFixed(m < 0.01 ? 1 : 0)} mm`;
 export const deg = (d: number) => `${Math.round(d)}°`;
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/**
+ * More 更多: a fold for the less-used settings of a group (docs/LAB_UI_RESEARCH.md, Core vs More). Closed by
+ * default; open/closed is remembered per `id` on this browser (shared by every part that uses the same id).
+ * `note` says when something inside is already changed, so a closed fold never hides a setting that is on.
+ */
+export function More({ id, label = "More 更多", note, children }: { id: string; label?: string; note?: string; children: ReactNode }) {
+  const key = `panel-more:${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  return (
+    <details
+      className="more"
+      open={open}
+      onToggle={(e) => {
+        const o = e.currentTarget.open;
+        setOpen(o);
+        try {
+          localStorage.setItem(key, o ? "1" : "0");
+        } catch {
+          // storage blocked: just don't remember
+        }
+      }}
+    >
+      <summary>
+        {label}
+        {note && <span className="dim"> · {note}</span>}
+      </summary>
+      <div className="more-body">{children}</div>
+    </details>
+  );
+}
+
+/** "n changed 已调" for a More fold's note, or nothing when all are at their default. */
+export const changed = (n: number) => (n > 0 ? `${n} changed 已调` : undefined);

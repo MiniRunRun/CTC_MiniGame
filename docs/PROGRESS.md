@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-08 — Core vs More in the shared editors, step 4 of LAB_UI_RESEARCH (Lab + Garden)
+
+**Done:** the owner said yes to changing the Garden too ("可以，一起改").
+- New `More 更多` fold (`ui/controls.tsx`): closed by default, open/closed remembered per id in localStorage
+  (`panel-more:<id>`, shared by every part); its title shows "n changed 已调" / "on 已开" when something inside
+  is not at its default, so a closed fold never hides a setting that is on.
+- `MaterialEditors.tsx`:
+  - Color: ramp + presets stay; **More**: + / − Color, Repeat, Spread.
+  - Natural / drawn looks: Translucency / Iridescence / Sheen / Petal look → **Surface 质感** fold (under a drawn
+    look it says "Natural shading underneath 底层光影"). Leaf look + Photo → **Leaf 叶片质感 · Photo 照片** fold.
+  - Pattern: picker, its sliders / Scale + Color, Amount stay; **More**: Map, Sharp, Bleed, Bump, Holes, Depth,
+    Fade, Glow, Flow and the hint.
+  - Pearl: preview + 4 colors + Part Colors stay; **More**: sizes, softness, rim, light angle.
+  - Glitch: preview, Levels, Stripes, Accents stay; **Colors & more** fold: 5 colors, stripe width, block, grain.
+  - Dream and the drawn looks' own settings were short and stay as they were.
+- `MaskControls` (Lab B and Garden Mix): mask, Scale / its sliders, Balance, Blend, Softness stay; **More**: Map,
+  Invert, Flow.
+- Checked in a tab of my own: Lab A 1210 → 1040 px, A with a pattern 1229 px, B (Pearl) 2043 → 1736 px, B Glitch
+  1550 px. Garden: folds show in every part, Leaves' says "on 已开"; no console errors. Build passes.
+
+**Not finished / known issues:** in the Garden, Leaves' leaf look (on by default) is now behind a fold (its title
+says it is on). Fold state is shared across parts by design. Step 5 (thumbnails, starter recipes) not started.
+**Next:** step 5 when the owner says; or adjust what is core if the owner misses something.
+
 ## 2026-12-08 — Lab layers, step 3 of LAB_UI_RESEARCH
 
 **Done:** the owner asked for step 3. Sections 01 A / 02 B / 03 Mix are replaced (`LabPanel.tsx`):

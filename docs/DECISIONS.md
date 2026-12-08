@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Core vs More folds in the shared material editors
+
+**Choice:** Each group keeps its few main controls visible; the rest go into a "More 更多" fold, closed by default,
+remembered per kind of group (not per part), with a note in its title when anything inside is changed. Applies to
+the Garden and the Lab (the owner agreed).
+**Why:** step 4 of `docs/LAB_UI_RESEARCH.md` (Blender sub-panels, progressive disclosure). The note keeps the rule
+"never hide a setting that is on". Remembering per kind means opening Pattern More once opens it for every part.
+**Alternatives considered:** per-part memory (more clicks); tabs inside the editor (too many for a 300 px panel).
+
+---
+
 ## 2026-12-08 — Lab: layer list + one editor, mask belongs to B
 
 **Choice:** A and B are rows in a small layer stack (B on top, eye on B); only the selected layer's editor shows.

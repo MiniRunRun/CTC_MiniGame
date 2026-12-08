@@ -7,7 +7,7 @@
 //   sticky footer 使用      Save / Send to a part (undo) / Load from a part (asks first)
 // View settings (spin, background, Mono effect) are on the 3D view itself (LabView.tsx).
 import { useState, type ReactNode } from "react";
-import { Choice, Slider, pct } from "../ui/controls";
+import { Choice, More, Slider, changed, pct } from "../ui/controls";
 import { COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { PATTERNS, isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
@@ -81,22 +81,13 @@ function LayerB() {
   );
 }
 
+/** Mask + Blend of a Mix (Lab B and the Garden's Mix 融合). Core first; Map / Invert / Flow under More. */
 export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getState>["mix"]; set: (p: Partial<typeof mix>) => void }) {
   const pattern = mix.mask !== "along" && mix.mask !== "up";
+  const solid = pattern && !isSurfacePattern(mix.mask as Parameters<typeof isSurfacePattern>[0]);
   return (
     <>
       <PatternPicker label="Mask 遮罩 (where B shows)" value={mix.mask} onChange={(mask) => set({ mask })} extra={MASK_EXTRA} />
-      {pattern && !isSurfacePattern(mix.mask as Parameters<typeof isSurfacePattern>[0]) && (
-        <Choice
-          label="Map 贴法"
-          value={mix.maskMap ?? "solid"}
-          onChange={(maskMap) => set({ maskMap })}
-          options={[
-            { value: "solid", label: "Solid 3D 实体" },
-            { value: "surface", label: "Surface 沿表面" },
-          ]}
-        />
-      )}
       {pattern && !TSL[mix.mask] && <Slider label="Scale 密度" value={mix.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
       {TSL[mix.mask] && <TslControls type={mix.mask} params={mix.maskParams} setParams={(maskParams) => set({ maskParams })} noColors />}
       <Slider label="Balance A↔B 比例" value={mix.balance} min={0} max={1} step={0.01} format={pct} onChange={(balance) => set({ balance })} />
@@ -114,16 +105,29 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
       {mix.blend !== "cut" && (
         <Slider label="Softness 柔和" value={mix.softness} min={0} max={1} step={0.01} format={pct} onChange={(softness) => set({ softness })} />
       )}
-      <Choice
-        label="Invert 反转"
-        value={mix.invert ? "on" : "off"}
-        onChange={(v) => set({ invert: v === "on" })}
-        options={[
-          { value: "off", label: "A outside 正常" },
-          { value: "on", label: "Swap areas 反转" },
-        ]}
-      />
-      {pattern && <Slider label="Flow 流动" value={mix.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />}
+      <More id="mask" note={changed((mix.invert ? 1 : 0) + (solid && mix.maskMap === "surface" ? 1 : 0) + (pattern && mix.flow > 0 ? 1 : 0))}>
+        {solid && (
+          <Choice
+            label="Map 贴法"
+            value={mix.maskMap ?? "solid"}
+            onChange={(maskMap) => set({ maskMap })}
+            options={[
+              { value: "solid", label: "Solid 3D 实体" },
+              { value: "surface", label: "Surface 沿表面" },
+            ]}
+          />
+        )}
+        <Choice
+          label="Invert 反转"
+          value={mix.invert ? "on" : "off"}
+          onChange={(v) => set({ invert: v === "on" })}
+          options={[
+            { value: "off", label: "A outside 正常" },
+            { value: "on", label: "Swap areas 反转" },
+          ]}
+        />
+        {pattern && <Slider label="Flow 流动" value={mix.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />}
+      </More>
     </>
   );
 }
