@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-08 — Stronger environment light 环境光
+
+**Done:** The owner asked for stronger environment light.
+- **Soft light, room environment** (`ENV_SOFT` in `scene/SceneLights.tsx`): 0.15 → 0.55. It is used in:
+  - the Garden builder
+  - the Lab
+  - the Digital Garden, which had none before and now scales it with the Sun (0.5–1×)
+- **Cinema** keeps a little more room light: 0.01–0.12 → 0.04–0.3 by Darkness.
+- **Metal and glass reflection boost:** 1 + 5× → 1 + 1.5×, since the room is brighter now.
+- `SoftEnvironment` no longer rebuilds its environment map when only the intensity changes.
+- **Checked in my own tab:**
+  - The Garden flower's shadow side is lighter and softer.
+  - The Lab default and hammered metal (now bright silver) look right.
+  - The Digital Garden loads with no console errors.
+
+**Not finished / known issues:** there is no slider for it; the strength is one constant (`ENV_SOFT`).
+
 ## 2026-12-08 — Metal & Glass, Hammered pattern, Blender-example Lab starters
 
 **Done:** follows up `docs/BLENDER_SHADERS_RESEARCH.md`.

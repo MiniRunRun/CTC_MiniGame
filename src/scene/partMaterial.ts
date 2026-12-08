@@ -193,7 +193,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
         })
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds);
-  if (metal > 0 || glass > 0) boostReflections(material, 1 + 5 * Math.max(metal, glass));
+  if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
@@ -210,8 +210,8 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
 }
 
 /**
- * Metal & Glass are almost all reflection, but the scenes keep the room light (scene.environment) faint so plain
- * flowers stay soft (0.15 in Soft light, less in Cinema). This scales the room reflection for this material only.
+ * Metal & Glass are almost all reflection, but the room light (scene.environment, ENV_SOFT in Soft light, less
+ * in Cinema) is tuned for plain flowers. This scales the room reflection for this material only.
  */
 function boostReflections(material: THREE.Material, boost: number) {
   patchShader(material, "envBoost", (shader) => {

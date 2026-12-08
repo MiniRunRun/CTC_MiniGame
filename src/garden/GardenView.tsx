@@ -13,7 +13,7 @@ import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantView } from "../scene/Plant";
 import PhotoPost from "../scene/PhotoPost";
-import { CinemaLights } from "../scene/SceneLights";
+import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
@@ -134,6 +134,7 @@ export default function GardenView() {
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} />
       ) : (
         <>
+          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun)} />
           <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
           <directionalLight
             position={[4, 7, 3]}

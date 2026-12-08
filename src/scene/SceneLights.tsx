@@ -10,6 +10,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  * glossy parts something to reflect, which flat ambient light can't. Affects Natural / looks (MeshStandard); Pearl,
  * Dream and Glitch light themselves.
  */
+/**
+ * Environment 环境光: the room light from all around (RoomEnvironment), in Soft light (Garden builder, Lab, Digital
+ * Garden). Was 0.15 (owner asked for more, 2026-12-08): stronger fills the shadow side with soft light and gives
+ * glossy, metal and glass parts a real room to reflect.
+ */
+export const ENV_SOFT = 0.55;
+
 export function SoftEnvironment({ intensity }: { intensity: number }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -18,14 +25,17 @@ export function SoftEnvironment({ intensity }: { intensity: number }) {
     const room = new RoomEnvironment();
     const env = pmrem.fromScene(room, 0.04).texture;
     scene.environment = env;
-    scene.environmentIntensity = intensity;
     return () => {
       scene.environment = null;
       env.dispose();
       pmrem.dispose();
       room.dispose();
     };
-  }, [gl, scene, intensity]);
+  }, [gl, scene]);
+  // Separate, so a changing intensity (Digital Garden sun) does not rebuild the environment map.
+  useEffect(() => {
+    scene.environmentIntensity = intensity;
+  }, [scene, intensity]);
   return null;
 }
 
@@ -54,7 +64,7 @@ export function SceneLights({ white, cinema, dark, warm }: { white: boolean; cin
   if (!cinema)
     return (
       <>
-        <SoftEnvironment intensity={0.15} />
+        <SoftEnvironment intensity={ENV_SOFT} />
         <hemisphereLight args={["#e8f0ff", white ? "#e6e6e6" : "#56664a", 0.45]} />
         <directionalLight position={[3, 5, 3]} color="#fff3e2" intensity={1.6} {...shadow} />
         <directionalLight position={[-2, 3, -3]} color="#ffe6c8" intensity={0.7} />
@@ -76,7 +86,7 @@ export function CinemaLights({ white, dark, warm, sun = 1, extent = 2 }: { white
   return (
     <>
       {/* A little environment stays: glossy parts still need something to reflect. */}
-      <SoftEnvironment intensity={lerp(0.01, 0.12, fill)} />
+      <SoftEnvironment intensity={lerp(0.04, 0.3, fill)} />
       <hemisphereLight args={["#9fb4d8", white ? "#d0d0d0" : "#2a3324", lerp(0.02, 0.3, fill)]} />
       <directionalLight
         position={[3.2 * k, 2.2 * k, 2.2 * k]}
