@@ -186,7 +186,10 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
      - The Select inspector can also change just the selected plants.
    - **Clean** = the erase brush.
    - **No limit** on how many flowers a player constructs or how many plants the garden holds. This needs performance work (`GARDEN_UX.md` §8.5).
-   - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand.
+   - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand. **At night the garden really goes dark.**
+   - **Growth runs in real time**; the player drags the timeline to skip ahead. The garden is saved, and the days away are added on return.
+   - After editing a species in the garden, the player chooses: **overwrite the flower it came from**, or **save it as a new flower** in Construct.
+   - Built as a skeleton (2026-12-08, `src/play/`): the public page (no URL hash) is the player site; the owner tools moved to `#builder`, `#lab` and `#digital`. What is still missing: `GARDEN_UX.md` §8.7.
    - **Intro:** no text page.
      - The title sits over a live 3D garden.
      - Then 3–4 learn-by-doing tips appear where they are needed.

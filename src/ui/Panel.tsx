@@ -324,7 +324,7 @@ function FruitControls() {
   );
 }
 
-function ArchitectureControls() {
+export function ArchitectureControls() {
   const a = usePlant((st) => st.spec.architecture);
   const update = usePlant((st) => st.update);
   const set = (patch: Partial<typeof a>) => update("architecture", patch);
@@ -735,7 +735,7 @@ function applyMonoPatterns() {
 }
 
 /** The part sections, in panel order (01 – 05). Each gets the same four categories (PartSection). */
-interface PartSectionDef {
+export interface PartSectionDef {
   part: PartName;
   en: string;
   zh: string;
@@ -743,7 +743,7 @@ interface PartSectionDef {
   Shape: () => ReactNode; // the part's own shape controls (top of Form)
   also: string; // other meshes these settings cover
 }
-const PART_SECTIONS: PartSectionDef[] = [
+export const PART_SECTIONS: PartSectionDef[] = [
   { part: "stem", en: "Stem", zh: "茎", open: true, Shape: StemControls, also: " (also receptacles 花托)" },
   { part: "leaves", en: "Leaves", zh: "叶", Shape: LeafControls, also: "" },
   { part: "petals", en: "Petals", zh: "花瓣", open: true, Shape: PetalControls, also: "" },
@@ -751,6 +751,29 @@ const PART_SECTIONS: PartSectionDef[] = [
   { part: "sepals", en: "Sepals & Buds", zh: "萼片与花蕾", Shape: SepalControls, also: " (also buds 花蕾)" },
   { part: "fruit", en: "Fruit", zh: "果实", Shape: FruitControls, also: " (also husks 宿萼)" },
 ];
+
+/** Player site (src/play/): one part's Form 形态 (shape + build), without the section frame. */
+export function PartForm({ part }: { part: PartName }) {
+  const Shape = PART_SECTIONS.find((x) => x.part === part)!.Shape;
+  return (
+    <>
+      <Shape />
+      <BuildControls part={part} />
+    </>
+  );
+}
+
+/** Player site (src/play/): one part's Styling 风格 (color, material, mix, motion). */
+export function PartStyle({ part }: { part: PartName }) {
+  return (
+    <>
+      <ColorControls part={part} />
+      <MaterialControls part={part} />
+      <MixControls part={part} />
+      <AnimationControls part={part} />
+    </>
+  );
+}
 
 export default function Panel() {
   const reset = usePlant((st) => st.reset);

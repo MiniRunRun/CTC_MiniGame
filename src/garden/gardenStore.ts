@@ -25,7 +25,7 @@ export interface GardenPlant {
   cut?: number;
 }
 
-export type BrushMode = "sow" | "erase" | "look";
+export type BrushMode = "sow" | "erase" | "look" | "select";
 export interface Brush {
   mode: BrushMode;
   radius: number; // m
@@ -40,13 +40,25 @@ export interface GardenLight {
   env: number; // 0 – 2, Environment 环境光: × the room light from all around (1 = default)
 }
 
-/** Too many full plants slow the page down: each is a whole Flower Builder plant. Counts the living ones. */
-export const MAX_PLANTS = 40;
+/** No cap (owner, 2026-12-08: "花园里的植物也不限"). Each plant is a whole Flower Builder plant, so many plants get
+ * slow: GARDEN_UX.md §8.5 lists the performance work (instancing per species, LOD, cached growth). */
+export const MAX_PLANTS = Infinity;
+
+/** Who a sown kind (= a species in the player garden) came from: its name and the player's flower id, if any. */
+export interface KindMeta {
+  name: string;
+  flowerId?: string;
+}
 
 interface GardenState {
   seed: PlantSpec;
   seedName: string;
+  /** The player's flower the seed came from (player site, src/play/); missing for family presets. */
+  seedId?: string;
   kinds: Record<string, PlantSpec>;
+  kindMeta: Record<string, KindMeta>;
+  /** Player garden: the plant picked with the Select tool. */
+  selected: number | null;
   plants: GardenPlant[];
   day: number;
   playing: boolean;
@@ -57,7 +69,14 @@ interface GardenState {
   /** Light 光影 of the garden view (looks only; not part of the environment the plants live in). */
   light: GardenLight;
   setLight: (patch: Partial<GardenLight>) => void;
-  setSeed: (spec: PlantSpec, name: string) => void;
+  setSeed: (spec: PlantSpec, name: string, id?: string) => void;
+  /** Change a species (kind) in place: every plant sown from it updates. */
+  editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
+  setKindMeta: (kind: string, meta: KindMeta) => void;
+  select: (id: number | null) => void;
+  removePlant: (id: number) => void;
+  /** Put back a saved garden (player site, play/gardenSave.ts). */
+  restore: (saved: Pick<GardenState, "kinds" | "kindMeta" | "plants" | "day" | "env">) => void;
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
   sow: (cx: number, cz: number) => void;
   erase: (cx: number, cz: number) => void;
@@ -118,6 +137,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   seed: START.preset,
   seedName: START.zh,
   kinds: {},
+  kindMeta: {},
+  selected: null,
   plants: [],
   day: 0,
   playing: true,
@@ -127,17 +148,29 @@ export const useGarden = create<GardenState>((set, get) => ({
   brush: { mode: "sow", radius: 0.6, density: 3 },
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
-  setSeed: (spec, name) => set({ seed: spec, seedName: name }),
+  setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
+  editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
+  setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),
+  select: (id) => set({ selected: id }),
+  removePlant: (id) => set((s) => ({ plants: s.plants.filter((p) => p.id !== id), selected: s.selected === id ? null : s.selected })),
+  restore: (saved) => {
+    // New ids must not clash with the restored ones.
+    nextId = Math.max(nextId, ...saved.plants.map((p) => p.id + 1), ...Object.keys(saved.kinds).map((k) => Number(k.slice(1)) + 1).filter(Number.isFinite));
+    lastSeed = null;
+    set({ ...saved, selected: null });
+  },
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
     set((s) => {
       const living = s.plants.filter((p) => isAlive(s, p, s.day));
       if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
+      let kindMeta = s.kindMeta;
       if (s.seed !== lastSeed || !kinds[lastKind]) {
         lastSeed = s.seed;
         lastKind = `k${nextId++}`;
         kinds = { ...kinds, [lastKind]: s.seed };
+        kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
       }
       const gap = spacingOf(s.seed);
       const added: GardenPlant[] = [];
@@ -154,7 +187,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         added.push(p);
         living.push(p);
       }
-      return added.length ? { kinds, plants: prune([...s.plants, ...added], kinds, s) } : { kinds };
+      return added.length ? { kinds, kindMeta, plants: prune([...s.plants, ...added], kinds, s) } : { kinds, kindMeta };
     }),
   erase: (cx, cz) =>
     set((s) => {
@@ -163,7 +196,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       const plants = s.plants.filter((p) => !isAlive(s, p, s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
       return plants.length === s.plants.length ? s : { plants };
     }),
-  clear: () => set({ plants: [], kinds: {}, day: 0 }),
+  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: null }),
   setEnv: (patch) => set((s) => ({ env: { ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
@@ -218,7 +251,7 @@ function settle(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, pr
 }
 
 /** Keep the history from growing forever: drop the plants that died longest ago beyond KEEP. */
-const KEEP = 300;
+const KEEP = 3000;
 function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<GardenState, "env">): GardenPlant[] {
   if (plants.length <= KEEP) return plants;
   const st = { kinds, env: s.env };

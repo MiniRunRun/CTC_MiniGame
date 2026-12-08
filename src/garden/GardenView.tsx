@@ -6,7 +6,7 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
@@ -37,12 +37,53 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
     }),
     [kind, plantAnimation, timing, info.cycle, day, speed],
   );
+  // Select tool (player garden): a click picks this plant; the picked one gets a ring at its foot.
+  const selecting = useGarden((s) => s.brush.mode === "select");
+  const picked = useGarden((s) => s.selected === p.id);
   return (
-    <group position={[p.x, 0, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
+    <group
+      position={[p.x, 0, p.z]}
+      rotation={[0, p.rot, 0]}
+      scale={p.scale}
+      onClick={selecting ? (e) => { e.stopPropagation(); useGarden.getState().select(p.id); } : undefined}
+    >
       <PlantView spec={spec} />
+      {picked && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={10}>
+          <ringGeometry args={[0.16, 0.19, 48]} />
+          <meshBasicMaterial color="#3fd46a" transparent opacity={0.9} depthTest={false} />
+        </mesh>
+      )}
     </group>
   );
 }
+
+/**
+ * Real-time sun (player garden, owner 2026-12-08): the sun follows the player's local clock. A simple day arc:
+ * rises at 6:00 in the east, highest at 12:00, sets at 18:00 in the west; at night the garden really goes dark.
+ * Re-read once a minute. `light` 0 (night) – 1 (noon); `sky` 0 (night) – 1 (day) for the background.
+ */
+export function sunAt(date: Date) {
+  const h = date.getHours() + date.getMinutes() / 60;
+  const arc = ((h - 6) / 12) * Math.PI; // 0 at sunrise, π at sunset
+  const elev = Math.sin(arc); // < 0 at night
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const dir = new THREE.Vector3(Math.cos(arc) * 6, Math.max(0.6, elev * 7), 2.5);
+  return { dir, light: smooth(-0.05, 0.5, elev), sky: smooth(-0.15, 0.2, elev), low: 1 - smooth(0.1, 0.6, elev) };
+}
+function useRealSun(on: boolean) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!on) return;
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, [on]);
+  return useMemo(() => (on ? sunAt(now) : null), [on, now]);
+}
+const NIGHT = new THREE.Color("#0a0d18");
 
 function Plants() {
   // Only the plants standing on the current day (the Time slider can move the day back and forth).
@@ -112,8 +153,15 @@ function Bed() {
   );
 }
 
-export default function GardenView() {
-  const sun = useGarden((s) => s.env.sun) / 100;
+/** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
+export default function GardenView({ realSun = false, children }: { realSun?: boolean; children?: ReactNode }) {
+  const real = useRealSun(realSun);
+  // Sun 阳光 (how sunny the garden is) × time of day.
+  const sun = (useGarden((s) => s.env.sun) / 100) * (real ? real.light : 1);
+  const bg = real ? `#${NIGHT.clone().lerp(new THREE.Color("#ffffff"), real.sky).getHexString()}` : "#ffffff";
+  const keyPos: [number, number, number] = real ? [real.dir.x, real.dir.y, real.dir.z] : [4, 7, 3];
+  const keyColor = real ? `#${new THREE.Color("#fff3e2").lerp(new THREE.Color("#ffb070"), real.low).getHexString()}` : "#fff3e2";
+  const night = real ? 1 - real.sky : 0;
   const look = useGarden((s) => s.brush.mode === "look");
   const light = useGarden((s) => s.light);
   const cinema = light.mode === "cinema";
@@ -129,16 +177,16 @@ export default function GardenView() {
       // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0005)])}
     >
-      <color attach="background" args={["#ffffff"]} />
+      <color attach="background" args={[bg]} />
       {cinema ? (
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} />
       ) : (
         <>
-          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env} />
-          <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
+          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />
+          <hemisphereLight args={[night > 0.5 ? "#8ea2d8" : "#ffffff", "#e6e6e6", (0.35 + 0.4 * sun) * (1 - 0.8 * night)]} />
           <directionalLight
-            position={[4, 7, 3]}
-            color="#fff3e2"
+            position={keyPos}
+            color={keyColor}
             intensity={0.2 + 2.2 * sun}
             castShadow
             shadow-mapSize={[2048, 2048]}
@@ -149,14 +197,15 @@ export default function GardenView() {
             shadow-camera-top={GROUND_RADIUS}
             shadow-camera-bottom={-GROUND_RADIUS}
           />
-          <directionalLight position={[-3, 2, -4]} color="#ffe6c8" intensity={0.25 + 0.5 * sun} />
-          <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3} />
+          <directionalLight position={[-3, 2, -4]} color="#ffe6c8" intensity={0.25 * (1 - night) + 0.5 * sun} />
+          <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3 * (1 - 0.6 * night)} />
         </>
       )}
       <Bed />
       <Plants />
+      {children}
       <Clock />
-      {cinema && photo && <PhotoPost garden={false} background="#ffffff" vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
+      {cinema && photo && <PhotoPost garden={false} background={bg} vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
       <OrbitControls
         makeDefault
         target={[0, 0.3, 0]}

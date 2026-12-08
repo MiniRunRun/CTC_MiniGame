@@ -1,0 +1,124 @@
+// Player site state (zustand): which screen is showing, the player's own flowers (Construct 造花), and which tips
+// they have already seen. Flowers and tips are kept in localStorage on this browser. See docs/GARDEN_UX.md §8.
+import { create } from "zustand";
+import type { PlantSpec } from "../plant/spec";
+import { CLASSES } from "../plant/taxonomy";
+import { usePlant } from "../state/store";
+
+export type Screen = "title" | "construct" | "edit" | "garden";
+
+export interface Flower {
+  id: string;
+  name: string;
+  spec: PlantSpec;
+}
+
+const STORAGE = "ctc-player-v1";
+
+interface Saved {
+  flowers: Flower[];
+  seen: Record<string, boolean>;
+  visited: boolean;
+}
+
+const newId = () => `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+/** A flower is stored finished (growth off); the editor and the garden switch growth on themselves. */
+const clean = (spec: PlantSpec): PlantSpec => ({ ...spec, growth: { ...spec.growth, on: false, day: 0 } });
+
+/** First visit: three example flowers, so the Construct row isn't empty. */
+function starters(): Flower[] {
+  return ["asteraceae", "orchidaceae", "liliaceae"].flatMap((id) => {
+    const c = CLASSES.find((x) => x.id === id);
+    return c ? [{ id: newId() + id, name: c.zh.replace(/科$/, "") + "花", spec: clean(c.preset) }] : [];
+  });
+}
+
+function load(): Saved {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
+    if (s && Array.isArray(s.flowers)) return { flowers: s.flowers, seen: s.seen ?? {}, visited: !!s.visited };
+  } catch {
+    // broken save: start fresh
+  }
+  return { flowers: starters(), seen: {}, visited: false };
+}
+function persist(s: Saved) {
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify(s));
+  } catch {
+    // full or blocked: keep for this visit only
+  }
+}
+
+interface PlayState extends Saved {
+  screen: Screen;
+  /** Index of the flower in the middle of the Construct row. */
+  current: number;
+  /** The flower open in the editor (its settings are loaded into the builder store, usePlant). */
+  editing: string | null;
+  go: (screen: Screen) => void;
+  setCurrent: (i: number) => void;
+  /** Open a flower in the editor. */
+  edit: (id: string) => void;
+  /** New flower from a family template, opened in the editor. */
+  newFlower: (classIndex: number) => void;
+  /** Save the editor's plant (usePlant) into the flower being edited, under this name. */
+  saveEditing: (name: string) => void;
+  addFlower: (name: string, spec: PlantSpec) => string;
+  updateFlower: (id: string, spec: PlantSpec) => void;
+  removeFlower: (id: string) => void;
+  seeTip: (key: string) => void;
+}
+
+const saved = load();
+
+export const usePlay = create<PlayState>((set, get) => {
+  const keep = (patch: Partial<Saved>) => {
+    const s = { ...get(), ...patch };
+    persist({ flowers: s.flowers, seen: s.seen, visited: s.visited });
+    set(patch);
+  };
+  return {
+    ...saved,
+    // Returning players skip the title (GARDEN_UX.md §8.5).
+    screen: saved.visited ? "construct" : "title",
+    current: 0,
+    editing: null,
+    go: (screen) => {
+      if (screen !== "title" && !get().visited) keep({ visited: true });
+      set({ screen });
+    },
+    setCurrent: (i) => set({ current: Math.max(0, Math.min(get().flowers.length - 1, i)) }),
+    edit: (id) => {
+      const f = get().flowers.find((x) => x.id === id);
+      if (!f) return;
+      usePlant.setState({ spec: f.spec });
+      set({ editing: id, screen: "edit" });
+    },
+    newFlower: (classIndex) => {
+      const c = CLASSES[classIndex] ?? CLASSES[0];
+      const n = get().flowers.length + 1;
+      const id = get().addFlower(`${c.zh.replace(/科$/, "")} ${n}`, c.preset);
+      set({ current: get().flowers.length - 1 });
+      get().edit(id);
+    },
+    saveEditing: (name) => {
+      const id = get().editing;
+      if (!id) return;
+      const spec = clean(usePlant.getState().spec);
+      keep({ flowers: get().flowers.map((f) => (f.id === id ? { ...f, name: name.trim() || f.name, spec } : f)) });
+      set({ editing: null, screen: "construct" });
+    },
+    addFlower: (name, spec) => {
+      const id = newId();
+      keep({ flowers: [...get().flowers, { id, name, spec: clean(spec) }] });
+      return id;
+    },
+    updateFlower: (id, spec) => keep({ flowers: get().flowers.map((f) => (f.id === id ? { ...f, spec: clean(spec) } : f)) }),
+    removeFlower: (id) => {
+      keep({ flowers: get().flowers.filter((f) => f.id !== id) });
+      set({ current: Math.max(0, Math.min(get().current, get().flowers.length - 1)) });
+    },
+    seeTip: (key) => keep({ seen: { ...get().seen, [key]: true } }),
+  };
+});

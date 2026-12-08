@@ -13,6 +13,53 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site skeleton: Title → Construct → Botanical Garden
+
+**Done:** The owner answered the last questions and asked for a working skeleton first:
+- the garden really goes dark at night;
+- growth runs in real time, and the timeline skips it;
+- a species edited in the garden can overwrite its flower or be saved as a new one.
+
+Built `src/play/`. It is now the public page (no URL hash); the owner tools moved to `#builder`, `#lab` and `#digital`. Full list in `docs/GARDEN_UX.md` §8.7:
+- **Title, then Construct row:** three flowers, ◀ ▶, + new from a species template, delete, a life timeline, and "去种花". On the first visit the row has 3 example flowers.
+- **Flower editor:**
+  - Hover a part and it glows green; click to select it. Part tabs on the left stay in sync with the 3D picking.
+  - Form on the left (architecture, or the part's shape + build). Styling on the right: Lab recipes, then the part's color / material / mix / motion.
+  - Name, 🎲, Save, and a life timeline.
+- **Botanical Garden:**
+  - Top: real date and clock. Corners: XYZ gizmo and a weather dial (sun, irrigation, wind).
+  - Tools: Plant / Select (inspector) / Clean.
+  - Species panel: edit a planted species, so every plant of it changes, then overwrite or save as new. Light panel. Scene / Filter are placeholders.
+  - Real-time sun, dark at night. Real-time growth with a garden-day timeline. The garden is saved in localStorage, and the days away are added on return.
+- One-time tips, and "?" to show them again.
+
+**Code changes outside `src/play/`:**
+- `Plant.tsx`: `PartPickContext` + glow.
+- `Panel.tsx`: exports.
+- `gardenStore.ts`: `kindMeta`, `editKind`, select, `removePlant`, `restore`, no plant cap.
+- `GardenView.tsx`: click-select, `realSun`, children.
+- `ModeTabs.tsx` / `App.tsx`: routing.
+
+**Checked in my own browser tab (port 5174):**
+- title → row → timeline (day 33 / 140) → editor → hovered petals glow → clicked petals selected → save;
+- garden: sowed 9 daisies, skipped to day 78 (17:51, low evening sun, long shadows), selected one (inspector shows 菊科, 127-day life, 90%), species → Pearl spots changed all 9, overwrite updated the saved flower;
+- reload skips the title; `#builder` still works;
+- no console errors, and `npm run build` passes.
+
+I cleared the test save afterwards.
+
+**Not finished / known issues:**
+- No performance work.
+- The glow doesn't follow wind sway.
+- The title is not over a live garden yet.
+- Tips are dismissed by hand.
+- The sun model ignores season.
+- Not built yet: Scene, Filter, photo, share, move / rotate, seed thumbnails.
+- The editor borrows the builder store.
+- The player garden shares its store with `#digital`.
+
+**Next:** The owner tries the skeleton and says what to deepen first. Likely: the look of the panels, performance (instancing per species), and Scene / Filter.
+
 ## 2026-12-08 — Garden UX: owner's answers recorded
 
 **Done:** Recorded the owner's answers in `docs/GARDEN_UX.md` §8.5:

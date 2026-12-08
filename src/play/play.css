@@ -1,0 +1,94 @@
+/* Player site (src/play/): white world, light-grey rounded panels, pill buttons (owner's sketches, GARDEN_UX.md §8).
+   Skeleton styling: placed and readable, not final. The shared builder controls are re-coloured for a light page. */
+
+.pl-app { position: fixed; inset: 0; background: #fff; color: #111; font-family: "Helvetica Neue", system-ui, "PingFang SC", sans-serif; }
+.pl-screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
+.pl-screen.garden { grid-template-rows: 1fr auto; }
+.pl-stage { position: relative; min-height: 0; }
+
+/* Title */
+.pl-title-screen { position: absolute; inset: 0; width: 100%; border: 0; background: #fff; cursor: pointer; display: grid; place-content: center; text-align: center; color: #111; font: inherit; }
+.pl-title-screen h1 { font-size: clamp(64px, 14vw, 180px); line-height: 0.95; margin: 0 0 24px; font-weight: 500; letter-spacing: -0.02em; }
+.pl-title-screen span { font-size: 14px; color: #888; }
+
+/* Top bar and pills */
+.pl-top { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+.pl-title { flex: 1; text-align: center; font-size: 15px; }
+.pl-pill {
+  font: inherit; font-size: 13px; color: #111; cursor: pointer; padding: 8px 18px; border-radius: 999px; border: 0;
+  background: linear-gradient(#fff, #e9e9e9); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 #fff;
+}
+.pl-pill:hover { box-shadow: 0 0 0 2px #7dffa0, 0 3px 8px rgba(0, 0, 0, 0.25); }
+.pl-pill:disabled { opacity: 0.4; cursor: default; }
+.pl-pill.on { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2); cursor: default; }
+.pl-pill.go { font-weight: 600; }
+.pl-pill.quiet { background: none; box-shadow: none; color: #999; }
+.pl-pill.save { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); }
+.pl-pill.back { position: absolute; left: 20px; bottom: 14px; }
+.pl-name { flex: 1; max-width: 320px; margin: 0 auto; text-align: center; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 999px; border: 1px solid #ddd; }
+
+/* Construct row */
+.pl-arrow { position: absolute; top: 45%; font-size: 22px; border: 0; background: none; cursor: pointer; color: #333; padding: 12px; }
+.pl-arrow:disabled { opacity: 0.15; }
+.pl-arrow.left { left: 12px; }
+.pl-arrow.right { right: 12px; }
+.pl-row-actions { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.pl-count { font-size: 12px; color: #999; min-width: 40px; }
+.pl-templates { left: 50%; bottom: 64px; transform: translateX(-50%); width: min(560px, 90%); }
+
+/* Chips */
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-chip, .pl-chip > button {
+  font: inherit; font-size: 12px; color: #222; background: #fff; border: 1px solid #ddd; border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+span.pl-chip { padding: 0; overflow: hidden; }
+span.pl-chip > button { border: 0; border-radius: 0; }
+.pl-chip.on { border-color: #2fb85a; box-shadow: 0 0 0 1px #2fb85a; }
+.pl-chip img, .pl-chip i { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; display: inline-block; flex: none; }
+.pl-chips.tabs { margin: 10px 0; }
+
+/* Floating panels */
+.pl-float { position: absolute; z-index: 2; background: #f4f4f4; border-radius: 22px; padding: 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08); display: grid; gap: 10px; font-size: 13px; }
+.pl-side { position: absolute; top: 12px; bottom: 64px; width: 300px; overflow-y: auto; background: #f4f4f4; border-radius: 26px; padding: 16px; }
+.pl-side.left { left: 20px; }
+.pl-side.right { right: 20px; }
+.pl-group { display: grid; gap: 6px; margin: 12px 0; font-size: 12px; }
+
+/* Garden */
+.pl-header { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 40px; background: #f2f2f2; padding: 10px 24px; font-size: 14px; pointer-events: none; }
+.pl-header b { font-family: ui-monospace, Menlo, monospace; font-size: 22px; line-height: 1; letter-spacing: 0.08em; text-align: center; }
+.pl-weather { position: absolute; top: 12px; right: 20px; z-index: 3; }
+.pl-dial { width: 84px; height: 84px; border-radius: 50%; border: 0; background: #f0f0f0; cursor: pointer; font: inherit; font-size: 11px; display: grid; align-content: center; gap: 2px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+.pl-weather .pl-float { right: 0; top: 96px; width: 260px; }
+.pl-tools { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; z-index: 2; }
+.pl-tools.right { left: auto; right: 20px; }
+.pl-tools button { width: 72px; height: 64px; border: 0; border-radius: 14px; background: #f0f0f0; font: inherit; font-size: 14px; cursor: pointer; }
+.pl-tools button.on { background: #e1f7e7; box-shadow: inset 0 0 0 2px #2fb85a; }
+.pl-tool-panel { left: 104px; top: 50%; transform: translateY(-50%); width: 260px; max-height: 70%; overflow-y: auto; }
+.pl-side-panel { right: 104px; top: 50%; transform: translateY(-50%); width: 290px; max-height: 75%; overflow-y: auto; }
+
+/* Timeline */
+.pl-timeline { display: flex; align-items: center; gap: 14px; padding: 10px 20px 16px; }
+.pl-track { position: relative; flex: 1; height: 44px; background: #f2f2f2; }
+.pl-tick { position: absolute; top: 8px; bottom: 8px; width: 1px; background: #444; }
+.pl-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.85; accent-color: #2fb85a; background: none; }
+.pl-day { font-size: 12px; color: #777; min-width: 150px; }
+
+/* Tips */
+.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 12px; align-items: center; background: #111; color: #fff; padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.5; }
+.pl-screen.garden .pl-tip { top: 110px; }
+.pl-tip button { flex: none; border: 0; border-radius: 999px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+.pl-help { position: fixed; right: 14px; bottom: 76px; z-index: 6; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #ccc; background: #fff; cursor: pointer; color: #666; }
+
+/* The shared builder controls on a light page */
+.pl-app .pl-editor { display: grid; gap: 10px; }
+.pl-app .ctl-label, .pl-app .category summary, .pl-app .adjust { color: #333; }
+.pl-app .ctl-value, .pl-app .hint, .pl-app .zh, .pl-app .ctl-label .dim { color: #777; }
+.pl-app .choice button, .pl-app .ghost { color: #222; background: #fff; border: 1px solid #d6d6d6; border-radius: 8px; }
+.pl-app .choice button.on { background: #e1f7e7; border-color: #2fb85a; color: #111; }
+.pl-app .subgroup, .pl-app .category { border-color: #ddd; }
+.pl-app .pattern-picker select, .pl-app .text-input { background: #fff; color: #111; border-color: #d6d6d6; }
+.pl-app .drawpad canvas { background: #fff; border-color: #ddd; }
+.pl-app .type-card { background: #fff; border-color: #e2e2e2; }
+.pl-group .pl-chips { max-height: 132px; overflow-y: auto; }

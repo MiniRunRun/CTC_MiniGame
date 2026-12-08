@@ -4,14 +4,14 @@
 //   PART_MESHES    → the registry (parts.ts): every mesh runs the same pipeline in <PartMesh>
 //   <Instances>    → draws all copies of a mesh in one InstancedMesh (one draw call)
 // Each geometry is rebuilt only when its own settings change; materials only when theirs do.
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { usePlant } from "../state/store";
 import { layoutPlant, type PlantLayout } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
-import { WIND_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
+import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
@@ -25,6 +25,26 @@ import { leafMaxHalf } from "../plant/leaf";
 import { setLeafPose } from "./leafPose";
 import { setLeafDamage } from "./leafDecay";
 import { makeGrower, timingOf } from "../plant/growth";
+
+/**
+ * Part picking (player flower editor, src/play/): when a provider is present, hovering a part makes it glow and a
+ * click selects it. Without a provider (builder, Lab, garden) nothing listens, so nothing is ray-cast.
+ */
+export interface PartPick {
+  hover: PartName | null;
+  selected: PartName | null;
+  onHover: (part: PartName | null) => void;
+  onPick: (part: PartName) => void;
+}
+export const PartPickContext = createContext<PartPick | null>(null);
+
+/** The glow laid over a hovered / selected part: same geometry and copies, drawn on top (it does not follow
+ * shader motion such as wind, so it can sit a little off a swaying part). */
+const GLOW = {
+  // Normal (not additive) blending, so the green also shows on white and pale parts.
+  hover: new THREE.MeshBasicMaterial({ color: "#36ff6b", transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
+  selected: new THREE.MeshBasicMaterial({ color: "#36ff6b", transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
+};
 
 /** Free GPU memory for geometries/materials we no longer show. */
 function useDisposeOnChange(items: { dispose: () => void }[]) {
@@ -204,23 +224,39 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
 
+  // Part picking (player editor): glow when hovered / selected, report hover and clicks.
+  const pick = useContext(PartPickContext);
+  const glow = pick ? (pick.hover === def.part ? GLOW.hover : pick.selected === def.part ? GLOW.selected : null) : null;
+  const events = pick
+    ? {
+        onPointerOver: (e: { stopPropagation: () => void }) => { e.stopPropagation(); pick.onHover(def.part); },
+        onPointerOut: () => pick.onHover(null),
+        onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); pick.onPick(def.part); },
+      }
+    : {};
+
   if (!list)
     return (
-      <>
+      <group {...events}>
         {geos.map((g, i) => (
           <group key={i}>
             <mesh geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
             {mats[i].mix && <mesh geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
+            {glow && <mesh geometry={g.geometry} material={glow} renderOrder={3} raycast={() => null} />}
           </group>
         ))}
-      </>
+      </group>
     );
+  const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
-    <>
+    <group {...events}>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} bloom={assembly.bloom[list]} tint={assembly.tint[list]} gone={assembly.gone[list]} />
+        <group key={i}>
+          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} />
+          {glow && <Instances geometry={g.geometry} material={glow} matrices={assembly[list]} {...w} castShadow={false} renderOrder={3} />}
+        </group>
       ))}
-    </>
+    </group>
   );
 }
 

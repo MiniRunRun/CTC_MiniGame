@@ -13,6 +13,35 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site is the public page; owner tools move behind URL hashes
+
+**Choice:** No hash = the player site (`src/play/`: Title → Construct → Botanical Garden). The owner tools are at `#builder` (Flower Builder, was the default page), `#lab` and `#digital`, and only the owner tools show the mode tabs.
+- The player editor reuses the builder's store and editors: `Panel.tsx` now exports `PartForm`, `PartStyle`, `ArchitectureControls` and `PART_SECTIONS`.
+- Part picking is a `PartPickContext` in `scene/Plant.tsx`: when it is present, a green glow overlay is drawn and pointer events are reported.
+- The garden reuses `src/garden/`, with species editing (`editKind`), select, `kindMeta` (which flower a species came from) and `realSun`.
+
+**Why:** The owner said players must never see the Lab or the Builder. Reusing the existing editors and garden gives a working skeleton fast (the owner asked for a skeleton first), and changes to the shared editors reach both pages.
+
+**Alternatives considered:**
+- A separate player build or a second HTML page. That means more setup, and the owner tools would drift apart from it.
+- Copying the editors into `src/play/`. That duplicates a lot of code.
+
+## 2026-12-08 — Player garden grows in real time, dark at night; perf work deferred
+
+**Choice:**
+- **Real time:** Garden speed is 1 day per real day. The timeline skips ahead, and the garden is saved in localStorage with the days away added on return.
+- **Sun:** It follows the local clock on a simple 6:00–18:00 arc, and at night the background and lights go dark.
+- **No limit:** `MAX_PLANTS` is now Infinity, and the kept history is 3000 plants.
+- **Species edits** in the garden are kept in Construct when the player chooses "overwrite" or "save as new".
+
+**Why:**
+- These are the owner's answers (GARDEN_UX.md §8.7).
+- The owner asked not to spend much effort on performance yet ("不用太耗费心力"). Instancing per species, LOD and cached growth are noted as the next performance step.
+
+**Alternatives considered:**
+- Sped-up garden time (the Digital Garden's 10 days/s).
+- A real sun model with latitude and season. Too much for the skeleton.
+
 ## 2026-12-08 — Garden answers: species editing, no limits, real date and sun, intro as tips
 
 **Choice:** The owner answered GARDEN_UX.md §8.4. The answers are recorded in §8.5.
