@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab: layer list + one editor, mask belongs to B
+
+**Choice:** A and B are rows in a small layer stack (B on top, eye on B); only the selected layer's editor shows.
+B's editor starts with Mask & Blend, then its material. No separate Mix section.
+**Why:** step 3 of `docs/LAB_UI_RESEARCH.md`, after Substance Painter's layer stack: two full editors open at once
+doubled the page, and the mask is what defines B, so it sits with B and comes first.
+**Alternatives considered:** tabs A / B / Mix (hides that B is drawn over A, and splits B from its mask).
+
+---
+
 ## 2026-12-08 — Lab: making at the top, output at the bottom, view on the canvas
 
 **Choice:** Random / Swap / Reset in a sticky toolbar; Save / Send / Load in a sticky footer with one part menu

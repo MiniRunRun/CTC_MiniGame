@@ -1,18 +1,16 @@
 // Lab panel (材质实验室): build one experiment out of two materials and a mask, try random combinations, keep the
-// good ones, and send them to a flower part. Layout (docs/LAB_UI_RESEARCH.md, step 2):
+// good ones, and send them to a flower part. Layout (docs/LAB_UI_RESEARCH.md, steps 2–3):
 //   sticky toolbar         Random / Swap / Reset (the quick loop, always visible)
-//   Recipes 配方            starters (B&W print) + saved experiments
-//   01 A · Base 底层       Color + Material (the same editors as a flower part)
-//   02 B · Layer 叠加层     on/off + Color + Material of the second material
-//   03 Mix 融合            where B shows (mask) and how it combines with A (blend)
+//   Recipes 配方            starters (B&W print) + saved experiments (closed)
+//   Layers 图层             B over A, like a layer stack: a short summary each, B's eye = on/off. Click to edit.
+//   editor                 ONE layer at a time. A: Color + Material. B: Mask + Blend first, then its Material.
 //   sticky footer 使用      Save / Send to a part (undo) / Load from a part (asks first)
 // View settings (spin, background, Mono effect) are on the 3D view itself (LabView.tsx).
-// B, Mix and Recipes start closed so the page opens short.
 import { useState, type ReactNode } from "react";
 import { Choice, Slider, pct } from "../ui/controls";
-import { ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
-import { isSurfacePattern } from "../scene/patterns";
-import { PART_NAMES, type MaskBy, type PartName } from "../plant/spec";
+import { COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
+import { PATTERNS, isSurfacePattern } from "../scene/patterns";
+import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
 import { useLab } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
 import { PatternPicker, TslControls } from "../ui/PatternPicker";
@@ -58,25 +56,27 @@ function LayerA() {
   );
 }
 
+/** B's editor: where it shows and how it blends first (that is what makes it a layer), then its own material. */
 function LayerB() {
   const mix = useLab((s) => s.mix);
   const setB = useLab((s) => s.setB);
   const setMix = useLab((s) => s.setMix);
   return (
     <>
-      {/* B can be off (B&W print turns it off): the switch is here so that state is never hidden. */}
-      <Choice
-        label="Layer B 叠加层"
-        value={mix.on ? "on" : "off"}
-        onChange={(v) => setMix({ on: v === "on" })}
-        options={[
-          { value: "on", label: "On 显示" },
-          { value: "off", label: "Off 关闭" },
-        ]}
-      />
-      {!mix.on && <p className="hint">B is off: only A shows. Its settings below are kept.</p>}
-      <ColorEditor c={mix.color} set={(p) => setB("color", p)} style={mix.material.type} build="smooth" lab />
-      <MaterialEditor m={mix.material} set={(p) => setB("material", p)} latest={() => useLab.getState().mix.material} halo={false} blade={leafLookOn(mix.material.leaf)} />
+      {!mix.on && (
+        <div className="presets">
+          <span className="hint">B is off (eye in Layers): only A shows. Its settings are kept.</span>
+          <button type="button" className="ghost" onClick={() => setMix({ on: true })}>Turn on 显示</button>
+        </div>
+      )}
+      <span className="ctl-label group-title">Mask & Blend 遮罩与融合</span>
+      <p className="hint">B is laid over A where the mask says. Cut = hard border; Mix = see-through; Add = B as light; Multiply = B tints A.</p>
+      <MaskControls mix={mix} set={setMix} />
+      <div className="subgroup">
+        <span className="ctl-label group-title">Material 材质</span>
+        <ColorEditor c={mix.color} set={(p) => setB("color", p)} style={mix.material.type} build="smooth" lab />
+        <MaterialEditor m={mix.material} set={(p) => setB("material", p)} latest={() => useLab.getState().mix.material} halo={false} blade={leafLookOn(mix.material.leaf)} />
+      </div>
     </>
   );
 }
@@ -128,15 +128,53 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
   );
 }
 
-function MixSection() {
+const STYLE_NAME = (t: MaterialType) => (t === "ps1" ? "PS1" : t[0].toUpperCase() + t.slice(1));
+const COLOR_NAME = (by: ColorSpec["by"]) => COLOR_BY.find((o) => o.value === by)?.label ?? by;
+const MASK_NAME = (m: MaskBy) => MASK_EXTRA.find((o) => o.value === m)?.label ?? PATTERNS.find((p) => p.value === m)?.label ?? m;
+const BLEND_NAME: Record<string, string> = { cut: "Cut 切分", mix: "Mix 渐变", add: "Add 叠光", multiply: "Multiply 正片叠底" };
+
+/** Small strip of a layer's color ramp (none when it uses the specimen's own colors). */
+function Swatch({ c }: { c: ColorSpec }) {
+  return c.by === "part" ? <span className="layer-swatch own" title="Own colors 原色" /> : <span className="layer-swatch" style={{ background: `linear-gradient(90deg, ${c.ramp.join(", ")})` }} />;
+}
+
+/** Layers 图层: B drawn over A, top to bottom like a layer stack. Click a row to edit it; B's eye turns it on/off. */
+function Layers({ sel, select }: { sel: "a" | "b"; select: (l: "a" | "b") => void }) {
+  const a = useLab((s) => s.a);
   const mix = useLab((s) => s.mix);
   const setMix = useLab((s) => s.setMix);
+  const row = (id: "a" | "b") => ({
+    className: `layer-row${sel === id ? " on" : ""}${id === "b" && !mix.on ? " hidden" : ""}`,
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-pressed": sel === id,
+    onClick: () => select(id),
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(id); } },
+  });
   return (
-    <>
-      {!mix.on && <p className="hint">Layer B is off (02 B · Layer): the mask has no effect.</p>}
-      <p className="hint">B is laid over A where the mask says. Cut = hard border; Mix = see-through; Add = B as light; Multiply = B tints A.</p>
-      <MaskControls mix={mix} set={setMix} />
-    </>
+    <div className="layers">
+      <span className="ctl-label">Layers 图层 <span className="dim">top = drawn last 上层盖住下层</span></span>
+      <div {...row("b")}>
+        <button
+          type="button"
+          className="layer-eye"
+          aria-pressed={mix.on}
+          title={mix.on ? "Hide B 关闭" : "Show B 显示"}
+          onClick={(e) => { e.stopPropagation(); setMix({ on: !mix.on }); }}
+        >
+          {mix.on ? "👁" : "–"}
+        </button>
+        <span className="layer-name">B 叠加层</span>
+        <Swatch c={mix.color} />
+        <span className="layer-sub">{STYLE_NAME(mix.material.type)} · {MASK_NAME(mix.mask)} · {BLEND_NAME[mix.blend]}{mix.on ? "" : " · off 已关闭"}</span>
+      </div>
+      <div {...row("a")}>
+        <span className="layer-eye" aria-hidden />
+        <span className="layer-name">A 底层</span>
+        <Swatch c={a.color} />
+        <span className="layer-sub">{STYLE_NAME(a.material.type)} · {COLOR_NAME(a.color.by)}</span>
+      </div>
+    </div>
   );
 }
 
@@ -230,8 +268,8 @@ function UseFooter() {
 }
 
 export default function LabPanel() {
-  const bOn = useLab((s) => s.mix.on);
   const count = useLab((s) => s.recipes.length);
+  const [sel, setSel] = useState<"a" | "b">("a");
   return (
     <aside className="panel">
       <ModeTabs />
@@ -243,15 +281,13 @@ export default function LabPanel() {
       <Section num="☰" en="Recipes" zh="配方" note={count ? String(count) : undefined}>
         <RecipesSection />
       </Section>
-      <Section num="01" en="A · Base" zh="底层" open>
-        <LayerA />
-      </Section>
-      <Section num="02" en="B · Layer" zh="叠加层" note={bOn ? undefined : "off 已关闭"}>
-        <LayerB />
-      </Section>
-      <Section num="03" en="Mix" zh="融合">
-        <MixSection />
-      </Section>
+      <Layers sel={sel} select={setSel} />
+      <section className="section layer-editor">
+        <div className="layer-editor-head">
+          {sel === "a" ? <>A · Base <span className="zh">底层</span></> : <>B · Layer <span className="zh">叠加层</span></>}
+        </div>
+        <div className="section-body">{sel === "a" ? <LayerA /> : <LayerB />}</div>
+      </section>
       <UseFooter />
     </aside>
   );

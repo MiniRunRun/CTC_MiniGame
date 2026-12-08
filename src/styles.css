@@ -177,3 +177,22 @@ body {
 .view-controls { position: absolute; top: 12px; right: 12px; width: 220px; font-size: 12px; background: rgba(32, 34, 39, 0.9); border: 1px solid #2e3036; border-radius: 6px; }
 .view-controls summary { cursor: pointer; padding: 6px 10px; color: #cfd1d6; }
 .view-controls-body { display: grid; gap: 10px; padding: 0 10px 10px; }
+
+/* Lab: Layers 图层 (a short stack, B over A) and the one editor below it */
+.layers { display: grid; gap: 4px; margin-bottom: 8px; font-size: 12px; }
+.layer-row {
+  display: grid; grid-template-columns: 24px 1fr 44px; grid-template-rows: auto auto; gap: 2px 6px; align-items: center;
+  padding: 6px 8px; background: #1d1f24; border: 1px solid #3a3d44; border-radius: 6px; cursor: pointer; color: #c4c6cc;
+}
+.layer-row:hover { border-color: #7fbf8f; }
+.layer-row.on { background: #2a3a2f; border-color: #7fbf8f; color: #fff; }
+.layer-row.hidden .layer-name, .layer-row.hidden .layer-sub, .layer-row.hidden .layer-swatch { opacity: 0.45; }
+.layer-eye { grid-row: 1 / span 2; width: 22px; height: 22px; padding: 0; font: inherit; font-size: 12px; color: inherit; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+button.layer-eye:hover { border-color: #7fbf8f; }
+.layer-name { font-size: 13px; }
+.layer-swatch { height: 10px; border-radius: 3px; border: 1px solid #3a3d44; }
+.layer-swatch.own { background: repeating-linear-gradient(45deg, #3a3d44 0 3px, #26282e 3px 6px); }
+.layer-sub { grid-column: 2 / -1; font-size: 11px; color: #9a9ca3; }
+.layer-editor-head { padding: 10px 12px; font-size: 14px; }
+.layer-editor-head .zh { color: #9a9ca3; }
+.group-title { color: #7fbf8f; }

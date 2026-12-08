@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab layers, step 3 of LAB_UI_RESEARCH
+
+**Done:** the owner asked for step 3. Sections 01 A / 02 B / 03 Mix are replaced (`LabPanel.tsx`):
+- **Layers 图层**: two rows, B above A like a layer stack. Each row: name, a strip of its color ramp (hatched =
+  own colors 原色), and a summary (style · mask · blend for B; style · color driver for A). B's row has an eye
+  button = on/off (replaces step 1's On/Off switch); off rows are dimmed and say "off 已关闭".
+- **One editor** below for the selected row (A by default). A: Color + Material. B: **Mask & Blend 遮罩与融合
+  first** (the old Mix section, same `MaskControls`), then **Material 材质**; when B is off a hint + "Turn on 显示".
+- Swap swaps what the rows show (the selection stays on the same row).
+- Checked in a tab of my own: rows, selecting, eye off/on, Swap, no console errors. Panel height: 1210 px with A
+  selected, 2043 px with B. Build passes.
+
+**Not finished / known issues:** B's editor is still long (mask + full material); step 4 (Core vs More) shortens
+it. `MaskControls` is shared with the Garden's Mix and wasn't changed.
+**Next:** step 4 needs the owner's OK because it changes the shared editors (Garden too).
+
 ## 2026-12-08 — Lab layout, step 2 of LAB_UI_RESEARCH
 
 **Done:** the owner asked for step 2: the old "04 Experiment 实验" junk drawer is split up.
