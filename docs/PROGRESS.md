@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: fixed time-lapse camera, calmer tip and leaves
+
+**Done:** owner said playback looked weird. Watched a full Play: (1) the camera zoomed with the plant, so it never
+looked like it grew and stayed tiny — now a fixed side view framed on the finished plant, like the reference
+videos and VegetationGeneratorThreeJS; (2) the tip circling was one loop per 1.2 days, which at per-frame Play
+(~7 days/s) whirled ~6×/s into a corkscrew — now ~8 slow loops per life, smaller; (3) young leaves stayed folded
+into thin spikes too long — fold 77° → 57°, less narrowing, unfolding finishes sooner.
+**Not finished / known issues:** leaf wind not ported yet; owner to judge the look again.
+**Next:** owner review; then hinge wind / stem wander if wanted.
+
 ## 2026-12-07 — Growing State: smooth playback
 
 **Done:** owner ran VegetationGeneratorThreeJS in the preview (temp copy, `vegetation` launch config, not in this

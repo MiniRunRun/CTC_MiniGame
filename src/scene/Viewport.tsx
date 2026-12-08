@@ -1,34 +1,35 @@
 // The 3D preview: camera, lights, ground and orbit controls.
 // The plant itself is built in Plant.tsx from the settings in the store.
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import Plant from "./Plant";
 import Effects from "./Effects";
 import { usePlant } from "../state/store";
-import { makeGrower, timingOf } from "../plant/growth";
-import { shapesOf } from "../plant/spec";
 
 /**
- * Growing State: as the plant grows (or the day slider jumps), move the camera in or out by the same ratio as the
- * plant's height, keeping the angle and the zoom the player picked. A seed is ~1 cm, a grown plant ~1 m.
+ * Growing State: a fixed time-lapse camera (like the reference videos and VegetationGeneratorThreeJS): framed on the
+ * finished plant, seen from the side, and left there, so the plant visibly grows into the frame. It is set when
+ * growth is switched on (or the plant's height changes), and the default view comes back when it is switched off.
+ * The player can still orbit and zoom in to the seed.
  */
-function FollowGrowth({ height, aim }: { height: number; aim: number }) {
+function TimeLapseCamera({ growing, height }: { growing: boolean; height: number }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
-  const last = useRef({ height, aim });
   useEffect(() => {
-    const ratio = height / last.current.height;
-    // The camera's offset from the previous aim point (the controls' target may already be moved by its prop).
-    const offset = camera.position.clone().sub(new THREE.Vector3(0, last.current.aim, 0)).multiplyScalar(ratio);
-    last.current = { height, aim };
-    if (!controls || Math.abs(ratio - 1) < 1e-3) return;
-    const t = controls.target;
-    t.set(0, aim, 0);
-    camera.position.copy(t).add(offset);
+    if (!controls) return;
+    if (growing) {
+      const aim = height * 0.5;
+      const dist = Math.max(0.35, height * 2.1);
+      controls.target.set(0, aim, 0);
+      camera.position.set(dist * 0.42, aim + dist * 0.18, dist * 0.9);
+    } else {
+      controls.target.set(0, height * 0.9, 0);
+      camera.position.set(0.9, 1.45, 1.6);
+    }
     controls.update();
-  }, [height, aim, camera, controls]);
+  }, [growing, height, camera, controls]);
   return null;
 }
 
@@ -38,15 +39,9 @@ export default function Viewport() {
   // Scene settings: background color and whether to show the ground (hide it for a clean, graphic image).
   const scene = usePlant((s) => s.spec.scene);
   const effectOn = usePlant((s) => s.spec.effect.mode !== "none");
-  // Growing State: the camera follows the plant's grown height; see-through soil shows the seed and roots.
+  // Growing State: fixed time-lapse camera; see-through soil shows the seed and roots.
   const growing = usePlant((s) => s.spec.growth.on);
   const seeSoil = usePlant((s) => s.spec.growth.on && s.spec.growth.underground);
-  const growthCam = usePlant((s) => {
-    if (!s.spec.growth.on) return 1;
-    const g = makeGrower(timingOf(s.spec.growth, shapesOf(s.spec)).timing, s.spec.growth.day, s.spec.parts.stem.shape.length);
-    return Math.exp(Math.round(Math.log(Math.max(0.03, g.stemLength)) * 40) / 40); // 2.5% steps: re-render only when it moves a bit
-  });
-  const aim = stemLength * growthCam * (growing ? 0.6 : 0.9);
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
       <color attach="background" args={[scene.background]} />
@@ -75,8 +70,8 @@ export default function Viewport() {
 
       {effectOn && <Effects />}
 
-      <FollowGrowth height={stemLength * growthCam} aim={aim} />
-      <OrbitControls makeDefault target={[0, aim, 0]} minDistance={growing ? 0.02 : 0.25} maxDistance={6} enablePan={false} />
+      <TimeLapseCamera growing={growing} height={stemLength} />
+      <OrbitControls makeDefault minDistance={growing ? 0.02 : 0.25} maxDistance={6} enablePan={false} />
     </Canvas>
   );
 }

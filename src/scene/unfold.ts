@@ -23,7 +23,7 @@ float ufAmount() {
 // Fold each half up around the midrib (X axis): both halves rise toward +Y, faces turning toward each other.
 // side = which half (sign of the vertex's z), so normals turn with their own vertex.
 vec3 ufFold(vec3 v, float side, float f) {
-  float a = f * 1.35 * side; // ~77° when fully folded
+  float a = f * 1.0 * side; // ~57° when fully folded: a closed "V", still reading as a leaf
   float c = cos(a), s = sin(a);
   return vec3(v.x, v.y * c + v.z * s, -v.y * s + v.z * c);
 }
@@ -42,9 +42,9 @@ const VERT_MAIN = /* glsl */ `
     float along = clamp(transformed.x / max(uUfLen, 1e-4), 0.0, 1.5);
     transformed = ufFold(transformed, sign(transformed.z), ufF);
     // Curl the blade up and in toward the tip (a young leaf is rolled, the tip is last to open), and narrow it.
-    transformed.y += ufF * 0.45 * uUfLen * along * along;
-    transformed.x *= 1.0 - 0.15 * ufF * along;
-    transformed.z *= 1.0 - 0.3 * ufF;
+    transformed.y += ufF * 0.3 * uUfLen * along * along;
+    transformed.x *= 1.0 - 0.1 * ufF * along;
+    transformed.z *= 1.0 - 0.15 * ufF;
   }
 }
 `;

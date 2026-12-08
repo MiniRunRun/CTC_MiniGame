@@ -68,11 +68,12 @@ function grownStem(stem: StemSpec, g: Grower): { curve: THREE.CatmullRomCurve3; 
     for (let i = 1; i <= 30; i++) pts.push(grown.getPointAt(i / 30));
   }
   // Circumnutation (茎尖回旋): the young top of a growing stem circles slowly (Darwin; Bastien & Meroz 2016), more the
-  // faster it is growing; still once the stem is done. Shown as one loop every ~1.2 days so it reads in the time-lapse.
+  // faster it is growing; still once the stem is done. Real loops take ~2 hours, far too fast to show at time-lapse
+  // speed (it would whirl), so it is drawn as a slow sway: ~8 loops over the whole life (≈ one per 2.5 s of Play).
   if (above > 1e-4 && g.stemLength < 0.999) {
-    const young = Math.min(above, L * 0.25);
-    const amp = young * 0.22 * THREE.MathUtils.clamp((1 - g.stemLength) * 3, 0, 1);
-    const phase = (g.day / 1.2) * Math.PI * 2;
+    const young = Math.min(above * 0.6, L * 0.2);
+    const amp = young * 0.12 * THREE.MathUtils.clamp((1 - g.stemLength) * 3, 0, 1);
+    const phase = (g.day / Math.max(1, (g.timing.life + g.timing.decline) / 8)) * Math.PI * 2;
     const swing = new THREE.Vector3(Math.cos(phase), 0, Math.sin(phase));
     let a = 0;
     for (let i = 7; i < pts.length; i++) {

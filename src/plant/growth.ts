@@ -178,7 +178,7 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number): Gr
   const leaf = (born: number): LeafState => {
     // Size bursts out of the bud (ease-out); unfolding lags behind it, so a young leaf is already big but still folded.
     const size = easeOut((day - born) / Math.max(0.1, t.leaf * 1.2));
-    const unfold = beta((day - born - t.leaf * 0.2) / Math.max(0.1, t.leaf * 0.8));
+    const unfold = beta((day - born - t.leaf * 0.1) / Math.max(0.1, t.leaf * 0.6));
     // Old leaves yellow before the whole plant does (lower leaves first), then everything in the decline.
     const old = late(born + t.leaf + (t.life - E) * 0.75, t.leaf * 2);
     return { size, unfold, wither: Math.max(wither, old) };
