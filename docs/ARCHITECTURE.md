@@ -280,6 +280,11 @@ small JSON file, which the garden can reuse later.
   plant stays exact. Flowers pop open with `springIn` (analytic underdamped spring, ~12% overshoot). With
   `layout.growing`, assemble.ts gives every petal its own opening offset and wilt day (spreads out, shrinks,
   browns, falls).
+- v2 step 3 (§10 #7, #8, #10): branches leave the stem at a small angle that opens with growth (branched
+  12→40°, tree 15→50°); tree limbs and twigs each keep a clock (`limbClock`: born, span) so their leaves appear as
+  that limb grows; twigs start once the limb is 55% grown; a growing sapling gets an extra trunk "limb" with leaves
+  that shed as the limbs take over. Nodes' first true leaves start at 55% size (heteroblasty). `grownStem` moves the
+  young top quarter of a growing stem in a circle (circumnutation, one loop per 1.2 days, fading as it finishes).
 - `Viewport.tsx`: see-through soil when growing; `FollowGrowth` moves the camera in / out by the plant's height ratio.
 
 ## Build order (milestones)

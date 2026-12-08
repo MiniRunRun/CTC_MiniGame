@@ -67,6 +67,20 @@ function grownStem(stem: StemSpec, g: Grower): { curve: THREE.CatmullRomCurve3; 
     const grown = stemCurve({ ...stem, length: above, lean: Math.min(85, stem.lean + g.droop * 50) });
     for (let i = 1; i <= 30; i++) pts.push(grown.getPointAt(i / 30));
   }
+  // Circumnutation (茎尖回旋): the young top of a growing stem circles slowly (Darwin; Bastien & Meroz 2016), more the
+  // faster it is growing; still once the stem is done. Shown as one loop every ~1.2 days so it reads in the time-lapse.
+  if (above > 1e-4 && g.stemLength < 0.999) {
+    const young = Math.min(above, L * 0.25);
+    const amp = young * 0.22 * THREE.MathUtils.clamp((1 - g.stemLength) * 3, 0, 1);
+    const phase = (g.day / 1.2) * Math.PI * 2;
+    const swing = new THREE.Vector3(Math.cos(phase), 0, Math.sin(phase));
+    let a = 0;
+    for (let i = 7; i < pts.length; i++) {
+      a += pts[i].distanceTo(pts[i - 1]);
+      const k = THREE.MathUtils.smoothstep(a, above - young, above);
+      pts[i].addScaledVector(swing, amp * k * k);
+    }
+  }
   // Arc length along the polyline, then bend the top over by the hook angle (integrated, so lengths stay).
   const arc = [0];
   for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + pts[i].distanceTo(pts[i - 1]));
@@ -151,6 +165,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const pedicelRadius = stem.thickness * 0.3;
   /** Tree limbs (branches and twigs, tree mode only): leaves and fruits are spread over them. */
   const limbs: Path[] = [];
+  const limbClock: { born: number; span: number; shed?: number }[] = []; // tree, parallel to limbs: when each starts, how long it grows
 
   /** Short stalk from `from` along `dir`; returns its end point. Slightly arched upward. */
   const pedicel = (from: THREE.Vector3, dir: THREE.Vector3, length: number): THREE.Vector3 => {
@@ -193,7 +208,8 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const gb = g ? g.branch(t) : 1;
       if (gb < 0.02) continue;
       const p = main.getPointAt(t);
-      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, 40 * DEG);
+      // A young branch leaves the stem close to it and swings out to its angle as it grows (dL-systems: angles grow too).
+      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (12 + 28 * gb) * DEG);
       const len = L * (0.45 - 0.25 * ((t - 0.45) / 0.4)) * gb; // lower branches are longer
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 8; k++) {
@@ -235,23 +251,36 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const gb = g ? g.branch(t) : 1;
       if (gb < 0.02) continue;
       const p = main.getPointAt(t);
-      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, 50 * DEG);
+      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (15 + 35 * gb) * DEG);
       const len = L * (0.5 - 0.2 * ((t - 0.5) / 0.42)) * gb;
       const limb = curved(p, d, len, 0.3);
-      const r0 = stemRadius(stem, t) * 0.6;
-      tubes.push(taperedTube(limb, r0, r0 * 0.45, 32, 8));
+      const r0 = stemRadius(stem, t) * 0.6 * (g ? 0.4 + 0.6 * gb : 1);
+      tubes.push(taperedTube(limb, r0, r0 * 0.45, 32, 8, g ? 1 - gb : 0));
       limbs.push(limb);
-      // Fork: two twigs from 60 % along the limb, spread to both sides.
+      // Each limb grows on its own clock (VegetationGeneratorThreeJS hierarchy): its leaves appear as its tip passes.
+      const born = g ? g.bornAt(t) : 0;
+      const span = tm ? tm.internode * 4 : 0;
+      limbClock.push({ born, span });
+      // Fork: two twigs from 60 % along the limb, spread to both sides — they only start once the limb is long.
+      const tg = g ? THREE.MathUtils.clamp((gb - 0.55) / 0.45, 0, 1) : 1;
+      if (tg < 0.02) continue;
       for (const side of [-1, 1]) {
         const q = limb.getPointAt(0.6);
-        const td = sideDirection(limb.getTangentAt(0.6).normalize(), side * 1.6 + i, 35 * DEG);
-        const twig = curved(q, td, len * 0.55, 0.25);
-        tubes.push(taperedTube(twig, r0 * 0.5, r0 * 0.2, 16, 6));
+        const td = sideDirection(limb.getTangentAt(0.6).normalize(), side * 1.6 + i, (10 + 25 * tg) * DEG);
+        const twig = curved(q, td, len * 0.55 * tg, 0.25);
+        tubes.push(taperedTube(twig, r0 * 0.5, r0 * 0.2, 16, 6, g ? 1 - tg : 0));
         limbs.push(twig);
+        limbClock.push({ born: born + span * 0.6, span: span * 0.6 });
         twigTips.push({ p: twig.getPointAt(1), d: twig.getTangentAt(1).normalize() });
       }
     }
     limbs.push(new THREE.CatmullRomCurve3([0.75, 0.85, 0.92, 1].map((t) => main.getPointAt(t)))); // trunk top
+    limbClock.push({ born: g ? g.bornAt(0.75) : 0, span: g ? g.bornAt(1) - g.bornAt(0.75) : 0 });
+    if (g) {
+      // A sapling carries leaves up its young trunk and sheds them once the limbs take over (self-pruning).
+      limbs.push(new THREE.CatmullRomCurve3([0.12, 0.35, 0.55, 0.75].map((t) => main.getPointAt(t))));
+      limbClock.push({ born: g.bornAt(0.12), span: g.bornAt(0.75) - g.bornAt(0.12), shed: g.branch(0.6) });
+    }
     const heads = [{ p: tip, d: tipDir }, ...twigTips];
     heads.forEach((h, k) => {
       const fl = flowerAt(heads.length > 1 ? k / (heads.length - 1) : 0);
@@ -384,7 +413,10 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
     for (let j = 0; j < leafSpec.count; j++) {
       const curve = limbs[j % limbs.length];
       const t = 0.3 + 0.7 * ((j * 0.618034) % 1);
-      const lf = leafAt(g ? g.bornAt(0.5 + 0.45 * t) : 0, 500 + j);
+      const clock = limbClock[j % limbs.length];
+      const lf0 = leafAt(clock ? clock.born + clock.span * t * 0.8 : 0, 500 + j);
+      const shed = THREE.MathUtils.clamp(((clock?.shed ?? 0) - 0.5) / 0.5, 0, 1);
+      const lf = shed > 0 ? { ...lf0, size: lf0.size * (1 - shed), wither: Math.max(lf0.wither, shed) } : lf0;
       if (lf.size <= 0) continue;
       const tilt = (90 - lf.angle) * DEG;
       const q = frameAt(curve.getTangentAt(t).normalize(), j * GOLDEN_ANGLE).multiply(new THREE.Quaternion().setFromAxisAngle(Z, tilt));
@@ -400,6 +432,8 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const tLow = 0.08;
   const tHigh = arch.mode === "spike" ? 0.4 : 0.6;
   let placed = 0;
+  // Growing: the first true leaves of a seedling are small; the plant's leaves get bigger node by node (heteroblasty).
+  const firstLeaves = (u: number) => (g ? 0.55 + 0.45 * THREE.MathUtils.smoothstep(u, 0, 0.4) : 1);
   for (let k = 0; k < nodes; k++) {
     const t = nodes === 1 ? (tLow + tHigh) / 2 : tLow + (tHigh - tLow) * (k / (nodes - 1));
     const p = main.getPointAt(t);
@@ -410,7 +444,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const az = k * nodeTurn + (j * 2 * Math.PI) / perNode;
       // Leaf geometry grows along +X; turn it to face outward at `az`, then lift it by `tilt`.
       const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - lf.angle) * DEG));
-      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * (k / Math.max(1, nodes))) * lf.size, openness: 0, wither: lf.wither, tint: lf.tint, seed: lf.seed, unfold: lf.unfold });
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * (k / Math.max(1, nodes))) * firstLeaves(k / Math.max(1, nodes - 1)) * lf.size, openness: 0, wither: lf.wither, tint: lf.tint, seed: lf.seed, unfold: lf.unfold });
     }
   }
   return done();

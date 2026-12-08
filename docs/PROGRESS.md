@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State v2 step 3: branches, first leaves, tip circling
+
+**Done:** branches start close to the stem and swing out to their angle as they grow; tree limbs / twigs grow on
+their own clocks (leaves follow each limb's tip, twigs come once the limb is long); a tree sapling has leaves up its
+young trunk that shed as the limbs take over; a seedling's first true leaves are smaller; the growing tip circles
+slowly (circumnutation) while playing. Checked: default flower day 37, Moraceae tree day 400 / 900 / 1400.
+**Not finished / known issues:** leaf day / night movement not done (too fast to read at play speeds); the existing
+Sway animation is still the wind model (VegetationGeneratorThreeJS's hinge wind not ported).
+**Next:** owner review of the overall look; then calibration against the video or the hinge wind.
+
 ## 2026-12-07 — Growing State v2 step 2: variation, bloom pop, petal stagger
 
 **Done:** `docs/GROWTH_RESEARCH.md` §10 #4–6. While growing, every leaf / bud / flower / fruit gets a stable random
