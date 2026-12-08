@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Pattern / mask thumbnails in the pattern picker
+
+**Done:** the owner asked for the mask thumbnails (last part of step 5 in `docs/LAB_UI_RESEARCH.md`).
+- New `ui/patternThumbs.ts`: draws each pattern's 0–1 value as a 64 px grey picture (white = strong / where B
+  shows) with the same GLSL as the materials (`glsl.ts` PATTERN, `tslTextures.ts`), on one small offscreen
+  renderer, one pattern per tick so the page doesn't freeze, cached for the visit; the renderer is freed when the
+  queue is empty. `usePatternThumbs()` re-renders the picker as pictures arrive.
+- `PatternPicker`: a small picture of the current pattern at the left, and a **▦** button that opens a grid of
+  pictures grouped like the menu (Along / Up / None as CSS gradients). Click a tile to pick. Works everywhere the
+  picker is used (Lab mask, Lab / Garden Pattern, Garden Mix).
+- `styles.css`: `.ctl` columns are `minmax(0, 1fr) auto` so a wide row (the picker now has 5 items) can't push the
+  panel wider than 300 px (it did: 332 px, panel scrolled sideways).
+- Checked in a tab of my own: all 53 pattern pictures drawn in ~2.5 s, picking a tile sets the mask, no horizontal
+  overflow in the Lab or Garden, no console errors. Build passes.
+
+**Not finished / known issues:** pictures use each pattern's default sliders (not the saved TSL params) and a fixed
+scale, so they show the kind of pattern, not the exact look. TSL textures show their value in grey, not their own
+colors.
+**Next:** owner's feedback on the new Lab.
+
 ## 2026-12-08 — Recipe pictures + starter recipes, step 5 of LAB_UI_RESEARCH
 
 **Done:** the owner asked for step 5.

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Pattern thumbnails: grey value, made on demand
+
+**Choice:** The picker's pictures show each pattern's 0–1 value in grey (white = strong / where B shows), drawn on
+demand on one offscreen renderer from the real GLSL, one per tick, cached per visit; a ▦ grid opens them.
+**Why:** grey is what a mask and a Pattern's strength actually use, the same for all ~55 patterns; drawing from the
+real shaders keeps pictures true without shipping image files; one per tick keeps the page responsive.
+**Alternatives considered:** pre-made PNG files (go stale when a pattern changes); TSL textures in their own colors
+(prettier, but not what a mask uses).
+
+---
+
 ## 2026-12-08 — Recipe pictures from the tray canvas; built-in starters
 
 **Choice:** Save stores a small JPEG of the tray (read from the canvas with `preserveDrawingBuffer`). Five built-in
