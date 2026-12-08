@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-08 — Flowering habit changes the way to full bloom, not full bloom
+**Choice:** each family's habit (habit.ts) only shapes the bud, the opening and the end; at full bloom every petal is
+exactly where the owner designed it. No day / night opening rhythm for now.
+**Why:** the owner designs the open flower in the builder; a habit that changed it would fight the design. With a
+whole life in ~20 s of Play, a daily rhythm would flicker.
+**Alternatives considered:** a permanent open pose per family (e.g. lily reflexed) on top of the design.
+
 ## 2026-12-08 — Fused whole flower grows by skinning, petals dissolve in place
 **Choice:** the melted flower is melted once (fully open) and bent per frame in the vertex shader, every vertex
 following its two nearest petals with soft weights (linear blend skinning, data in a float texture per head). In

@@ -6,6 +6,7 @@ import { usePlant } from "../state/store";
 import { shapesOf, type GrowthTiming, type PartName } from "../plant/spec";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { STAGES, TIMING_FIELDS, cycleDays, stageOf, timingOf } from "../plant/growth";
+import { HABIT_FIELDS, PETAL_ORDERS, habitOf, type FlowerHabit } from "../plant/habit";
 import { Choice, Slider } from "./controls";
 
 const days = (v: number) => (v < 10 ? `${v.toFixed(1)} d` : `${Math.round(v)} d`);
@@ -36,6 +37,45 @@ function TimingSliders({ keys }: { keys: (keyof GrowthTiming)[] }) {
         />
       ))}
     </>
+  );
+}
+
+/** Flowering habit 开花习性 (plant/habit.ts): the plant family's own, until edited. */
+function HabitControls() {
+  const spec = usePlant((s) => s.spec);
+  const update = usePlant((s) => s.update);
+  const { classId } = useMemo(() => timingOf(spec.growth, shapesOf(spec)), [spec]);
+  const habit = habitOf(spec.growth.habit, classId);
+  const cls = CLASS_BY_ID[classId];
+  const edited = !!spec.growth.habit;
+  const set = (patch: Partial<FlowerHabit>) => update("growth", { habit: { ...habit, ...patch } });
+  return (
+    <details className="category">
+      <summary>
+        Flowering habit 开花习性 <span className="zh">{edited ? "edited 已调整" : `auto · ${cls.zh} ${cls.en}`}</span>
+      </summary>
+      <div className="category-body">
+        <p className="hint">How each flower opens and ends. Full bloom stays as designed. 每朵花怎么开、怎么谢;盛开时仍是设计的样子.</p>
+        {edited && (
+          <button type="button" className="ghost" onClick={() => update("growth", { habit: undefined })}>
+            Back to auto 恢复自动 ({cls.zh})
+          </button>
+        )}
+        <Choice label="Petals open 花瓣开放顺序" value={habit.order} options={PETAL_ORDERS} onChange={(order) => set({ order })} />
+        {HABIT_FIELDS.map((f) => (
+          <Slider
+            key={f.key}
+            label={`${f.en} ${f.zh}`}
+            value={habit[f.key]}
+            min={f.min}
+            max={f.max}
+            step={f.step}
+            format={(v) => (f.key === "turn" ? `${Math.round(v)}°` : v.toFixed(2))}
+            onChange={(v) => set({ [f.key]: v })}
+          />
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -134,6 +174,7 @@ export function GrowthControls() {
           <TimingSliders keys={TIMING_FIELDS.map((f) => f.key)} />
         </div>
       </details>
+      <HabitControls />
     </>
   );
 }

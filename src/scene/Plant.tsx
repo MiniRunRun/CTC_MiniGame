@@ -18,6 +18,8 @@ import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
+import { setBloomHabit } from "./bloom";
+import { habitOf, type FlowerHabit } from "../plant/habit";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -104,12 +106,13 @@ const bufferSize = new THREE.Vector2();
 const GROWING_DETAIL = 40;
 
 /** One registry entry: source geometry → build → materials → instances. */
-function PartMesh({ def, spec, layout, assembly, plant }: {
+function PartMesh({ def, spec, layout, assembly, plant, habit }: {
   def: PartMeshDef;
   spec: PlantSpec;
   layout: PlantLayout;
   assembly: Assembly;
   plant: PlantMotion;
+  habit: FlowerHabit;
 }) {
   const ps = spec.parts[def.part];
   // Cubes need finer faces only when each piece shows its own gradient (Color by Piece).
@@ -182,6 +185,8 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   // Meshes drawn once (stem, roots) dry up with the whole plant.
   const whole = list ? 0 : layout.stemWither;
   useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
+  // Flowering habit: how cupped / hooked the petals are in the bud and how hard they flick back opening (bloom.ts).
+  useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex)), [mats, habit]);
   // Scatter death: the whole plant dissolves from the top down (the wave is measured on the finished stem height).
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
@@ -212,7 +217,8 @@ export default function Plant() {
 
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
   const gr = spec.growth;
-  const { timing } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
+  const { timing, classId } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
+  const habit = useMemo(() => habitOf(gr.habit, classId), [gr.habit, classId]);
   // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
   const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
   const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death, blowDays) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death, blowDays]);
@@ -228,8 +234,8 @@ export default function Plant() {
   const windDir = blowing ? THREE.MathUtils.degToRad(spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir) : 0;
   const fusedFlower = flowerFused(spec);
   const assembly = useMemo(
-    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }, fusedFlower),
-    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir, fusedFlower],
+    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }, { fusedFlower, habit }),
+    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir, fusedFlower, habit],
   );
   useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
 
@@ -246,7 +252,7 @@ export default function Plant() {
   return (
     <group>
       {PART_MESHES.map((def) => (
-        <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} />
+        <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} />
       ))}
     </group>
   );

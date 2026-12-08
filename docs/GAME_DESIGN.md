@@ -62,7 +62,10 @@ These were not in the user's list. They were added because the 3D needs them; re
   → two seed leaves open → nodes and leaves from the bottom up → buds → flowers in order (spike bottom-first,
   umbel outside-in) → petals wilt and drop → fruits swell → leaves yellow from the bottom → the plant dries brown
   and droops (docs/GROWTH_RESEARCH.md). Petals bend as they grow: cupped and hooked shut in the bud, rippling open,
-  curling and crinkling as they wilt. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
+  curling and crinkling as they wilt. **Flowering habit 开花习性** (auto per plant family, editable): which petals
+  open first (roses outer ring first, lilies together), how the bud is shaped (cupped, hooked, twisted), orchids turning
+  upside down as they open, a long cup stage (rose, tulip), tips flicking back (lily), petals falling or drying on.
+  Full bloom stays exactly as designed. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
   flower stays at its fullest, then its petals let go a few at a time, lift, and are carried off by the plant's wind
   while they dissolve from the edges; then the rest of the plant dissolves where it stands, from the top down to the
   ground, shadow included).

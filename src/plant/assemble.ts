@@ -7,6 +7,7 @@ import type { PlantLayout, Placement } from "./layout";
 import { petalPlacements } from "./petal";
 import { ring, type RingPlacement } from "./blade";
 import { hash01 } from "./growth";
+import { DEFAULT_HABIT, type FlowerHabit } from "./habit";
 
 export interface Assembly {
   petals: THREE.Matrix4[];
@@ -110,8 +111,36 @@ function writeRig(data: Float32Array, at: number, m: THREE.Matrix4, gone: number
   data[at + 13] = data[at + 14] = data[at + 15] = 0;
 }
 
-/** `fusedFlower`: the petals are drawn as one melted shape per flower (Build → Fused, whole flower). */
-export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }, fusedFlower = false): Assembly {
+export interface AssembleOptions {
+  /** The petals are drawn as one melted shape per flower (Build → Fused, whole flower). */
+  fusedFlower?: boolean;
+  /** Growing State: how each flower opens and ends (habit.ts). */
+  habit?: FlowerHabit;
+}
+
+const X = new THREE.Vector3(1, 0, 0);
+
+/**
+ * When petal `i` of `n` (in `layers` rings of `perRing`) starts opening, 0 first → 1 last, for the habit's order.
+ * `h` = this petal's own random.
+ */
+function petalLag(order: FlowerHabit["order"], i: number, n: number, perRing: number, layers: number, h: number): number {
+  const layer = Math.floor(i / Math.max(1, perRing));
+  const ringPos = (i % Math.max(1, perRing)) / Math.max(1, perRing);
+  // Several rings: by ring (outer ring = layer 0), a little spread inside each ring. One ring: around it.
+  const byRing = layers > 1 ? (layer + ringPos * 0.6) / (layers - 0.4) : ringPos;
+  switch (order) {
+    case "together": return h * 0.3;
+    case "outer": return byRing;
+    case "inner": return layers > 1 ? 1 - byRing : 1 - ringPos;
+    case "spiral": return n > 1 ? i / (n - 1) : 0;
+    default: return h;
+  }
+}
+
+export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }, opts: AssembleOptions = {}): Assembly {
+  const fusedFlower = !!opts.fusedFlower;
+  const habit = opts.habit ?? DEFAULT_HABIT;
   const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
   const anchors: Assembly["anchors"] = lists();
   const wither: Assembly["wither"] = lists();
@@ -161,8 +190,13 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const rigN = restInv.length;
   if (rigOn) out.fused = { petals: rigN, data: new Float32Array(Math.max(1, layout.flowers.length * rigN * 16)) };
   const rigM = new THREE.Matrix4();
+  const perRing = Math.max(1, spec.petals.count);
+  const layers = spec.petals.stack ? spec.petals.layers : Math.max(1, spec.petals.layers);
   for (const [fi, f] of layout.flowers.entries()) {
     const m = placementMatrix(f);
+    // Habit: some flowers turn about their axis while they open (orchids end up upside down).
+    if (layout.growing && habit.turn !== 0 && f.openness < 1)
+      m.multiply(new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(habit.turn) * (1 - THREE.MathUtils.smoothstep(f.openness, 0, 1))));
     const r = layout.growing ? ring32(f.openness) : ringsFor(f.openness); // finished plant: exact, as designed
     const w = f.wither ?? 0;
     const c = f.tint ?? 0;
@@ -172,13 +206,22 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,
       // and wilts on its own day — spreading outward and shrinking as it drops — so a flower never moves in unison.
       const seed = f.seed ?? 0;
-      const drop = 1 - (f.petals ?? 1);
+      // Habit: petals that don't fall stay on and dry (their withering still shows).
+      const drop = (1 - (f.petals ?? 1)) * habit.drop;
       const blow = f.blow ?? 0;
+      const n = r.petals.length;
+      const s = habit.stagger;
       r.petals.forEach((_, i) => {
         const h = hash01(seed, 10 + i), h2 = hash01(seed, 40 + i), h3 = hash01(seed, 70 + i);
         const di = THREE.MathUtils.clamp((drop - h2 * 0.45) / 0.55, 0, 1);
-        const oi = THREE.MathUtils.clamp(f.openness + (h - 0.5) * 0.25 * Math.min(1, f.openness * 4), 0, 1.08);
-        const p = ring32(Math.min(1.35, oi + di * 0.45)).petals[i];
+        // Habit order: a later petal starts later and catches up, so all are open at full bloom.
+        const lag = petalLag(habit.order, i, n, perRing, layers, h);
+        const oi = THREE.MathUtils.clamp(f.openness * (1 + s) - lag * s + (h - 0.5) * 0.06 * Math.min(1, f.openness * 4), 0, 1.08);
+        // Habit cup stage: the petals spread late (ring spread follows oi^p), while bloom.ts still relaxes the bud bend.
+        const spread = oi < 1 ? Math.pow(oi, 1 + habit.cupHold * 2) : oi;
+        let p = ring32(Math.min(1.35, spread + di * 0.45)).petals[i];
+        // Habit twist: in the bud each petal is rolled about its length (pinwheel), unrolling as it opens.
+        if (habit.twist > 0 && oi < 1) p = p.clone().multiply(new THREE.Matrix4().makeRotationAxis(X, habit.twist * 1.2 * (1 - THREE.MathUtils.smoothstep(oi, 0, 1))));
         const k = 1 - di;
         if (out.fused && i < rigN) {
           // Melted petals can't fly off: a blown one dissolves where it is, a dropping one shrinks and droops.

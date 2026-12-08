@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Flowering habit per plant family
+
+**Done:** new `src/plant/habit.ts` with `CLASS_HABIT` for all 17 classes: petal order + stagger, bud cup / hook /
+twist, whole-flower turn while opening (orchid 180°), cup hold, opening reflex, petal drop. Applied in `assemble.ts`
+(per-petal openness by order, ring spread, bud twist, head turn, drop) and `bloom.ts` (`uBlHabit` scales the bud cup,
+bud hook and opening flick); the fused flower rig follows. Panel: Growth → "Flowering habit 开花习性" (auto per
+family, edit, Back to auto; stored as `spec.growth.habit`). Checked in the browser on the rose preset (2 petal
+rings, bigger petals in the test tab), day 142: rose habit = outer ring opening while the inner ring is still a
+closed cup; lily = all petals together; orchid = flower turned about its axis. Per-petal openness numbers match
+(rose / daisy outer ring first, lily / pepper together). Panel edits and Back to auto work.
+
+**Not finished / known issues:** no day / night opening rhythm (one day is < 0.2 s of Play, it would flicker);
+values are estimates to calibrate with videos.
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Fused whole flower grows; fused stem plays smoothly
 
 **Done:** the owner asked to fix the two Fused problems from the audit.

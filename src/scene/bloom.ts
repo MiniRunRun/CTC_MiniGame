@@ -14,6 +14,7 @@ import { canWither } from "./wither";
 
 const VERT_HEAD = /* glsl */ `
 uniform float uBlLen;
+uniform vec3 uBlHabit; // flowering habit (plant/habit.ts): bud cup, bud hook, opening flick; 1 = default
 #if defined(USE_INSTANCING) && !defined(ATTR_WITHER)
 #define ATTR_WITHER
 attribute float aWither;
@@ -30,11 +31,11 @@ vec3 blState() {
 #endif
 }
 // Cup across the width: edges lift toward the front, more toward the tip.
-float blCup(vec3 st) { return st.x * 2.2 + st.z * 1.6; }
+float blCup(vec3 st) { return st.x * 2.2 * uBlHabit.x + st.z * 1.6; }
 // Bend along the length: the angle at distance a (0 base → 1 tip) is blBend·a², so the blade's own direction turns
 // by blBend + atan(2·blBend) at the tip: ≈ 70° inward in the bud (tips meet over the center), ≈ 20° back at
 // full-bloom overshoot, ≈ 75° back and down when wilting.
-float blBend(vec3 st) { return st.x * 0.55 - st.y * 0.15 - st.z * 0.6; }
+float blBend(vec3 st) { return st.x * 0.55 * uBlHabit.y - st.y * 0.15 * uBlHabit.z - st.z * 0.6; }
 vec2 blRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 `;
 
@@ -78,10 +79,18 @@ const VERT_MAIN = /* glsl */ `
 export function applyBloom(material: THREE.Material, length: number) {
   if (!canWither(material)) return; // same material kinds as wither.ts
   const uLen = { value: length };
+  const uHabit = { value: new THREE.Vector3(1, 1, 1) };
+  material.userData.bloomHabit = uHabit;
   patchShader(material, "bloom", (shader) => {
     shader.uniforms.uBlLen = uLen;
+    shader.uniforms.uBlHabit = uHabit;
     shader.vertexShader = (VERT_HEAD + shader.vertexShader)
       .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${NORMAL_MAIN}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
   });
+}
+
+/** Sets the flowering habit's bud cup / bud hook / opening flick (plant/habit.ts) on petal materials. */
+export function setBloomHabit(materials: (THREE.Material | null)[], cup: number, hook: number, flick: number) {
+  for (const m of materials) (m?.userData.bloomHabit as { value: THREE.Vector3 } | undefined)?.value.set(cup, hook, flick);
 }

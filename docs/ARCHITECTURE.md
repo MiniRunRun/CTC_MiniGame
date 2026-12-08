@@ -336,6 +336,13 @@ small JSON file, which the garden can reuse later.
   (Yin 2003) over `internode` days, grown height `stemAt(f)` = ∫ grown (a 48-step table, so the stem grows from the
   top). Leaves / buds / flowers / fruits each have their own birth day and Beta curve; flowers take a rank 0 → 1
   (first → last to open). Senescence: `wither` (life → life + decline), `droop`, old leaves yellow first.
+- `plant/habit.ts`: flowering habit per class (`CLASS_HABIT`) or the owner's edited one (`spec.growth.habit`,
+  undefined = auto): petal order (together / outer / inner / spiral / random) + stagger, bud cup / hook / twist,
+  whole-flower turn (orchid 180°), cup hold, opening reflex, petal drop. `assemble(..., { habit })` uses order /
+  stagger (per-petal openness `oi`, all 1 at full bloom), cup hold (ring spread = oi^(1 + 2·cupHold)), twist (petal
+  rolled about its length in the bud), turn (head matrix rotated about its axis while opening) and drop (petals that
+  don't fall stay on and dry); `bloom.ts` reads cup / hook / reflex as `uBlHabit` (set by Plant.tsx,
+  `setBloomHabit`). The fused flower rig follows the same petal moves.
 - `layoutPlant(shapes, grower?)`: no grower = the finished plant (unchanged). With one, `grownStem()` builds the
   curve seed (−sowDepth) → soil → grown stem, bends the top by `hook`, and `main.getPointAt(f)` remaps final stem
   fractions onto it, so every leaf / branch stays at its own node. Placements get `scale × size`, `openness`,

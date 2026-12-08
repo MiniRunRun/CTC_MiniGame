@@ -3,6 +3,7 @@
 // "drawn" shapes use a width profile (see profile.ts) the player drew on a drawing pad.
 import { sampleProfile } from "./profile";
 import type { DeathStyle } from "./growth";
+import type { FlowerHabit } from "./habit";
 
 export type StemShape = "straight" | "curved" | "spiral";
 
@@ -509,6 +510,7 @@ export interface GrowthSpec {
   speed: number; // Play: seconds for the whole life (sowing → death), whatever the cycle length
   underground: boolean; // see-through ground, so the seed and roots show
   death?: DeathStyle; // how it dies (growth.ts); missing in older saves = "wither"
+  habit?: FlowerHabit; // flowering habit (habit.ts); missing = the plant class's own
 }
 
 export interface PlantSpec {
