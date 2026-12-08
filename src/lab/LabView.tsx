@@ -124,7 +124,8 @@ export default function LabView() {
   const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono }), [effect, mono]);
   return (
     <div className="lab-view">
-      <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]}>
+      {/* preserveDrawingBuffer: Save reads this canvas for the recipe thumbnail (capture.ts). */}
+      <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }}>
         <color attach="background" args={[background]} />
         <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
         <directionalLight position={[3, 5, 3]} intensity={1.8} />

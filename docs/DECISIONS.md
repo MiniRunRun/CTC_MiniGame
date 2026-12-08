@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Recipe pictures from the tray canvas; built-in starters
+
+**Choice:** Save stores a small JPEG of the tray (read from the canvas with `preserveDrawingBuffer`). Five built-in
+starters plus B&W print sit above the saved recipes as picture tiles; starters without a picture show their ramps.
+**Why:** step 5 of `docs/LAB_UI_RESEARCH.md` ("presets first", pictures over words). Reading the canvas from the
+page avoids shared module state, which broke under Vite hot reload. 96 px JPEG keeps localStorage small.
+**Alternatives considered:** rendering starter thumbnails offscreen at load (slow, many shaders); PNG (bigger).
+
+---
+
 ## 2026-12-08 — Core vs More folds in the shared material editors
 
 **Choice:** Each group keeps its few main controls visible; the rest go into a "More 更多" fold, closed by default,

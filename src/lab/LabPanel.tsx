@@ -11,7 +11,7 @@ import { Choice, More, Slider, changed, pct } from "../ui/controls";
 import { COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { PATTERNS, isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
-import { useLab } from "./labStore";
+import { STARTERS, useLab, type Recipe } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
 import { PatternPicker, TslControls } from "../ui/PatternPicker";
 import { TSL } from "../scene/tslTextures";
@@ -203,31 +203,56 @@ function Toolbar() {
   );
 }
 
-/** Recipes 配方: ready-made starters, then the experiments saved on this browser. */
+/** A recipe's picture: its saved thumbnail, or (starters, older saves) A's and B's ramps side by side. */
+function RecipeThumb({ r }: { r: Recipe }) {
+  if (r.thumb) return <img className="recipe-thumb" src={r.thumb} alt="" />;
+  const g = (c: ColorSpec) => `linear-gradient(180deg, ${c.ramp.join(", ")})`;
+  return (
+    <span className="recipe-thumb swatch">
+      <span style={{ background: g(r.a.color) }} />
+      <span style={{ background: g(r.mix.color) }} />
+      <em>{STYLE_NAME(r.a.material.type)} + {STYLE_NAME(r.mix.material.type)}</em>
+    </span>
+  );
+}
+
+/** Recipes 配方: built-in starters, then the experiments saved on this browser, as picture tiles. */
 function RecipesSection() {
   const recipes = useLab((s) => s.recipes);
   const load = useLab((s) => s.load);
   const remove = useLab((s) => s.remove);
+  const applyStarter = useLab((s) => s.applyStarter);
   const monoPrint = useLab((s) => s.monoPrint);
   return (
     <>
-      <div className="presets">
-        <span className="ctl-label">Starters 起步</span>
-        <button type="button" className="ghost" onClick={monoPrint}>B&W print 黑白图案</button>
+      <span className="ctl-label">Starters 起步</span>
+      <div className="recipe-grid">
+        {STARTERS.map((r, i) => (
+          <button key={r.name} type="button" className="recipe-tile" title={r.name} onClick={() => applyStarter(i)}>
+            <RecipeThumb r={r} />
+            <span className="recipe-name">{r.name}</span>
+          </button>
+        ))}
+        <button type="button" className="recipe-tile" title="Black-and-white print: also turns the View to Mono" onClick={monoPrint}>
+          <span className="recipe-thumb bw" />
+          <span className="recipe-name">B&W print 黑白图案</span>
+        </button>
       </div>
+      <span className="ctl-label">Saved 我的配方 <span className="dim">{recipes.length}</span></span>
       {recipes.length > 0 ? (
-        <ul className="recipes">
+        <div className="recipe-grid">
           {recipes.map((r, i) => (
-            <li key={i}>
-              <span>{r.name}</span>
-              <span className="zh">{r.a.material.type} + {r.mix.material.type} · {r.mix.mask}</span>
-              <button type="button" className="ghost" onClick={() => load(i)}>Load 读取</button>
-              <button type="button" className="ghost" onClick={() => remove(i)}>✕</button>
-            </li>
+            <div key={i} className="recipe-cell">
+              <button type="button" className="recipe-tile" title={`${r.name} · ${r.a.material.type} + ${r.mix.material.type} · ${r.mix.mask}`} onClick={() => load(i)}>
+                <RecipeThumb r={r} />
+                <span className="recipe-name">{r.name}</span>
+              </button>
+              <button type="button" className="recipe-remove" title="Delete 删除" onClick={() => remove(i)}>✕</button>
+            </div>
           ))}
-        </ul>
+        </div>
       ) : (
-        <p className="hint">Nothing saved yet: use Save 保存 at the bottom.</p>
+        <p className="hint">Nothing saved yet: use Save 保存 at the bottom. A picture of the tray is kept with it.</p>
       )}
     </>
   );

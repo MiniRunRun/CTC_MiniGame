@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Recipe pictures + starter recipes, step 5 of LAB_UI_RESEARCH
+
+**Done:** the owner asked for step 5.
+- **Thumbnails:** Save keeps a 96 px JPEG of the 3D tray with the recipe (`Recipe.thumb`, ~3–4 KB in
+  localStorage). `lab/capture.ts` reads the tray canvas from the page (`.lab-view canvas`; LabView now sets
+  `preserveDrawingBuffer`), center-cropped. If nothing is drawn yet it saves no picture. A first version kept the
+  grabber in module state; Vite hot reload left two copies of that module, so it was changed to the DOM read.
+- **Starters 起步** (`labStore.STARTERS`, `applyStarter`): Default 默认, Pearl spots 珍珠斑点, Dream clouds 梦境云,
+  Glitch cells 故障细胞, Toon stripes 木刻条纹, plus B&W print 黑白图案 (still `monoPrint`, which also sets the
+  View). Other starters set the View back to plain (no Mono, default background).
+- **Recipes section** is now a 3-column grid of picture tiles: Starters, then Saved 我的配方 (click = load, ✕ =
+  delete). Tiles without a picture (starters, older saves) show A's and B's ramps side by side + "Style + Style".
+- Checked in a tab of my own: every starter sets the layers as expected, Save stores a picture, no console errors.
+  The test recipes were removed afterwards (localStorage back to empty, as before). Build passes.
+
+**Not finished / known issues:** mask thumbnails in the pattern picker (also in step 5 of the doc) are **not** done:
+they need each of ~55 patterns rendered to a picture; left for later. Starters' swatches show ramps even when a
+layer uses its own colors. Recipes still don't store the View (background / Mono).
+**Next:** owner's feedback on the whole new Lab; mask thumbnails if wanted.
+
 ## 2026-12-08 — Core vs More in the shared editors, step 4 of LAB_UI_RESEARCH (Lab + Garden)
 
 **Done:** the owner said yes to changing the Garden too ("可以，一起改").

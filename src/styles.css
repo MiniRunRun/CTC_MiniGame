@@ -106,10 +106,6 @@ body {
 
 /* Lab: saved experiments */
 .text-input { flex: 1; min-width: 0; font: inherit; font-size: 12px; color: #e6e6e6; background: #1d1f24; border: 1px solid #3a3d44; border-radius: 4px; padding: 4px 6px; }
-.recipes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.recipes li { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 6px; align-items: center; font-size: 12px; }
-.recipes li .zh { grid-column: 1; grid-row: 2; color: #9a9ca3; font-size: 11px; }
-.recipes li button { grid-row: 1 / span 2; }
 .panel-head .zh { color: #9a9ca3; font-size: 13px; }
 
 /* Color → Spectrum: drag-on-ball direction picker */
@@ -202,3 +198,19 @@ button.layer-eye:hover { border-color: #7fbf8f; }
 .more summary { cursor: pointer; padding: 6px 0 0; font-size: 12px; color: #9a9ca3; }
 .more summary .dim { color: #7fbf8f; }
 .more-body { display: grid; gap: 10px; padding-top: 10px; }
+
+/* Lab: Recipes 配方 as picture tiles (saved thumbnail, or A | B ramps for starters / older saves) */
+.recipe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.recipe-cell { position: relative; display: grid; }
+.recipe-tile {
+  display: grid; gap: 4px; padding: 4px; font: inherit; font-size: 11px; color: #c4c6cc; text-align: left; cursor: pointer;
+  background: #1d1f24; border: 1px solid #3a3d44; border-radius: 6px;
+}
+.recipe-tile:hover { border-color: #7fbf8f; }
+.recipe-thumb { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.recipe-thumb.swatch { position: relative; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.recipe-thumb.swatch em { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 3px; font-size: 9px; font-style: normal; color: #fff; background: rgba(0, 0, 0, 0.45); }
+.recipe-thumb.bw { background: repeating-linear-gradient(90deg, #000 0 6px, #fff 6px 9px); }
+.recipe-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recipe-remove { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; padding: 0; font-size: 10px; line-height: 1; color: #fff; background: rgba(0, 0, 0, 0.55); border: none; border-radius: 50%; cursor: pointer; }
+.recipe-remove:hover { background: #a33; }

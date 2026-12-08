@@ -1,6 +1,6 @@
 # Lab 实验室 panel — UI research and reorganization proposal
 
-Written 2026-12-08. Status: **steps 1–4 built (2026-12-08), step 5 still a proposal.** The owner said the Lab page (`#lab`) is "太乱了"
+Written 2026-12-08. Status: **steps 1–5 built (2026-12-08), except mask thumbnails in the picker (step 5).** The owner said the Lab page (`#lab`) is "太乱了"
 (too messy). This doc lists what makes it messy (measured in the browser), what good material tools do, and a new
 structure with a small step-by-step plan. Once the owner picks options, record them in `docs/DECISIONS.md`.
 

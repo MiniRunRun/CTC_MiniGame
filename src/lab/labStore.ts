@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { DEFAULT_SPEC, MONO_DEFAULT, RAMP_PRESETS, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
+import { captureLab } from "./capture";
 
 export interface LabLayer {
   color: ColorSpec;
@@ -15,6 +16,8 @@ export interface Recipe {
   name: string;
   a: LabLayer;
   mix: MixSpec;
+  /** Small JPEG of the tray when it was saved (capture.ts). Older recipes have none: a color swatch shows instead. */
+  thumb?: string;
 }
 
 const STORAGE = "flower-lab-recipes";
@@ -45,6 +48,35 @@ export interface LastSent {
   prev: { color: ColorSpec; material: MaterialSpec; mix: MixSpec };
 }
 
+const BACKGROUND = "#1d1f24";
+
+/** Make a starter from the starting experiment: A and B get a new style / colors, B a new mask and blend. */
+function starter(
+  name: string,
+  a: { type: MaterialType; color?: Partial<ColorSpec> },
+  b: { type: MaterialType; color?: Partial<ColorSpec> },
+  mix: Partial<MixSpec>,
+): Recipe {
+  const s = start();
+  return {
+    name,
+    a: { color: { ...s.a.color, ...a.color }, material: { ...s.a.material, type: a.type } },
+    mix: { ...s.mix, ...mix, on: true, color: { ...s.mix.color, ...b.color }, material: { ...s.mix.material, type: b.type } },
+  };
+}
+
+/**
+ * Built-in starters 起步配方 (Recipes section, before the saved ones). They set the material only and turn the
+ * View back to plain (no Mono, default background). B&W print is separate: it also changes the View (monoPrint).
+ */
+export const STARTERS: Recipe[] = [
+  { name: "Default 默认", ...start() },
+  starter("Pearl spots 珍珠斑点", { type: "natural", color: { by: "along", ramp: ["#f6d6e4", "#e98bb0"], repeat: 1 } }, { type: "pearl" }, { mask: "spots", blend: "cut", scale: 8, balance: 0.45, softness: 0, invert: false }),
+  starter("Dream clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
+  starter("Glitch cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
+  starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
+];
+
 interface LabState {
   a: LabLayer;
   lastSent: LastSent | null;
@@ -64,6 +96,8 @@ interface LabState {
   randomize: (what: "all" | "mask" | "styles") => void;
   save: (name: string) => void;
   load: (i: number) => void;
+  /** Start from a built-in starter (STARTERS[i]); also sets the View back to plain. */
+  applyStarter: (i: number) => void;
   remove: (i: number) => void;
   /** Copy the experiment onto a flower part (its Color, Material and Mix). */
   sendTo: (part: PartName) => void;
@@ -94,7 +128,7 @@ export const useLab = create<LabState>((set, get) => ({
   recipes: loadRecipes(),
   lastSent: null,
   spin: true,
-  background: "#1d1f24",
+  background: BACKGROUND,
   effect: "none",
   mono: MONO_DEFAULT,
   monoPrint: () =>
@@ -134,13 +168,17 @@ export const useLab = create<LabState>((set, get) => ({
     }),
   save: (name) => {
     const s = get();
-    const recipes = [...s.recipes, { name, a: s.a, mix: s.mix }];
+    const recipes = [...s.recipes, { name, a: s.a, mix: s.mix, thumb: captureLab() }];
     saveRecipes(recipes);
     set({ recipes });
   },
   load: (i) => {
     const r = get().recipes[i];
     if (r) set({ a: r.a, mix: { ...r.mix, on: true } });
+  },
+  applyStarter: (i) => {
+    const r = STARTERS[i];
+    if (r) set({ a: r.a, mix: { ...r.mix, on: true }, effect: "none", background: BACKGROUND });
   },
   remove: (i) => {
     const recipes = get().recipes.filter((_, k) => k !== i);
