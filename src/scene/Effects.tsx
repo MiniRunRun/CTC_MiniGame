@@ -5,6 +5,9 @@
 //   2. blur it a lot (separable Gaussian, horizontal + vertical, a few rounds) → shapes melt, edges get halos
 //   3. gradient map: brightness → a 5-color ramp (optionally repeated = contour rings),
 //      sampled 3 times with small offsets for color fringes, plus film grain. Writes sRGB straight to the screen.
+// Mono 黑白照片 (from the user's black-and-white reference: patterned shapes on black, glowing whites):
+//   render → one pass: brightness only, contrast / brightness, halation (bright parts bleed light into the dark
+//   around them: two rings of taps on the over-bright parts), slight lens softness, a little vignette, film grain.
 // Uses three.js' own EffectComposer; no extra library.
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -13,6 +16,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { usePlant } from "../state/store";
+import { MONO_DEFAULT } from "../plant/spec";
 import { HASH, PINGPONG, rampN } from "./glsl";
 
 const VERTEX = /* glsl */ `
@@ -73,6 +77,51 @@ void main() {
 }`,
 };
 
+const MonoShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    px: { value: new THREE.Vector2() }, // one pixel in UV
+    contrast: { value: 1.5 },
+    brightness: { value: 0 },
+    halation: { value: 0.6 },
+    soft: { value: 0.3 },
+    grain: { value: 0.35 },
+    time: { value: 0 },
+  },
+  vertexShader: VERTEX,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse; uniform vec2 px;
+uniform float contrast, brightness, halation, soft, grain, time;
+varying vec2 vUv;
+${HASH}
+float lum(vec2 uv) {
+  vec3 c = texture2D(tDiffuse, uv).rgb;
+  float l = pow(clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0), 1.0 / 2.2);
+  return clamp((l - 0.5) * contrast + 0.5 + brightness, 0.0, 1.0);
+}
+void main() {
+  float l = lum(vUv);
+  // Lens softness: a small 4-tap blur mixed in.
+  float r = 1.5 * soft;
+  float b = (lum(vUv + px * vec2(r, r)) + lum(vUv + px * vec2(-r, r)) + lum(vUv + px * vec2(r, -r)) + lum(vUv + px * vec2(-r, -r))) * 0.25;
+  l = mix(l, b, soft * 0.8);
+  // Halation: light from bright parts nearby (two rings, 12 taps each, rotated per pixel to hide the pattern).
+  float h = 0.0;
+  float a0 = hash21(vUv * 731.0) * 6.2831853;
+  for (int i = 0; i < 12; i++) {
+    float a = a0 + float(i) * 0.5235988;
+    vec2 d = vec2(cos(a), sin(a));
+    h += smoothstep(0.55, 1.0, lum(vUv + d * px * 6.0)) * 0.6;
+    h += smoothstep(0.55, 1.0, lum(vUv + d * px * 16.0)) * 0.4;
+  }
+  l += h / 12.0 * halation * 0.55 * (1.0 - l * 0.5);
+  vec2 v = vUv - 0.5;
+  l *= 1.0 - 0.35 * smoothstep(0.3, 0.9, dot(v, v) * 2.4);
+  l += (hash21(vUv * 1000.0 + time) - 0.5) * grain * 0.16;
+  gl_FragColor = vec4(vec3(clamp(l, 0.0, 1.0)), 1.0); // sRGB grey
+}`,
+};
+
 const BLUR_ROUNDS = 3;
 
 export default function Effects() {
@@ -90,7 +139,9 @@ export default function Effects() {
     }
     const ramp = new ShaderPass(RampShader);
     composer.addPass(ramp);
-    return { composer, blurs, ramp };
+    const mono = new ShaderPass(MonoShader);
+    composer.addPass(mono);
+    return { composer, blurs, ramp, mono };
   }, [gl, scene, camera]);
 
   useEffect(() => () => chain.composer.dispose(), [chain]);
@@ -102,6 +153,21 @@ export default function Effects() {
 
   // Settings → uniforms.
   useEffect(() => {
+    const isMono = fx.mode === "mono";
+    chain.ramp.enabled = !isMono;
+    chain.mono.enabled = isMono;
+    if (isMono) {
+      chain.blurs.forEach((p) => (p.enabled = false));
+      const m = fx.mono ?? MONO_DEFAULT;
+      const u = chain.mono.uniforms;
+      u.px.value.set(1 / size.width, 1 / size.height); // one CSS pixel
+      u.contrast.value = m.contrast;
+      u.brightness.value = m.brightness;
+      u.halation.value = m.halation;
+      u.soft.value = m.soft;
+      u.grain.value = m.grain;
+      return;
+    }
     // Blur radius grows with the slider; it's relative to screen height so it looks the same at any size.
     const stepPx = fx.blur * size.height * 0.012;
     chain.blurs.forEach((p, i) => {
@@ -121,11 +187,12 @@ export default function Effects() {
     u.repeat.value = fx.repeat;
     u.aberration.value = fx.aberration;
     u.grain.value = fx.grain;
-  }, [chain, fx, size]);
+  }, [chain, fx, size, gl]);
 
   // Priority 1 = we draw the frame instead of react-three-fiber's default render.
   useFrame((state) => {
     chain.ramp.uniforms.time.value = state.clock.elapsedTime % 100;
+    chain.mono.uniforms.time.value = state.clock.elapsedTime % 100;
     chain.composer.render();
   }, 1);
 

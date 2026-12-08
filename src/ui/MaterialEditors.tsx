@@ -6,6 +6,7 @@ import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
 import { PatternPicker, TslControls } from "./PatternPicker";
 import { TSL } from "../scene/tslTextures";
+import { isSurfacePattern } from "../scene/patterns";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
@@ -262,7 +263,7 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
   );
 }
 
-/** Natural → Pattern 图案: a 3D pattern through the part (scene/surface.ts). */
+/** Natural → Pattern 图案: a 3D pattern through the part, or drawn along its surface (scene/surface.ts). */
 export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Partial<PatternSpec>) => void }) {
   return (
     <div className="subgroup">
@@ -273,7 +274,9 @@ export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Parti
           // A TSL Texture is a full image: show it whole; height-only ones need Bump to be seen.
           const t = TSL[type];
           const wasTsl = !!TSL[p.type];
-          set({ type, ...(t && !wasTsl ? { amount: 1 } : {}), ...(t?.height && p.bump === 0 ? { bump: 0.6 } : {}) });
+          // A Surface pattern starts crisp and fully shown, like printed fabric.
+          const surf = isSurfacePattern(type) && !isSurfacePattern(p.type) ? { amount: 1, sharp: Math.max(p.sharp ?? 0, 0.8) } : {};
+          set({ type, ...(t && !wasTsl ? { amount: 1 } : {}), ...(t?.height && p.bump === 0 ? { bump: 0.6 } : {}), ...surf });
         }}
         extra={[{ value: "none", label: "None 无" }]}
       />
@@ -287,6 +290,19 @@ export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Parti
               <ColorPicker label="Color 图案颜色" value={p.color} onChange={(color) => set({ color })} />
             </>
           )}
+          {!isSurfacePattern(p.type) && (
+            <Choice
+              label="Map 贴法"
+              value={p.map ?? "solid"}
+              onChange={(map) => set({ map })}
+              options={[
+                { value: "solid", label: "Solid 3D 实体" },
+                { value: "surface", label: "Surface 沿表面" },
+              ]}
+            />
+          )}
+          <Slider label="Sharp 锐利" value={p.sharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(sharp) => set({ sharp })} />
+          <Slider label="Bleed 扎染渗边" value={p.bleed ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(bleed) => set({ bleed })} />
           <Slider label={TSL[p.type] ? "Amount 显示强度" : "Amount 颜色强度"} value={p.amount} min={0} max={1} step={0.01} format={pct} onChange={(amount) => set({ amount })} />
           <Slider label="Bump 凹凸" value={p.bump} min={0} max={1} step={0.01} format={pct} onChange={(bump) => set({ bump })} />
           <Slider label="Holes 镂空" value={p.holes} min={0} max={1} step={0.01} format={pct} onChange={(holes) => set({ holes })} />
@@ -294,7 +310,11 @@ export function PatternControls({ p, set }: { p: PatternSpec; set: (patch: Parti
           <Slider label="Fade 褪色" value={p.fade} min={0} max={1} step={0.01} format={pct} onChange={(fade) => set({ fade })} />
           <Slider label="Glow 发光" value={p.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
           <Slider label="Flow 流动" value={p.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
-          <p className="hint">The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift.</p>
+          <p className="hint">
+            {isSurfacePattern(p.type) || p.map === "surface"
+              ? "Drawn along the surface: follows each blade from base to tip and wraps round stems. Sharp = hard two-tone edges; Bleed = ragged ikat-dyed edges."
+              : "The pattern runs through the part like a solid material. Depth lets it glow from inside; Fade makes it see-through; Flow lets it drift."}
+          </p>
         </>
       )}
     </div>

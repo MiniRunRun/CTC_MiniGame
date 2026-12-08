@@ -12,12 +12,18 @@
 //                lets it glow through — a cheap raymarch that reads as jelly / glass with something inside.
 //   fade / glow / flow  the pattern also makes the part see-through (worn), gives off light, or drifts over time
 //                (uSfTime, advanced by Plant.tsx).
+//   surface map  Pattern → Map 贴法 "surface" 沿表面 (and the Surface patterns: stripes, bands, dots, triangles, ikat
+//                zigzag, checker): the pattern is drawn in the part's (aAcross, aAlong) coordinates instead of 3D, so
+//                it follows each blade from base to tip and wraps round stems and balls. Round parts (SF_ROUND) pass
+//                across as (cos, sin) of its angle, so the wrap has no seam. Sharp 锐利 cuts the pattern into hard
+//                two-tone edges; Bleed 渗边 smears them in ragged threads along the part (ikat dyeing).
 //   translucency Natural → Translucency 透光: thin parts lit from behind glow in a deeper version of their color.
 // Where it hooks in (MeshStandard/Physical fragment): after <color_fragment> (image, pattern color, holes, depth),
 // after <normal_fragment_maps> (bump), after <lights_fragment_end> (translucency).
 import * as THREE from "three";
 import type { ColorSpec, PatternSpec } from "../plant/spec";
 import { ALONG, PATTERN, PATTERN_TYPE } from "./glsl";
+import { isSurfacePattern } from "./patterns";
 import { TSL, TSL_HELPERS, tslFunction, tslUniforms } from "./tslTextures";
 import { patchShader } from "./shaderPatch";
 
@@ -27,11 +33,20 @@ export interface SurfaceOptions {
   translucency?: number;
   size: number; // the part's length: patterns and projections are measured in part lengths
   bounds?: THREE.Sphere; // part-space bounding sphere: TSL Textures are centered on it (radius → 1)
+  round?: boolean; // round part (stem, ball): across is an angle around it (surface patterns wrap without a seam)
 }
 
 
 
 const VERT_HEAD = /* glsl */ `
+#ifdef SF_SURFACE
+${ALONG}
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
+varying vec3 vSfS;
+#endif
 #ifdef SF_IMAGE_WRAP
 ${ALONG}
 #ifndef ATTR_ACROSS
@@ -75,6 +90,22 @@ vSfUv = vec2(aAcross, aAlong);
   vSfObjN = objectNormal;
   vec3 sfCam = (inverse(sfM) * vec4(cameraPosition, 1.0)).xyz;
   vSfView = (position - sfCam) / uSfSize; // camera → point, in part lengths
+  #ifdef SF_SURFACE
+  {
+    // Surface map: (across, along) instead of the 3D position. 3D patterns get a matching point on a sheet / tube.
+    #ifdef SF_ROUND
+      vSfS = vec3(cos(6.2831853 * aAcross), sin(6.2831853 * aAcross), aAlong);
+      vec3 sfS3 = vec3(vSfS.x * 0.3, aAlong, vSfS.y * 0.3);
+    #else
+      vSfS = vec3(aAcross, 0.0, aAlong);
+      vec3 sfS3 = vec3((aAcross - 0.5) * 0.4, aAlong, 0.0);
+    #endif
+    vSfObj = sfS3 + sfOff;
+    #ifdef SF_TSL
+      vSfLoc = sfS3 * 2.0 - vec3(0.0, 1.0, 0.0);
+    #endif
+  }
+  #endif
 }
 #endif
 `;
@@ -96,15 +127,38 @@ varying vec3 vSfObj;
 varying vec3 vSfObjN;
 varying vec3 vSfView;
 #endif
+#ifdef SF_SURFACE
+varying vec3 vSfS;
+#endif
 #ifdef SF_PATTERN
 uniform int uSfType;
-uniform float uSfScale, uSfAmount, uSfBump, uSfHoles, uSfDepth, uSfFade, uSfGlow, uSfFlow, uSfTime;
+uniform float uSfScale, uSfAmount, uSfBump, uSfHoles, uSfDepth, uSfFade, uSfGlow, uSfFlow, uSfTime, uSfSharp, uSfBleed;
 uniform vec3 uSfColor;
 ${PATTERN}
+// Bleed (ikat): each thread across the part is shifted along it by its own amount, plus a ragged wobble.
+float sfBleed(vec2 q) {
+  return uSfBleed * ((hash21(vec2(floor(q.x * 10.0), 3.7)) - 0.5) * 0.5 + (noise3(vec3(q.x * 12.0, q.y * 1.5, 0.0)) - 0.5) * 0.6);
+}
 float sfPattern(vec3 p) {
   // Flow: the solid pattern drifts through the part.
-  return patternAt(uSfType, p + vec3(0.0, uSfTime * uSfFlow * 0.6, uSfTime * uSfFlow * 0.25));
+  p += vec3(0.0, uSfTime * uSfFlow * 0.6, uSfTime * uSfFlow * 0.25);
+  if (uSfBleed > 0.0) p.y += sfBleed(p.xz + p.zx * 0.7);
+  return patternAt(uSfType, p);
 }
+#ifdef SF_SURFACE
+// Surface pattern at this pixel: (across, along) → repeats (a whole number around), Bleed, Flow.
+float sfSurface() {
+  #ifdef SF_ROUND
+    float u = atan(vSfS.y, vSfS.x) / 6.2831853 + 0.5;
+  #else
+    float u = vSfS.x;
+  #endif
+  vec2 q = vec2(u * max(1.0, floor(uSfScale + 0.5)), vSfS.z * uSfScale * 2.0);
+  q.y -= uSfTime * uSfFlow * 0.6;
+  if (uSfBleed > 0.0) q.y += sfBleed(q);
+  return surfPattern(uSfType, q);
+}
+#endif
 #ifdef SF_TSL
 uniform float uSfP[10];
 uniform vec3 uSfC[4];
@@ -142,9 +196,17 @@ vec4 sfT = sfTsl(vSfLoc, vSfOff);
 float sfPat = sfT.a;
 vec3 sfCol = sfT.r < -50.0 ? diffuseColor.rgb : max(sfT.rgb, vec3(0.0)); // −100 = height only: keep the part's color
 #else
+#ifdef SF_SURFACE
+float sfPat = uSfType >= SURFACE_FIRST ? sfSurface() : sfPattern(vSfObj * uSfScale);
+#else
 float sfPat = sfPattern(vSfObj * uSfScale);
+#endif
 vec3 sfCol = uSfColor;
 #endif
+if (uSfSharp > 0.0) { // Sharp: soft → hard two-tone edge
+  float sfW = 0.5 * (1.0 - uSfSharp) + 0.015;
+  sfPat = smoothstep(0.5 - sfW, 0.5 + sfW, sfPat);
+}
 if (uSfHoles > 0.0 && sfPat > 1.0 - uSfHoles * 0.95) discard;
 #ifdef SF_TSL
 diffuseColor.rgb = mix(diffuseColor.rgb, sfCol, uSfAmount); // a TSL Texture is a full color image
@@ -218,6 +280,10 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
     if (pat.depth > 0) defs.push("SF_DEPTH");
   }
   if (pat || o.image?.project) defs.push("SF_POS");
+  if (pat && (pat.map === "surface" || isSurfacePattern(pat.type))) {
+    defs.push("SF_SURFACE");
+    if (o.round) defs.push("SF_ROUND");
+  }
   if (trans > 0) defs.push("SF_TRANS");
   const uniforms: Record<string, { value: unknown }> = {
     uSfSize: { value: Math.max(o.size, 0.01) },
@@ -236,6 +302,8 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
       uSfFade: { value: pat.fade },
       uSfGlow: { value: pat.glow },
       uSfFlow: { value: pat.flow },
+      uSfSharp: { value: pat.sharp ?? 0 },
+      uSfBleed: { value: pat.bleed ?? 0 },
       uSfTime: { value: 0 },
     });
     if (tsl) {

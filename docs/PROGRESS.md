@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-07 — Surface patterns + Mono black-and-white photo effect
+
+**Done:** the owner showed a black-and-white reference: printed patterns that follow each shape (stripes along leaves,
+bands on petals, dots on a ball, ikat zigzag, triangles), hard white-on-dark, glowing whites, old-photo grain.
+- Pattern → **Map 贴法**: Solid 3D 实体 (as before) / Surface 沿表面 — drawn in the part's (aAcross, aAlong), so it
+  follows each blade and wraps round stems (round parts use cos/sin of the angle: no seam).
+- New **Surface 沿表面** pattern group: Stripes 纵条纹, Bands 横带, Dots 波点, Triangles 三角格, Ikat Zigzag 伊卡特锯齿,
+  Checker 棋盘 (always surface-mapped; whole number of repeats around).
+- **Sharp 锐利** (soft → hard two-tone edge) and **Bleed 扎染渗边** (edges shifted per thread + ragged wobble, ikat) on
+  every pattern.
+- Effect **Mono 黑白照片**: grey only, Contrast, Brightness, Halation 白光晕 (whites bleed light into the dark), Soft 柔焦,
+  Grain, light vignette. Plus **Apply pattern set 一键黑白图案**: one surface pattern per part, dark base, white print,
+  black background, ground hidden.
+Checked in the browser: surface patterns on stem / leaves / petals / sepals, Mono effect on black.
+
+**Not finished / known issues:** the zigzag on round parts and checker need an even repeat count to close perfectly;
+surface patterns on fused / piece shapes use their own across / along (may look different).
+
 ## 2026-12-07 — Grass show / hide, grass form + material, White world
 
 **Done:** the owner asked for a way to show or hide the grass, an all-white world, and grass form / material options.

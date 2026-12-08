@@ -11,7 +11,7 @@ export interface PatternInfo {
   group: string;
 }
 
-export const PATTERN_GROUPS = ["Basic 基础", "Nature 自然", "Animal 动物", "Stone & Material 材质", "Geometric 几何", "Light 光"];
+export const PATTERN_GROUPS = ["Surface 沿表面", "Basic 基础", "Nature 自然", "Animal 动物", "Stone & Material 材质", "Geometric 几何", "Light 光"];
 
 /** Order = GLSL id (patternAt(type, p) in glsl.ts); never reorder, only append (ids are in saved flowers by name, not number, but keep it tidy). */
 export const PATTERNS: PatternInfo[] = [
@@ -62,6 +62,13 @@ export const PATTERNS: PatternInfo[] = [
   { value: "stars", label: "Stars 星点", group: "Light 光" },
   { value: "gasGiant", label: "Gas Giant 气态行星带", group: "Light 光" },
   { value: "photosphere", label: "Photosphere 太阳米粒", group: "Light 光" },
+  // Surface 沿表面: drawn in (across, along), so they follow each blade (surface.ts). Keep these last (SURFACE_FIRST).
+  { value: "stripes", label: "Stripes 纵条纹", group: "Surface 沿表面" },
+  { value: "bands", label: "Bands 横带", group: "Surface 沿表面" },
+  { value: "dots", label: "Dots 波点", group: "Surface 沿表面" },
+  { value: "triangles", label: "Triangles 三角格", group: "Surface 沿表面" },
+  { value: "zigzag", label: "Ikat Zigzag 伊卡特锯齿", group: "Surface 沿表面" },
+  { value: "checker", label: "Checker 棋盘", group: "Surface 沿表面" },
 ];
 
 /** Pattern name → GLSL id (0 = none). */
@@ -69,3 +76,7 @@ export const PATTERN_ID: Record<PatternType, number> = Object.fromEntries([
   ["none", 0],
   ...PATTERNS.map((p, i) => [p.value, i + 1]),
 ]) as Record<PatternType, number>;
+
+/** First surface pattern id: ids from here on are drawn in (across, along) (glsl.ts surfPattern). */
+export const SURFACE_FIRST = PATTERN_ID.stripes;
+export const isSurfacePattern = (t: PatternType) => t !== "none" && PATTERN_ID[t] >= SURFACE_FIRST;

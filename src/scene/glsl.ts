@@ -98,6 +98,7 @@ attribute float aAlong;
 
 /** Pattern type → number used by patternAt() (PatternSpec.type); the list and menu groups live in patterns.ts. */
 export { PATTERN_ID as PATTERN_TYPE } from "./patterns";
+import { SURFACE_FIRST } from "./patterns";
 
 /**
  * 3D procedural patterns, 0–1 (scene/surface.ts Pattern, scene/mix.ts mask): `float patternAt(int type, vec3 p)`
@@ -129,7 +130,29 @@ vec2 sfCells(vec3 p) {
   }
   return sqrt(vec2(d1, d2));
 }
+#define SURFACE_FIRST ${SURFACE_FIRST}
+// Surface patterns (ids ≥ SURFACE_FIRST), 0–1, at q = (across, along) already scaled to repeats; q.x has a whole
+// number of repeats around a round part, so they close without a seam.
+float surfPattern(int type, vec2 q) {
+  int k = type - SURFACE_FIRST;
+  float tau = 6.2831853;
+  if (k == 0) return 0.5 + 0.5 * cos(tau * q.x);                                   // stripes along the part
+  if (k == 1) return 0.5 + 0.5 * cos(tau * (q.y + 0.08 * sin(tau * q.x) + 0.04 * sin(tau * 3.0 * q.x + q.y))); // bands
+  if (k == 2) {                                                                     // dots, every other row shifted
+    float row = floor(q.y);
+    vec2 f = fract(vec2(q.x + 0.5 * mod(row, 2.0), q.y)) - 0.5;
+    return 1.0 - smoothstep(0.24, 0.3, length(f));
+  }
+  if (k == 3) {                                                                     // triangles, up / down by row
+    vec2 f = fract(q);
+    float y = mod(floor(q.y), 2.0) < 1.0 ? f.y : 1.0 - f.y;
+    return smoothstep(-0.04, 0.04, y - abs(f.x - 0.5) * 2.0);
+  }
+  if (k == 4) return 0.5 + 0.5 * cos(tau * (q.y + abs(fract(q.x) - 0.5) * 1.2));   // zigzag (chevrons)
+  return 0.5 + 0.5 * clamp(sin(tau * q.x * 0.5) * sin(tau * q.y * 0.5) * 8.0, -1.0, 1.0); // checker
+}
 float patternAt(int type, vec3 p) {
+  if (type >= SURFACE_FIRST) return surfPattern(type, p.xy); // solid use (Mix masks): the part's x / y
   // Basic patterns only (ids 1–5); the TSL Textures (marble, wood and ids ≥ 8) are in tslTextures.ts.
   if (type == 1) return smoothstep(0.3, 0.75, sfFbm(p));
   if (type == 5) { // cracks: thin wavy lines where cells meet, big cracks + finer ones between

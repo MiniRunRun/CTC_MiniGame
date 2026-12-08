@@ -168,7 +168,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
   const petal = o.petal && !leaf ? (m.petal ?? PETAL_LOOK_DEFAULT) : 0;
-  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf || petal > 0 ? 0 : m.translucency, size: o.size, bounds: o.bounds });
+  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf || petal > 0 ? 0 : m.translucency, size: o.size, bounds: o.bounds, round: !o.doubleSide });
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   // Petals let a little light through even at Translucency 0 (they are only a few cells thick).
   if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);

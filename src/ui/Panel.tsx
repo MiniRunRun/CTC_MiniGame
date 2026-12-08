@@ -11,7 +11,8 @@ import { ColorEditor, MaterialEditor } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { GRASS_DEFAULT, GRASS_FORMS, GRASS_LOOK_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_FORMS, GRASS_LOOK_DEFAULT, MONO_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import type { MonoSpec, PatternType } from "../plant/spec";
 import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
@@ -669,8 +670,10 @@ function EffectControls() {
         options={[
           { value: "none", label: "None 无" },
           { value: "dream", label: "Dream 梦境" },
+          { value: "mono", label: "Mono 黑白照片" },
         ]}
       />
+      {e.mode === "mono" && <MonoControls />}
       {e.mode === "dream" && (
         <>
           <p className="hint">Blurs the picture, then recolors it by brightness with the ramp below.</p>
@@ -685,6 +688,50 @@ function EffectControls() {
       )}
     </>
   );
+}
+
+/** Mono 黑白照片 screen effect settings, plus a one-click black-and-white pattern set for the whole plant. */
+function MonoControls() {
+  const e = usePlant((st) => st.spec.effect);
+  const update = usePlant((st) => st.update);
+  const m = e.mono ?? MONO_DEFAULT;
+  const set = (patch: Partial<MonoSpec>) => update("effect", { mono: { ...m, ...patch } });
+  return (
+    <>
+      <p className="hint">Black-and-white photo: whites glow into the dark around them, slight softness, film grain.</p>
+      <button type="button" className="ghost" onClick={applyMonoPatterns}>Apply pattern set 一键黑白图案</button>
+      <p className="hint">Gives every part a surface pattern (stripes on leaves, bands on petals, dots on the center, ikat on sepals, dashes on the stem), dark base, white print; black background, ground hidden.</p>
+      <Slider label="Contrast 对比度" value={m.contrast} min={0.5} max={3} step={0.05} format={(v) => v.toFixed(2)} onChange={(contrast) => set({ contrast })} />
+      <Slider label="Brightness 亮度" value={m.brightness} min={-0.5} max={0.5} step={0.01} format={(v) => v.toFixed(2)} onChange={(brightness) => set({ brightness })} />
+      <Slider label="Halation 白光晕" value={m.halation} min={0} max={1} step={0.01} format={pct} onChange={(halation) => set({ halation })} />
+      <Slider label="Soft 柔焦" value={m.soft} min={0} max={1} step={0.01} format={pct} onChange={(soft) => set({ soft })} />
+      <Slider label="Grain 颗粒" value={m.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+    </>
+  );
+}
+
+/** One surface pattern per part, after the user's black-and-white reference. */
+const MONO_SET: Record<PartName, { type: PatternType; scale: number; bleed?: number }> = {
+  stem: { type: "bands", scale: 12 },
+  leaves: { type: "stripes", scale: 5 },
+  petals: { type: "bands", scale: 2.5 },
+  center: { type: "dots", scale: 10 },
+  sepals: { type: "zigzag", scale: 4, bleed: 0.5 },
+  fruit: { type: "dots", scale: 8 },
+};
+function applyMonoPatterns() {
+  const st = usePlant.getState();
+  for (const part of Object.keys(MONO_SET) as PartName[]) {
+    const cur = st.spec.parts[part].material;
+    const set = MONO_SET[part];
+    usePlant.getState().setPart(part, "material", {
+      type: "natural",
+      pattern: { ...cur.pattern, type: set.type, scale: set.scale, color: "#ffffff", amount: 1, sharp: 0.85, bleed: set.bleed ?? 0, map: "surface", holes: 0, fade: 0, depth: 0, glow: 0.15 },
+    });
+    // Dark base so the white print reads (Color: one dark grey).
+    usePlant.getState().setPart(part, "color", { by: "along", ramp: ["#262626", "#3a3a3a"], repeat: 1 });
+  }
+  usePlant.getState().update("scene", { background: "#000000", ground: false });
 }
 
 /** The part sections, in panel order (01 – 05). Each gets the same four categories (PartSection). */

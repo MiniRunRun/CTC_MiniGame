@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-07 — Surface-mapped patterns use the existing (aAcross, aAlong), not real UVs
+**Choice:** a per-pattern Map 贴法 switch; surface mode reads the aAcross / aAlong every geometry already has
+(ensureAlong), with round parts passing the angle as cos/sin so the wrap has no seam. New surface patterns are
+appended after the TSL ids (SURFACE_FIRST) in the same patternAt list.
+**Why:** the reference's look comes from patterns that follow each shape; our 3D solid patterns can't do that.
+Every part already has these coordinates, so no UV unwrapping is needed, and Mix masks keep working.
+**Alternatives considered:** real UV unwrap of every geometry (big), triplanar projection (doesn't follow blades).
+
+## 2026-12-07 — Mono black-and-white effect as a screen effect
+**Choice:** Effect mode "mono" in Effects.tsx (one pass: grey, contrast, halation from two rings of taps, softness,
+grain), its own `effect.mono` settings, and a one-click pattern set in the panel.
+**Why:** the reference's glow and grain are photographic, i.e. screen-space; keeping it an effect lets any material
+be used underneath. Own settings so it doesn't disturb Dream's.
+
 ## 2026-12-07 — "White world" recolors the environment, not the plant
 **Choice:** `scene.world = "white"` turns ground, grass, backdrop, haze and background white (uniforms on the soil
 and grass shaders, plain white backdrop in PhotoPost, weaker vignette); the plant's own materials are untouched.

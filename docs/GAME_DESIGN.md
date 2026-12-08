@@ -113,6 +113,9 @@ These were not in the user's list. They were added because the 3D needs them; re
   - Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.
+  **Mono 黑白照片** — black-and-white photo (Contrast, Brightness, Halation 白光晕, Soft 柔焦, Grain) and a button
+  "Apply pattern set 一键黑白图案" (surface patterns on every part, white print on dark, black background). From the
+  user's black-and-white patterned-plants reference.
 - **Color By → Spectrum 光谱**: drag a handle on a ball painted with the ramp to set the gradient's direction
   (Flip, Front/Back, X/Y/Z shortcuts; Follow Across shape 按形状 / Facing 按朝向).
 - **Mix 融合** (Material category of every part): a second material B laid over the part by a mask (Noise /
@@ -127,7 +130,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   15-bit color). Settings: Size, Levels, Outline, Paper, Ink; the Natural settings below still apply.
 - **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
   (+ color), and Pattern 图案 None + 47 patterns in a grouped dropdown with ◀ ▶ (Basic / Nature / Animal / Stone & Material / Geometric / Light; the original 7 plus 40 after TSL Textures, list in `src/scene/patterns.ts`; also the Lab / Mix masks) with Scale
-  密度, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度, Fade 褪色, Glow 发光, Flow 流动. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
+  密度, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度, Fade 褪色, Glow 发光, Flow 流动. Plus Map 贴法 (Solid 3D 实体 / Surface 沿表面: the pattern follows each blade and wraps round stems), Sharp 锐利, Bleed 扎染渗边, and a Surface 沿表面 group: Stripes, Bands, Dots, Triangles, Ikat Zigzag, Checker. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
 - **Petal Look 花瓣质感** (Natural material on petals, on by default at 60%): fine veins fanning out from the base,
   thinner paler rim, light glowing through from behind, a soft velvety sheen, a shaded base.
 - **Leaf 叶片** (Natural material on leaves / petals / sepals, after Habel 2007): Veins 叶脉, Vein Pairs 侧脉对数,

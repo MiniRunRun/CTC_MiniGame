@@ -261,7 +261,10 @@ export type PatternType =
   | "crumpled" | "dalmatian" | "entangled" | "fordite" | "grid" | "halftone" | "isolayers" | "isolines" | "karst"
   | "neon" | "perlin" | "polka" | "processedWood" | "protozoa" | "veins" | "paving" | "clay" | "eggs" | "rust"
   | "satin" | "static" | "tiger" | "smoke" | "voronoi" | "drops" | "watermelon" | "waves" | "zebra" | "stars"
-  | "gasGiant" | "photosphere";
+  | "gasGiant" | "photosphere"
+  // Surface 沿表面 (scene/surface.ts): drawn in the part's own (across, along) coordinates, so they follow each
+  // blade / wrap around each stem — stripes along a leaf, bands across a petal, dots on a ball, ikat zigzags.
+  | "stripes" | "bands" | "dots" | "triangles" | "zigzag" | "checker";
 export interface PatternSpec {
   // none / noise 噪声 (fBm clouds) / cells 细胞 (Voronoi edges) / spots 斑点 / scales 鳞片 (each cell darkens to its
   // rim) / cracks 龟裂 (thin, wavy Voronoi lines at two sizes) / marble 大理石 (noise-bent veins) / wood 木纹 (rings)
@@ -279,6 +282,10 @@ export interface PatternSpec {
   // remembers them. Missing = that texture's defaults (optional so older flowers still load).
   params?: Record<string, number[]>;
   colors?: Record<string, string[]>;
+  // Optional (older flowers load without them):
+  map?: "solid" | "surface"; // solid 实体 (3D, through the part) or surface 沿表面 (follows each blade / wraps round)
+  sharp?: number; // 0 – 1, soft gradient → hard two-tone edge
+  bleed?: number; // 0 – 1, ikat 扎染: edges smeared in ragged threads along the part
 }
 
 /**
@@ -406,7 +413,17 @@ export const GRASS_FORMS: Record<string, { label: string; look: Pick<GrassLookSp
 };
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
-export type EffectMode = "none" | "dream";
+export type EffectMode = "none" | "dream" | "mono";
+
+/** Mono 黑白照片 (scene/Effects.tsx): black-and-white photo with glowing whites, after the user's reference. */
+export interface MonoSpec {
+  contrast: number; // 0.5 – 3
+  brightness: number; // -0.5 – 0.5
+  halation: number; // 0 – 1, whites glow and bleed into the dark around them
+  soft: number; // 0 – 1, slight lens softness
+  grain: number; // 0 – 1
+}
+export const MONO_DEFAULT: MonoSpec = { contrast: 1.5, brightness: 0, halation: 0.6, soft: 0.3, grain: 0.35 };
 
 export interface EffectSpec {
   mode: EffectMode; // none / dream 梦境: blur + gradient map, like a blurred thermal photo
@@ -417,6 +434,7 @@ export interface EffectSpec {
   repeat: number; // 1 – 4, the ramp repeats → contour rings
   aberration: number; // 0 – 1, colored fringes at edges
   grain: number; // 0 – 1, film noise
+  mono?: MonoSpec; // Mono 黑白照片 settings (missing = MONO_DEFAULT)
 }
 
 /** Shape settings per part (外形, the Form category's first block). */
