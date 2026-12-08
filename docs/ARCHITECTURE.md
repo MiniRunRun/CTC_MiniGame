@@ -366,6 +366,12 @@ small JSON file, which the garden can reuse later.
   leaves, branches, roots, flower heads, fruits; keeps the `life`-day cotyledons, seed, old-leaf yellowing and
   faded flowers; no wither / droop / hook. Flowers get `blow` (0 → 1, earlier ranks first) → Placement `blow` →
   assemble.ts `flyPetal()` per petal (own start by hash, downwind + lift + spiral + tumble, shrinks out).
+  Since the "Still" update: scatter flowers keep `petals` 1 / `wither` 0 and get `blow` from their own `fadeAt`
+  (FlowerState) or the plant's death, over `blowDays` (makeGrower's 5th arg; Plant.tsx = 3 s of Play).
+  `assemble(spec, layout, {amount, dir})` takes the plant's wind; flyPetal = eased lift + fan out from the flower
+  center, then downwind reach far·(0.35 + 1.3·wind), side swing, tumble + rock about the wind. Assembly `gone`
+  (seed + 0–1) → instanced `aGone` → `scene/dissolve.ts` (noise in rest position + rim/tip bias → discard, pale
+  glowing edge), applied with bloom on petals.
 - `Viewport.tsx`: see-through soil when growing; `TimeLapseCamera` sets a fixed side view framed on the finished
   plant when growth is switched on (restores the default view when off), so the plant grows into the frame.
 

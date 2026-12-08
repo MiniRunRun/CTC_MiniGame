@@ -11,6 +11,7 @@ import { applyMask } from "./mix";
 import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
 import { applyBloom } from "./bloom";
+import { applyDissolve } from "./dissolve";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
 import type { LookUniforms } from "./look";
 import { makeMatcapTexture } from "./matcap";
@@ -78,6 +79,8 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   if (unfoldLength) for (const mat of [pm.material, pm.mix]) if (mat) applyUnfold(mat, unfoldLength);
   // Petals: bend and curl with their own openness and wilting (bloom.ts), the same way.
   if (bloomLength) for (const mat of [pm.material, pm.mix]) if (mat) applyBloom(mat, bloomLength);
+  // Blown petals (scatter death) dissolve while they drift (dissolve.ts).
+  if (bloomLength) for (const mat of [pm.material, pm.mix]) if (mat) applyDissolve(mat, bloomLength);
   return pm;
 }
 

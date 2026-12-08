@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-07 — Scatter flowers go at their fullest; dissolve in the shader
+**Choice:** in scatter death a flower never wilts; its petals blow away at its fade day (or at the plant's death),
+over ~3 s of Play, carried by the plant's own wind, and dissolve via a per-copy `aGone` (seed + amount) noise discard.
+**Why:** the owner's reference (Still, after teamLab) shows petals leaving a flower at its fullest; our flowers had
+already wilted before the decline, so nothing visible blew away. Dissolving in the shader costs nothing extra and
+keeps each petal's holes stable while it flies (seeded, in rest-shape space).
+**Alternatives considered:** dust particles (more geometry and state), shrinking only (the previous look, reads as
+vanishing rather than dissolving).
+
 ## 2026-12-07 — Surface-mapped patterns use the existing (aAcross, aAlong), not real UVs
 **Choice:** a per-pattern Map 贴法 switch; surface mode reads the aAcross / aAlong every geometry already has
 (ensureAlong), with round parts passing the angle as cos/sin so the wrap has no seam. New surface patterns are

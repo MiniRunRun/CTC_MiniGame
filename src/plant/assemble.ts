@@ -32,6 +32,17 @@ export interface Assembly {
   bloom: Record<AnchoredList, number[]>;
   /** Growing State: per-copy brightness shift (−0.06 – 0.06), 0 for a finished plant. */
   tint: Record<AnchoredList, number[]>;
+  /**
+   * Scatter death, petals: how far each blown petal has dissolved, packed as seed + gone (integer part = a per-petal
+   * seed 0 – 996 for its own noise, fraction = 0 whole → 1 gone; scene/dissolve.ts). 0 elsewhere.
+   */
+  gone: Record<AnchoredList, number[]>;
+}
+
+/** The wind the petals are carried by (spec.plantAnimation): strength 0 – 1 and the direction it blows toward. */
+export interface PetalWind {
+  amount: number;
+  dir: number; // radians, plant space: (cos, 0, sin)
 }
 
 export type AnchoredList = "petals" | "sepals" | "receptacles" | "heads" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds";
@@ -52,42 +63,63 @@ export function ringMatrix(r: RingPlacement): THREE.Matrix4 {
     .multiply(new THREE.Matrix4().makeScale(r.scale, r.scale, r.scale));
 }
 
-const WIND = new THREE.Vector3(1, 0.15, 0.35).normalize();
 const _q = new THREE.Quaternion(), _axis = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3(), _r = new THREE.Quaternion();
+const _out = new THREE.Vector3(), _side = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 
-/** A petal `t` (0 → 1) of the way through its flight: carried downwind, lifted, spiralling, tumbling, then shrinking
- *  out of sight. `a`, `b` = this petal's random numbers. */
-function flyPetal(m: THREE.Matrix4, t: number, far: number, a: number, b: number): THREE.Matrix4 {
+/**
+ * A petal `t` (0 → 1) of the way through its flight (after Codrops "Still" / teamLab "Flowers and People"):
+ *   let go   it lifts and fans out from the flower's middle (eased, like a breath)
+ *   carried  the wind takes it downwind, faster as it goes, rising and sinking with gusts, swinging side to side
+ *            like a falling leaf and tumbling slowly; with no wind it still drifts off and sinks a little
+ *   gone     it dissolves from the rim inward while it drifts (dissolve.ts) and shrinks a bit at the very end.
+ * `center` = the flower's middle, `wind` = direction (unit) and strength, `a` / `b` = this petal's own random.
+ */
+function flyPetal(m: THREE.Matrix4, t: number, far: number, center: THREE.Vector3, wind: THREE.Vector3, strength: number, a: number, b: number): THREE.Matrix4 {
   m.decompose(_t, _r, _s);
-  const ang = b * Math.PI * 2 + t * 5;
-  _t.addScaledVector(WIND, far * (0.6 + 0.6 * a) * t * t)
-    .add(new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).multiplyScalar(far * 0.12 * t))
-    .addScaledVector(new THREE.Vector3(0, 1, 0), far * 0.3 * Math.sin(t * Math.PI) * (0.5 + b));
+  _out.copy(_t).sub(center).setY(0);
+  if (_out.lengthSq() < 1e-10) _out.set(Math.cos(b * 6.28), 0, Math.sin(b * 6.28));
+  _out.normalize();
+  _side.set(-wind.z, 0, wind.x);
+  const go = 1 - Math.pow(1 - THREE.MathUtils.smoothstep(t, 0, 0.35), 2); // let go: eased lift and fan
+  const carry = Math.pow(THREE.MathUtils.smoothstep(t, 0.08, 1), 1.5); // carried, speeding up
+  const reach = far * (0.35 + 1.3 * strength) * (0.65 + 0.7 * a);
+  _t.addScaledVector(_out, far * 0.1 * go * (0.7 + 0.6 * b))
+    .addScaledVector(Y, far * (0.05 * go * (0.6 + 0.8 * b) + 0.1 * Math.sin(t * Math.PI) * strength * b - 0.2 * carry * (1 - 0.6 * strength)))
+    .addScaledVector(wind, reach * carry)
+    .addScaledVector(_side, far * 0.07 * Math.sin(t * 9 + b * 6.28) * carry);
+  // Tumble about its own random axis, plus a rock about the wind direction (the falling-leaf swing).
   _axis.set(a - 0.5, 0.6, b - 0.5).normalize();
-  _q.setFromAxisAngle(_axis, t * (3 + 4 * a) * Math.PI).multiply(_r);
-  _s.multiplyScalar(1 - THREE.MathUtils.smoothstep(t, 0.55, 1));
+  _q.setFromAxisAngle(_axis, carry * (2 + 3 * a) * Math.PI);
+  _q2.setFromAxisAngle(wind, Math.sin(t * 9 + b * 6.28) * 0.6 * carry);
+  _q.premultiply(_q2).multiply(_r);
+  _s.multiplyScalar(1 - 0.4 * THREE.MathUtils.smoothstep(t, 0.75, 1));
   return m.compose(_t, _q, _s);
 }
 
-export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
+export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }): Assembly {
   const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
   const anchors: Assembly["anchors"] = lists();
   const wither: Assembly["wither"] = lists();
   const unfold: Assembly["unfold"] = lists();
   const tint: Assembly["tint"] = lists();
   const bloom: Assembly["bloom"] = lists();
-  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint };
+  const gone: Assembly["gone"] = lists();
+  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint, gone };
   /** Add one copy to a list: its matrix, where it is attached, how withered / unfolded / open it is, its tint. */
-  const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0, u = 1, c = 0, b = 1) => {
+  const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0, u = 1, c = 0, b = 1, g = 0) => {
     out[list].push(m);
     anchors[list].push(at);
     wither[list].push(w);
     unfold[list].push(u);
     tint[list].push(c);
     bloom[list].push(b);
+    gone[list].push(g);
   };
-  // Scatter death: petals fly off downwind, a little up first, spiralling and tumbling (Codrops "Still").
+  // Scatter death: petals let go a few at a time, lift and fan out, then the plant's wind carries them off while they
+  // dissolve (Codrops "Still", teamLab "Flowers and People").
   const flyFar = Math.max(spec.stem.length * 0.9, spec.petals.size * 10);
+  const windDir = new THREE.Vector3(Math.cos(petalWind.dir), 0, Math.sin(petalWind.dir));
+  const windAmt = THREE.MathUtils.clamp(petalWind.amount, 0, 1);
   const inner = spec.center.size * 0.35;
   const receptacle = new THREE.Matrix4().makeScale(1, 0.7, 1);
 
@@ -129,12 +161,15 @@ export function assemble(spec: PlantShapes, layout: PlantLayout): Assembly {
         const p = ring32(Math.min(1.35, oi + di * 0.45)).petals[i];
         const k = 1 - di;
         let pm = m.clone().multiply(p).multiply(new THREE.Matrix4().makeScale(k, k, k));
-        const ti = THREE.MathUtils.clamp((blow - h3 * 0.5) / 0.5, 0, 1); // this petal's flight, 0 → 1
+        // A few at a time: each petal lets go at its own moment and flies for 45 % of the blow-away time.
+        const ti = THREE.MathUtils.clamp((blow - h3 * 0.55) / 0.45, 0, 1); // this petal's flight, 0 → 1
+        let g = 0;
         if (ti > 0) {
           if (ti >= 0.99) return; // gone
-          pm = flyPetal(pm, ti, flyFar, h3, h);
+          pm = flyPetal(pm, ti, flyFar, f.position, windDir, windAmt, h3, h);
+          g = Math.floor(h2 * 997) + 0.999 * THREE.MathUtils.smoothstep(ti, 0.35, 0.97);
         }
-        add("petals", pm, f.position, Math.max(w, di * 0.8), 1, c + (h2 - 0.5) * 0.05, ti > 0 ? 1 + 0.06 * Math.sin(ti * 20 + h * 6) : oi);
+        add("petals", pm, f.position, Math.max(w, di * 0.8), 1, c + (h2 - 0.5) * 0.05, ti > 0 ? 1 + 0.06 * Math.sin(ti * 20 + h * 6) : oi, g);
       });
     } else {
       for (const p of r.petals) add("petals", m.clone().multiply(p), f.position, w);

@@ -62,8 +62,9 @@ These were not in the user's list. They were added because the 3D needs them; re
   → two seed leaves open → nodes and leaves from the bottom up → buds → flowers in order (spike bottom-first,
   umbel outside-in) → petals wilt and drop → fruits swell → leaves yellow from the bottom → the plant dries brown
   and droops (docs/GROWTH_RESEARCH.md). Petals bend as they grow: cupped and hooked shut in the bud, rippling open,
-  curling and crinkling as they wilt. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (petals blow away on
-  the wind, then the plant draws back into the soil like a time-lapse run backwards).
+  curling and crinkling as they wilt. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
+  flower stays at its fullest, then its petals let go a few at a time, lift, and are carried off by the plant's wind
+  while they dissolve from the edges; then the plant draws back into the soil like a time-lapse run backwards).
 - **Form → Build 构成** (every part; Stem's also covers receptacles, Sepals' covers buds):
   **Smooth 平滑 / Pieces 拼块 / Fused 融合** (restructure phase 2, see docs/WORKFLOW_PLAN.md).
   - Pieces: the part is rebuilt from primitives (Cube, Sphere, Gem, Cone, Torus, Capsule) placed along its surface.

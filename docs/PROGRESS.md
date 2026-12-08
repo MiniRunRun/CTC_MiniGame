@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-07 — Scatter death: petals carried off by the wind and dissolving (after "Still")
+
+**Done:** the owner asked for the dying flower to blow away and dissolve like Codrops "Still". Re-read the article:
+petals leave a few at a time, lift and fan out (hash-staggered), then the stem retracts; the idea is teamLab's "a
+flower falls apart at its fullest".
+- `growth.ts` scatter: a flower no longer wilts or drops; at its own fade day (or the plant's death) it blows away
+  over `blowDays` (Plant.tsx: ~3 s of Play). Before, the flowers had already wilted long before the decline, so
+  there was nothing left to blow.
+- `assemble.ts flyPetal`: let go (eased lift + fan out from the flower's middle) → carried by the plant's own wind
+  (Wind / Wind Direction of section 08; with no wind they still drift and sink) with a falling-leaf side swing and
+  tumble; each petal leaves at its own moment (45 % of the blow time each).
+- New `scene/dissolve.ts` (`aGone` = seed + gone per copy): the flying petal frays from the rim and tip inward with
+  noise in its own rest shape, a thin pale glowing breaking edge; applied with bloom on petals (and their Mix layer).
+Checked in the browser: petals leaving a few at a time, a near petal crumbling, the decline retracting the plant.
+
+**Not finished / known issues:** shadows still show the whole petal (the shadow pass doesn't run dissolve or wind);
+no separate dust particles.
+
 ## 2026-12-07 — Black-and-white surface look in the Lab
 
 **Done:** the owner asked for the new look in the Lab too.

@@ -120,6 +120,8 @@ export interface FlowerState {
   wither: number; // 0 fresh → 1 dry and brown
   /** Scatter death only: 0 → 1 as the petals let go and blow away (assemble.ts flies each one). */
   blow?: number;
+  /** The day this flower's petals start to fade (wilt / drop, or blow away in scatter death). */
+  fadeAt?: number;
 }
 export interface LeafState {
   size: number;
@@ -165,17 +167,34 @@ const N = 48;
 export type DeathStyle = "wither" | "scatter";
 
 /**
- * The plant on `day`. Scatter death: over the decline the petals let go and fly off on the wind (first ~60%), and
- * from ~35% the stem, leaves, roots and flower heads are grown backwards — the stem shrinks from the tip, the leaves
- * fold back up — until it is gone below the soil. Nothing dries brown or droops. Things that only happen once
- * (cotyledons dropping, the seed emptying, old leaves yellowing, flowers that already faded) stay as they were.
+ * The plant on `day`. Scatter death (after Codrops "Still" / teamLab "Flowers and People": a flower falls apart at
+ * its fullest): a flower never wilts — when its time is up (its own fade day, or the plant's death, whichever comes
+ * first) its petals let go a few at a time and the plant's wind carries them off while they dissolve (assemble.ts,
+ * dissolve.ts), over `blowDays`. Over the decline, from ~35% the stem, leaves, roots and flower heads are grown
+ * backwards — the stem shrinks from the tip, the leaves fold back up — until it is gone below the soil. Nothing dries
+ * brown or droops. Things that only happen once (cotyledons dropping, the seed emptying, old leaves yellowing) stay.
+ * `blowDays` = how many days one flower takes to blow away (Plant.tsx makes it ~3 s of Play); default 45 % of the
+ * decline.
  */
-export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "wither"): Grower {
-  if (death !== "scatter" || day <= t.life) return growerAt(t, day, stemLength);
+export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "wither", blowDays?: number): Grower {
+  if (death !== "scatter") return growerAt(t, day, stemLength);
+  const blowFor = Math.max(0.2, blowDays ?? t.decline * 0.45);
+  // When a flower lets go: at its own fade day, and at the latest when the plant dies (upper flowers a little later).
+  const blowOf = (rank: number, a: FlowerState) => {
+    const start = Math.min(a.fadeAt ?? Infinity, t.life + rank * t.decline * 0.05);
+    return Math.min(1, Math.max(0, (day - start) / blowFor));
+  };
+  // At its fullest until it goes: no wilting, no dropping.
+  const full = (a: FlowerState, rank: number): FlowerState => ({ ...a, petals: 1, wither: 0, blow: blowOf(rank, a) });
+  if (day <= t.life) {
+    const g = growerAt(t, day, stemLength);
+    return { ...g, flower: (rank, delay) => full(g.flower(rank, delay), rank) };
+  }
   const d = Math.min(1, (day - t.life) / Math.max(0.1, t.decline));
   const back = smooth(Math.min(1, Math.max(0, (d - 0.35) / 0.65)));
   const real = growerAt(t, t.life, stemLength); // the plant at the start of the decline
   const g = growerAt(t, t.life - (t.life - t.germinate * 0.4) * back, stemLength);
+  const now = growerAt(t, day, stemLength); // only for each flower's fade day
   return {
     ...g,
     day, // circumnutation phase keeps running
@@ -187,9 +206,8 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number, dea
     leaf: (born) => ({ ...g.leaf(born), wither: real.leaf(born).wither }),
     flower: (rank, delay) => {
       const a = real.flower(rank, delay), b = g.flower(rank, delay);
-      // Earlier flowers let go first; each petal then has its own moment (assemble.ts).
-      const blow = Math.min(1, Math.max(0, (d - rank * 0.12) / 0.48));
-      return { size: b.size, open: Math.max(b.open, a.open * (1 - back)), petals: a.petals, wither: a.wither, blow };
+      const blow = blowOf(rank, { ...a, fadeAt: now.flower(rank, delay).fadeAt });
+      return { size: b.size, open: Math.max(b.open, a.open * (1 - back)), petals: 1, wither: 0, blow };
     },
     fruit: (rank, delay) => ({ ...g.fruit(rank, delay), wither: 0 }),
     bud: (rank, delay) => ({ ...g.bud(rank, delay), wither: 0 }),
@@ -234,7 +252,7 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
     const fade = o + t.open + t.bloom;
     const w = late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));
     const petals = 1 - late(fade, Math.max(0.5, t.bloom * 0.5));
-    return { size, open, petals, wither: Math.max(wither, w) };
+    return { size, open, petals, wither: Math.max(wither, w), fadeAt: fade };
   };
   const fruit = (rank: number, delay = 0): OrganState => {
     const start = F + t.open + t.bloom + rank * t.flowering + delay;

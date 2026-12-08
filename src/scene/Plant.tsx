@@ -11,7 +11,7 @@ import { usePlant } from "../state/store";
 import { layoutPlant, type PlantLayout } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
-import { shapesOf, type PlantSpec } from "../plant/spec";
+import { WIND_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
@@ -26,7 +26,7 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
 const tintColor = new THREE.Color();
 
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0 }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
@@ -35,6 +35,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
   unfold: number[]; // Growing State: how open each young leaf is (unfold.ts)
   bloom: number[]; // Growing State: how open each petal is (bloom.ts)
   tint: number[]; // Growing State: per-copy brightness shift (three's instance color)
+  gone: number[]; // Scatter death: seed + how dissolved each blown petal is (dissolve.ts)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
 }) {
@@ -51,13 +52,14 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
     geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
     geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
     geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
+    geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
     // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
     if (tint.some((v) => v !== 0) || mesh.instanceColor) {
       tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
       mesh.instanceColor!.needsUpdate = true;
     }
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
-  }, [matrices, anchors, wither, unfold, bloom, tint, geometry, material]);
+  }, [matrices, anchors, wither, unfold, bloom, tint, gone, geometry, material]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -73,7 +75,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, gone }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
@@ -82,8 +84,9 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint }
   unfold: number[];
   bloom: number[];
   tint: number[];
+  gone: number[];
 }) {
-  const w = { anchors, wither, unfold, bloom, tint };
+  const w = { anchors, wither, unfold, bloom, tint, gone };
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
@@ -170,7 +173,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   return (
     <>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} bloom={assembly.bloom[list]} tint={assembly.tint[list]} />
+        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} bloom={assembly.bloom[list]} tint={assembly.tint[list]} gone={assembly.gone[list]} />
       ))}
     </>
   );
@@ -183,16 +186,22 @@ export default function Plant() {
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
   const gr = spec.growth;
   const { timing } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
-  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death]);
+  // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
+  const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
+  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death, blowDays) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death, blowDays]);
 
   const layout = useMemo(
     () => layoutPlant(shapesOf(spec), grower),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
     [grower, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang],
   );
+  // Blown petals ride the plant's wind (only matters while they fly, so it's only read then).
+  const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
+  const windAmt = blowing ? (spec.plantAnimation.wind ?? WIND_DEFAULT.wind) : 0;
+  const windDir = blowing ? THREE.MathUtils.degToRad(spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir) : 0;
   const assembly = useMemo(
-    () => assemble(shapesOf(spec), layout),
-    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count],
+    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }),
+    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir],
   );
   useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
 
