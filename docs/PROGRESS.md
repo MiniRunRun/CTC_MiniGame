@@ -13,6 +13,31 @@ Template:
 
 ---
 
+## 2026-12-07 — Photo look: depth of field, ambient occlusion, garden backdrop
+
+**Done:** the owner still found it a bit fake. The biggest giveaways were the flat dark background, the hard-edged ground disc and the "everything sharp, nothing touching" CG look. New `scene/PhotoPost.tsx`, on by default (Scene → Photo Look, Backdrop):
+- ambient occlusion from the real depth, so the inside of the flower and the leaf joints get darker;
+- depth of field focused where the camera looks;
+- a soft out-of-focus garden with bokeh, which turns as you orbit;
+- haze that melts the ground into it;
+- lens vignette and film grain;
+- mossy soil texture on a wide ground.
+
+Turns itself off for drawn looks / Dream / Glitch or a screen effect.
+
+Checked in the browser:
+- finished plant;
+- growing plant: the see-through soil first vanished and was fixed by making it write depth;
+- toon: photo off;
+- 120 fps, worst frame 9 ms (DPR 2).
+
+**Not finished / known issues:**
+- The stem has no surface detail yet (ribs, fine hairs).
+- AO is screen-space, so it disappears at the screen edges.
+- No real self-shadows.
+
+**Next:** owner review; then stem and leaf surface detail if still needed.
+
 ## 2026-12-07 — Petal look and softer daylight
 
 **Done:** next realism step after the wind.

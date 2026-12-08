@@ -1,13 +1,50 @@
 // The 3D preview: camera, lights, ground and orbit controls.
 // The plant itself is built in Plant.tsx from the settings in the store.
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows } from "@react-three/drei";
 import Plant from "./Plant";
 import Effects from "./Effects";
+import PhotoPost from "./PhotoPost";
 import { usePlant } from "../state/store";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+/**
+ * Photo look ground: mottled soil and short grass (a tiling canvas texture, seeded so it never changes), instead of
+ * one flat color. Drawn once.
+ */
+function makeGroundTexture() {
+  const S = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = "#3a3d27";
+  g.fillRect(0, 0, S, S);
+  const blot = (n: number, rMin: number, rMax: number, colors: string[], alpha: number) => {
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * S, y = rnd() * S, r = rMin + rnd() * (rMax - rMin);
+      g.globalAlpha = alpha * (0.5 + rnd() * 0.5);
+      g.fillStyle = colors[Math.floor(rnd() * colors.length)];
+      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+        g.beginPath();
+        g.arc(x + dx, y + dy, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  };
+  blot(40, 20, 60, ["#4a4a2c", "#33402a", "#2a3322", "#4d4330"], 0.5); // patches of soil and moss
+  blot(900, 0.6, 2.2, ["#5d6b34", "#47562a", "#6f7a3c", "#2b2f1c", "#5a4a34"], 0.8); // grass blades, grit
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(36, 36);
+  t.anisotropy = 8;
+  return t;
+}
 
 /**
  * Soft light from all around (image-based lighting): three's RoomEnvironment (a lit box, generated, nothing to
@@ -65,9 +102,14 @@ export default function Viewport() {
   // Scene settings: background color and whether to show the ground (hide it for a clean, graphic image).
   const scene = usePlant((s) => s.spec.scene);
   const effectOn = usePlant((s) => s.spec.effect.mode !== "none");
+  // Photo look: only when every part is a realistic material (looks, Dream and Glitch set their own final colors).
+  const photoOn = usePlant(
+    (s) => !effectOn && s.spec.scene.photo !== false && Object.values(s.spec.parts).every((p) => p.material.type === "natural" || p.material.type === "pearl"),
+  );
   // Growing State: fixed time-lapse camera; see-through soil shows the seed and roots.
   const growing = usePlant((s) => s.spec.growth.on);
   const seeSoil = usePlant((s) => s.spec.growth.on && s.spec.growth.underground);
+  const groundMap = useMemo(makeGroundTexture, []);
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
       <color attach="background" args={[scene.background]} />
@@ -99,17 +141,20 @@ export default function Viewport() {
         <>
           <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={4} blur={2.5} far={2} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
-            <circleGeometry args={[1.5, 64]} />
+            {/* Photo look: a wide ground that fades into the haze, so no disc edge shows. */}
+            <circleGeometry args={[photoOn ? 14 : 1.5, 64]} />
             {seeSoil ? (
-              <meshStandardMaterial color="#5a4632" transparent opacity={0.35} depthWrite={false} />
+              // Photo look: the see-through soil must write depth, or the photo pass takes it for background.
+              <meshStandardMaterial key={photoOn ? "photo" : "flat"} color={photoOn ? "#c9b8a0" : "#5a4632"} map={photoOn ? groundMap : null} transparent opacity={photoOn ? 0.55 : 0.35} depthWrite={photoOn} />
             ) : (
-              <meshStandardMaterial color="#2c3a2c" />
+              <meshStandardMaterial key={photoOn ? "photo" : "flat"} color={photoOn ? "#ffffff" : "#2c3a2c"} map={photoOn ? groundMap : null} roughness={0.95} />
             )}
           </mesh>
         </>
       )}
 
       {effectOn && <Effects />}
+      {photoOn && <PhotoPost garden={scene.backdrop !== "plain"} background={scene.background} />}
 
       <TimeLapseCamera growing={growing} height={stemLength} />
       <OrbitControls makeDefault minDistance={growing ? 0.02 : 0.25} maxDistance={6} enablePan={false} />

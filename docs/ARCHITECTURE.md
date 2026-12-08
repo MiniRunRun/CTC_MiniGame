@@ -165,6 +165,17 @@ small JSON file, which the garden can reuse later.
   - velvet glow at grazing angles.
 
   Surface translucency is skipped while it is on.
+- **Photo look (`scene/PhotoPost.tsx`, `scene.photo` / `scene.backdrop`, missing = on / garden):** mounted by
+  Viewport when no screen effect is on and every part is Natural / Pearl. Each frame (useFrame priority 1):
+  - The scene renders into a HalfFloat target with MSAA ×4 and a DepthTexture. That depth includes all vertex motion (wind, bloom, unfold).
+  - **AO pass:** SAO-style, 12 golden-spiral taps, ~3 cm world radius. View position comes from depth and the inverse projection; the normal comes from dFdx/dFdy and is turned toward the camera. Color × AO is written into a second target.
+  - **Final pass, to the screen:**
+    - Gather DOF: 24 taps; CoC = |1/focus − 1/z|·focus·aperture. Focus = camera → orbit target. A tap counts if its own CoC reaches this pixel or it lies behind, so there is no halo around sharp objects.
+    - `toneMapping()` from the renderer (ACES).
+    - Pixels with no depth show the backdrop: `garden(viewDir)` (fbm greens, a sky band, bokeh discs on a jittered grid) or the Background color (not tone mapped).
+    - Aerial haze toward that same backdrop: 1 − exp(−(z − focus)·0.45). So the ground melts into it with no horizon line.
+    - Vignette, grain, `linearToOutputTexel`.
+  - In photo mode the ground disc grows to r = 14 with a seeded canvas soil/moss texture. The see-through soil writes depth, or the pass would treat it as background.
 - **Lighting (`Viewport.tsx`):** soft daylight:
   - `SoftEnvironment` = three's RoomEnvironment through PMREM as `scene.environment` (intensity 0.15, nothing downloaded);
   - cool sky / green ground hemisphere 0.45;

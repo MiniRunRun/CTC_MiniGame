@@ -367,6 +367,10 @@ export const PART_NAMES: PartName[] = ["stem", "leaves", "petals", "center", "se
 export interface SceneSpec {
   background: string;
   ground: boolean; // show the ground disc and soft shadow
+  // Photo look 照片感 (scene/PhotoPost.tsx): depth of field, ambient occlusion, haze, vignette, grain. Only while
+  // every part is Natural / Pearl and no screen effect is on. Optional for older saves (missing = on, garden).
+  photo?: boolean;
+  backdrop?: "garden" | "plain"; // photo look: blurred garden behind the plant, or the Background color
 }
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
@@ -696,6 +700,8 @@ export const DEFAULT_SPEC: PlantSpec = {
   scene: {
     background: "#1d1f24",
     ground: true,
+    photo: true,
+    backdrop: "garden",
   },
   // Dream defaults are picked from the user's reference image: white background, pink halos, olive, lavender-grey shapes.
   effect: {

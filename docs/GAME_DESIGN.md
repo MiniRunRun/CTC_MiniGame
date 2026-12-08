@@ -99,7 +99,11 @@ These were not in the user's list. They were added because the 3D needs them; re
   - **Wind 风** is on by default (30%), so a plant is never frozen. Gusts run through the plant: the stem leans downwind and springs back, and every leaf, petal and sepal flaps and twists on its base.
   - Wind has three settings: strength, Wind Speed 风速 and Wind Direction 风向.
   - Glitch 整体故障 tears every part together along shared bands (Bands height, Speed), on top of each part's own motion.
-- **08 Scene 场景**: Background color, Ground show/hide.
+- **08 Scene 场景**:
+  - **Photo Look 照片感** (on by default) makes the plant read like a macro photo: depth of field focused where the camera looks, soft darkening where parts crowd together, haze into the distance, lens vignette and film grain. It only works when every part uses a Natural or Pearl material and no screen effect is on.
+  - **Backdrop 背景**: Garden 花园虚化 (soft out-of-focus greenery with bokeh, turning with the view) or Plain 纯色 (the Background color).
+  - In photo mode the ground is a wide mossy soil that fades into the backdrop.
+  - Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.
 - **Color By → Spectrum 光谱**: drag a handle on a ball painted with the ramp to set the gradient's direction

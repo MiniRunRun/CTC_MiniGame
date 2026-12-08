@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-07 — Photo look as our own two-pass post, only for realistic materials
+**Choice:** a hand-written post chain in `PhotoPost.tsx`:
+- the scene goes into a target with a depth texture;
+- then an AO pass and a DOF + backdrop + haze + tone-map pass;
+- it is on only when all parts are Natural / Pearl and no screen effect is on.
+
+**Why:**
+- Depth from the actual render includes our shader motion. three's GTAO / Bokeh passes re-render depth with override materials and would miss wind and bloom.
+- Drawn looks, Dream and Glitch write final display colors, and tone mapping them again would change them.
+- No new dependency.
+
+**Alternatives considered:** @react-three/postprocessing (N8AO, DepthOfField): a new dependency, and it needs the same material caveat.
+
 ## 2026-12-07 — Realism defaults: wind and petal look on by default; IBL without downloads
 **Choice:**
 - Wind (30%) and the Petal look (60%) are on by default, also for saved plants that don't have the fields.

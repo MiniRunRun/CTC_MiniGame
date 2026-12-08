@@ -547,6 +547,29 @@ function SceneControls() {
   const set = (patch: Partial<typeof sc>) => update("scene", patch);
   return (
     <>
+      <Choice
+        label="Photo Look 照片感"
+        value={sc.photo === false ? "off" : "on"}
+        onChange={(v) => set({ photo: v === "on" })}
+        options={[
+          { value: "on", label: "On 开" },
+          { value: "off", label: "Off 关" },
+        ]}
+      />
+      {sc.photo !== false && (
+        <>
+          <Choice
+            label="Backdrop 背景"
+            value={sc.backdrop ?? "garden"}
+            onChange={(backdrop) => set({ backdrop })}
+            options={[
+              { value: "garden", label: "Garden 花园虚化" },
+              { value: "plain", label: "Plain 纯色" },
+            ]}
+          />
+          <p className="hint">Depth of field, soft shadows in crevices, haze, lens vignette. Only with Natural / Pearl materials and no screen effect.</p>
+        </>
+      )}
       <ColorPicker label="Background 背景" value={sc.background} onChange={(background) => set({ background })} />
       <Choice
         label="Ground 地面"
