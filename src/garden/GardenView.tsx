@@ -1,14 +1,14 @@
-// Digital Garden 数字花园 3D view: a round bed of soil, a brush ring that follows the pointer, and every sown plant
-// drawn with the Flower Builder's own plant renderer (scene/Plant.tsx PlantView), grown to its own age.
-//   Left drag on the soil  → sow 播种 / erase 擦除 with the brush (Look 视角 mode: left drag orbits instead)
+// Digital Garden 数字花园 3D view: a white world (owner's choice: no soil, no grass, white background), an invisible
+// flat floor that only catches the plants' shadows and the brush, a brush ring that follows the pointer, and every
+// sown plant drawn with the Flower Builder's own plant renderer (scene/Plant.tsx PlantView), grown to its own age.
+//   Left drag on the floor → sow 播种 / erase 擦除 with the brush (Look 视角 mode: left drag orbits instead)
 //   Right drag             → orbit,  wheel → zoom
-// The sun setting dims or brightens the key light and the sky, so a dark garden looks dark.
+// The sun setting dims or brightens the lights (and the shadows), the background stays white.
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { PlantView } from "../scene/Plant";
-import { applySoil, groundHeight, makeGroundGeometry } from "../scene/ground";
 import type { PlantSpec } from "../plant/spec";
 import { GROUND_RADIUS, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
@@ -32,9 +32,8 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
     }),
     [kind, plantAnimation, timing, info.cycle, day, speed],
   );
-  const y = useMemo(() => groundHeight(p.x, p.z), [p.x, p.z]);
   return (
-    <group position={[p.x, y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
+    <group position={[p.x, 0, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
       <PlantView spec={spec} />
     </group>
   );
@@ -57,16 +56,11 @@ function Clock() {
   return null;
 }
 
-/** The soil bed plus the brush: a ring on the ground under the pointer; dragging dabs seeds (or erases) along the way. */
+/** The floor plus the brush: a ring on the floor under the pointer; dragging dabs seeds (or erases) along the way.
+ * The floor is invisible except for the shadows on it (ShadowMaterial), so the garden stands on white. */
 function Bed() {
   const brush = useGarden((s) => s.brush);
-  const geo = useMemo(() => makeGroundGeometry(GROUND_RADIUS), []);
-  const soil = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
-    applySoil(m, 0);
-    return m;
-  }, []);
-  useEffect(() => () => (geo.dispose(), soil.dispose()), [geo, soil]);
+  const sun = useGarden((s) => s.env.sun) / 100;
   const ring = useRef<THREE.Mesh>(null);
   const painting = useRef<THREE.Vector3 | null>(null);
   useEffect(() => {
@@ -96,10 +90,13 @@ function Bed() {
     painting.current = e.point.clone();
     dab(e.point);
   };
-  const ringColor = brush.mode === "erase" ? "#ff6b5a" : "#fff6c8";
+  const ringColor = brush.mode === "erase" ? "#e0503c" : "#4f8a5b";
   return (
     <>
-      <mesh geometry={geo} material={soil} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => ring.current && (ring.current.visible = false)} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => ring.current && (ring.current.visible = false)}>
+        <circleGeometry args={[GROUND_RADIUS, 96]} />
+        <shadowMaterial transparent opacity={0.08 + 0.17 * sun} />
+      </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <ringGeometry args={[brush.radius * 0.94, brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} transparent opacity={brush.mode === "look" ? 0 : 0.85} depthTest={false} />
@@ -111,13 +108,16 @@ function Bed() {
 export default function GardenView() {
   const sun = useGarden((s) => s.env.sun) / 100;
   const look = useGarden((s) => s.brush.mode === "look");
-  // Sky from grey-blue dusk (no sun) to a bright warm day.
-  const sky = useMemo(() => new THREE.Color("#4a5260").lerp(new THREE.Color("#cfe3f2"), sun).getStyle(), [sun]);
   return (
-    <Canvas camera={{ position: [0, 3.2, 5.2], fov: 42 }} shadows dpr={[1, 1.5]}>
-      <color attach="background" args={[sky]} />
-      <fog attach="fog" args={[sky, 7, 16]} />
-      <hemisphereLight args={["#e8f0ff", "#56664a", 0.25 + 0.4 * sun]} />
+    <Canvas
+      camera={{ position: [0, 3.2, 5.2], fov: 42 }}
+      shadows
+      dpr={[1, 1.5]}
+      // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).
+      onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0005)])}
+    >
+      <color attach="background" args={["#ffffff"]} />
+      <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
       <directionalLight
         position={[4, 7, 3]}
         color="#fff3e2"

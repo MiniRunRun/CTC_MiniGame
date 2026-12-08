@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Digital Garden is a white world
+**Choice:** no soil or grass, white background, an invisible shadow-only floor; everything below the floor is
+clipped away (seeds, roots).
+**Why:** the owner's request; the plants are the picture. Without soil the underground parts would show.
+**Alternatives considered:** a flat white floor mesh (shows an edge and a horizon line).
+
 ## 2026-12-08 — Digital Garden: environment sets lifespan, sowing snapshots the seed
 **Choice:** the garden's sun / irrigation / wind scale each family's life by how well they fit its needs (product of
 three fits, min 10 %); the stages keep the family's own days, so a short life cuts off flowering. Sowing snapshots

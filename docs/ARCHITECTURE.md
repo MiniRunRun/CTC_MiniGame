@@ -253,7 +253,8 @@ small JSON file, which the garden can reuse later.
   = seed snapshots made on sowing, `plants` {kind, x, z, rot, scale, sowDay, cut?}, `day` / `playing` / `speed`
   days per s, `env`, `brush`; `kindInfo(spec, env)` cached per spec + env → classId, needs, `fitOf`, `timingIn`,
   cycle; `tick` marks `cut` (age when decline began) and removes plants past cut + decline). `GardenView.tsx`
-  (soil from ground.ts, brush ring, left-drag dabs every 0.6 × radius, OrbitControls on the right button; each
+  (white world: white background, invisible circle floor with ShadowMaterial, renderer `clippingPlanes` cut y < 0
+  so seeds / roots don't show; brush ring, left-drag dabs every 0.6 × radius, OrbitControls on the right button; each
   plant = `<PlantView spec>` with growth on, the kind's timing and its quantized day — cycle / 60 steps — and wind
   from env). `GardenPanel.tsx` (seeds, Advanced shape sliders, brush, environment, time + census).
   `plant/environment.ts`: `rangeFit`, `windFit`, `fitOf`, `timingIn`. `state/presets.ts`: saved presets (localStorage).

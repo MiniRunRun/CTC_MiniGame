@@ -164,7 +164,8 @@ sculpt in full 3D; that is too hard for players and too heavy for a minigame (se
 ## Digital Garden / 数字花园 (players)
 
 The Garden 花园 page is the owner's tool for making presets (My presets 我的预设). The **Digital Garden** page is the
-drawing tool players use to make their own garden:
+drawing tool players use to make their own garden. It is a white world: no soil or grass, white background, only
+the plants and their soft shadows.
 - **Seeds 种子:** a preset per plant family, plus the owner's saved presets.
 - **Advanced 高级设置:** fine-tune the seed's shape; these values decide which family the plant is classified as.
 - **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab.

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Digital Garden: white world
+
+**Done:** the owner asked to remove the soil and grass and keep the background white. The Digital Garden now stands
+on white: no soil mesh, white background (sun no longer tints it, only the lights), an invisible floor that only
+shows the plants' shadows (ShadowMaterial, darker with more sun) and catches the brush; plants sit at y = 0; a
+renderer clipping plane cuts away seeds and roots below the floor. Brush ring is green (red for erase). Checked in
+the browser: asters + lilies on white with soft shadows, no roots showing.
+
+**Not finished / known issues:** same as the entry below.
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Digital Garden page (players sow with a brush)
 
 **Done:** new page **Digital Garden 数字花园** (`#digital`, third mode tab; `src/garden/`). The Garden 花园 tool stays

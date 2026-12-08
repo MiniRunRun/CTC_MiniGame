@@ -149,7 +149,7 @@ function BrushControls() {
       <Slider label="Size 范围" value={brush.radius} min={0.15} max={2} step={0.05} onChange={(radius) => setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
       <Slider label="Seeds 每笔种子" value={brush.density} min={1} max={10} step={1} onChange={(density) => setBrush({ density })} />
       <p className="hint">
-        Left drag on the soil to {brush.mode === "erase" ? "erase" : "sow"}, right drag to turn, wheel to zoom. 左键在土上拖动播种/擦除，右键旋转，滚轮缩放。
+        Left drag on the ground to {brush.mode === "erase" ? "erase" : "sow"}, right drag to turn, wheel to zoom. 左键在地面上拖动播种/擦除，右键旋转，滚轮缩放。
         Plants 植株 {count} / {MAX_PLANTS}
       </p>
     </>
