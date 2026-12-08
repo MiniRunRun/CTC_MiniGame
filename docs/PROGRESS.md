@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Airbrush chrome metal
+
+**Done:** the owner wanted the metal feel of the poster. Airbrush now mirrors a painted world like airbrushed chrome:
+sky darkening upward, a bright wobbly horizon line, a dark band and ground below, a hot glint, still shaded by the
+light. New slider Metal 金属 (`look.metal`, default 0.85; 0 = the old soft spray). Checked both Lab starters on
+the black tray: reads as chrome, no console errors.
+**Not finished / known issues:** not checked on a whole flower in the Garden.
+**Next:** owner feedback; maybe star-shaped glints and a colored sky option.
+
+---
+
 ## 2026-12-08 — Airbrush 喷枪 drawn look
 
 **Done:** from the owner's airbrush poster. New Material Style "Airbrush 喷枪" (`look.ts` mode 8): soft spray shading

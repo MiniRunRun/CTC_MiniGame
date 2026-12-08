@@ -239,7 +239,8 @@ small JSON file, which the garden can reuse later.
   bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
   only) over banded wash / toon: lit ÷ base color → 2–4 bands with noisy edges, cool shadow, highlight, outline
   (LOOK_EDGE too), screen fibers / channel steps / 15-bit + dither / airbrush (mode 8: lit ÷ base → ink → color → paper
-  spray with grain, edge glow by (1−facing)³, then parallel contour lines: screen distance to the silhouette =
+  spray, mixed by `metal` (uLkMetal) with airbrushed chrome: world-space reflection vector → painted sky / dark
+  band / ground split at a noisy horizon with a bright line and a glint, grain, edge glow by (1−facing)³, then parallel contour lines: screen distance to the silhouette =
   facing / fwidth(facing), min with the blade rim, cut into bands of width `outline` and spacing `gap`, colored by
   `look.lines[i]` uniforms uLkLines[4]). Pixel (flatShading, `size`-px grid) and PS1 (214×120)
   snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.

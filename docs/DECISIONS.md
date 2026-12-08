@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-08 — Airbrush chrome is a painted fake reflection
+**Choice:** the Airbrush metal is the reflection vector (turned to world space) looking up a hand-painted world:
+sky above a bright horizon line, a dark band and ground below, plus one glint, tinted by Dark / Light / part color.
+**Why:** the owner wanted the metal of the airbrush poster. Real environment maps give photo chrome; the airbrush
+chrome look is the stylized sky/horizon/ground split, and a level horizon keeps it reading as metal while orbiting.
+**Alternatives considered:** Natural metalness with an HDR environment (photo look, not airbrush).
+
 ## 2026-12-08 — Airbrush look: contour lines from screen-space facing
 **Choice:** a new drawn look (mode 8 in look.ts). The parallel colored outlines are bands of the pixel distance to the
 silhouette, estimated as facing / fwidth(facing) (and the blade rim the same way), not extra geometry.
