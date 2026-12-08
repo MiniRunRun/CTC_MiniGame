@@ -12,7 +12,7 @@ import { AnimationEditor, ColorEditor, MaterialEditor, MonoSliders } from "./Mat
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { GRASS_DEFAULT, GRASS_FORMS, GLITCH_FX_DEFAULT, GRASS_LOOK_DEFAULT, MONO_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_FORMS, GLITCH_FX_DEFAULT, GRASS_LOOK_DEFAULT, LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, MONO_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
 import type { MonoSpec, PatternType } from "../plant/spec";
 import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
@@ -540,6 +540,22 @@ function SceneControls() {
         ]}
       />
       {sc.world === "white" && <p className="hint">Ground, grass, backdrop and haze all white; only the plant keeps its colors.</p>}
+      <Choice
+        label="Light 光影"
+        value={sc.light ?? "soft"}
+        onChange={(light) => set({ light })}
+        options={[
+          { value: "soft", label: "Soft 柔光" },
+          { value: "cinema", label: "Cinema 电影光" },
+        ]}
+      />
+      {sc.light === "cinema" && (
+        <>
+          <Slider label="Darkness 暗部" value={sc.lightDark ?? LIGHT_DARK_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(lightDark) => set({ lightDark })} />
+          <Slider label="Warm / cool 冷暖对比" value={sc.lightWarm ?? LIGHT_WARM_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(lightWarm) => set({ lightWarm })} />
+          <p className="hint">No light from everywhere: a low warm sun from one side, a cool fill from the other, so the shadow side really goes dark. With Photo Look on it also deepens crevices, vignette and grain. Pearl / Dream / Glitch / Hydra light themselves and don't change.</p>
+        </>
+      )}
       <Choice
         label="Photo Look 照片感"
         value={sc.photo === false ? "off" : "on"}

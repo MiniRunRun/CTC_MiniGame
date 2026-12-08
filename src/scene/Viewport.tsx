@@ -9,7 +9,7 @@ import Effects from "./Effects";
 import PhotoPost from "./PhotoPost";
 import { applySoil, makeGroundGeometry } from "./ground";
 import { makeGrass } from "./grass";
-import { GRASS_DEFAULT, GRASS_LOOK_DEFAULT, WIND_DEFAULT, type GrassLookSpec } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_LOOK_DEFAULT, LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, WIND_DEFAULT, type GrassLookSpec } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -94,6 +94,51 @@ function Grass({ radius, density, look, white }: { radius: number; density: numb
   return <primitive object={field.mesh} />;
 }
 
+const lerp = THREE.MathUtils.lerp;
+const mixColor = (a: string, b: string, t: number) => "#" + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+
+/**
+ * The lights. Soft 柔光: daylight from all around (environment + a cool sky / green ground bounce), a warm key "sun"
+ * with a soft shadow, a warm light from behind (rims, light through petals) and a faint cool fill, so nothing goes
+ * dark. Cinema 电影光 ("stage 3", docs/DECISIONS.md): the fill-everything light is turned almost off (it is what
+ * makes AI scenes flat and grey) and the light gets a direction and a temperature: a low warm key from the side
+ * (longer shadows, one lit side), a cool fill from the other side, and a warm rim from behind. `dark` = how far the
+ * shadow side falls; `warm` = how warm the key / how cool the fill.
+ */
+function SceneLights({ white, cinema, dark, warm }: { white: boolean; cinema: boolean; dark: number; warm: number }) {
+  const shadow = {
+    castShadow: true,
+    "shadow-mapSize": [2048, 2048] as [number, number],
+    "shadow-bias": -0.0004,
+    "shadow-normalBias": 0.02,
+    "shadow-camera-left": -2,
+    "shadow-camera-right": 2,
+    "shadow-camera-top": 2,
+    "shadow-camera-bottom": -2,
+  };
+  if (!cinema)
+    return (
+      <>
+        <SoftEnvironment intensity={0.15} />
+        <hemisphereLight args={["#e8f0ff", white ? "#e6e6e6" : "#56664a", 0.45]} />
+        <directionalLight position={[3, 5, 3]} color="#fff3e2" intensity={1.6} {...shadow} />
+        <directionalLight position={[-2, 3, -3]} color="#ffe6c8" intensity={0.7} />
+        <directionalLight position={[-3, 1.5, 2]} color="#d6e4ff" intensity={0.3} />
+      </>
+    );
+  const fill = 1 - dark; // what is left of the light from all around
+  return (
+    <>
+      {/* A little environment stays: glossy parts still need something to reflect. */}
+      <SoftEnvironment intensity={lerp(0.01, 0.12, fill)} />
+      <hemisphereLight args={["#9fb4d8", white ? "#d0d0d0" : "#2a3324", lerp(0.02, 0.3, fill)]} />
+      <directionalLight position={[3.2, 2.2, 2.2]} color={mixColor("#fff3e2", "#ffbe7a", warm)} intensity={lerp(2.0, 3.0, dark)} {...shadow} />
+      <directionalLight position={[-2.2, 2.4, -3]} color={mixColor("#ffe6c8", "#ffb066", warm)} intensity={1.1} />
+      <directionalLight position={[-3, 1.2, 1.8]} color={mixColor("#d6e4ff", "#7f9fff", warm)} intensity={lerp(0.45, 0.12, dark)} />
+    </>
+  );
+}
+
 export default function Viewport() {
   // Aim the camera around the upper part of the stem, where the flower is.
   const stemLength = usePlant((s) => s.spec.parts.stem.shape.length);
@@ -101,6 +146,7 @@ export default function Viewport() {
   const scene = usePlant((s) => s.spec.scene);
   // White world 全白: ground, grass, backdrop and haze all white; only the plant keeps its colors.
   const white = scene.world === "white";
+  const cinema = scene.light === "cinema";
   const background = white ? "#ffffff" : scene.background;
   const effectOn = usePlant((s) => s.spec.effect.mode !== "none");
   // Photo look: only when every part is a realistic material (looks, Dream and Glitch set their own final colors).
@@ -127,26 +173,7 @@ export default function Viewport() {
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
       <color attach="background" args={[background]} />
-      {/* Soft daylight: light from all around (environment) + a cool sky / green ground bounce, a warm key "sun"
-          with a soft, finer shadow, a warm light from behind (rims, and light glowing through petals and leaves)
-          and a faint cool fill so undersides never go black. */}
-      <SoftEnvironment intensity={0.15} />
-      <hemisphereLight args={["#e8f0ff", white ? "#e6e6e6" : "#56664a", 0.45]} />
-      <directionalLight
-        position={[3, 5, 3]}
-        color="#fff3e2"
-        intensity={1.6}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-2}
-        shadow-camera-right={2}
-        shadow-camera-top={2}
-        shadow-camera-bottom={-2}
-      />
-      <directionalLight position={[-2, 3, -3]} color="#ffe6c8" intensity={0.7} />
-      <directionalLight position={[-3, 1.5, 2]} color="#d6e4ff" intensity={0.3} />
+      <SceneLights white={white} cinema={cinema} dark={scene.lightDark ?? LIGHT_DARK_DEFAULT} warm={scene.lightWarm ?? LIGHT_WARM_DEFAULT} />
 
       <Plant />
 
@@ -175,7 +202,7 @@ export default function Viewport() {
       )}
 
       {effectOn && <Effects />}
-      {photoOn && <PhotoPost garden={!white && scene.backdrop !== "plain"} background={background} vignette={white ? 0.2 : 1} />}
+      {photoOn && <PhotoPost garden={!white && scene.backdrop !== "plain"} background={background} vignette={white ? 0.2 : 1} cinema={cinema ? (scene.lightDark ?? LIGHT_DARK_DEFAULT) : 0} />}
 
       <TimeLapseCamera growing={growing} height={stemLength} />
       <OrbitControls makeDefault minDistance={growing ? 0.02 : 0.25} maxDistance={6} enablePan={false} />

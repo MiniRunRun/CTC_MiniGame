@@ -388,7 +388,15 @@ export interface SceneSpec {
   // World 世界: natural (soil, green grass, garden backdrop) or white 全白 — ground, grass, backdrop and haze all
   // white, like a white studio; only the plant keeps its colors. Missing = natural.
   world?: "natural" | "white";
+  // Light 光影 (scene/Viewport.tsx SceneLights): soft 柔光 = light from all around, nothing goes dark (the old
+  // default); cinema 电影光 = "stage 3" of the owner's VibeCoding video: no fill-everything light, a low warm key
+  // with a cool fill, harder ambient occlusion, stronger vignette and grain. Missing = soft.
+  light?: "soft" | "cinema";
+  lightDark?: number; // cinema: 0 – 1, how dark the shadow side gets (missing = LIGHT_DARK_DEFAULT)
+  lightWarm?: number; // cinema: 0 – 1, warm key / cool fill contrast (missing = LIGHT_WARM_DEFAULT)
 }
+export const LIGHT_DARK_DEFAULT = 0.7;
+export const LIGHT_WARM_DEFAULT = 0.6;
 export const GRASS_DEFAULT = 0.6;
 
 /** Grass blade shape 形态 and material 材质 (scene/grass.ts). Sizes are multipliers of the generated blades. */

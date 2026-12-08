@@ -65,7 +65,7 @@ void main() {
 const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform mat4 uCamWorld;
-uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette;
+uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette, uGrain, uBackDim;
 uniform vec3 uBg;
 ${COMMON}
 ${HASH}
@@ -105,7 +105,7 @@ void main() {
   bool sky = z > 9e3;
   vec4 vp = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 dir = normalize((uCamWorld * vec4(normalize(vp.xyz / vp.w), 0.0)).xyz);
-  vec3 back = uGarden > 0.5 ? garden(dir) : uBg; // what lies beyond this pixel
+  vec3 back = uGarden > 0.5 ? garden(dir) * uBackDim : uBg; // what lies beyond this pixel (cinema light: darker garden)
   vec3 col;
   if (sky) {
     col = back;
@@ -141,7 +141,7 @@ void main() {
   vec2 vq = vUv - 0.5;
   col *= 1.0 - 0.32 * uVignette * smoothstep(0.25, 0.85, dot(vq, vq) * 2.2);
   gl_FragColor = linearToOutputTexel(vec4(col, 1.0));
-  gl_FragColor.rgb += (hash21(vUv * uRes + fract(uTime) * 97.0) - 0.5) * 0.018;
+  gl_FragColor.rgb += (hash21(vUv * uRes + fract(uTime) * 97.0) - 0.5) * uGrain;
 }`;
 
 function makeTarget(depth: boolean) {
@@ -150,8 +150,12 @@ function makeTarget(depth: boolean) {
   return rt;
 }
 
-/** `vignette` 0 – 1 scales the lens darkening (the white world keeps its corners almost white). */
-export default function PhotoPost({ garden, background, vignette = 1 }: { garden: boolean; background: string; vignette?: number }) {
+/**
+ * `vignette` 0 – 1 scales the lens darkening (the white world keeps its corners almost white). `cinema` 0 – 1 (0 =
+ * soft light): the "stage 3" finish — harder ambient occlusion in crevices, a stronger vignette, more film grain and
+ * a darker out-of-focus garden, growing with the scene's Darkness.
+ */
+export default function PhotoPost({ garden, background, vignette = 1, cinema = 0 }: { garden: boolean; background: string; vignette?: number; cinema?: number }) {
   const { gl, scene, camera, size } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
 
@@ -188,6 +192,8 @@ export default function PhotoPost({ garden, background, vignette = 1 }: { garden
         uTime: { value: 0 },
         uGarden: { value: 1 },
         uVignette: { value: 1 },
+        uGrain: { value: 0.018 },
+        uBackDim: { value: 1 },
         uHaze: { value: 0.45 },
         uBg: { value: new THREE.Color() },
       },
@@ -226,10 +232,14 @@ export default function PhotoPost({ garden, background, vignette = 1 }: { garden
 
   useEffect(() => {
     chain.final.uniforms.uGarden.value = garden ? 1 : 0;
-    chain.final.uniforms.uVignette.value = vignette;
+    chain.final.uniforms.uVignette.value = vignette * (1 + 0.9 * cinema);
+    chain.final.uniforms.uGrain.value = 0.018 + 0.02 * cinema;
+    chain.final.uniforms.uBackDim.value = 1 - 0.55 * cinema;
+    chain.ao.uniforms.uStrength.value = 1.2 + 1.4 * cinema;
+    chain.ao.uniforms.uRadius.value = 0.03 + 0.02 * cinema;
     // The plain background is shown as picked (sRGB), not tone mapped.
     (chain.final.uniforms.uBg.value as THREE.Color).set(background);
-  }, [chain, garden, background, vignette]);
+  }, [chain, garden, background, vignette, cinema]);
 
   useFrame((state) => {
     const cam = camera as THREE.PerspectiveCamera;

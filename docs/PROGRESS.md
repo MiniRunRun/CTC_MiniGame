@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden Light 光影: Cinema 电影光 ("stage 3" of the VibeCoding video)
+
+**Done:** the owner shared a Xiaohongshu video on why AI-made 3D looks fake. In it, stage 2 changes only materials
+and stage 3 changes only light and shadow, with the same model. Stage 3 is now in the Garden as Scene → Light 光影.
+- **Soft 柔光:** the old lights, and still the default. Saves without `scene.light` keep it.
+- **Cinema 电影光:**
+  1. The fill-everything light is cut: hemisphere 0.45 → 0.02–0.3, environment 0.15 → 0.01–0.12.
+  2. The lighting gets a direction and a temperature: a lower warm key from the side (longer shadows), a cool fill from the other side, and a warm rim from behind.
+  3. With Photo Look on: harder ambient occlusion in crevices, a stronger vignette, more film grain, and a darker blurred garden behind. ACES tone mapping was already there.
+- Sliders: Darkness 暗部 (`scene.lightDark`) and Warm / cool 冷暖对比 (`scene.lightWarm`).
+- Files: `SceneLights` in `scene/Viewport.tsx`, a `cinema` prop on `PhotoPost.tsx`, Scene controls in `ui/Panel.tsx`, `SceneSpec` in `plant/spec.ts`.
+- Checked in the browser: the default flower in Soft vs Cinema, side by side. Cinema has one lit side, warm light, long shadows and dark soil. No console errors. Build passes.
+
+**Not finished / known issues:**
+- The video's "real-time reflections on wet ground" is not done; we have no wet ground, and it would need screen-space reflections.
+- Pearl / Dream / Glitch / Hydra light themselves, so Cinema does not change them.
+- The AO / vignette / grain part only runs with Photo Look on, which needs all parts Natural / Pearl.
+- Stage 2 (procedural roughness / normal maps that change color, bump and shine together) is only partly there: Pattern bump and Natural roughness.
+
+**Next:** owner compares Soft vs Cinema on their flowers. Maybe make Cinema the default. Maybe a stage-2 "wear" map
+on Natural, where one mark changes color, roughness and bump at once.
+
 ## 2026-12-08 — Hydra 故障纹理: the glitch texture as a material on the flower
 
 **Done:** the owner pointed out that every material and texture belongs on the flower itself, not in a post effect.

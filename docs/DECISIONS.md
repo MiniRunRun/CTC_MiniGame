@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-08 — Cinema light is a choice next to Soft, not a replacement
+
+**Choice:** the "stage 3" light from the owner's video is Scene → Light → Cinema 电影光, with Darkness and Warm/cool
+sliders. Soft 柔光 stays the default, so existing flowers and saves look the same until the owner switches.
+**Why:**
+- Cinema cuts the light from all around. That is the point of stage 3, but it also changes every saved flower and the white-world look.
+- With a choice, the owner can compare and decide.
+**Alternatives considered:** replacing the lights outright (simpler, but every existing flower would change at once).
+
 ## 2026-12-08 — Materials and textures go on the flower, not on the screen
 
 **Choice:** looks the owner asks for are materials on the parts (Material → Style), edited in the Lab and sent to
