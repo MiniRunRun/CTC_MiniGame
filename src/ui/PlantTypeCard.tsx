@@ -6,6 +6,7 @@ import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
 import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
 import { exportPresets, usePresets } from "../state/presets";
+import { randomizeInFamily } from "../plant/randomize";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -88,6 +89,18 @@ export default function PlantTypeCard() {
           </button>
         ))}
       </div>
+
+      <div className="presets">
+        <button
+          type="button"
+          className="ghost"
+          title={`New random shapes, still ${a.cls.zh} ${a.cls.en}: sizes, counts, angles, bend… Colors and materials stay.`}
+          onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))} // family read now, not from the last render
+        >
+          🎲 Randomize 随机形态 · {a.cls.zh}
+        </button>
+      </div>
+      <p className="hint">Stays in the same family 同科随机: a cactus stays a cactus.</p>
 
       <SavedPresets />
 

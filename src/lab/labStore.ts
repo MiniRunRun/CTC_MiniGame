@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, GLITCH_FX_DEFAULT, MONO_DEFAULT, RAMP_PRESETS, type AnimationSpec, type GlitchFxSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type GlitchFxSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -46,8 +46,10 @@ function start(): { a: LabLayer; mix: MixSpec } {
 
 /** What a part had before the last Send, so Send can be undone. */
 export interface LastSent {
-  part: PartName;
-  prev: { color: ColorSpec; material: MaterialSpec; mix: MixSpec; animation: AnimationSpec };
+  /** What was done, for the footer note: one part's name, "all parts", or "random textures". */
+  what: string;
+  /** Each changed part's Color, Material, Mix and Animation from before, so one Undo puts all of them back. */
+  prev: Partial<Record<PartName, { color: ColorSpec; material: MaterialSpec; mix: MixSpec; animation: AnimationSpec }>>;
 }
 
 const BACKGROUND = "#1d1f24";
@@ -111,6 +113,10 @@ interface LabState {
   remove: (i: number) => void;
   /** Copy the experiment onto a flower part (its Color, Material, Mix and Animation). */
   sendTo: (part: PartName) => void;
+  /** Send the experiment to every part of the flower at once (one Undo). */
+  sendToAll: () => void;
+  /** Every part of the flower gets its own random texture: style, colors, pattern, layer B and mask (one Undo). */
+  randomizeParts: () => void;
   /** Put back what the part had before the last Send. */
   undoSend: () => void;
   /** Start from what a flower part has now. */
@@ -130,6 +136,50 @@ function randomLayer(l: LabLayer): LabLayer {
   return {
     color: { ...l.color, by: pick(COLOR_BYS), ramp: pick(ramps), repeat: Math.random() < 0.3 ? rnd(1.5, 3) : 1 },
     material: { ...l.material, type: pick(STYLES) },
+  };
+}
+
+/** The listed parts' Color, Material, Mix and Animation right now (for Undo). */
+function snapshot(parts: readonly PartName[]): LastSent["prev"] {
+  const all = usePlant.getState().spec.parts;
+  const prev: LastSent["prev"] = {};
+  for (const part of parts) {
+    const p = all[part];
+    prev[part] = { color: p.color, material: p.material, mix: p.mix, animation: p.animation };
+  }
+  return prev;
+}
+
+/** Copy the experiment (A, layer B as it is — off stays off — and Motion) onto these parts; one Undo for all. */
+function sendParts(what: string, parts: readonly PartName[], lab: () => LabState) {
+  const { a, mix, animation } = lab();
+  const prev = snapshot(parts);
+  const setPart = usePlant.getState().setPart;
+  for (const part of parts) {
+    setPart(part, "color", a.color);
+    setPart(part, "material", a.material);
+    setPart(part, "mix", mix);
+    setPart(part, "animation", animation);
+  }
+  useLab.setState({ lastSent: { what, prev } });
+}
+
+/** A random mask for layer B. */
+function randomMask(): Partial<MixSpec> {
+  return { mask: pick(MASKS), scale: rnd(2, 14), balance: rnd(0.3, 0.7), softness: rnd(0, 0.5), blend: pick(BLENDS), invert: Math.random() < 0.5 };
+}
+
+/** A random texture for one layer: style and colors (randomLayer), and on Natural often a random Pattern too. */
+function randomTexture(l: LabLayer): LabLayer {
+  const r = randomLayer(l);
+  if (r.material.type !== "natural" || Math.random() < 0.35) return { ...r, material: { ...r.material, pattern: { ...r.material.pattern, type: "none" } } };
+  const ramp = r.color.ramp;
+  return {
+    ...r,
+    material: {
+      ...r.material,
+      pattern: { ...r.material.pattern, type: pick(PATTERNS).value, scale: rnd(3, 16), color: ramp[ramp.length - 1] ?? "#ffffff", amount: rnd(0.5, 1), sharp: rnd(0, 0.9) },
+    },
   };
 }
 
@@ -198,25 +248,31 @@ export const useLab = create<LabState>((set, get) => ({
     saveRecipes(recipes);
     set({ recipes });
   },
-  sendTo: (part) => {
-    const { a, mix, animation } = get();
-    const plant = usePlant.getState();
-    const old = plant.spec.parts[part];
-    set({ lastSent: { part, prev: { color: old.color, material: old.material, mix: old.mix, animation: old.animation } } });
-    const setPart = plant.setPart;
-    setPart(part, "color", a.color);
-    setPart(part, "material", a.material);
-    setPart(part, "mix", { ...mix, on: true });
-    setPart(part, "animation", animation);
+  sendTo: (part) => sendParts(`one:${part}`, [part], () => get()),
+  sendToAll: () => sendParts("all", PART_NAMES, () => get()),
+  randomizeParts: () => {
+    const prev = snapshot(PART_NAMES);
+    const setPart = usePlant.getState().setPart;
+    for (const part of PART_NAMES) {
+      const cur = usePlant.getState().spec.parts[part];
+      const a = randomTexture({ color: cur.color, material: cur.material });
+      const b = randomTexture({ color: cur.mix.color, material: cur.mix.material });
+      setPart(part, "color", a.color);
+      setPart(part, "material", a.material);
+      setPart(part, "mix", { ...cur.mix, ...randomMask(), on: Math.random() < 0.6, color: b.color, material: b.material });
+    }
+    set({ lastSent: { what: "random", prev } });
   },
   undoSend: () => {
     const l = get().lastSent;
     if (!l) return;
     const setPart = usePlant.getState().setPart;
-    setPart(l.part, "color", l.prev.color);
-    setPart(l.part, "material", l.prev.material);
-    setPart(l.part, "mix", l.prev.mix);
-    setPart(l.part, "animation", l.prev.animation);
+    for (const [part, p] of Object.entries(l.prev) as [PartName, NonNullable<LastSent["prev"][PartName]>][]) {
+      setPart(part, "color", p.color);
+      setPart(part, "material", p.material);
+      setPart(part, "mix", p.mix);
+      setPart(part, "animation", p.animation);
+    }
     set({ lastSent: null });
   },
   loadFrom: (part) => {

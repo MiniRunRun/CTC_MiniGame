@@ -278,6 +278,14 @@ function RecipesSection() {
 }
 
 /** Sticky footer 使用: save the experiment, send it to a flower part (undo), or start from a part (asks first). */
+/** Footer note for the last Send / random (labStore LastSent.what). */
+function sentNote(what: string) {
+  if (what === "all") return "Sent to all parts 已用到所有部位";
+  if (what === "random") return "Every part got a random texture 所有部位已随机";
+  const part = what.replace("one:", "") as PartName;
+  return `Sent to ${PART_LABEL[part] ?? part} 已发送`;
+}
+
 function UseFooter() {
   const lab = useLab();
   const [name, setName] = useState("");
@@ -305,9 +313,13 @@ function UseFooter() {
           ← Load 读取
         </button>
       </div>
+      <div className="presets">
+        <button type="button" className="ghost" title="Color + Material + Mix + Motion → every part of the flower" onClick={lab.sendToAll}>Send to all parts 用到所有部位 →</button>
+        <button type="button" className="ghost" title="Every part of the flower gets its own random texture (the experiment here is not changed)" onClick={lab.randomizeParts}>🎲 Random all parts 所有部位随机</button>
+      </div>
       {lab.lastSent && (
         <div className="presets">
-          <span className="hint">Sent to {PART_LABEL[lab.lastSent.part]} 已发送 · see it in the Garden tab</span>
+          <span className="hint">{sentNote(lab.lastSent.what)} · see it in the Garden tab</span>
           <button type="button" className="ghost" onClick={lab.undoSend}>Undo 撤销</button>
         </div>
       )}

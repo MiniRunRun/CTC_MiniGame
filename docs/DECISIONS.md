@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Randomize stays inside the family, checked by the classifier
+
+**Choice:** Randomize jitters the numbers of the current family's preset and keeps the family's shape choices.
+Each result must still classify as that family, or it is retried. The simple default scene is white, no ground,
+no Photo Look.
+**Why:** the owner said a random cactus must not turn into a daisy. Using the same classifier the Plant Type card
+shows makes "same family" mean exactly what the card says.
+**Alternatives considered:** fixed per-family ranges for every parameter (more tables to keep in sync with the
+presets and the classifier).
+
 ## 2026-12-08 — Wear is on by default for plain Natural parts
 
 **Choice:** plain Natural parts (no Pattern, no Image) get Wear 自然痕迹 at 60%, including old saves (a missing

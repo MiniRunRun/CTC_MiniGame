@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-08 — Simple default, family-safe Randomize, Lab send/random to all parts
+
+**Done:**
+- **Simple default (owner's pick):** the Garden builder starts with just the flower on white. `DEFAULT_SPEC.scene` is world white, ground off, Photo Look off, background #ffffff. Ground, grass, Photo Look and Cinema are still in Scene. Family presets inherit this.
+- **Randomize 随机形态 · <family>** (Plant Type section, `src/plant/randomize.ts`):
+  - Starts from the current family's preset and jitters every number in every part's shape: sizes and counts ±35%, angles in degrees, bend and curvature by ± amounts, random lean direction, plus the flower count.
+  - The family's kind-of-shape choices stay (leaf shape, arrangement, center type, architecture). A 0 stays 0, so a cactus keeps no leaves.
+  - `classify()` must still put the result in the same family. If not, it retries with less jitter, and after 40 misses it uses the preset shapes.
+  - Colors, materials, scene and growth are kept.
+  - The family is read at click time; reading it from the last render produced the wrong family on a fast click.
+- **Lab 实验室, footer:**
+  - "Send to all parts 用到所有部位": the experiment goes onto every part at once.
+  - "🎲 Random all parts 所有部位随机": each part gets its own random A style and colors (Natural often with a random Pattern), and a random layer B and mask (B on 60%).
+  - One Undo for either: `LastSent` now keeps every changed part.
+  - Send now copies layer B as it is: off stays off. It used to switch B on.
+- Checked in the browser:
+  - 8 randomizes in each of 仙人掌科, 菊科, 禾本科, 兰科 and 棕榈科 stayed in their family. 4 cacti and 4 菊科 plants were checked by eye.
+  - Default, Send to all and Random all were viewed in the Garden. Undo clears.
+  - No console errors. Build passes.
+
+**Not finished / known issues:**
+- Randomize changes shape only, not colors.
+- Random all parts can pick clashing palettes per part. It uses the same random pool as the Lab's 🎲.
+
 ## 2026-12-08 — Wear 自然痕迹: "stage 2" materials on every default flower
 
 **Done:** the owner asked for the video's stage 2 on every flower's default state, meaning parts with no material or texture added.

@@ -840,11 +840,14 @@ export const DEFAULT_SPEC: PlantSpec = {
     underground: true,
     death: "wither",
   },
+  // Simple default (owner, 2026-12-08): just the flower on white — white world, no ground, no photo finish.
+  // Ground, grass, Photo Look and Cinema light are all one click away in Scene 场景.
   scene: {
-    background: "#1d1f24",
-    ground: true,
-    photo: true,
+    background: "#ffffff",
+    ground: false,
+    photo: false,
     backdrop: "garden",
+    world: "white",
   },
   // Dream defaults are picked from the user's reference image: white background, pink halos, olive, lavender-grey shapes.
   effect: {
