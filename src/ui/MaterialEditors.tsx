@@ -554,8 +554,9 @@ export function MonoSliders({ m, set }: { m: MonoSpec; set: (patch: Partial<Mono
 }
 
 /**
- * Animation 动画 of one part (Garden) or of the Lab experiment: ONE motion. Pattern motion (Dream bands flow,
- * Glitch blocks / grain re-roll) is only offered when `hasPattern`; a stored "pattern" shows as None otherwise.
+ * Animation 动画 of one part (Garden) or of the Lab experiment: ONE motion. Pattern motion = each style's own
+ * motion (Dream bands flow, Glitch re-roll, halftone dots breathe, ink boils, Pearl light turns, dew drips…; see
+ * look.ts, partMaterial.ts, wear.ts). Every style has one, so callers pass hasPattern = true.
  */
 export function AnimationEditor({ a, set, hasPattern, hint }: {
   a: AnimationSpec;

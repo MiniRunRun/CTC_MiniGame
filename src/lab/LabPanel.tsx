@@ -190,7 +190,7 @@ function MotionSection() {
   const anim = useLab((s) => s.animation);
   const setAnimation = useLab((s) => s.setAnimation);
   // A boolean, not an array: a new array each time would make zustand re-render forever.
-  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch" || t === "hydra" || t === "frost" || t === "heat"));
+  const hasPattern = true; // every style has its own Pattern motion now (drawn looks, Pearl, Natural Wear / Pattern…)
   return (
     <AnimationEditor
       a={anim}

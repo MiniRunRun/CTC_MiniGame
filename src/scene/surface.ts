@@ -314,6 +314,8 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
       uniforms.uSfRadius = { value: o.bounds && o.bounds.radius > 0 ? o.bounds.radius : Math.max(o.size, 0.01) * 0.5 };
     }
     material.userData.surfaceTime = uniforms.uSfTime; // Plant.tsx advances it every frame (Flow)
+    // Animation → Pattern raises Flow while it runs (tickMaterials, partMaterial.ts); base = the set Flow.
+    material.userData.surfaceFlow = Object.assign(uniforms.uSfFlow as { value: number }, { base: pat.flow });
     if (pat.fade > 0) material.transparent = true;
   }
   if (trans > 0) uniforms.uTrans = { value: trans };

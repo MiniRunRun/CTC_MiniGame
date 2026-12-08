@@ -11,7 +11,7 @@
 // Metalness stays 0: plants have no bare metal.
 import * as THREE from "three";
 import { ALONG, NOISE, HASH } from "./glsl";
-import { patchShader } from "./shaderPatch";
+import { patchShader, patternTime } from "./shaderPatch";
 
 const VERT_HEAD = /* glsl */ `
 ${ALONG}
@@ -39,7 +39,7 @@ const VERT_MAIN = /* glsl */ `
 const FRAG_HEAD = /* glsl */ `
 ${HASH}
 ${NOISE}
-uniform float uWrAmt, uWrBlade, uWrSize;
+uniform float uWrAmt, uWrBlade, uWrSize, uWrTime;
 varying vec3 vWrP;
 varying vec2 vWrS;
 float wrFbm(vec3 p) { return (noise3(p) * 0.55 + noise3(p * 2.1 + 3.1) * 0.3 + noise3(p * 4.3 + 7.7) * 0.15); }
@@ -66,6 +66,8 @@ float wrH = 0.0; // relief, in "part units" (turned into meters for the bump bel
   wrH -= blem * 0.6 - rim * 0.3;
 
   float dew = 0.0;
+  // Motion (Animation → Pattern): wet patches creep down the part and their gloss glints.
+  vec3 wrDrip = vec3(0.0, uWrTime * 0.6, 0.0);
   if (uWrBlade > 0.5) {
     // Dry tips and edges, with a ragged front.
     float edge = 1.0 - min(vWrS.x, 1.0 - vWrS.x) * 2.0; // 0 middle → 1 edge
@@ -76,16 +78,16 @@ float wrH = 0.0; // relief, in "part units" (turned into meters for the bump bel
     rough += dry * 0.35;
     wrH += dry * (noise3(p * 40.0) - 0.5) * 1.2; // crinkled
     // Dew: a few wet patches on the face.
-    dew = smoothstep(0.7, 0.78, wrFbm(p * 3.0 + 41.0)) * (1.0 - dry);
+    dew = smoothstep(0.7, 0.78, wrFbm(p * 3.0 + 41.0 + wrDrip)) * (1.0 - dry);
   } else {
     // Fibres along round parts.
     float fib = noise3(vec3(p.x * 45.0, p.y * 3.0, p.z * 45.0));
     wrH += (fib - 0.5) * 0.35;
     diffuseColor.rgb *= 1.0 + (fib - 0.5) * 0.18 * a;
-    dew = smoothstep(0.74, 0.8, wrFbm(p * 3.0 + 41.0));
+    dew = smoothstep(0.74, 0.8, wrFbm(p * 3.0 + 41.0 + wrDrip));
   }
   diffuseColor.rgb *= 1.0 - dew * 0.12 * a;
-  rough -= dew * 0.55;
+  rough -= dew * (0.55 + 0.4 * sin(uWrTime * 3.0 + p.x * 9.0 + p.z * 7.0) * step(0.001, uWrTime));
   wrH *= 1.0 - dew * 0.8; // water fills the grain
 
   roughnessFactor = clamp(roughnessFactor + rough * a, 0.05, 1.0);
@@ -111,6 +113,7 @@ export function applyWear(material: THREE.Material, amount: number, size: number
     uWrAmt: { value: amount },
     uWrBlade: { value: blade ? 1 : 0 },
     uWrSize: { value: Math.max(size, 0.01) },
+    uWrTime: patternTime(material),
   };
   patchShader(material, "wear", (shader) => {
     Object.assign(shader.uniforms, uniforms);

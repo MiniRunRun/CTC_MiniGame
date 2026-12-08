@@ -5,6 +5,15 @@ import type * as THREE from "three";
 
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
+/**
+ * Pattern clock 图案时钟 of a built-in (non-Shader) material: Animation → "Pattern 图案流动" runs it, other motions
+ * leave it at 0 (still picture). tickMaterials (partMaterial.ts) sets it every frame; every style's own motion
+ * (drawn looks, Pearl, Natural Wear) reads the same uniform, so one material has one clock.
+ */
+export function patternTime(material: THREE.Material): { value: number } {
+  return (material.userData.patternTime ??= { value: 0 });
+}
+
 export function patchShader(material: THREE.Material, key: string, patch: (shader: Shader) => void) {
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {

@@ -61,7 +61,8 @@ vec3 frHash(vec2 p) {
   return fract((q.xxy + q.yzz) * q.zyx);
 }
 vec3 frGrain() {
-  return frHash(floor(gl_FragCoord.xy / uFrGrainPx)) - 0.5;
+  // Motion: grain flickers (re-rolled 10× a second) while the pattern clock runs
+  return frHash(floor(gl_FragCoord.xy / uFrGrainPx) + floor(uTime * 10.0) * 37.0) - 0.5;
 }
 
 // Second layer: 0 – 1 where it shows.
@@ -75,14 +76,14 @@ float frPattern(vec3 g) {
   float m;
   if (uFrPat == 1) {
     // flecks 碎点 (terrazzo): high bits of two noise octaves → irregular chips of different sizes
-    vec3 p = vObj * uPcScale * uFrPatScale * 0.35;
+    vec3 p = vObj * uPcScale * uFrPatScale * 0.35 + vec3(0.0, -uTime * 0.6, 0.0); // flecks slide along
     float n = noise3(p) * 0.65 + noise3(p * 2.7 + 7.0) * 0.35;
     float th = mix(0.8, 0.6, uFrPatWidth);
     m = smoothstep(th, th + 0.015, n);
   } else {
     // stripes 斜条纹: wrap around round parts (a whole number of stripes, no seam), lean by twist
     float n = uFrRound > 0.5 ? max(1.0, floor(uFrPatScale + 0.5)) : uFrPatScale;
-    float q = vFrS.x * n + vFrS.y * uFrPatTwist * uFrPatScale * 2.0;
+    float q = vFrS.x * n + vFrS.y * uFrPatTwist * uFrPatScale * 2.0 - uTime * 0.5; // stripes scroll round
     float s = fract(q);
     float w = fwidth(q) * 1.5;
     m = smoothstep(0.0, w, s) * (1.0 - smoothstep(uFrPatWidth - w, uFrPatWidth, s));

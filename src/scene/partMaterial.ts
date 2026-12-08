@@ -21,7 +21,7 @@ import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
 import { makeFrostMaterial } from "./frostMaterial";
 import { makeHeatMaterial } from "./heatMaterial";
-import { patchShader } from "./shaderPatch";
+import { patchShader, patternTime } from "./shaderPatch";
 
 export interface PartInfo {
   /** The part's colors are in the geometry (vertex colors), e.g. blades and buds. */
@@ -119,8 +119,15 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
       }
       const lk = m.userData.look as LookUniforms | undefined;
       if (lk) lk.uLkRes.value.copy(bufferSize);
-      // Pattern motion: Dream bands flow, Glitch blocks/grain re-roll. 0 = still image.
-      if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = sp.type === "pattern" ? t * sp.amount * sp.speed : 0;
+      // Pattern motion: every style's own motion (Dream bands flow, Glitch re-roll, drawn looks, Pearl, Wear…).
+      // 0 = still picture. Shader styles read uTime; built-in ones the shared pattern clock (shaderPatch.ts).
+      const pt = sp.type === "pattern" ? t * sp.amount * sp.speed : 0;
+      if (m instanceof THREE.ShaderMaterial && m.uniforms.uTime) m.uniforms.uTime.value = pt;
+      const clock = m.userData.patternTime as { value: number } | undefined;
+      if (clock) clock.value = pt;
+      // Natural with a Pattern: the Pattern motion also makes the pattern drift (at least as fast as Amount says).
+      const flow = m.userData.surfaceFlow as { value: number; base: number } | undefined;
+      if (flow) flow.value = sp.type === "pattern" ? Math.max(flow.base, sp.amount * 0.6) : flow.base;
     }
   }
 }
@@ -142,6 +149,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       color: m.pearl.tint && o.color ? o.color : "#ffffff",
     });
     if (m.pearl.tint) applyPartColor(material, o.paint, o.size, o.bounds); // pearl uses part colors only when tinted
+    turnMatcap(material);
     if (m.pearl.tint && imageOpt) {
       material.color.set("#ffffff");
       applySurface(material, { image: imageOpt, size: o.size });
@@ -230,5 +238,25 @@ function boostReflections(material: THREE.Material, boost: number) {
     shader.uniforms.uEnvBoost = { value: boost };
     const pars = THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll("* envMapIntensity", "* envMapIntensity * uEnvBoost");
     shader.fragmentShader = shader.fragmentShader.replace("#include <envmap_physical_pars_fragment>", `uniform float uEnvBoost;\n${pars}`);
+  });
+}
+
+/**
+ * Pearl motion: the painted light turns slowly round the ball (the matcap lookup is rotated by the pattern clock),
+ * like a pearl rolled under a lamp. Still at clock 0.
+ */
+function turnMatcap(material: THREE.MeshMatcapMaterial) {
+  const clock = patternTime(material);
+  patchShader(material, "pearl-turn", (shader) => {
+    shader.uniforms.uPlTime = clock;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uPlTime;")
+      .replace(
+        "vec2 uv = vec2( dot( x, normal ), dot( y, normal ) ) * 0.495 + 0.5;",
+        `vec2 plN = vec2( dot( x, normal ), dot( y, normal ) );
+  float plA = uPlTime * 0.9;
+  plN = mat2( cos( plA ), sin( plA ), - sin( plA ), cos( plA ) ) * plN;
+  vec2 uv = plN * 0.495 + 0.5;`,
+      );
   });
 }

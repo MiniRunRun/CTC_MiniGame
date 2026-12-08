@@ -11,10 +11,18 @@
 //   pixel   像素   flat shading, vertices snapped to a `size`-px screen grid, each channel cut to `levels` steps
 //   ps1            vertices snapped to a ~240-line grid, 15-bit color with an ordered dither
 // Screen-space patterns use gl_FragCoord, so dots / pixels stay the same size on screen.
+// Motion (Animation → Pattern, uLkTime = the pattern clock, 0 = still):
+//   halftone  dots breathe in rings spreading from the middle of the screen, grids turn slowly
+//   dither    the Bayer pattern re-rolls 12 times a second, like an old screen
+//   paint     brush noise and streaks drift, so strokes change direction
+//   ink       outline "boils" (hand-drawn animation: the wobble re-draws 8 times a second)
+//   toon      a light wave sweeps over the part, pushing the band edges along
+//   pixel     the pixel size swells and shrinks
+//   ps1       vertices jitter between grid cells 15 times a second
 import * as THREE from "three";
 import type { LookSpec, MaterialType } from "../plant/spec";
 import { HASH, NOISE } from "./glsl";
-import { patchShader } from "./shaderPatch";
+import { patchShader, patternTime } from "./shaderPatch";
 
 export const LOOKS = ["halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"] as const;
 export type LookType = (typeof LOOKS)[number];
@@ -26,8 +34,9 @@ export interface LookUniforms {
 }
 
 const VERT_HEAD = /* glsl */ `
+${HASH}
 uniform vec2 uLkRes;
-uniform float uLkSize, uLkScale;
+uniform float uLkSize, uLkScale, uLkTime;
 varying vec3 vLkObj;
 #ifdef LOOK_EDGE
 #ifndef ATTR_ACROSS
@@ -50,18 +59,25 @@ vLkObj = position / uLkScale;
 const VERT_SNAP = /* glsl */ `
   {
     #if LOOK_MODE == 5
-      vec2 lkG = uLkRes / uLkSize;
+      float lkS = uLkSize * (1.0 + 0.9 * (0.5 - 0.5 * cos(uLkTime * 1.6))); // pixel size swells
+      vec2 lkG = uLkRes / lkS;
     #else
       vec2 lkG = vec2(214.0, 120.0);
     #endif
     vec2 lkH = lkG * 0.5;
     gl_Position.xy = floor(gl_Position.xy / gl_Position.w * lkH + 0.5) / lkH * gl_Position.w;
+    #if LOOK_MODE == 6
+      // PS1 jitter: each vertex hops up to a cell, re-rolled 15 times a second (only while moving)
+      float lkF = floor(uLkTime * 15.0);
+      vec2 lkJ = vec2(hash21(position.xy * 91.7 + position.z * 13.1 + lkF), hash21(position.yz * 57.3 + lkF + 4.1)) - 0.5;
+      gl_Position.xy += lkJ * step(0.001, uLkTime) * 1.6 / lkH * gl_Position.w;
+    #endif
   }
 }
 `;
 
 const FRAG_HEAD = /* glsl */ `
-uniform float uLkSize, uLkLevels, uLkOutline;
+uniform float uLkSize, uLkLevels, uLkOutline, uLkTime;
 uniform vec3 uLkPaper, uLkInk;
 uniform vec2 uLkRes;
 varying vec3 vLkObj;
@@ -79,10 +95,13 @@ float lkBayer(vec2 p) {
 }
 // One ink's dot (0–1) at screen pixel px on a grid rotated by angle a, for ink amount v.
 float lkDot(vec2 px, float a, float v) {
+  a += uLkTime * 0.08; // grids turn slowly
   mat2 r = mat2(cos(a), -sin(a), sin(a), cos(a));
   vec2 p = r * px;
   vec2 cell = (floor(p / uLkSize) + 0.5) * uLkSize;
-  float rad = sqrt(clamp(v, 0.0, 1.0)) * uLkSize * 0.62;
+  // breathing rings spreading out from the middle of the screen
+  float br = 1.0 + 0.22 * sin(uLkTime * 3.0 - length(px - uLkRes * 0.5) * 0.025) * step(0.001, uLkTime);
+  float rad = sqrt(clamp(v, 0.0, 1.0)) * uLkSize * 0.62 * br;
   return 1.0 - smoothstep(rad - 0.8, rad + 0.8, length(p - cell));
 }
 // Brightness cut into uLkLevels bands; c keeps its hue.
@@ -109,14 +128,17 @@ const FRAG_LOOK = /* glsl */ `
     lkC = o;
   #elif LOOK_MODE == 2
     vec2 cell = floor(px / max(1.0, floor(uLkSize * 0.5)));
+    float lkF = floor(uLkTime * 12.0); // re-roll the pattern 12× a second
+    cell += floor(vec2(hash21(vec2(lkF, 1.3)), hash21(vec2(lkF, 7.9))) * 8.0) * step(0.001, uLkTime);
     float t = clamp(lkLuma(lkC), 0.0, 1.0) * (uLkLevels - 1.0);
     float f = fract(t);
     float lv = (floor(t) + (f > lkBayer(cell) ? 1.0 : 0.0)) / (uLkLevels - 1.0);
     lkC = mix(uLkInk, uLkPaper, lv);
   #elif LOOK_MODE == 3
     // Brush: band edges pushed around by noise, plus streaks running along the part.
-    float n = noise3(vLkObj * 3.0) - 0.5;
-    float streak = noise3(vLkObj * vec3(2.0, 14.0, 2.0) + vec3(n));
+    vec3 lkD = vec3(uLkTime * 0.25, uLkTime * 0.4, uLkTime * 0.15); // strokes drift and turn
+    float n = noise3(vLkObj * 3.0 + lkD) - 0.5;
+    float streak = noise3(vLkObj * vec3(2.0, 14.0, 2.0) + vec3(n) + lkD.yxz);
     lkC = lkBands(lkC, n * 0.25);
     lkC *= 0.88 + 0.24 * streak;
     lkC = mix(lkC, lkC * uLkPaper, 0.3);
@@ -124,7 +146,7 @@ const FRAG_LOOK = /* glsl */ `
   #elif LOOK_MODE == 4
     vec3 lkN = normalize(normal);
     float facing = abs(dot(lkN, normalize(vViewPosition)));
-    float wobble = (noise3(vLkObj * 4.0) - 0.5) * 0.12;
+    float wobble = (noise3(vLkObj * 4.0 + floor(uLkTime * 8.0) * 7.13) - 0.5) * (0.12 + 0.08 * step(0.001, uLkTime)); // boiling line
     float line = 1.0 - smoothstep(uLkOutline * 0.5 + wobble, uLkOutline * 0.5 + wobble + 0.06, facing);
     #ifdef LOOK_EDGE
       // Thin blades have no silhouette to find: draw their rim (aAcross near 0 or 1) instead.
@@ -138,6 +160,8 @@ const FRAG_LOOK = /* glsl */ `
     // not how dark the paint is. Band edges wobble with two octaves of noise, like a cut woodblock.
     vec3 alb = pow(clamp(diffuseColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2));
     float shade = lkLuma(lkC) / max(lkLuma(alb), 0.03);
+    // a light wave sweeping over the part pushes the band edges along
+    shade *= 1.0 + 0.35 * sin(uLkTime * 1.4 - dot(vLkObj, vec3(0.5, 1.0, 0.3)) * 2.5) * step(0.001, uLkTime);
     float n = noise3(vLkObj * 3.0) * 0.65 + noise3(vLkObj * 9.0) * 0.35 - 0.5;
     float steps = clamp(uLkLevels, 2.0, 4.0);
     float band = clamp(floor(shade * 0.85 * (steps - 1.0) + 0.5 + n * 0.7), 0.0, steps - 1.0) / (steps - 1.0);
@@ -185,6 +209,7 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
     uLkOutline: { value: look.outline },
     uLkPaper: { value: srgbVec(look.paper) },
     uLkInk: { value: srgbVec(look.ink) },
+    uLkTime: patternTime(material),
   };
   material.userData.look = u; // Plant.tsx keeps uLkRes = drawing buffer size
   if (type === "pixel") material.flatShading = true;

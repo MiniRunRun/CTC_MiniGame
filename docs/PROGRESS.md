@@ -13,6 +13,43 @@ Template:
 
 ---
 
+## 2026-12-08 — Every style moves (Animation → Pattern 图案流动)
+
+**Done:** The owner asked for every Lab material and style to move, using my suggested motions. **Pattern 图案流动** is now offered for every style. One pattern clock per material (`patternTime` in `shaderPatch.ts`) is set by `tickMaterials`, and it is 0 unless the motion is Pattern.
+
+| Style | Motion | Where |
+|---|---|---|
+| Natural | Dew patches creep down and glint | `wear.ts` |
+| Natural with a Pattern | Pattern Flow is raised to at least Amount × 0.6 while the motion runs | `surfaceFlow` |
+| Pearl | Painted light turns round the ball (matcap lookup rotated) | `partMaterial.ts` (`turnMatcap`) |
+| Frost | Grain flickers; flecks slide along; stripes scroll round | `frostMaterial.ts` |
+| Halftone | Dots breathe in rings from the screen centre; grids turn slowly | `look.ts` |
+| Dither | Bayer pattern re-rolls 12× a second | `look.ts` |
+| Paint | Brush noise and streaks drift | `look.ts` |
+| Ink | Boiling outline (re-drawn 8× a second) | `look.ts` |
+| Toon | A light wave sweeps the band edges | `look.ts` |
+| Pixel | Pixel size swells and shrinks | `look.ts` |
+| PS1 | Vertices jitter between grid cells 15× a second | `look.ts` |
+
+Dream, Glitch, Hydra and Heat already moved and are unchanged.
+
+**Checked in my own Lab tab:**
+- All 14 styles compile, with no console errors.
+- Measured frame-to-frame change with Motion None vs Pattern:
+
+  | Style | None | Pattern |
+  |---|---|---|
+  | Halftone | 1.8 | 8.8 |
+  | PS1 | 1.6 | 4.7 |
+  | Pearl | 0.8 | 2.9 |
+  | Pixel | 3.2 | 4.7 |
+
+- Ink and Natural were too subtle, so the boil and the dew drip / glint were made stronger. Not re-measured after that.
+
+**Not finished / known issues:**
+- Natural with Metal or Glass and no Pattern has no Wear, so Pattern motion does nothing there.
+- The screen effect Mono is still still.
+
 ## 2026-12-08 — Heat 热感 material (Heatfield look) + Photo heat in the Heatfield artifact
 
 **Done:**
