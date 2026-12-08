@@ -37,6 +37,7 @@ export interface GardenLight {
   mode: "soft" | "cinema";
   dark: number; // 0 – 1, how dark the shadow side gets
   warm: number; // 0 – 1, warm key / cool fill contrast
+  env: number; // 0 – 2, Environment 环境光: × the room light from all around (1 = default)
 }
 
 /** Too many full plants slow the page down: each is a whole Flower Builder plant. Counts the living ones. */
@@ -124,7 +125,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   afterJump: "stay",
   env: ENV_DEFAULT,
   brush: { mode: "sow", radius: 0.6, density: 3 },
-  light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT },
+  light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   setSeed: (spec, name) => set({ seed: spec, seedName: name }),
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),

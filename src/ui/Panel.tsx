@@ -549,6 +549,7 @@ function SceneControls() {
           { value: "cinema", label: "Cinema 电影光" },
         ]}
       />
+      <Slider label="Environment 环境光" value={sc.lightEnv ?? 1} min={0} max={2} step={0.01} format={(v) => `${v.toFixed(2)}×`} onChange={(lightEnv) => set({ lightEnv })} />
       {sc.light === "cinema" && (
         <>
           <Slider label="Darkness 暗部" value={sc.lightDark ?? LIGHT_DARK_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(lightDark) => set({ lightDark })} />

@@ -186,6 +186,7 @@ function LightControls() {
           { value: "cinema", label: "Cinema 电影光" },
         ]}
       />
+      <Slider label="Environment 环境光" value={light.env} min={0} max={2} step={0.01} format={(v) => `${v.toFixed(2)}×`} onChange={(env) => setLight({ env })} />
       {light.mode === "cinema" && (
         <>
           <Slider label="Darkness 暗部" value={light.dark} min={0} max={1} step={0.01} format={pct} onChange={(dark) => setLight({ dark })} />

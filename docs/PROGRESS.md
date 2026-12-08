@@ -28,7 +28,12 @@ Template:
   - The Lab default and hammered metal (now bright silver) look right.
   - The Digital Garden loads with no console errors.
 
-**Not finished / known issues:** there is no slider for it; the strength is one constant (`ENV_SOFT`).
+**Then (same day):** an **Environment 环境光** slider, 0–2×, default 1× = the values above, in Soft and Cinema. It appears in three places:
+- Garden builder: Scene → Light (`scene.lightEnv`, saved with the flower).
+- Lab: View 预览 (`labStore.env`).
+- Digital Garden: Light (`light.env`, not saved, like the rest of its light).
+
+Checked in the Lab: 0× looks darker and richer, 2× looks washed out. The Garden slider shows, and the console has no errors.
 
 ## 2026-12-08 — Metal & Glass, Hammered pattern, Blender-example Lab starters
 

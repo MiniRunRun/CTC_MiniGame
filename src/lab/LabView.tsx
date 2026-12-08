@@ -15,7 +15,7 @@ import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { AnimKind, PlantMotion } from "../scene/animation";
 import { useLab } from "./labStore";
 import Effects from "../scene/Effects";
-import { ColorPicker } from "../ui/controls";
+import { ColorPicker, Slider } from "../ui/controls";
 
 interface Specimen {
   name: string;
@@ -92,6 +92,7 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
 function ViewControls() {
   const spin = useLab((s) => s.spin);
   const background = useLab((s) => s.background);
+  const env = useLab((s) => s.env);
   const set = useLab((s) => s.set);
   return (
     <details className="view-controls">
@@ -99,6 +100,7 @@ function ViewControls() {
       <div className="view-controls-body">
         <button type="button" className="ghost" onClick={() => set({ spin: !spin })}>{spin ? "Stop 停转" : "Spin 旋转"}</button>
         <ColorPicker label="Background 背景" value={background} onChange={(background) => set({ background })} />
+        <Slider label="Environment 环境光" value={env} min={0} max={2} step={0.01} format={(v) => `${v.toFixed(2)}×`} onChange={(env) => set({ env })} />
       </div>
     </details>
   );
@@ -108,6 +110,7 @@ export default function LabView() {
   const specimens = useMemo(makeSpecimens, []);
   useEffect(() => () => specimens.forEach((s) => s.geometry.dispose()), [specimens]);
   const background = useLab((s) => s.background);
+  const env = useLab((s) => s.env);
   const effect = useLab((s) => s.effect);
   const mono = useLab((s) => s.mono);
   const glitch = useLab((s) => s.glitchFx);
@@ -118,7 +121,7 @@ export default function LabView() {
       <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }}>
         <color attach="background" args={[background]} />
         {/* The Garden's room light, so Lab looks like the Garden and Metal & Glass have something to reflect (scene/SceneLights.tsx). */}
-        <SoftEnvironment intensity={ENV_SOFT} />
+        <SoftEnvironment intensity={ENV_SOFT * env} />
         <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
         <directionalLight position={[3, 5, 3]} intensity={1.8} />
         <directionalLight position={[-3, 2, -2]} intensity={0.6} />

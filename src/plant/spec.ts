@@ -406,6 +406,7 @@ export interface SceneSpec {
   light?: "soft" | "cinema";
   lightDark?: number; // cinema: 0 – 1, how dark the shadow side gets (missing = LIGHT_DARK_DEFAULT)
   lightWarm?: number; // cinema: 0 – 1, warm key / cool fill contrast (missing = LIGHT_WARM_DEFAULT)
+  lightEnv?: number; // Environment 环境光: 0 – 2 × the room light from all around, both modes (missing = 1)
 }
 export const LIGHT_DARK_DEFAULT = 0.7;
 /** Wear 自然痕迹 on plain Natural parts ("stage 2": the default flower is no longer one flat plastic color). */

@@ -112,13 +112,14 @@ interface LabState {
   recipes: Recipe[];
   spin: boolean;
   background: string;
+  env: number; // Environment 环境光 of the tray: 0 – 2 × the room light (1 = default, as in the Garden)
   effect: "none" | "mono" | "glitch"; // screen effect on the tray (Mono 黑白照片 / Glitch 故障画面, scene/Effects.tsx)
   mono: MonoSpec;
   glitchFx: GlitchFxSpec;
   setA: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setB: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setMix: (patch: Partial<MixSpec>) => void;
-  set: (patch: Partial<Pick<LabState, "spin" | "background" | "effect" | "mono" | "glitchFx">>) => void;
+  set: (patch: Partial<Pick<LabState, "spin" | "background" | "env" | "effect" | "mono" | "glitchFx">>) => void;
   /** One-click black-and-white print: dark base with a crisp white surface pattern, black tray, Mono effect. */
   monoPrint: () => void;
   swap: () => void;
@@ -208,6 +209,7 @@ export const useLab = create<LabState>((set, get) => ({
   setAnimation: (patch) => set((s) => ({ animation: { ...s.animation, ...patch } })),
   spin: true,
   background: BACKGROUND,
+  env: 1,
   effect: "none",
   mono: MONO_DEFAULT,
   glitchFx: GLITCH_FX_DEFAULT,

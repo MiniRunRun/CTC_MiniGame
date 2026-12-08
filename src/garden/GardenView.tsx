@@ -131,10 +131,10 @@ export default function GardenView() {
     >
       <color attach="background" args={["#ffffff"]} />
       {cinema ? (
-        <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} />
+        <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} />
       ) : (
         <>
-          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun)} />
+          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env} />
           <hemisphereLight args={["#ffffff", "#e6e6e6", 0.35 + 0.4 * sun]} />
           <directionalLight
             position={[4, 7, 3]}

@@ -50,7 +50,8 @@ const mixColor = (a: string, b: string, t: number) => "#" + new THREE.Color(a).l
  * (longer shadows, one lit side), a cool fill from the other side, and a warm rim from behind. `dark` = how far the
  * shadow side falls; `warm` = how warm the key / how cool the fill.
  */
-export function SceneLights({ white, cinema, dark, warm }: { white: boolean; cinema: boolean; dark: number; warm: number }) {
+/** `env` = Environment 环境光 slider, × the room light (1 = default). */
+export function SceneLights({ white, cinema, dark, warm, env = 1 }: { white: boolean; cinema: boolean; dark: number; warm: number; env?: number }) {
   const shadow = {
     castShadow: true,
     "shadow-mapSize": [2048, 2048] as [number, number],
@@ -64,14 +65,14 @@ export function SceneLights({ white, cinema, dark, warm }: { white: boolean; cin
   if (!cinema)
     return (
       <>
-        <SoftEnvironment intensity={ENV_SOFT} />
+        <SoftEnvironment intensity={ENV_SOFT * env} />
         <hemisphereLight args={["#e8f0ff", white ? "#e6e6e6" : "#56664a", 0.45]} />
         <directionalLight position={[3, 5, 3]} color="#fff3e2" intensity={1.6} {...shadow} />
         <directionalLight position={[-2, 3, -3]} color="#ffe6c8" intensity={0.7} />
         <directionalLight position={[-3, 1.5, 2]} color="#d6e4ff" intensity={0.3} />
       </>
     );
-  return <CinemaLights white={white} dark={dark} warm={warm} />;
+  return <CinemaLights white={white} dark={dark} warm={warm} env={env} />;
 }
 
 
@@ -80,13 +81,13 @@ export function SceneLights({ white, cinema, dark, warm }: { white: boolean; cin
  * rim from behind and a cool fill from the other side. `sun` 0 – 1 scales the key and rim (Digital Garden Sun);
  * `extent` = half-size of the shadow area (and how far out the lights sit).
  */
-export function CinemaLights({ white, dark, warm, sun = 1, extent = 2 }: { white: boolean; dark: number; warm: number; sun?: number; extent?: number }) {
+export function CinemaLights({ white, dark, warm, sun = 1, extent = 2, env = 1 }: { white: boolean; dark: number; warm: number; sun?: number; extent?: number; env?: number }) {
   const fill = 1 - dark; // what is left of the light from all around
   const k = Math.max(1, extent / 2); // lights further out for a bigger area (same directions)
   return (
     <>
       {/* A little environment stays: glossy parts still need something to reflect. */}
-      <SoftEnvironment intensity={lerp(0.04, 0.3, fill)} />
+      <SoftEnvironment intensity={lerp(0.04, 0.3, fill) * env} />
       <hemisphereLight args={["#9fb4d8", white ? "#d0d0d0" : "#2a3324", lerp(0.02, 0.3, fill)]} />
       <directionalLight
         position={[3.2 * k, 2.2 * k, 2.2 * k]}
