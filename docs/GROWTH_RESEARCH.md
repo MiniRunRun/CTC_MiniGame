@@ -291,6 +291,32 @@ v1 用的是"每个器官一个出生时间 + 一条 S 曲线",这和 Prusinkiew
 ### 建议 v2 顺序(效果从大到小)
 叶子折叠展开 + 顶芽 → 花苞/开花/萎蔫形状 → hash 扰动 → 回旋运动和叶子昼夜运动 → 固定机位。
 
+## 10. 挑出来最适合我们的做法(含 VegetationGeneratorThreeJS 代码阅读)
+
+[achrefelouafi/VegetationGeneratorThreeJS](https://github.com/achrefelouafi/VegetationGeneratorThreeJS)(MIT,three.js +
+TypeScript + Vite,和我们同一套技术栈)读了 `ivy.ts` / `tree.ts` / `flowers.ts` / `wind.ts`。它是常春藤和榕树,
+不是有花草本,但"怎么让生长看起来自然"的几招可以直接搬。下面按**效果 / 工作量**排序,只保留适合我们
+(layout.ts 摆位 + InstancedMesh + 每帧动画)的做法。
+
+| # | 做法 | 来源 | 我们怎么用 | 改哪里 |
+|---|---|---|---|---|
+| 1 | **生长尖端是尖的**:正在长的茎最后一圈半径 ×0.15,不是平头圆管 | Vegetation `ivy.ts buildStemGeometry` | 生长中茎的顶端几段收成尖(顶芽),长完后恢复设计的粗细 | `stem.ts taperedTube` 加 `tipPinch`,`grownStem` 传入 |
+| 2 | **幼叶折叠/卷着展开**,不是成年叶缩小 | Codrops "Still"(叶子 tight curl 缓开)、§9 | 叶片顶点按 `unfold`:两半绕中脉折起 `(1−u)·80°`、叶尖向内卷;颜色更浅黄绿 | 新的叶片 shader patch(per-copy `aUnfold` 属性,同 `aWither` 的做法) |
+| 3 | **先猛长后慢停的缓动** `1−(1−t)³`(从芽里冲出来,再慢慢定型) | Vegetation `tree.ts growEase` | 叶、花瓣、果的"大小"用 ease-out,节间伸长保留 Beta S 曲线 | `growth.ts` 加 `easeOut`,换掉 leaf/fruit size 的曲线 |
+| 4 | **花苞 → 花是两个形状交叉换,带弹簧"啵"一下**:`vel += (d·30 − vel·5.5)·dt`,欠阻尼会超过 1 再回来 | Vegetation `ivy.ts` 花 / `tree.ts` 无花果 | 播放时开花用这个弹簧,花苞缩掉的同时花放大;拖滑块时用同一公式的解析版(阻尼正弦) | `growth.ts flower()` 加 overshoot 项 |
+| 5 | **花瓣各自错开**:每片花瓣用 id 的 hash 错开开放和掉落时间 | Codrops "Still"、Tian(按部件不按顶点) | 同一朵花的花瓣 ±10% 时间差,掉落时向外摊开再缩 | `assemble.ts` 花瓣循环里按 index hash 改 openness / petals |
+| 6 | **每个器官都有一点不同**:大小、时间、颜色 `offsetHSL(hash)` | Vegetation `flowers.ts` | 叶/花/果 ±15% 出生时间、±10% 大小、±0.05 亮度 | `layout.ts`(时间、大小)+ per-copy 颜色属性 |
+| 7 | **子结构跟着父结构一起长**(分枝是一个层级,小枝挂在大枝上一起放大) | Vegetation `tree.ts` hierarchy | 分枝上的叶和花按分枝的生长前沿出现,不按主茎 | `layout.ts` 分枝里的 `leafAt` / `flowerAt` 用分枝自己的时间 |
+| 8 | **风是"叶柄上的铰链"**:按风向·叶面法线压弯 + 一阵阵扫过的阵风波 `sin(t − pos·dir)` + 每片叶不同相位的抖动 + 不对称限幅 | Vegetation `wind.ts` / `updateLeaves` | 我们已有 sway;可以换成这个模型,并加茎尖回旋(§9)和叶子昼夜抬落 | `scene/animation.ts` |
+| 9 | **茎从下往上"露出来"**(drawRange 按环揭示) | Vegetation `ivy.ts`、Codrops | 不用:我们的茎是按节间伸长(更真实),只借尖端收尖 | — |
+| 10 | **dL-system 角度也随时间长**(分枝角、叶柄角从小变大) | Prusinkiewicz 1993 | 已有叶子角度展开;加分枝角从贴着茎 → 设计角度 | `layout.ts` 分枝方向 |
+
+**不搬的:** Vegetation 的墙面爬藤、射线吸附、BVH;Codrops 的 VAT 烘焙动画(要 Blender 预烘焙);Ijiri 的花瓣
+细胞级模拟和 Pirk 的倒推算法(太重,只取结论:幼年形态不是成株缩小)。
+
+**建议 v2 实施顺序:** 1 尖端 → 2 叶子折叠展开 → 3 缓动 → 6 随机差异 → 4/5 开花弹簧和花瓣错开 → 7/10 分枝
+→ 8 风和回旋。1–3 做完应该就能明显不那么"假"。
+
 ## Sources
 
 - Prusinkiewicz, Hammel & Mjolsness 1993, *Animation of Plant Development*, SIGGRAPH 93 — https://algorithmicbotany.org/papers/animdev.sig93.html
@@ -312,3 +338,4 @@ v1 用的是"每个器官一个出生时间 + 一条 S 曲线",这和 Prusinkiew
 - Pirk et al. 2012, *Capturing and Animating the Morphogenesis of Polygonal Tree Models* — https://infoscience.epfl.ch/record/184129
 - Bastien & Meroz 2016, nutation kinematics — https://arxiv.org/pdf/1603.00459.pdf
 - Chiro Visuals ivy / fig generator (three.js, growth slider) — https://80.lv/articles/this-fully-procedural-ivy-and-fig-tree-generator-runs-in-your-browser
+- achrefelouafi, *VegetationGeneratorThreeJS* (MIT, three.js ivy + banyan growth) — https://github.com/achrefelouafi/VegetationGeneratorThreeJS

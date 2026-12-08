@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: picked techniques for v2
+
+**Done:** read the owner's suggested repo VegetationGeneratorThreeJS (MIT, same stack) and the earlier sources;
+`docs/GROWTH_RESEARCH.md` §10 lists the 10 techniques that fit our layout + instancing setup, where each goes
+in our code, and what we leave out. Top three: pointed growing tip, folded young leaves that unfold, ease-out
+organ growth.
+**Not finished / known issues:** not implemented yet.
+**Next:** v2 in the §10 order.
+
 ## 2026-12-07 — Growing State: why v1 looks fake (research)
 
 **Done:** owner said v1 still looks fake. Researched existing work (Prusinkiewicz 1993 dL-systems, Codrops "Still"
