@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: panel look after the owner's sketches
+
+**Done:** The owner asked to tune the panels' look first. Rewrote `src/play/play.css` as one light design system, scoped to `.pl-app` so the owner tools keep their dark look:
+- **Base:** white world, light-grey rounded panels (#f3f3f3, radius 24–30), glossy white pills with a soft drop shadow, black Helvetica, and a green glow for what is picked or hovered.
+- **Shared builder controls**, restyled for the light page:
+  - sliders: thin grey line with a white knob;
+  - option buttons: a grey well with the chosen one as a raised white pill; long lists wrap four per row;
+  - colour inputs: pills;
+  - folds: thin light rules;
+  - pattern picker and draw pad: light.
+- **Editor:** small uppercase group titles ("部件 Part", "花瓣 的形状 Shape", "材质配方 Recipes → 花瓣"). Lab recipes are now a 4-column grid of picture tiles (`RecipeTile` in `Construct.tsx`, also used in the garden's Species panel).
+- **Garden:**
+  - The striped title (monospace cut by thin lines, like the sketch).
+  - The weather dial now shows three rings filled by sun, irrigation and wind. Its sliders open to the left of the dial, clear of the right-hand panels.
+  - Grey tool tiles, the active one glowing green.
+  - The timeline thumb is a glowing green bar.
+
+**Checked in my own browser tab at 1280×800:** the editor (petals selected, Styling scrolled) and the garden (Plant panel, Species panel, weather open). No new console errors, and `npm run build` passes.
+
+**Not finished:**
+- The Construct row's flowers look small in a wide window (camera framing).
+- Placeholder Scene and Filter panels.
+- The inner editors are still the owner's full control set (long).
+
+**Next:** Owner feedback on the look.
+
 ## 2026-12-08 — Player site: the title shows on every visit
 
 **Done:** The owner couldn't see the "Cyber Garden" title page. Returning visitors skipped it (the `visited` flag in `playStore.ts`), and the owner had already clicked through once. Now every page load starts on the title; only the tips are skipped on later visits. The browser tab title is now "Cyber Garden" (`index.html`).

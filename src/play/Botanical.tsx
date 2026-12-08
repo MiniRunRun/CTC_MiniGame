@@ -14,6 +14,7 @@ import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
 import { STARTERS } from "../lab/labStore";
+import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
@@ -43,10 +44,20 @@ function Weather() {
   const setEnv = useGarden((s) => s.setEnv);
   return (
     <div className="pl-weather">
-      <button type="button" className="pl-dial" onClick={() => setOpen(!open)} title="Global Control 全局环境">
-        <span>☀ {env.sun}</span>
-        <span>💧 {env.water}</span>
-        <span>🌬 {env.wind}</span>
+      <button type="button" className={open ? "pl-dial on" : "pl-dial"} onClick={() => setOpen(!open)} title="Global Control 全局环境：阳光 / 灌溉 / 风">
+        <svg viewBox="0 0 100 100">
+          {/* One ring per setting, filled by its value: sun outside, irrigation, wind inside. */}
+          {([["sun", 40, "#f2b705"], ["water", 31, "#3b8ee8"], ["wind", 22, "#7cc4a4"]] as const).map(([k, r, c]) => {
+            const len = 2 * Math.PI * r;
+            return (
+              <g key={k}>
+                <circle cx="50" cy="50" r={r} fill="none" stroke="#dedede" strokeWidth="5" />
+                <circle cx="50" cy="50" r={r} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(len * env[k]) / 100} ${len}`} transform="rotate(-90 50 50)" />
+              </g>
+            );
+          })}
+        </svg>
+        <span className="pl-dial-label">Global</span>
       </button>
       {open && (
         <div className="pl-float pl-editor">
@@ -70,7 +81,8 @@ function PlantPanel() {
   const setBrush = useGarden((s) => s.setBrush);
   return (
     <div className="pl-float pl-tool-panel pl-editor">
-      <b>你的花 Your plants</b>
+      <h2>Plant 种植</h2>
+      <h3>你的花 Your plants</h3>
       <div className="pl-chips">
         {flowers.map((f) => (
           <span key={f.id} className={seedId === f.id ? "pl-chip on" : "pl-chip"}>
@@ -94,7 +106,7 @@ function CleanPanel() {
   const setBrush = useGarden((s) => s.setBrush);
   return (
     <div className="pl-float pl-tool-panel pl-editor">
-      <b>Clean 擦除</b>
+      <h2>Clean 擦除</h2>
       <Slider label="Brush 范围" value={brush.radius} min={0.15} max={2} step={0.05} onChange={(radius) => setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
       <p className="hint">在地上拖动，擦掉植物。</p>
     </div>
@@ -114,7 +126,7 @@ function Inspector() {
   const fam = CLASS_BY_ID[needsInfo(kind).classId];
   return (
     <div className="pl-float pl-tool-panel pl-editor">
-      <b>{meta?.name ?? "植物"}</b>
+      <h2>{meta?.name ?? "植物"}</h2>
       <p className="hint">{fam.zh} · 第 {Math.floor(day - p.sowDay)} 天 · 寿命 {Math.round(info.cycle)} 天（{Math.round(info.fit.life * 100)}%）</p>
       <p className="hint">{info.fit.notes.length ? info.fit.notes.join(" · ") : "这里很适合它 thriving"}</p>
       <div className="pl-chips">
@@ -168,7 +180,7 @@ function SpeciesPanel() {
   };
   return (
     <div className="pl-editor">
-      <b>Species 物种</b>
+      <h2>Species 物种</h2>
       {!planted.length && <p className="hint">花园里还没有植物。</p>}
       <div className="pl-chips">
         {planted.map((id) => (
@@ -182,10 +194,10 @@ function SpeciesPanel() {
           <ColorPicker label="Petal color 花色" value={kind.parts.petals.shape.color} onChange={(c) => shape("petals", c)} />
           <ColorPicker label="Leaf color 叶色" value={kind.parts.leaves.shape.color} onChange={(c) => shape("leaves", c)} />
           <Choice label="Style 风格（整株）" value={style} options={STYLES} onChange={(type) => allParts((p) => ({ ...p, material: { ...p.material, type } }))} />
-          <b>Materials 材质配方</b>
-          <div className="pl-chips">
+          <h3>Materials 材质配方</h3>
+          <div className="pl-recipes">
             {STARTERS.slice(0, 12).map((r, i) => (
-              <button key={i} type="button" className="pl-chip" onClick={() => allParts((p) => ({ ...p, color: r.a.color, material: r.a.material, mix: r.mix }))}>{r.name}</button>
+              <RecipeTile key={i} r={r} onClick={() => allParts((p) => ({ ...p, color: r.a.color, material: r.a.material, mix: r.mix }))} />
             ))}
           </div>
           <p className="hint">花园里所有「{m?.name}」都会一起变。要留下这个改动：</p>
@@ -204,7 +216,7 @@ function LightPanel() {
   const setLight = useGarden((s) => s.setLight);
   return (
     <div className="pl-editor">
-      <b>Light 光影</b>
+      <h2>Light 光影</h2>
       <Choice label="Light" value={light.mode} onChange={(mode) => setLight({ mode })} options={[{ value: "soft", label: "Soft 柔光" }, { value: "cinema", label: "Cinema 电影光" }]} />
       <Slider label="Environment 环境光" value={light.env} min={0} max={2} step={0.01} format={(v) => `${v.toFixed(2)}×`} onChange={(env) => setLight({ env })} />
       {light.mode === "cinema" && <Slider label="Darkness 暗部" value={light.dark} min={0} max={1} step={0.01} format={pct} onChange={(dark) => setLight({ dark })} />}

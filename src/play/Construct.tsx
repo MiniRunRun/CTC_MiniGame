@@ -112,6 +112,16 @@ const PART_TABS: { value: Pick; label: string }[] = [
   ...PART_SECTIONS.map((s) => ({ value: s.part, label: s.zh })),
 ];
 
+/** A recipe as a picture tile: the saved thumbnail, or the A color ramp for starters (shared with the garden). */
+export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
+  return (
+    <button type="button" className="pl-recipe" onClick={onClick} title={r.name}>
+      {r.thumb ? <img src={r.thumb} alt="" /> : <i style={{ background: `linear-gradient(135deg, ${r.a.color.ramp.join(",")})` }} />}
+      <span>{r.name.replace(/^In · /, "")}</span>
+    </button>
+  );
+}
+
 /** A Lab recipe → one part (or every part): color, material, mix, motion (like the Lab's Send). */
 function applyRecipe(r: Recipe, target: Pick) {
   const parts = target === "whole" ? PART_SECTIONS.map((s) => s.part) : [target];
@@ -129,14 +139,9 @@ function RecipeChips({ target }: { target: Pick }) {
   const all = [...STARTERS, ...saved];
   return (
     <div className="pl-group">
-      <b>材质配方 Recipes → {target === "whole" ? "整株" : PART_TABS.find((t) => t.value === target)?.label}</b>
-      <div className="pl-chips">
-        {all.map((r, i) => (
-          <button key={i} type="button" className="pl-chip" onClick={() => applyRecipe(r, target)} title={r.name}>
-            {r.thumb ? <img src={r.thumb} alt="" /> : <i style={{ background: `linear-gradient(90deg, ${r.a.color.ramp.join(",")})` }} />}
-            {r.name}
-          </button>
-        ))}
+      <h3>材质配方 Recipes <em>→ {target === "whole" ? "整株" : PART_TABS.find((t) => t.value === target)?.label}</em></h3>
+      <div className="pl-recipes">
+        {all.map((r, i) => <RecipeTile key={i} r={r} onClick={() => applyRecipe(r, target)} />)}
       </div>
     </div>
   );
@@ -175,6 +180,7 @@ export function FlowerEditor() {
         </Canvas>
         <aside className="pl-side left">
           <span className="pl-pill on">Form 形态</span>
+          <h3>部件 Part</h3>
           <div className="pl-chips tabs">
             {PART_TABS.map((t) => (
               <button key={t.value} type="button" className={sel === t.value ? "pl-chip on" : "pl-chip"} onClick={() => setSel(t.value)} onMouseEnter={() => t.value !== "whole" && setHover(t.value)} onMouseLeave={() => setHover(null)}>
@@ -182,11 +188,13 @@ export function FlowerEditor() {
               </button>
             ))}
           </div>
+          <h3>{sel === "whole" ? "整株结构 Structure" : `${PART_TABS.find((t) => t.value === sel)?.label} 的形状 Shape`}</h3>
           <div className="pl-editor">{sel === "whole" ? <ArchitectureControls /> : <PartForm part={sel} />}</div>
         </aside>
         <aside className="pl-side right">
           <span className="pl-pill on">Styling 风格</span>
           <RecipeChips target={sel} />
+          <h3>{sel === "whole" ? "细调 Fine-tune" : `${PART_TABS.find((t) => t.value === sel)?.label} 的颜色与材质`}</h3>
           <div className="pl-editor">{sel === "whole" ? <p className="hint">选一个部件（在花上点，或左边的标签）来细调颜色和材质。</p> : <PartStyle part={sel} />}</div>
         </aside>
         <button type="button" className="pl-pill save" onClick={() => usePlay.getState().saveEditing(name)}>Save the plant 保存</button>
