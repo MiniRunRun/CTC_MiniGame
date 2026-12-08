@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-08 — Wear is on by default for plain Natural parts
+
+**Choice:** plain Natural parts (no Pattern, no Image) get Wear 自然痕迹 at 60%, including old saves (a missing
+`wear` counts as the default). One procedural mark drives color, roughness and relief together.
+**Why:** the owner asked for "stage 2" on all flowers' default state: real-world traces instead of one flat color
+and one roughness constant.
+**Alternatives considered:** opt-in (the default flower would stay plastic); adding it on top of Patterns too (the
+owner scoped it to the default state; it can be widened later).
+
 ## 2026-12-08 — Cinema light is a choice next to Soft, not a replacement
 
 **Choice:** the "stage 3" light from the owner's video is Scene → Light → Cinema 电影光, with Darkness and Warm/cool

@@ -1,7 +1,7 @@
 // Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
-import { PETAL_LOOK_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
+import { PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
 import { applyLeafLook, leafLookOn } from "./leafLook";
@@ -12,6 +12,7 @@ import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
 import { applyBloom } from "./bloom";
 import { applyDissolve } from "./dissolve";
+import { applyWear } from "./wear";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
 import type { LookUniforms } from "./look";
 import { makeMatcapTexture } from "./matcap";
@@ -188,6 +189,9 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   // Petals let a little light through even at Translucency 0 (they are only a few cells thick).
   if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);
+  // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image) gets real-world marks instead of one flat color
+  // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
+  if (m.type === "natural" && m.pattern.type === "none" && !image) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }

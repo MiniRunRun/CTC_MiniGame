@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-08 — Wear 自然痕迹: "stage 2" materials on every default flower
+
+**Done:** the owner asked for the video's stage 2 on every flower's default state, meaning parts with no material or texture added.
+- New `src/scene/wear.ts`, applied in `partMaterial.ts` to Natural parts with no Pattern and no Image.
+  - That covers the Garden builder, the Lab and the Digital Garden.
+  - It replaces one flat color and one fixed roughness with procedural marks.
+  - One value drives color, roughness and relief (a derivative bump, no extra vertices) together:
+    - Cells: fine grain everywhere, tiny relief, uneven shine.
+    - Blemishes: sparse brown, matte, sunken spots with a darker rim.
+    - Dry: on blades, tips and edges turn tan, matte and crinkled behind a ragged front.
+    - Dew: a few wet patches, darker and much glossier.
+    - Fibres: streaks along round parts.
+- Marks are in the part's rest space plus a per-copy offset, so every leaf differs and the marks stick through animation.
+- It runs after part color and the leaf/petal looks (hooked after `<metalnessmap_fragment>`).
+- Metalness stays 0: plants have no bare metal.
+- `MaterialSpec.wear?` (0–1; missing = `WEAR_DEFAULT` 0.6), so every existing flower gets it.
+- Slider "Wear 自然痕迹" in Surface 质感; it shows only for plain Natural.
+- Checked in the browser:
+  - In the Lab, 0% vs 60%: flat plastic vs dried edges, spots, relief and fibres.
+  - The default Garden rose now has cream-tan petal edges and textured leaves.
+  - No console errors. Build passes.
+
+**Not finished / known issues:**
+- Wear is off as soon as a Pattern or Image is added (the owner's scope: default state only).
+- Drawn looks (halftone…) don't get it.
+- Mark sizes are relative to the part's length, so very small parts get very fine marks.
+- Needs the owner's eye on the amounts (spots vs dry edges).
+
 ## 2026-12-08 — Cinema light in the Digital Garden too
 
 **Done:** the owner couldn't see Cinema in the Digital Garden. It has its own view (`garden/GardenView.tsx`) with its

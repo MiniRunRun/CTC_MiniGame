@@ -331,6 +331,9 @@ export interface MaterialSpec {
   iridescence: number; // 0 – 1, thin-film rainbow that shifts with the view angle (虹彩, MeshPhysicalMaterial)
   sheen: number; // 0 – 1, soft velvet glow on the edges (绒面)
   sheenColor: string;
+  // Wear 自然痕迹 (scene/wear.ts), Natural with no Pattern / Image only: procedural marks (cell grain, blemishes, dry
+  // tips and edges, dew, fibres) that change color, roughness and relief together. 0 – 1; missing = WEAR_DEFAULT.
+  wear?: number;
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
@@ -396,6 +399,8 @@ export interface SceneSpec {
   lightWarm?: number; // cinema: 0 – 1, warm key / cool fill contrast (missing = LIGHT_WARM_DEFAULT)
 }
 export const LIGHT_DARK_DEFAULT = 0.7;
+/** Wear 自然痕迹 on plain Natural parts ("stage 2": the default flower is no longer one flat plastic color). */
+export const WEAR_DEFAULT = 0.6;
 export const LIGHT_WARM_DEFAULT = 0.6;
 export const GRASS_DEFAULT = 0.6;
 

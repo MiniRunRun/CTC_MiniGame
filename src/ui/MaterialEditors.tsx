@@ -12,7 +12,7 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { HYDRA_MATERIAL_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
@@ -227,8 +227,11 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           <More
             id="surface"
             label={isLook(m.type) ? "Surface 质感 (Natural shading underneath 底层光影)" : "Surface 质感"}
-            note={changed([m.translucency, m.iridescence, m.sheen].filter((v) => v > 0).length)}
+            note={changed([m.translucency, m.iridescence, m.sheen].filter((v) => v > 0).length + ((m.wear ?? WEAR_DEFAULT) !== WEAR_DEFAULT ? 1 : 0))}
           >
+            {m.type === "natural" && m.pattern.type === "none" && (
+              <Slider label="Wear 自然痕迹" value={m.wear ?? WEAR_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(wear) => set({ wear })} />
+            )}
             <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />
             <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
             <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
