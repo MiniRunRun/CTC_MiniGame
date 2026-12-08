@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Research: natural leaf poses
+
+**Done:** looked at the owner's two leaf reference sheets and wrote `docs/LEAF_POSE_RESEARCH.md`.
+- The poses come down to seven moves: arch, tip curl, fold, twist, side bend, edge roll / wave, and asymmetry.
+  Every leaf is posed differently.
+- Why our leaves look straight: the bend is a shear (`y = κ·v²`) with one fixed droop, there is no fold, twist,
+  side bend or wave, and all leaves share one pose.
+- Compared with SpeedTree (fold / curl / twist + per-side variance), PlantGeom.jl, maize leaf models, Disney's
+  midrib + cross-section, and the physics of drying leaves.
+- Proposal: a per-instance pose in the vertex shader (cross-section → 12-step midrib curve → twist) with a seed per
+  leaf for variation, pose presets and sliders, family defaults, and wither adding curl.
+
+**Not finished / known issues:** research only, nothing built.
+**Next:** waiting on the owner to approve the plan (§6 steps).
+
 ## 2026-12-08 — Garden UX doc: users, screens, workflows
 
 **Done:** The owner is about to build the real Garden UI and asked for user architecture and workflows. Wrote `docs/GARDEN_UX.md` (in Chinese), based on the current code and docs:
