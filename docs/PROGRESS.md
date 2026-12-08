@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-08 — Frosted Dream 磨砂梦幻 material
+
+**Done:** a new Style, **Frost 磨砂梦幻** (`scene/frostMaterial.ts`), after the owner's reference of four grainy glowing tubes.
+- **Unlit gradient:** the part's Color ramp is drawn as a soft unlit gradient, like Dream. Color By → Along gives the tube look.
+- **Grain 颗粒** (with Grain Size): screen-pixel grain that dithers where each pixel reads the ramp, so bands become airbrush stipple. It uses a sine-free hash; the sin-based `hash21` showed a cross-hatch.
+- **Edge Glow 边缘化开** + Edge Color: edges fade, grainy, into a light color. **See-through Edge** is optional.
+- **Flow:** soft wobble, moved by Animation → Pattern.
+- **Second Layer 第二层:**
+  - Flecks 碎点 (terrazzo chips from thresholded noise) or Stripes 斜条纹 (wrap round parts, Lean 倾斜).
+  - Only between From and To along the length, with a grainy Fade.
+- **Lab starters** (one per tube in the reference), on a white tray:
+  - Frost pink teal 粉青磨砂
+  - Frost flecks blue 碎点蓝
+  - Frost sunset 日落橙
+  - Frost stripes 条纹磨砂
+
+  Recipes can now carry a `background`.
+- Checked all 4 starters in my own Lab tab; the console has no errors.
+
+**Not finished / known issues:**
+- The grain is fixed to the screen, not the surface: it stays put while the plant turns, like a print. Surface grain would shimmer on small parts.
+- The look needs a light background. On the dark tray the edges glow white.
+- Not checked on a whole flower in the Garden (same pipeline as Hydra / Dream).
+
 ## 2026-12-08 — Stronger environment light 环境光
 
 **Done:** The owner asked for stronger environment light.

@@ -489,7 +489,7 @@ function AnimationControls({ part }: { part: PartName }) {
     <AnimationEditor
       a={a}
       set={set}
-      hasPattern={material === "dream" || material === "glitch" || material === "hydra"}
+      hasPattern={material === "dream" || material === "glitch" || material === "hydra" || material === "frost"}
       hint={part === "stem" && a.type === "sway" ? "The whole plant sways with the stem, so parts stay attached." : undefined}
     />
   );

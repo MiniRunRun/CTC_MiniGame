@@ -190,7 +190,7 @@ function MotionSection() {
   const anim = useLab((s) => s.animation);
   const setAnimation = useLab((s) => s.setAnimation);
   // A boolean, not an array: a new array each time would make zustand re-render forever.
-  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch" || t === "hydra"));
+  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch" || t === "hydra" || t === "frost"));
   return (
     <AnimationEditor
       a={anim}

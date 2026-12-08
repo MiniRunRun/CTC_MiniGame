@@ -201,7 +201,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -227,6 +227,47 @@ export interface PearlSpec {
 
 /** Dream (梦境): the part's Color ramp drawn as a glowing, melting gradient (fringe, flow, edge fade, halo) —
  * unlike the screen effect (EffectSpec). Uses Color → By; "Part" falls back to facing (center → edge). */
+/**
+ * Frosted Dream 磨砂梦幻 (scene/frostMaterial.ts), after the owner's grainy glowing tubes: the Color ramp as a soft
+ * unlit gradient, dithered by heavy grain, edges dissolving into a light color, and an optional second layer
+ * (flecks / diagonal stripes) over part of the length.
+ */
+export interface FrostSpec {
+  grain: number; // 0 – 1, how strong the grain dithers the gradient, edge and second layer
+  grainSize: number; // 1 – 4 screen pixels per grain
+  edge: number; // 0 – 1, how far the edges fade into edgeColor
+  edgeColor: string;
+  soft: number; // 0 – 1, edges also turn see-through (0 = solid)
+  flow: number; // 0 – 1, soft noise wobble of the gradient (moves with Animation → Pattern)
+  pattern: "none" | "flecks" | "stripes"; // second layer: 碎点 terrazzo flecks / 斜条纹 diagonal stripes
+  patColor: string;
+  patAmount: number; // 0 – 1
+  patScale: number; // 1 – 30, size (flecks) / how many stripes around
+  patWidth: number; // 0 – 1, fleck density / stripe width
+  patTwist: number; // -1 – 1, stripes lean (0 = straight along the part)
+  patFrom: number; // 0 – 1 along the part: where the layer starts…
+  patTo: number; // …and ends
+  patFade: number; // 0 – 0.5, soft fade at both ends
+}
+
+export const FROST_DEFAULT: FrostSpec = {
+  grain: 0.6,
+  grainSize: 1.5,
+  edge: 0.6,
+  edgeColor: "#ffffff",
+  soft: 0,
+  flow: 0.15,
+  pattern: "none",
+  patColor: "#7a4a9a",
+  patAmount: 1,
+  patScale: 8,
+  patWidth: 0.4,
+  patTwist: 0.5,
+  patFrom: 0,
+  patTo: 1,
+  patFade: 0.15,
+};
+
 export interface DreamSpec {
   fringe: number; // 0 – 1, rainbow edges (r/g/b read the ramp slightly apart)
   flow: number; // 0 – 1, noise wobble of the color bands (melted look)
@@ -326,6 +367,7 @@ export interface MaterialSpec {
   pearl: PearlSpec; // used when type = "pearl"
   dream: DreamSpec; // used when type = "dream"
   glitch: GlitchSpec; // used when type = "glitch"
+  frost?: FrostSpec; // used when type = "frost" (Frosted Dream 磨砂梦幻, scene/frostMaterial.ts); missing = FROST_DEFAULT
   hydra?: GlitchFxSpec; // used when type = "hydra" (Hydra 故障纹理, scene/hydraMaterial.ts); missing = HYDRA_MATERIAL_DEFAULT
   // Natural only (scene/surface.ts, partMaterial.ts):
   translucency: number; // 0 – 1, light from behind shines through the thin part (透光)

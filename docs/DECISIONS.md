@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Frosted Dream grain is in screen pixels
+
+**Choice:** Frost's grain is hashed from `gl_FragCoord` (1–4 px cells), not from the surface position.
+**Why:** The reference look is print / film grain at pixel scale. Grain pinned to the surface would be finer than a pixel on small parts and shimmer as the plant turns.
+**Alternatives considered:** Object-space grain (attached, but it aliases). Screen grain from the PhotoPost pass (that covers the whole picture; Frost needs grain only on its own parts, and grain that also moves the gradient read).
+
 ## 2026-12-08 — Blender shaders are rebuilt by hand as Natural settings, not imported
 
 **Choice:**

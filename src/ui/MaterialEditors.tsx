@@ -12,8 +12,9 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { GLASS_IOR_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
+import type { FrostSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -211,6 +212,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "dream", label: "Dream 梦境" },
           { value: "glitch", label: "Glitch 故障" },
           { value: "hydra", label: "Hydra 故障纹理" },
+          { value: "frost", label: "Frost 磨砂梦幻" },
           { value: "halftone", label: "Halftone 网点" },
           { value: "dither", label: "Dither 抖动" },
           { value: "paint", label: "Paint 绘画" },
@@ -265,8 +267,46 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {m.type === "pearl" && <PearlControls p={m.pearl} set={setPearl} />}
       {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={halo} />}
       {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
+      {m.type === "frost" && <FrostControls f={{ ...FROST_DEFAULT, ...m.frost }} set={(patch) => set({ frost: { ...FROST_DEFAULT, ...latest().frost, ...patch } })} />}
       {m.type === "hydra" && (
         <GlitchFxEditor surface g={m.hydra ?? HYDRA_MATERIAL_DEFAULT} set={(patch) => set({ hydra: { ...(latest().hydra ?? HYDRA_MATERIAL_DEFAULT), ...patch } })} />
+      )}
+    </>
+  );
+}
+
+/** Frosted Dream 磨砂梦幻 (scene/frostMaterial.ts): grain, edge, second layer. Colors come from Color (use Along). */
+function FrostControls({ f, set }: { f: FrostSpec; set: (patch: Partial<FrostSpec>) => void }) {
+  return (
+    <>
+      <p className="hint">The gradient is this part's Color: try Color By → Along 沿长度 with 3–4 colors, on a light background.</p>
+      <Slider label="Grain 颗粒" value={f.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+      <Slider label="Grain Size 颗粒大小" value={f.grainSize} min={1} max={4} step={0.5} format={(v) => `${v} px`} onChange={(grainSize) => set({ grainSize })} />
+      <Slider label="Edge Glow 边缘化开" value={f.edge} min={0} max={1} step={0.01} format={pct} onChange={(edge) => set({ edge })} />
+      {f.edge > 0 && <ColorPicker label="Edge Color 边缘颜色" value={f.edgeColor} onChange={(edgeColor) => set({ edgeColor })} />}
+      <Slider label="See-through Edge 边缘透明" value={f.soft} min={0} max={1} step={0.01} format={pct} onChange={(soft) => set({ soft })} />
+      <Slider label="Flow 流动" value={f.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />
+      <Choice
+        label="Second Layer 第二层"
+        value={f.pattern}
+        onChange={(pattern) => set({ pattern })}
+        options={[
+          { value: "none", label: "None 无" },
+          { value: "flecks", label: "Flecks 碎点" },
+          { value: "stripes", label: "Stripes 斜条纹" },
+        ]}
+      />
+      {f.pattern !== "none" && (
+        <>
+          <ColorPicker label="Layer Color 图案颜色" value={f.patColor} onChange={(patColor) => set({ patColor })} />
+          <Slider label="Amount 强度" value={f.patAmount} min={0} max={1} step={0.01} format={pct} onChange={(patAmount) => set({ patAmount })} />
+          <Slider label={f.pattern === "flecks" ? "Size 大小" : "Count 条数"} value={f.patScale} min={1} max={30} step={0.5} format={(v) => v.toFixed(1)} onChange={(patScale) => set({ patScale })} />
+          <Slider label={f.pattern === "flecks" ? "Density 密度" : "Width 宽度"} value={f.patWidth} min={0} max={1} step={0.01} format={pct} onChange={(patWidth) => set({ patWidth })} />
+          {f.pattern === "stripes" && <Slider label="Lean 倾斜" value={f.patTwist} min={-1} max={1} step={0.01} format={(v) => v.toFixed(2)} onChange={(patTwist) => set({ patTwist })} />}
+          <Slider label="From 起点" value={f.patFrom} min={0} max={1} step={0.01} format={pct} onChange={(patFrom) => set({ patFrom })} />
+          <Slider label="To 终点" value={f.patTo} min={0} max={1} step={0.01} format={pct} onChange={(patTo) => set({ patTo })} />
+          <Slider label="Fade 渐隐" value={f.patFade} min={0} max={0.5} step={0.01} format={pct} onChange={(patFade) => set({ patFade })} />
+        </>
       )}
     </>
   );
