@@ -11,7 +11,8 @@ import { Choice, ColorPicker, More, RampEditor, Slider, changed, deg, pct } from
 import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
-import { LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { GlitchFxEditor } from "./GlitchFxEditor";
+import { HYDRA_MATERIAL_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
@@ -209,6 +210,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "pearl", label: "Pearl 珍珠" },
           { value: "dream", label: "Dream 梦境" },
           { value: "glitch", label: "Glitch 故障" },
+          { value: "hydra", label: "Hydra 故障纹理" },
           { value: "halftone", label: "Halftone 网点" },
           { value: "dither", label: "Dither 抖动" },
           { value: "paint", label: "Paint 绘画" },
@@ -248,6 +250,9 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {m.type === "pearl" && <PearlControls p={m.pearl} set={setPearl} />}
       {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={halo} />}
       {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
+      {m.type === "hydra" && (
+        <GlitchFxEditor surface g={m.hydra ?? HYDRA_MATERIAL_DEFAULT} set={(patch) => set({ hydra: { ...(latest().hydra ?? HYDRA_MATERIAL_DEFAULT), ...patch } })} />
+      )}
     </>
   );
 }

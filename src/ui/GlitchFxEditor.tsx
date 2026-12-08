@@ -1,15 +1,18 @@
-// Editor for the Glitch 故障画面 screen effect (scene/glitchFx.ts). Shared by the Garden's Effect controls and the
-// Lab's Screen effect section. Laid out as the chain runs: Look (presets) → Source → Cut → Drag → Blocks → Color →
+// Editor for the Hydra-style glitch chain. Two uses:
+//   surface = the Hydra 故障纹理 material (scene/hydraMaterial.ts), drawn on the part itself — Material → Style
+//   otherwise = the Glitch 故障画面 screen effect (scene/glitchFx.ts) — Garden Effect, Lab Screen effect. Laid out as the chain runs: Look (presets) → Source → Cut → Drag → Blocks → Color →
 // Texture → Time. Core sliders stay open; the rest sit in More folds that say when something inside is changed.
 import { ColorPicker, Choice, More, Slider, changed, pct } from "./controls";
-import { GLITCH_FX_DEFAULT, type GlitchFxSpec } from "../plant/spec";
+import { GLITCH_FX_DEFAULT, HYDRA_MATERIAL_DEFAULT, type GlitchFxSpec } from "../plant/spec";
 import { GLITCH_FX_PRESETS } from "../scene/glitchFx";
+import { HYDRA_PRESETS } from "../scene/hydraMaterial";
 
 const f2 = (v: number) => v.toFixed(2);
 const int = (v: number) => String(Math.round(v));
-const diff = (g: GlitchFxSpec, keys: (keyof GlitchFxSpec)[]) => keys.filter((k) => JSON.stringify(g[k]) !== JSON.stringify(GLITCH_FX_DEFAULT[k])).length;
-
-export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Partial<GlitchFxSpec>) => void }) {
+export function GlitchFxEditor({ g, set, surface = false }: { g: GlitchFxSpec; set: (patch: Partial<GlitchFxSpec>) => void; surface?: boolean }) {
+  const base = surface ? HYDRA_MATERIAL_DEFAULT : GLITCH_FX_DEFAULT;
+  const presets = surface ? HYDRA_PRESETS : GLITCH_FX_PRESETS;
+  const diff = (g: GlitchFxSpec, keys: (keyof GlitchFxSpec)[]) => keys.filter((k) => JSON.stringify(g[k]) !== JSON.stringify(base[k])).length;
   const S = (key: keyof GlitchFxSpec, label: string, min: number, max: number, step: number, format: (v: number) => string = f2) => (
     <Slider label={label} value={g[key] as number} min={min} max={max} step={step} format={format} onChange={(v) => set({ [key]: v })} />
   );
@@ -17,11 +20,12 @@ export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Parti
   return (
     <>
       <p className="hint">
-        A broken-video look in the style of the Hydra references: the picture is cut, dragged and blocked, then
-        flattened to a few colors with fine stripes. Start from a look, then change any stage.
+        {surface
+          ? "A glitch texture drawn on the part itself, in its own across × along: rows run from base to tip. Start from a look, then change any stage."
+          : "A broken-video look over the whole picture: cut, dragged and blocked, then flattened to a few colors with fine stripes. Start from a look, then change any stage."}
       </p>
       <div className="glitch-presets">
-        {GLITCH_FX_PRESETS.map((p) => (
+        {presets.map((p) => (
           <button key={p.name} type="button" className="ghost glitch-preset" onClick={() => set({ ...p.spec, seed: g.seed })} title={p.name}>
             <span className="glitch-swatch" style={{ background: `linear-gradient(90deg, ${p.spec.palette.join(", ")})` }} />
             {p.name}
@@ -35,7 +39,7 @@ export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Parti
         value={g.source}
         onChange={(source) => set({ source, mix: source === "scene" ? 0 : g.mix })}
         options={[
-          { value: "scene", label: "3D only 只用画面" },
+          { value: "scene", label: surface ? "Light only 只用光影" : "3D only 只用画面" },
           { value: "noise", label: "Noise 噪声" },
           { value: "osc", label: "Bands 条纹" },
           { value: "voronoi", label: "Cells 细胞" },
@@ -43,7 +47,7 @@ export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Parti
       />
       {g.source !== "scene" && (
         <>
-          {S("mix", "3D ↔ pattern 画面↔图案", 0, 1, 0.01, pct)}
+          {S("mix", surface ? "Light ↔ pattern 光影↔图案" : "3D ↔ pattern 画面↔图案", 0, 1, 0.01, pct)}
           {S("genScale", "Pattern size 图案密度", 0.5, 20, 0.1, (v) => v.toFixed(1))}
         </>
       )}
@@ -75,7 +79,8 @@ export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Parti
 
       <div className="glitch-stage">4 · Blocks 马赛克</div>
       {S("blocky", "Blocks 马赛克块", 0, 1, 0.01, pct)}
-      {S("blockPx", "Block size 块大小 px", 2, 96, 1, int)}
+      {S("blockPx", surface ? "Block size 块大小" : "Block size 块大小 px", 2, 96, 1, int)}
+      {surface && <p className="hint">Blocks 100% with a small size = pixel-sharp edges everywhere.</p>}
 
       <div className="glitch-stage">5 · Color 颜色</div>
       <div className="ramp-preview" style={{ background: `linear-gradient(90deg, ${pal.join(", ")})` }} />
@@ -99,22 +104,30 @@ export function GlitchFxEditor({ g, set }: { g: GlitchFxSpec; set: (patch: Parti
       {S("stripes", "Stripes 细竖线", 0, 1, 0.01, pct)}
       {S("grain", "Grain 颗粒", 0, 1, 0.01, pct)}
       <More id="gfx-texture" note={changed(diff(g, ["stripeWidth", "stripeFrom", "stripeColor"]))}>
-        {S("stripeWidth", "Stripe width 线宽 px", 1, 8, 1, int)}
+        {S("stripeWidth", surface ? "Stripe width 线宽" : "Stripe width 线宽 px", 1, 8, 1, int)}
         {S("stripeFrom", "Stripes from level 从第几阶起", 0, 7, 1, int)}
         <ColorPicker label="Stripe color 线色" value={g.stripeColor} onChange={(stripeColor) => set({ stripeColor })} />
       </More>
 
       <div className="glitch-stage">7 · Time 时间</div>
       {S("fps", "Jumps / sec 每秒跳变", 0, 30, 1, int)}
-      {S("feedback", "Trails 残影", 0, 0.95, 0.01, pct)}
-      <More id="gfx-time" note={changed(diff(g, ["drift"]))}>
-        {S("drift", "Trail drift 残影漂移", -2, 2, 0.05)}
-      </More>
+      {!surface && (
+        <>
+          {S("feedback", "Trails 残影", 0, 0.95, 0.01, pct)}
+          <More id="gfx-time" note={changed(diff(g, ["drift"]))}>
+            {S("drift", "Trail drift 残影漂移", -2, 2, 0.05)}
+          </More>
+        </>
+      )}
       <div className="glitch-row">
         <button type="button" className="ghost" onClick={() => set({ seed: Math.floor(Math.random() * 1000) + 1 })}>New layout 换一种切法</button>
-        <button type="button" className="ghost" onClick={() => set({ ...GLITCH_FX_DEFAULT })}>Reset 重置</button>
+        <button type="button" className="ghost" onClick={() => set({ ...base })}>Reset 重置</button>
       </div>
-      <p className="hint">Jumps 0 = frozen: a still frame you can save or use as a texture.</p>
+      <p className="hint">
+        {surface
+          ? "A still texture. To make it move (flow + rows jumping), pick Motion → Pattern 图案流动."
+          : "Jumps 0 = frozen: a still frame you can save or use as a texture."}
+      </p>
     </>
   );
 }

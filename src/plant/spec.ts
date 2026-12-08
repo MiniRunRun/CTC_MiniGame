@@ -201,7 +201,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -325,6 +325,7 @@ export interface MaterialSpec {
   pearl: PearlSpec; // used when type = "pearl"
   dream: DreamSpec; // used when type = "dream"
   glitch: GlitchSpec; // used when type = "glitch"
+  hydra?: GlitchFxSpec; // used when type = "hydra" (Hydra 故障纹理, scene/hydraMaterial.ts); missing = HYDRA_MATERIAL_DEFAULT
   // Natural only (scene/surface.ts, partMaterial.ts):
   translucency: number; // 0 – 1, light from behind shines through the thin part (透光)
   iridescence: number; // 0 – 1, thin-film rainbow that shifts with the view angle (虹彩, MeshPhysicalMaterial)
@@ -498,6 +499,20 @@ export const GLITCH_FX_DEFAULT: GlitchFxSpec = {
   palette: ["#dcdcdc", "#3ee8a8", "#6a4fd8"], levels: 3, contrast: 1.4, offset: 0, invert: true, dither: 0.2,
   stripes: 0.6, stripeWidth: 1, stripeFrom: 1, stripeColor: "#e8e8e8", grain: 0.25,
   fps: 10, feedback: 0, drift: 0, seed: 1,
+};
+
+/**
+ * Hydra 故障纹理 material default (scene/hydraMaterial.ts), after the owner's favorite texture: warped noise in three
+ * flat colors (light grey, mint, indigo), cut into rows along the part that each slide sideways, pixel-sharp edges.
+ */
+export const HYDRA_MATERIAL_DEFAULT: GlitchFxSpec = {
+  ...GLITCH_FX_DEFAULT,
+  source: "noise", mix: 1, genScale: 7, warp: 0.6, warpScale: 3, flow: 0.3,
+  cols: 1, rows: 9, blocks: 0.85, shift: 0.25,
+  drag: 0, steps: 0, step: 0,
+  blockPx: 4, blocky: 1,
+  palette: ["#dcdcdc", "#78e6b0", "#6650d0"], levels: 3, contrast: 2.6, offset: 0, invert: false, dither: 0.15,
+  stripes: 0, grain: 0.08, fps: 6,
 };
 
 /** Shape settings per part (外形, the Form category's first block). */

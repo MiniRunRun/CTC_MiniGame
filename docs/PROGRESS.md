@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-08 — Hydra 故障纹理: the glitch texture as a material on the flower
+
+**Done:** the owner pointed out that every material and texture belongs on the flower itself, not in a post effect.
+The screen effect stays, but the work now goes into the Lab material.
+- New material style "Hydra 故障纹理" (`MaterialType "hydra"`, `MaterialSpec.hydra?: GlitchFxSpec`, `src/scene/hydraMaterial.ts`):
+  - It is the same Hydra-style chain, drawn in the part's own surface coordinates (across × along), so rows run base → tip and round parts wrap without a seam.
+  - Light and shade can be mixed in as the "Light" source.
+  - It moves only with Motion → Pattern: flow, plus the rows jump `fps` times a second.
+- Default (`HYDRA_MATERIAL_DEFAULT`) follows the texture the owner sent: warped noise with a slight diagonal lean, 3 flat colors (#dcdcdc / #78e6b0 / #6650d0), 9 rows that slide sideways, pixel-sharp edges.
+- `HYDRA_PRESETS`: the owner's texture first, then the 6 reference palettes on the same surface structure.
+- `GlitchFxEditor` has a `surface` mode: no trails, its own presets and Reset, labels and hints for a material.
+- It is the editor shown for Style → Hydra in Material editors, so it is in Lab layers A/B and in every Garden part.
+- Lab:
+  - New starter "Hydra mint 故障纹理", with B off. Starters may now leave B off; tiles show "A + B" only when B is on.
+  - Random styles include Hydra.
+  - Motion → Pattern is offered for Hydra (also in the Garden).
+- Checked in the browser:
+  - The starter shows the mint/indigo texture on all four specimens.
+  - The Hot pink and Grey blue looks work.
+  - The editor shows 6 looks and 7 stages.
+  - No console errors. Build passes.
+
+**Not finished / known issues:**
+- The Color By controls still show for Hydra but do nothing; it uses its own palette.
+- Fine stripes can moiré on small parts.
+- Light and shade are a simple built-in light, not the scene lights.
+
+**Next:** owner tunes it on a real flower (Send to petals / leaves); maybe hide Color By for Hydra; maybe use the
+part's Color ramp as the palette.
+
 ## 2026-12-08 — Glitch 故障画面 screen effect (Hydra-style, our own code)
 
 **Done:** built option B from `docs/GLITCH_RESEARCH.md` §6 so the owner can make their own glitch textures.

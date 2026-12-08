@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Materials and textures go on the flower, not on the screen
+
+**Choice:** looks the owner asks for are materials on the parts (Material → Style), edited in the Lab and sent to
+parts. The Hydra glitch chain is therefore also a material style, "Hydra 故障纹理", drawn in each part's (across,
+along) surface coordinates. The Glitch screen effect stays as an extra and is not the main path.
+**Why:** the owner said so directly: "所有 material 和 texture 都是应用在花本身上的，不是后期 effect". A surface
+texture sticks to the part as it moves, and it can differ per part and be mixed by layer A/B masks.
+**Alternatives considered:** baking the screen effect into an image texture (Use on A/B). It still exists, but the
+picture is fixed to one view and low resolution.
+
 ## 2026-12-08 — Glitch 故障画面: our own Hydra-style ops, not hydra-synth
 
 **Choice:** the glitch look is a screen effect in our own GLSL (`scene/glitchFx.ts`), with a fixed chain of

@@ -76,6 +76,7 @@ export const STARTERS: Recipe[] = [
   starter("Pearl spots 珍珠斑点", { type: "natural", color: { by: "along", ramp: ["#f6d6e4", "#e98bb0"], repeat: 1 } }, { type: "pearl" }, { mask: "spots", blend: "cut", scale: 8, balance: 0.45, softness: 0, invert: false }),
   starter("Dream clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
   starter("Glitch cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
+  { ...starter("Hydra mint 故障纹理", { type: "hydra" }, { type: "natural" }, {}), mix: { ...start().mix, on: false } },
   starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 
@@ -117,7 +118,7 @@ interface LabState {
   reset: () => void;
 }
 
-const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"];
+const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"];
 const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
 const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];
@@ -190,7 +191,7 @@ export const useLab = create<LabState>((set, get) => ({
   },
   applyStarter: (i) => {
     const r = STARTERS[i];
-    if (r) set({ a: r.a, mix: { ...r.mix, on: true }, effect: "none", background: BACKGROUND });
+    if (r) set({ a: r.a, mix: r.mix, effect: "none", background: BACKGROUND }); // a starter may leave B off
   },
   remove: (i) => {
     const recipes = get().recipes.filter((_, k) => k !== i);

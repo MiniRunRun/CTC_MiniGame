@@ -1,6 +1,6 @@
 # Glitch look — reference analysis and design for our own glitch shader
 
-Written 2026-12-08. Status: **option B (section 6) built 2026-12-08:** `src/scene/glitchFx.ts` + `src/ui/GlitchFxEditor.tsx`, Garden Effect → Glitch and Lab → Screen effect (see docs/PROGRESS.md). The owner shared 6 glitch reference images
+Written 2026-12-08. Status: **option B (section 6) built 2026-12-08:** `src/scene/glitchFx.ts` + `src/ui/GlitchFxEditor.tsx`, Garden Effect → Glitch and Lab → Screen effect; and, as the main path, the material style Hydra 故障纹理 on the parts themselves (`src/scene/hydraMaterial.ts`, see docs/PROGRESS.md). The owner shared 6 glitch reference images
 (pasted in chat, not stored in the repo) and asked how they are made, what they have in common, and how to build a
 glitch shader of our own that gets this look. **Update:** the owner says they were made with **Hydra**
 (hydra-synth, the browser live-coding video synth) — see section 6, which changes the plan in section 5.

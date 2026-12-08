@@ -190,7 +190,7 @@ function MotionSection() {
   const anim = useLab((s) => s.animation);
   const setAnimation = useLab((s) => s.setAnimation);
   // A boolean, not an array: a new array each time would make zustand re-render forever.
-  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch"));
+  const hasPattern = useLab((s) => [s.a.material.type, s.mix.on ? s.mix.material.type : "natural"].some((t) => t === "dream" || t === "glitch" || t === "hydra"));
   return (
     <AnimationEditor
       a={anim}
@@ -230,7 +230,7 @@ function RecipeThumb({ r }: { r: Recipe }) {
     <span className="recipe-thumb swatch">
       <span style={{ background: g(r.a.color) }} />
       <span style={{ background: g(r.mix.color) }} />
-      <em>{STYLE_NAME(r.a.material.type)} + {STYLE_NAME(r.mix.material.type)}</em>
+      <em>{STYLE_NAME(r.a.material.type)}{r.mix.on ? ` + ${STYLE_NAME(r.mix.material.type)}` : ""}</em>
     </span>
   );
 }
