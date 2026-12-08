@@ -4,6 +4,7 @@
 //   02 B · Layer 叠加层     Color + Material of the second material
 //   03 Mix 融合            where B shows (mask) and how it combines with A (blend)
 //   04 Experiment 实验     random / swap / save / send to flower
+// B and Mix start closed so the page opens short; A and Experiment start open.
 import { useState, type ReactNode } from "react";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import { ColorEditor, MaterialEditor, MonoSliders } from "../ui/MaterialEditors";
@@ -13,12 +14,14 @@ import { useLab } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
 import { PatternPicker, TslControls } from "../ui/PatternPicker";
 import { TSL } from "../scene/tslTextures";
+import { leafLookOn } from "../scene/leafLook";
 
-function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
+function Section(props: { num: string; en: string; zh: string; open?: boolean; note?: string; children: ReactNode }) {
   return (
     <details className="section" open={props.open}>
       <summary>
         <span className="num">{props.num}</span> {props.en} <span className="zh">{props.zh}</span>
+        {props.note && <span className="zh"> · {props.note}</span>}
       </summary>
       <div className="section-body">{props.children}</div>
     </details>
@@ -45,8 +48,9 @@ function LayerA() {
   const setA = useLab((s) => s.setA);
   return (
     <>
-      <ColorEditor c={a.color} set={(p) => setA("color", p)} style={a.material.type} build="smooth" />
-      <MaterialEditor m={a.material} set={(p) => setA("material", p)} latest={() => useLab.getState().a.material} halo />
+      <ColorEditor c={a.color} set={(p) => setA("color", p)} style={a.material.type} build="smooth" lab />
+      {/* Leaf look / Photo only when the material already has them (e.g. loaded from the leaves), so nothing is hidden. */}
+      <MaterialEditor m={a.material} set={(p) => setA("material", p)} latest={() => useLab.getState().a.material} halo blade={leafLookOn(a.material.leaf)} />
     </>
   );
 }
@@ -54,10 +58,22 @@ function LayerA() {
 function LayerB() {
   const mix = useLab((s) => s.mix);
   const setB = useLab((s) => s.setB);
+  const setMix = useLab((s) => s.setMix);
   return (
     <>
-      <ColorEditor c={mix.color} set={(p) => setB("color", p)} style={mix.material.type} build="smooth" />
-      <MaterialEditor m={mix.material} set={(p) => setB("material", p)} latest={() => useLab.getState().mix.material} halo={false} />
+      {/* B can be off (B&W print turns it off): the switch is here so that state is never hidden. */}
+      <Choice
+        label="Layer B 叠加层"
+        value={mix.on ? "on" : "off"}
+        onChange={(v) => setMix({ on: v === "on" })}
+        options={[
+          { value: "on", label: "On 显示" },
+          { value: "off", label: "Off 关闭" },
+        ]}
+      />
+      {!mix.on && <p className="hint">B is off: only A shows. Its settings below are kept.</p>}
+      <ColorEditor c={mix.color} set={(p) => setB("color", p)} style={mix.material.type} build="smooth" lab />
+      <MaterialEditor m={mix.material} set={(p) => setB("material", p)} latest={() => useLab.getState().mix.material} halo={false} blade={leafLookOn(mix.material.leaf)} />
     </>
   );
 }
@@ -114,6 +130,7 @@ function MixSection() {
   const setMix = useLab((s) => s.setMix);
   return (
     <>
+      {!mix.on && <p className="hint">Layer B is off (02 B · Layer): the mask has no effect.</p>}
       <p className="hint">B is laid over A where the mask says. Cut = hard border; Mix = see-through; Add = B as light; Multiply = B tints A.</p>
       <MaskControls mix={mix} set={setMix} />
     </>
@@ -195,6 +212,7 @@ function ExperimentSection() {
 }
 
 export default function LabPanel() {
+  const bOn = useLab((s) => s.mix.on);
   return (
     <aside className="panel">
       <ModeTabs />
@@ -205,10 +223,10 @@ export default function LabPanel() {
       <Section num="01" en="A · Base" zh="底层" open>
         <LayerA />
       </Section>
-      <Section num="02" en="B · Layer" zh="叠加层" open>
+      <Section num="02" en="B · Layer" zh="叠加层" note={bOn ? undefined : "off 已关闭"}>
         <LayerB />
       </Section>
-      <Section num="03" en="Mix" zh="融合" open>
+      <Section num="03" en="Mix" zh="融合">
         <MixSection />
       </Section>
       <Section num="04" en="Experiment" zh="实验" open>

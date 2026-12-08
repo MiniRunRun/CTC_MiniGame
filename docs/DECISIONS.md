@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab cleanup: show only what the Lab uses, never hide state
+
+**Choice:** In the Lab, Leaf look 叶片质感 / Photo show only when the material already has them on (e.g. loaded
+from the leaves), instead of always or never; Color By drops Piece (no pieces in the Lab) unless already set;
+Layer B has a visible On/Off switch (and "off" in its section title); B and Mix start closed.
+**Why:** The owner found the Lab too messy (`docs/LAB_UI_RESEARCH.md`, step 1). Hiding the leaf controls outright
+would hide settings that still render; the B switch fixes "Apply B&W print" turning B off with no way to see it.
+**Alternatives considered:** always hide leaf look in the Lab (hidden state); keep B always on after B&W print
+(changes the preset's look).
+
+---
+
 ## 2026-12-08 — Garden time can be scrubbed: dead plants are kept
 **Choice:** plants are never deleted when they die, only hidden outside [sowing day, end]; the Time slider sets the
 day directly (pauses; "After jump" decides whether it plays on). Going back clears declines that began later.

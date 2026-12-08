@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab cleanup, step 1 of LAB_UI_RESEARCH
+
+**Done:** the owner asked for step 1 of `docs/LAB_UI_RESEARCH.md`.
+- `LabPanel.tsx`: B and Mix sections start closed; Layer B has an On 显示 / Off 关闭 switch at the top of its
+  section, a hint when off, "· off 已关闭" in its title, and a hint in Mix. Leaf look + Photo show in A / B only
+  when that material already has them on (`leafLookOn`), e.g. after Load from flower → Leaves.
+- `MaterialEditors.tsx`: `ColorEditor` takes `lab`: no Piece option (unless set), Part hint says "each specimen's
+  own colors" instead of the Form colors. Garden unchanged.
+- `styles.css`: `.ctl-label` is 12px everywhere, so row titles (Random 随机, Save 收藏, Leaf 叶片质感…) are no
+  longer bigger than section titles. This also applies in the Garden and Digital Garden panels.
+- Checked in the browser: default Lab panel height 3663 → 1644 px; B&W print shows B as off and the switch turns
+  it back on; Load from flower → Leaves shows the leaf controls, Reset hides them; no console errors. Build passes.
+
+**Not finished / known issues:** Reset doesn't reset Background / Effect (as before). Steps 2–5 of the research
+doc not started; the open questions there still need the owner.
+**Next:** step 2 (sticky toolbar / footer, view settings on the canvas) when the owner says.
+
 ## 2026-12-08 — Lab panel UI research (proposal only)
 
 **Done:** the owner said the Lab 实验室 page is too messy. Wrote `docs/LAB_UI_RESEARCH.md`: every Lab control in

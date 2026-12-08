@@ -124,19 +124,24 @@ function ImageControls({ c, set }: { c: ColorSpec; set: (patch: Partial<ColorSpe
  * Color 颜色 (top of the Material category): ONE ramp per part + what picks the spot on it (scene/partColor.ts).
  * Every material style reads it (Glitch keeps its own greys). "Part" = the Form colors as built, no ramp.
  */
-export function ColorEditor({ c, set, style, build }: {
+export function ColorEditor({ c, set, style, build, lab = false }: {
   c: ColorSpec;
   set: (patch: Partial<ColorSpec>) => void;
   style: MaterialType; // the material that reads this color (Dream always shows the ramp)
   build: BuildSpec["mode"]; // the part's Build (Piece colors need pieces)
+  /** Lab specimens have no Form: no Piece option (unless already set), and "Part" means the specimen's own colors. */
+  lab?: boolean;
 }) {
+  const options = lab && c.by !== "piece" ? COLOR_BY.filter((o) => o.value !== "piece") : COLOR_BY;
   const showRamp = c.by !== "part" || style === "dream";
   const ends = RAMP_ENDS[c.by];
   const names = c.ramp.map((_, i) => (i === 0 && ends[0] ? `1 ${ends[0]}` : i === c.ramp.length - 1 && ends[1] ? `${i + 1} ${ends[1]}` : String(i + 1)));
   return (
     <div className="subgroup">
-      <Choice label="Color By 颜色依据" value={c.by} onChange={(by) => set({ by })} options={COLOR_BY} />
-      {c.by === "part" && style !== "dream" && <p className="hint">Uses the Form colors. Pick another option to color with a ramp.</p>}
+      <Choice label="Color By 颜色依据" value={c.by} onChange={(by) => set({ by })} options={options} />
+      {c.by === "part" && style !== "dream" && (
+        <p className="hint">{lab ? "Uses each specimen's own colors." : "Uses the Form colors."} Pick another option to color with a ramp.</p>
+      )}
       {c.by === "piece" && build === "smooth" && <p className="hint">Piece colors need Form → Build = Pieces or Fused.</p>}
       {c.by === "image" && <ImageControls c={c} set={set} />}
       {c.by === "direction" && <SpectrumControls c={c} set={set} />}
