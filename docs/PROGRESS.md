@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Research: Blender shaders in three.js
+
+**Done:** wrote `docs/BLENDER_SHADERS_RESEARCH.md` (research only, no code).
+- There is no direct way to move a Blender shader. glTF export drops procedural nodes (Noise, Voronoi, Bump). Baking to textures gives a fixed copy. MaterialX support is partial on both the Blender and three.js sides.
+- Recommended: rebuild each node in our GLSL patch system. Most nodes already have a match (Noise, cells, ramp, bump, Mix). three r187 also has `MeshPhysicalMaterial` transmission, ior and dispersion.
+- The doc covers how to make each of the owner's 4 examples.
+
+**Not finished / known issues:** Natural has no Metal or Glass control yet, and there is no Smooth-cells pattern.
+**Next (if the owner wants):** add Metal 金属 and Glass 玻璃 to Natural, plus a Smooth cells pattern and Lab starters (hammered metal, glass, wavy glass).
+
 ## 2026-12-08 — Simple default, family-safe Randomize, Lab send/random to all parts
 
 **Done:**
