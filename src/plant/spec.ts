@@ -374,8 +374,36 @@ export interface SceneSpec {
   // Grass 草 (scene/grass.ts): tufts of grass on the soil, 0 – 1 (0 = none). Realistic materials + ground only.
   // Optional for older saves (missing = GRASS_DEFAULT).
   grass?: number;
+  grassOn?: boolean; // show the grass 显示草坪 (missing = shown)
+  grassLook?: GrassLookSpec; // grass shape and material (missing = GRASS_LOOK_DEFAULT)
+  // World 世界: natural (soil, green grass, garden backdrop) or white 全白 — ground, grass, backdrop and haze all
+  // white, like a white studio; only the plant keeps its colors. Missing = natural.
+  world?: "natural" | "white";
 }
 export const GRASS_DEFAULT = 0.6;
+
+/** Grass blade shape 形态 and material 材质 (scene/grass.ts). Sizes are multipliers of the generated blades. */
+export interface GrassLookSpec {
+  height: number; // 0.3 – 2.5
+  width: number; // 0.3 – 3
+  curl: number; // 0 – 2, how far blades arc over
+  tip: number; // 0 pointed 尖 – 1 round 圆
+  base: string; // color at the root
+  tipColor: string; // color at the tip
+  dry: number; // 0 – 1, share of dry yellowed tufts
+  gloss: number; // 0 – 1
+  glow: number; // 0 – 1, sunlight through the blade
+}
+export const GRASS_LOOK_DEFAULT: GrassLookSpec = {
+  height: 1, width: 1, curl: 1, tip: 0, base: "#2c3f1c", tipColor: "#658e34", dry: 0.12, gloss: 0.4, glow: 0.6,
+};
+/** Blade forms 形态 the panel offers as one-click starting points. */
+export const GRASS_FORMS: Record<string, { label: string; look: Pick<GrassLookSpec, "height" | "width" | "curl" | "tip"> }> = {
+  tufts: { label: "Tufts 草丛", look: { height: 1, width: 1, curl: 1, tip: 0 } },
+  lawn: { label: "Lawn 草坪", look: { height: 0.55, width: 0.8, curl: 0.35, tip: 0 } },
+  meadow: { label: "Meadow 野草", look: { height: 1.8, width: 0.85, curl: 1.5, tip: 0 } },
+  broad: { label: "Broad 宽叶", look: { height: 0.8, width: 2.4, curl: 0.8, tip: 0.8 } },
+};
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
 export type EffectMode = "none" | "dream";

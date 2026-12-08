@@ -105,8 +105,11 @@ These were not in the user's list. They were added because the 3D needs them; re
   - With realistic materials the ground is real soil (procedural, never repeating): gentle bumps, a low mound of loose
     soil around the stem, small crumbs with dark gaps, sand grains, moss cushions, damp darker soil near the stem,
     and the plant's real shadow on it. With the photo look it is wide and fades into the backdrop.
-  - **Grass 草** (0 – 1): tufts of grass in patches on that soil, leaving bare earth around the flower; they sway with
-    the same wind as the plant.
+  - Grass: tufts of grass in patches on that soil, leaving bare earth around the flower; they sway with the same
+    wind as the plant.
+  - **Grass 草坪** Show / Hide and Amount; **Grass Form 草的形态** (Tufts / Lawn / Meadow / Broad, Height, Width,
+    Curl, Tip pointed → round) and **Grass Material 草的材质** (Root / Tip colors, Dry, Gloss, Glow).
+  - **World 世界**: Natural 自然 or White 全白 — ground, grass, backdrop and haze all white, only the plant in color.
   - Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.

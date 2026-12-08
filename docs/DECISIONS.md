@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-07 — "White world" recolors the environment, not the plant
+**Choice:** `scene.world = "white"` turns ground, grass, backdrop, haze and background white (uniforms on the soil
+and grass shaders, plain white backdrop in PhotoPost, weaker vignette); the plant's own materials are untouched.
+**Why:** the owner wants an all-white world as a setting; keeping the plant colored makes it the only subject, like a
+white photo studio. Done with uniforms so switching worlds doesn't rebuild the ground or grass.
+**Alternatives considered:** only setting Background to white (soil and green grass would stay), whitening the plant too.
+
 ## 2026-12-07 — Grass ported from GrassSystemThreeJS, as tufts, on the plant's wind
 **Choice:** our own `scene/grass.ts` using that repo's method (one instanced draw, circular-arc blades shaped in the
 vertex shader), not its code or textures as-is. Blades grow in tufts in noise patches, never on the planted mound,

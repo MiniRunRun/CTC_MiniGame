@@ -11,7 +11,8 @@ import { ColorEditor, MaterialEditor } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { GRASS_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_FORMS, GRASS_LOOK_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
 import { GrowthControls, PartGrowth } from "./GrowthPanel";
@@ -548,6 +549,16 @@ function SceneControls() {
   return (
     <>
       <Choice
+        label="World 世界"
+        value={sc.world ?? "natural"}
+        onChange={(world) => set({ world })}
+        options={[
+          { value: "natural", label: "Natural 自然" },
+          { value: "white", label: "White 全白" },
+        ]}
+      />
+      {sc.world === "white" && <p className="hint">Ground, grass, backdrop and haze all white; only the plant keeps its colors.</p>}
+      <Choice
         label="Photo Look 照片感"
         value={sc.photo === false ? "off" : "on"}
         onChange={(v) => set({ photo: v === "on" })}
@@ -558,6 +569,7 @@ function SceneControls() {
       />
       {sc.photo !== false && (
         <>
+          {sc.world !== "white" && (
           <Choice
             label="Backdrop 背景"
             value={sc.backdrop ?? "garden"}
@@ -567,10 +579,13 @@ function SceneControls() {
               { value: "plain", label: "Plain 纯色" },
             ]}
           />
+          )}
           <p className="hint">Depth of field, soft shadows in crevices, haze, lens vignette. Only with Natural / Pearl materials and no screen effect.</p>
         </>
       )}
-      <ColorPicker label="Background 背景" value={sc.background} onChange={(background) => set({ background })} />
+      {sc.world !== "white" && (
+        <ColorPicker label="Background 背景" value={sc.background} onChange={(background) => set({ background })} />
+      )}
       <Choice
         label="Ground 地面"
         value={sc.ground ? "on" : "off"}
@@ -580,10 +595,60 @@ function SceneControls() {
           { value: "off", label: "Hide 隐藏" },
         ]}
       />
-      {sc.ground && (
+      {sc.ground && <GrassControls />}
+    </>
+  );
+}
+
+/** Grass 草坪: show / hide, how much, blade form 形态 and material 材质 (scene/grass.ts). */
+function GrassControls() {
+  const sc = usePlant((st) => st.spec.scene);
+  const update = usePlant((st) => st.update);
+  const look = sc.grassLook ?? GRASS_LOOK_DEFAULT;
+  const setLook = (patch: Partial<GrassLookSpec>) => update("scene", { grassLook: { ...look, ...patch } });
+  const shown = sc.grassOn !== false;
+  const form = Object.entries(GRASS_FORMS).find(([, f]) => (Object.keys(f.look) as (keyof typeof f.look)[]).every((k) => f.look[k] === look[k]))?.[0] ?? "";
+  const white = sc.world === "white";
+  return (
+    <>
+      <Choice
+        label="Grass 草坪"
+        value={shown ? "on" : "off"}
+        onChange={(v) => update("scene", { grassOn: v === "on" })}
+        options={[
+          { value: "on", label: "Show 显示" },
+          { value: "off", label: "Hide 隐藏" },
+        ]}
+      />
+      {shown && (
         <>
-          <Slider label="Grass 草" value={sc.grass ?? GRASS_DEFAULT} min={0} max={1} step={0.05} onChange={(grass) => set({ grass })} />
           <p className="hint">Tufts of grass on the soil, swaying with the wind. Only with Natural / Pearl materials.</p>
+          <Slider label="Amount 数量" value={sc.grass ?? GRASS_DEFAULT} min={0.05} max={1} step={0.05} format={pct} onChange={(grass) => update("scene", { grass })} />
+          <Category en="Grass Form" zh="草的形态" open>
+            <Choice
+              label="Form 形态"
+              value={form}
+              onChange={(k) => setLook(GRASS_FORMS[k].look)}
+              options={Object.entries(GRASS_FORMS).map(([value, f]) => ({ value, label: f.label }))}
+            />
+            <Slider label="Height 高度" value={look.height} min={0.3} max={2.5} step={0.05} format={(x) => `×${x.toFixed(2)}`} onChange={(height) => setLook({ height })} />
+            <Slider label="Width 宽度" value={look.width} min={0.3} max={3} step={0.05} format={(x) => `×${x.toFixed(2)}`} onChange={(width) => setLook({ width })} />
+            <Slider label="Curl 弯曲" value={look.curl} min={0} max={2} step={0.05} format={(x) => `×${x.toFixed(2)}`} onChange={(curl) => setLook({ curl })} />
+            <Slider label="Tip 叶尖 (pointed 尖 → round 圆)" value={look.tip} min={0} max={1} step={0.05} format={pct} onChange={(tip) => setLook({ tip })} />
+          </Category>
+          <Category en="Grass Material" zh="草的材质" open>
+            {white ? (
+              <p className="hint">White world: the grass is white. Switch World to Natural for colors.</p>
+            ) : (
+              <>
+                <ColorPicker label="Root 根部颜色" value={look.base} onChange={(base) => setLook({ base })} />
+                <ColorPicker label="Tip 叶尖颜色" value={look.tipColor} onChange={(tipColor) => setLook({ tipColor })} />
+                <Slider label="Dry 枯黄" value={look.dry} min={0} max={1} step={0.02} format={pct} onChange={(dry) => setLook({ dry })} />
+              </>
+            )}
+            <Slider label="Gloss 光泽" value={look.gloss} min={0} max={1} step={0.05} format={pct} onChange={(gloss) => setLook({ gloss })} />
+            <Slider label="Glow 透光" value={look.glow} min={0} max={1} step={0.05} format={pct} onChange={(glow) => setLook({ glow })} />
+          </Category>
         </>
       )}
     </>

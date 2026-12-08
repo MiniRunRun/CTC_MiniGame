@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-07 — Grass show / hide, grass form + material, White world
+
+**Done:** the owner asked for a way to show or hide the grass, an all-white world, and grass form / material options.
+- Scene: **World 世界** Natural 自然 / White 全白. White makes the soil white plaster (relief kept as soft shading),
+  the grass white, the background and photo-look haze pure white, the ground bounce light grey, and the vignette
+  weak; only the plant keeps its colors. Backdrop / Background pickers are hidden then.
+- **Grass 草坪** Show / Hide, **Amount 数量**, and two sub-groups:
+  - **Grass Form 草的形态**: Tufts 草丛 / Lawn 草坪 / Meadow 野草 / Broad 宽叶 presets, Height, Width, Curl,
+    Tip (pointed → round);
+  - **Grass Material 草的材质**: Root / Tip colors, Dry 枯黄 (share of dry tufts), Gloss, Glow 透光.
+- All are shader uniforms (no rebuild of the field). Saved in `scene.grassOn`, `scene.grassLook`, `scene.world`.
+Checked in the browser: White world with grass, Broad form in Natural, Hide / Show.
+
+**Not finished / known issues:** grass is still only shown with Natural / Pearl plant materials.
+
 ## 2026-12-07 — Grass tufts on the soil
 
 **Done:** the owner sent GrassSystemThreeJS (MIT, same author as VegetationGeneratorThreeJS). I read its `src/grass.js`

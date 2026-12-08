@@ -182,6 +182,9 @@ small JSON file, which the garden can reuse later.
   - Vertex: circular-arc curl (GrassSystemThreeJS), yaw, downwind lean from the plant's gust wave (`uWdAmt/uWdDir/uWdTime`, set by `Grass` in Viewport.tsx with the same clock as animation.ts) + flutter; normals leaned 30 % up.
   - Fragment: base → tip green, per-blade shade, dry tufts, dark tuft heart; key-light glow through the blade.
   - Receives shadows, casts none.
+  - Look uniforms (`uGs*`, from `scene.grassLook` = GRASS_LOOK_DEFAULT; presets `GRASS_FORMS`): height / width / curl multipliers, tip (pointed ↔ round taper), root / tip colors, dry share (blade dry value > 1 − dry), roughness from gloss, glow, white.
+  - `scene.grassOn === false` hides it.
+- **White world (`scene.world = "white"`):** Viewport sets background #fff, hemisphere ground #e6e6e6, soil `userData.soilWhite` = 1 (white plaster shaded by the soil's own lightness), grass `uGsWhite` = 1, PhotoPost plain white backdrop and vignette 0.2. The plant is untouched.
 - **Ground (`scene/ground.ts`):** used when every part is Natural / Pearl and no screen effect is on; stylized looks keep the flat disc + ContactShadows.
   - Mesh: `makeGroundGeometry(r)` is a polar grid (rings ×1.075 from 4 mm, 128 segments; r = 14 with the photo look, else 1.5).
   - Height: `groundHeight(x, z)` = 4-octave value-noise relief (±1 cm near the stem, growing to ~±4 cm at 4 m) plus a loose-soil mound at the stem (0.9 cm, r ≈ 7 cm, and 0.3 cm, r ≈ 16 cm).

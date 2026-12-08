@@ -65,7 +65,7 @@ void main() {
 const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform mat4 uCamWorld;
-uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze;
+uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette;
 uniform vec3 uBg;
 ${COMMON}
 ${HASH}
@@ -139,7 +139,7 @@ void main() {
   }
   // Lens vignette and fine grain (in display space).
   vec2 vq = vUv - 0.5;
-  col *= 1.0 - 0.32 * smoothstep(0.25, 0.85, dot(vq, vq) * 2.2);
+  col *= 1.0 - 0.32 * uVignette * smoothstep(0.25, 0.85, dot(vq, vq) * 2.2);
   gl_FragColor = linearToOutputTexel(vec4(col, 1.0));
   gl_FragColor.rgb += (hash21(vUv * uRes + fract(uTime) * 97.0) - 0.5) * 0.018;
 }`;
@@ -150,7 +150,8 @@ function makeTarget(depth: boolean) {
   return rt;
 }
 
-export default function PhotoPost({ garden, background }: { garden: boolean; background: string }) {
+/** `vignette` 0 – 1 scales the lens darkening (the white world keeps its corners almost white). */
+export default function PhotoPost({ garden, background, vignette = 1 }: { garden: boolean; background: string; vignette?: number }) {
   const { gl, scene, camera, size } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3 } | null;
 
@@ -186,6 +187,7 @@ export default function PhotoPost({ garden, background }: { garden: boolean; bac
         uMaxBlur: { value: 10 },
         uTime: { value: 0 },
         uGarden: { value: 1 },
+        uVignette: { value: 1 },
         uHaze: { value: 0.45 },
         uBg: { value: new THREE.Color() },
       },
@@ -224,9 +226,10 @@ export default function PhotoPost({ garden, background }: { garden: boolean; bac
 
   useEffect(() => {
     chain.final.uniforms.uGarden.value = garden ? 1 : 0;
+    chain.final.uniforms.uVignette.value = vignette;
     // The plain background is shown as picked (sRGB), not tone mapped.
     (chain.final.uniforms.uBg.value as THREE.Color).set(background);
-  }, [chain, garden, background]);
+  }, [chain, garden, background, vignette]);
 
   useFrame((state) => {
     const cam = camera as THREE.PerspectiveCamera;

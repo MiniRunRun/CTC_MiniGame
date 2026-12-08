@@ -108,6 +108,7 @@ vec3 grCells(vec2 p) {
   }
   return vec3(sqrt(d1), sqrt(d2) - sqrt(d1), id);
 }
+uniform float uGrWhite; // white world: the soil turns white plaster, keeping its relief as soft shading
 float grHeight; // soil height detail (m), set in GR_COLOR, read by GR_BUMP
 float grDamp;
 `;
@@ -148,6 +149,8 @@ const GR_COLOR = /* glsl */ `
   c = mix(c, vec3(0.75, 0.72, 0.66), grain * step(0.985, g));        // pale fleck
   c = mix(c, mossC * (0.8 + 0.4 * grN(p * 60.0)), moss * 0.85);
   c *= 1.0 - 0.45 * grDamp;                // wet soil is darker
+  c = mix(c, vec3(0.9) * mix(0.84, 1.0, clamp(dot(c, vec3(0.3, 0.59, 0.11)) * 4.5, 0.0, 1.0)), uGrWhite);
+  grDamp *= 1.0 - uGrWhite;
   diffuseColor.rgb = c;
   grHeight = dome * 0.0022 + k2 * (1.0 - k1) * (1.0 - c2.x * c2.x) * 0.0009 - gap * 0.0012 + grain * 0.0005 * gNear + moss * grN(p * 90.0) * 0.002;
 }
@@ -167,9 +170,15 @@ const GR_BUMP = /* glsl */ `
 }
 `;
 
-/** Turns a MeshStandardMaterial into the soil (world-space, so it never tiles). */
-export function applySoil(material: THREE.MeshStandardMaterial) {
+/**
+ * Turns a MeshStandardMaterial into the soil (world-space, so it never tiles). `white` 0 – 1 turns it into white
+ * plaster for the white world (material.userData.soilWhite holds the uniform, to change it without a recompile).
+ */
+export function applySoil(material: THREE.MeshStandardMaterial, white = 0) {
+  const uGrWhite = { value: white };
+  material.userData.soilWhite = uGrWhite;
   patchShader(material, "soil", (shader) => {
+    shader.uniforms.uGrWhite = uGrWhite;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${VERT_HEAD}`)
       .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>\n${VERT_MAIN}`);

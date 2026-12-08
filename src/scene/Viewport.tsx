@@ -9,7 +9,7 @@ import Effects from "./Effects";
 import PhotoPost from "./PhotoPost";
 import { applySoil, makeGroundGeometry } from "./ground";
 import { makeGrass } from "./grass";
-import { GRASS_DEFAULT, WIND_DEFAULT } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_LOOK_DEFAULT, WIND_DEFAULT, type GrassLookSpec } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -64,10 +64,23 @@ function TimeLapseCamera({ growing, height }: { growing: boolean; height: number
 }
 
 /** Tufts of grass on the soil (grass.ts), moved by the plant's wind so grass and flower sway together. */
-function Grass({ radius, density }: { radius: number; density: number }) {
+function Grass({ radius, density, look, white }: { radius: number; density: number; look: GrassLookSpec; white: boolean }) {
   const field = useMemo(() => makeGrass(Math.min(radius, 4)), [radius]);
   useEffect(() => () => field.dispose(), [field]);
   useEffect(() => field.setDensity(density), [field, density]);
+  useEffect(() => {
+    const u = field.uniforms;
+    u.uGsH.value = look.height;
+    u.uGsW.value = look.width;
+    u.uGsCurl.value = look.curl;
+    u.uGsTip.value = look.tip;
+    u.uGsBase.value.set(look.base);
+    u.uGsTipC.value.set(look.tipColor);
+    u.uGsDry.value = white ? 0 : look.dry;
+    u.uGsRough.value = THREE.MathUtils.lerp(0.85, 0.3, look.gloss);
+    u.uGsGlow.value = look.glow * 1.5 * (white ? 0.4 : 1);
+    u.uGsWhite.value = white ? 1 : 0;
+  }, [field, look, white]);
   const anim = usePlant((s) => s.spec.plantAnimation);
   useFrame((state) => {
     const wind = anim.wind ?? WIND_DEFAULT.wind;
@@ -86,6 +99,9 @@ export default function Viewport() {
   const stemLength = usePlant((s) => s.spec.parts.stem.shape.length);
   // Scene settings: background color and whether to show the ground (hide it for a clean, graphic image).
   const scene = usePlant((s) => s.spec.scene);
+  // White world 全白: ground, grass, backdrop and haze all white; only the plant keeps its colors.
+  const white = scene.world === "white";
+  const background = white ? "#ffffff" : scene.background;
   const effectOn = usePlant((s) => s.spec.effect.mode !== "none");
   // Photo look: only when every part is a realistic material (looks, Dream and Glitch set their own final colors).
   const photoOn = usePlant(
@@ -100,19 +116,22 @@ export default function Viewport() {
   const groundGeo = useMemo(() => makeGroundGeometry(photoOn ? 14 : 1.5), [photoOn]);
   const soil = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, transparent: seeSoil, opacity: seeSoil ? 0.6 : 1, depthWrite: true });
-    applySoil(m);
+    applySoil(m, white ? 1 : 0);
     return m;
-  }, [seeSoil]);
+  }, [seeSoil]); // white is set by the effect below, without a recompile
+  useEffect(() => {
+    soil.userData.soilWhite.value = white ? 1 : 0;
+  }, [soil, white]);
   useEffect(() => () => groundGeo.dispose(), [groundGeo]);
   useEffect(() => () => soil.dispose(), [soil]);
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
-      <color attach="background" args={[scene.background]} />
+      <color attach="background" args={[background]} />
       {/* Soft daylight: light from all around (environment) + a cool sky / green ground bounce, a warm key "sun"
           with a soft, finer shadow, a warm light from behind (rims, and light glowing through petals and leaves)
           and a faint cool fill so undersides never go black. */}
       <SoftEnvironment intensity={0.15} />
-      <hemisphereLight args={["#e8f0ff", "#56664a", 0.45]} />
+      <hemisphereLight args={["#e8f0ff", white ? "#e6e6e6" : "#56664a", 0.45]} />
       <directionalLight
         position={[3, 5, 3]}
         color="#fff3e2"
@@ -132,8 +151,13 @@ export default function Viewport() {
       <Plant />
 
       {scene.ground && realistic && <mesh geometry={groundGeo} material={soil} receiveShadow />}
-      {scene.ground && realistic && (scene.grass ?? GRASS_DEFAULT) > 0 && (
-        <Grass radius={photoOn ? 4 : 1.45} density={scene.grass ?? GRASS_DEFAULT} />
+      {scene.ground && realistic && scene.grassOn !== false && (scene.grass ?? GRASS_DEFAULT) > 0 && (
+        <Grass
+          radius={photoOn ? 4 : 1.45}
+          density={scene.grass ?? GRASS_DEFAULT}
+          look={scene.grassLook ?? GRASS_LOOK_DEFAULT}
+          white={white}
+        />
       )}
       {/* Stylized looks: the flat disc with a soft contact shadow under the plant. */}
       {scene.ground && !realistic && (
@@ -142,16 +166,16 @@ export default function Viewport() {
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
             <circleGeometry args={[1.5, 64]} />
             {seeSoil ? (
-              <meshStandardMaterial color="#5a4632" transparent opacity={0.35} depthWrite={false} />
+              <meshStandardMaterial color={white ? "#f0f0f0" : "#5a4632"} transparent opacity={0.35} depthWrite={false} />
             ) : (
-              <meshStandardMaterial color="#2c3a2c" />
+              <meshStandardMaterial color={white ? "#f2f2f2" : "#2c3a2c"} />
             )}
           </mesh>
         </>
       )}
 
       {effectOn && <Effects />}
-      {photoOn && <PhotoPost garden={scene.backdrop !== "plain"} background={scene.background} />}
+      {photoOn && <PhotoPost garden={!white && scene.backdrop !== "plain"} background={background} vignette={white ? 0.2 : 1} />}
 
       <TimeLapseCamera growing={growing} height={stemLength} />
       <OrbitControls makeDefault minDistance={growing ? 0.02 : 0.25} maxDistance={6} enablePan={false} />

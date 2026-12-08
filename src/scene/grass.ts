@@ -29,7 +29,7 @@ function vnoise(x: number, y: number): number {
 
 export interface GrassField {
   mesh: THREE.Mesh;
-  uniforms: { uWdAmt: { value: number }; uWdDir: { value: THREE.Vector3 }; uWdTime: { value: number } };
+  uniforms: ReturnType<typeof grassUniforms>;
   /** 0 – 1: how many of the generated blades are drawn. */
   setDensity(d: number): void;
   dispose(): void;
@@ -48,6 +48,25 @@ function rng(seed: number) {
 }
 
 const SEGMENTS = 5;
+
+/** Wind (set every frame from the plant's wind) and look (from spec.scene.grassLook / world). */
+function grassUniforms() {
+  return {
+    uWdAmt: { value: 0.3 },
+    uWdDir: { value: new THREE.Vector3(1, 0, 0) },
+    uWdTime: { value: 0 },
+    uGsH: { value: 1 }, // height ×
+    uGsW: { value: 1 }, // width ×
+    uGsCurl: { value: 1 }, // curl ×
+    uGsTip: { value: 0 }, // 0 pointed → 1 round
+    uGsBase: { value: new THREE.Color("#2c3f1c") },
+    uGsTipC: { value: new THREE.Color("#658e34") },
+    uGsDry: { value: 0.12 },
+    uGsRough: { value: 0.63 },
+    uGsGlow: { value: 0.9 },
+    uGsWhite: { value: 0 }, // white world: plain white blades
+  };
+}
 
 /**
  * Builds the grass field out to `radius` (m). Blades are generated in random order, so drawing only the first
@@ -90,7 +109,7 @@ export function makeGrass(radius: number, max = 90000): GrassField {
     const blades = 10 + Math.floor(rand() * 22);
     const spread = 0.015 + rand() * 0.035;
     const tall = (0.07 + rand() * 0.13) * (0.75 + 0.5 * grow) * (1 + Math.min(r, 3) * 0.06);
-    const dryTuft = rand() < 0.1 ? 0.4 + rand() * 0.5 : rand() * 0.12;
+    const dryTuft = rand(); // dry when above 1 − Dry (shader), so the Dry slider picks a share of tufts
     for (let k = 0; k < blades && n < max; k++) {
       const ra = Math.sqrt(rand()) * spread, aa = rand() * Math.PI * 2;
       const x = cx + Math.cos(aa) * ra, z = cz + Math.sin(aa) * ra;
@@ -105,7 +124,7 @@ export function makeGrass(radius: number, max = 90000): GrassField {
       shape[n * 4 + 2] = 0.004 + rand() * 0.004;
       shape[n * 4 + 3] = 0.3 + outer * 0.9 + rand() * 0.5; // curl (radians over the length)
       look[n * 3] = rand();
-      look[n * 3 + 1] = Math.min(1, dryTuft + (rand() < 0.08 ? 0.7 : 0) * rand());
+      look[n * 3 + 1] = Math.min(1, dryTuft + (rand() - 0.5) * 0.06 + (rand() < 0.05 ? 0.4 : 0));
       look[n * 3 + 2] = rand() * Math.PI * 2;
       n++;
     }
@@ -127,13 +146,9 @@ export function makeGrass(radius: number, max = 90000): GrassField {
   geo.instanceCount = n;
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), radius + 0.5);
 
-  const uniforms = {
-    uWdAmt: { value: 0.3 },
-    uWdDir: { value: new THREE.Vector3(1, 0, 0) },
-    uWdTime: { value: 0 },
-  };
+  const uniforms = grassUniforms();
   const material = new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide });
-  patchShader(material, "grass-v1", (shader) => {
+  patchShader(material, "grass-v2", (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -144,20 +159,23 @@ attribute vec4 gShape;
 attribute vec3 gLook;
 uniform float uWdAmt, uWdTime;
 uniform vec3 uWdDir;
+uniform float uGsH, uGsW, uGsCurl, uGsTip;
 varying float vGT;
 varying vec3 vGLook;
 vec3 gP, gN;
 void grassBlade() {
   float t = position.y, side = position.x;
-  float h = gShape.y;
-  float w = gShape.z * (1.0 - t * t * 0.85);           // tapers to a fine point
+  float h = gShape.y * uGsH;
+  // Pointed: tapers to a fine point; round: stays wide and closes in a round end.
+  float taper = mix(1.0 - t * t * 0.85, sqrt(max(1.0 - pow(t, 6.0), 0.0)), uGsTip);
+  float w = gShape.z * uGsW * taper;
   // Wind: the plant's gust wave (anGust) plus a fast per-blade flutter; it adds to the blade's own curl in the
   // wind direction and drags the tip downwind.
   float wave = 0.5 + 0.5 * sin(uWdTime * 1.1 - dot(gBase, uWdDir) * 1.6);
   float gust = (0.3 + 0.7 * wave * wave) * uWdAmt;
   float flut = (sin(uWdTime * 5.3 + gLook.z * 7.0) + 0.5 * sin(uWdTime * 8.9 + gLook.z * 3.0)) * uWdAmt * 0.12;
   // Resting curl as a circular arc of angle A (GrassSystemThreeJS), along the blade's heading.
-  float A = gShape.w;
+  float A = gShape.w * uGsCurl;
   float y, z, c, s;
   if (abs(A) > 0.001) { y = h * sin(A * t) / A; z = h * (1.0 - cos(A * t)) / A; c = cos(A * t); s = sin(A * t); }
   else { y = h * t; z = 0.0; c = 1.0; s = 0.0; }
@@ -186,25 +204,30 @@ void grassBlade() {
         /* glsl */ `#include <common>
 varying float vGT;
 varying vec3 vGLook;
+uniform vec3 uGsBase, uGsTipC;
+uniform float uGsDry, uGsRough, uGsGlow, uGsWhite;
+float gsDry;
 `,
       )
       .replace(
         "#include <color_fragment>",
         /* glsl */ `#include <color_fragment>
 {
-  vec3 baseC = vec3(0.025, 0.05, 0.012), tipC = vec3(0.13, 0.27, 0.035);
   vec3 dryC = vec3(0.42, 0.36, 0.2);
-  vec3 gc = mix(baseC, tipC, smoothstep(0.0, 0.9, vGT));
-  gc *= (0.65 + 0.7 * vGLook.x) * vec3(1.0 + (vGLook.x - 0.5) * 0.5, 1.0, 1.0); // shade and hue                                        // each blade its own shade
-  gc = mix(gc, dryC * (0.75 + 0.4 * vGLook.x), vGLook.y * smoothstep(0.1, 0.8, vGT + vGLook.y * 0.3));
-  gc *= mix(0.35, 1.0, smoothstep(0.0, 0.45, vGT));                  // dark in the heart of the tuft
+  vec3 gc = mix(uGsBase, uGsTipC, smoothstep(0.0, 0.9, vGT));
+  gc *= (0.65 + 0.7 * vGLook.x) * vec3(1.0 + (vGLook.x - 0.5) * 0.5, 1.0, 1.0); // shade and hue
+  gsDry = smoothstep(1.0 - uGsDry, 1.0 - uGsDry + 0.12, vGLook.y) * step(0.001, uGsDry);
+  gc = mix(gc, dryC * (0.75 + 0.4 * vGLook.x), gsDry * smoothstep(0.1, 0.8, vGT + 0.3));
+  // White world: plain white blades, only a soft shade between blades.
+  gc = mix(gc, vec3(0.9) * (0.88 + 0.12 * vGLook.x), uGsWhite);
+  gc *= mix(mix(0.35, 0.75, uGsWhite), 1.0, smoothstep(0.0, 0.45, vGT)); // dark in the heart of the tuft
   diffuseColor.rgb = gc;
 }
 `,
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.55, 0.85, vGLook.y);",
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(uGsRough, 0.85, gsDry);",
       )
       .replace(
         "#include <lights_fragment_end>",
@@ -215,7 +238,7 @@ varying vec3 vGLook;
   vec3 L = directionalLights[0].direction;
   vec3 V = normalize(-vViewPosition);
   float back = pow(clamp(dot(-V, L), 0.0, 1.0), 3.0);
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * back * 0.9 * vGT;
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * back * uGsGlow * vGT;
 }
 #endif
 `,
