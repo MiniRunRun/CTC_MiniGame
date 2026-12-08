@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab layout, step 2 of LAB_UI_RESEARCH
+
+**Done:** the owner asked for step 2: the old "04 Experiment 实验" junk drawer is split up.
+- **Sticky toolbar** at the top of the Lab panel: Random 随机 (🎲 All / Styles / Mask), Swap A↔B, Reset.
+- **☰ Recipes 配方** section (closed, count in its title): Starters 起步 (B&W print 黑白图案) + saved experiments.
+- **Sticky footer 使用**: name + Save 保存; one part menu + Send 用到花上 → / ← Load 读取. Send shows "Sent to …"
+  with **Undo 撤销** (`labStore.lastSent` / `undoSend` put back the part's old Color + Material + Mix). Load asks
+  first (window.confirm) because it replaces the experiment.
+- **View 预览** box floating over the 3D tray (`LabView.tsx`, top right, collapsible): Spin, Background, Effect
+  None / Mono + Mono sliders.
+- Checked in the browser: panel 1644 → 1178 px by default, toolbar stays at the top and footer at the bottom while
+  scrolling, Send → Undo works, cancelling Load does nothing, no console errors. Build passes.
+
+**Not finished / known issues:** Undo covers only the last Send. Reset still doesn't reset View settings. Not looked
+at on a phone-width screen.
+**Next:** step 3 (layer list A/B + one editor) when the owner says.
+
 ## 2026-12-08 — Lab cleanup, step 1 of LAB_UI_RESEARCH
 
 **Done:** the owner asked for step 1 of `docs/LAB_UI_RESEARCH.md`.

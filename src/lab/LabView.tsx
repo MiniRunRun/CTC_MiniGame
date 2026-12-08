@@ -1,5 +1,5 @@
 // Lab 3D view: the current experiment on a tray of specimens (petal, leaf, ball, bud) in a 2×2 grid, slowly
-// turning. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
+// turning, with the View 预览 settings (spin, background, Mono) floating over it. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
 // material A + Mix layer B + Dream halo), so what you see here is what the flower gets.
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -14,6 +14,8 @@ import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { AnimKind, PlantMotion } from "../scene/animation";
 import { useLab } from "./labStore";
 import Effects from "../scene/Effects";
+import { Choice, ColorPicker } from "../ui/controls";
+import { MonoSliders } from "../ui/MaterialEditors";
 
 interface Specimen {
   name: string;
@@ -85,6 +87,34 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
   );
 }
 
+/** View settings over the 3D tray (they change how you look at the specimens, not the material). */
+function ViewControls() {
+  const spin = useLab((s) => s.spin);
+  const background = useLab((s) => s.background);
+  const effect = useLab((s) => s.effect);
+  const mono = useLab((s) => s.mono);
+  const set = useLab((s) => s.set);
+  return (
+    <details className="view-controls">
+      <summary>View 预览</summary>
+      <div className="view-controls-body">
+        <button type="button" className="ghost" onClick={() => set({ spin: !spin })}>{spin ? "Stop 停转" : "Spin 旋转"}</button>
+        <ColorPicker label="Background 背景" value={background} onChange={(background) => set({ background })} />
+        <Choice
+          label="Effect 后期效果"
+          value={effect}
+          onChange={(effect) => set({ effect })}
+          options={[
+            { value: "none", label: "None 无" },
+            { value: "mono", label: "Mono 黑白照片" },
+          ]}
+        />
+        {effect === "mono" && <MonoSliders m={mono} set={(p) => set({ mono: { ...mono, ...p } })} />}
+      </div>
+    </details>
+  );
+}
+
 export default function LabView() {
   const specimens = useMemo(makeSpecimens, []);
   useEffect(() => () => specimens.forEach((s) => s.geometry.dispose()), [specimens]);
@@ -93,16 +123,19 @@ export default function LabView() {
   const mono = useLab((s) => s.mono);
   const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono }), [effect, mono]);
   return (
-    <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]}>
-      <color attach="background" args={[background]} />
-      <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
-      <directionalLight position={[3, 5, 3]} intensity={1.8} />
-      <directionalLight position={[-3, 2, -2]} intensity={0.6} />
-      {specimens.map((s, i) => (
-        <SpecimenMesh key={s.name} s={s} at={[(i % 2 ? 1 : -1) * 0.17, i < 2 ? 0.17 : -0.17]} />
-      ))}
-      {effect !== "none" && <Effects settings={fx} />}
-      <OrbitControls target={[0, 0, 0]} minDistance={0.3} maxDistance={4} enablePan={false} />
-    </Canvas>
+    <div className="lab-view">
+      <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]}>
+        <color attach="background" args={[background]} />
+        <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
+        <directionalLight position={[3, 5, 3]} intensity={1.8} />
+        <directionalLight position={[-3, 2, -2]} intensity={0.6} />
+        {specimens.map((s, i) => (
+          <SpecimenMesh key={s.name} s={s} at={[(i % 2 ? 1 : -1) * 0.17, i < 2 ? 0.17 : -0.17]} />
+        ))}
+        {effect !== "none" && <Effects settings={fx} />}
+        <OrbitControls target={[0, 0, 0]} minDistance={0.3} maxDistance={4} enablePan={false} />
+      </Canvas>
+      <ViewControls />
+    </div>
   );
 }

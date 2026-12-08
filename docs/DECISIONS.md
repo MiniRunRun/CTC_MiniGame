@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Lab: making at the top, output at the bottom, view on the canvas
+
+**Choice:** Random / Swap / Reset in a sticky toolbar; Save / Send / Load in a sticky footer with one part menu
+(Send can be undone once, Load asks first); Spin / Background / Mono effect in a View box over the 3D tray;
+B&W print moved to a Recipes section as a starter.
+**Why:** step 2 of `docs/LAB_UI_RESEARCH.md`: the most used actions were 3–6 screens down, and view settings were
+mixed with material settings. One part menu replaces two identical rows of 6 buttons that were easy to confuse.
+**Alternatives considered:** tabs for Make / Use (hides the output while experimenting); keeping two button rows.
+
+---
+
 ## 2026-12-08 — Lab cleanup: show only what the Lab uses, never hide state
 
 **Choice:** In the Lab, Leaf look 叶片质感 / Photo show only when the material already has them on (e.g. loaded

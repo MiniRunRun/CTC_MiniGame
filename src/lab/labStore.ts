@@ -39,8 +39,15 @@ function start(): { a: LabLayer; mix: MixSpec } {
   return { a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true } };
 }
 
+/** What a part had before the last Send, so Send can be undone. */
+export interface LastSent {
+  part: PartName;
+  prev: { color: ColorSpec; material: MaterialSpec; mix: MixSpec };
+}
+
 interface LabState {
   a: LabLayer;
+  lastSent: LastSent | null;
   mix: MixSpec;
   recipes: Recipe[];
   spin: boolean;
@@ -60,6 +67,8 @@ interface LabState {
   remove: (i: number) => void;
   /** Copy the experiment onto a flower part (its Color, Material and Mix). */
   sendTo: (part: PartName) => void;
+  /** Put back what the part had before the last Send. */
+  undoSend: () => void;
   /** Start from what a flower part has now. */
   loadFrom: (part: PartName) => void;
   reset: () => void;
@@ -83,6 +92,7 @@ function randomLayer(l: LabLayer): LabLayer {
 export const useLab = create<LabState>((set, get) => ({
   ...start(),
   recipes: loadRecipes(),
+  lastSent: null,
   spin: true,
   background: "#1d1f24",
   effect: "none",
@@ -139,10 +149,22 @@ export const useLab = create<LabState>((set, get) => ({
   },
   sendTo: (part) => {
     const { a, mix } = get();
-    const setPart = usePlant.getState().setPart;
+    const plant = usePlant.getState();
+    const old = plant.spec.parts[part];
+    set({ lastSent: { part, prev: { color: old.color, material: old.material, mix: old.mix } } });
+    const setPart = plant.setPart;
     setPart(part, "color", a.color);
     setPart(part, "material", a.material);
     setPart(part, "mix", { ...mix, on: true });
+  },
+  undoSend: () => {
+    const l = get().lastSent;
+    if (!l) return;
+    const setPart = usePlant.getState().setPart;
+    setPart(l.part, "color", l.prev.color);
+    setPart(l.part, "material", l.prev.material);
+    setPart(l.part, "mix", l.prev.mix);
+    set({ lastSent: null });
   },
   loadFrom: (part) => {
     const p = usePlant.getState().spec.parts[part];

@@ -1,13 +1,16 @@
 // Lab panel (材质实验室): build one experiment out of two materials and a mask, try random combinations, keep the
-// good ones, and send them to a flower part.
+// good ones, and send them to a flower part. Layout (docs/LAB_UI_RESEARCH.md, step 2):
+//   sticky toolbar         Random / Swap / Reset (the quick loop, always visible)
+//   Recipes 配方            starters (B&W print) + saved experiments
 //   01 A · Base 底层       Color + Material (the same editors as a flower part)
-//   02 B · Layer 叠加层     Color + Material of the second material
+//   02 B · Layer 叠加层     on/off + Color + Material of the second material
 //   03 Mix 融合            where B shows (mask) and how it combines with A (blend)
-//   04 Experiment 实验     random / swap / save / send to flower
-// B and Mix start closed so the page opens short; A and Experiment start open.
+//   sticky footer 使用      Save / Send to a part (undo) / Load from a part (asks first)
+// View settings (spin, background, Mono effect) are on the 3D view itself (LabView.tsx).
+// B, Mix and Recipes start closed so the page opens short.
 import { useState, type ReactNode } from "react";
-import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
-import { ColorEditor, MaterialEditor, MonoSliders } from "../ui/MaterialEditors";
+import { Choice, Slider, pct } from "../ui/controls";
+import { ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
 import { isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type MaskBy, type PartName } from "../plant/spec";
 import { useLab } from "./labStore";
@@ -137,82 +140,98 @@ function MixSection() {
   );
 }
 
-function ExperimentSection() {
-  const lab = useLab();
-  const [name, setName] = useState("");
-  const [sent, setSent] = useState("");
+/** Sticky toolbar at the top: the quick experiment loop (random, swap, reset) is always in reach. */
+function Toolbar() {
+  const randomize = useLab((s) => s.randomize);
+  const swap = useLab((s) => s.swap);
+  const reset = useLab((s) => s.reset);
+  return (
+    <div className="lab-toolbar">
+      <div className="presets">
+        <span className="ctl-label">Random 随机</span>
+        <button type="button" className="ghost" onClick={() => randomize("all")}>🎲 All 全部</button>
+        <button type="button" className="ghost" onClick={() => randomize("styles")}>Styles 风格</button>
+        <button type="button" className="ghost" onClick={() => randomize("mask")}>Mask 遮罩</button>
+      </div>
+      <div className="presets">
+        <button type="button" className="ghost" onClick={swap}>⇅ Swap A↔B 交换</button>
+        <button type="button" className="ghost" onClick={reset}>Reset 重置</button>
+      </div>
+    </div>
+  );
+}
+
+/** Recipes 配方: ready-made starters, then the experiments saved on this browser. */
+function RecipesSection() {
+  const recipes = useLab((s) => s.recipes);
+  const load = useLab((s) => s.load);
+  const remove = useLab((s) => s.remove);
+  const monoPrint = useLab((s) => s.monoPrint);
   return (
     <>
       <div className="presets">
-        <span className="ctl-label">Random 随机</span>
-        <button type="button" className="ghost" onClick={() => lab.randomize("all")}>Everything 全部</button>
-        <button type="button" className="ghost" onClick={() => lab.randomize("styles")}>Styles 风格</button>
-        <button type="button" className="ghost" onClick={() => lab.randomize("mask")}>Mask 遮罩</button>
+        <span className="ctl-label">Starters 起步</span>
+        <button type="button" className="ghost" onClick={monoPrint}>B&W print 黑白图案</button>
       </div>
-      <div className="presets">
-        <span className="ctl-label">Edit 编辑</span>
-        <button type="button" className="ghost" onClick={lab.swap}>Swap A↔B 交换</button>
-        <button type="button" className="ghost" onClick={lab.reset}>Reset 重置</button>
-        <button type="button" className="ghost" onClick={() => lab.set({ spin: !lab.spin })}>{lab.spin ? "Stop 停转" : "Spin 旋转"}</button>
-      </div>
-      <ColorPicker label="Background 背景" value={lab.background} onChange={(background) => lab.set({ background })} />
-      <Choice
-        label="Effect 后期效果"
-        value={lab.effect}
-        onChange={(effect) => lab.set({ effect })}
-        options={[
-          { value: "none", label: "None 无" },
-          { value: "mono", label: "Mono 黑白照片" },
-        ]}
-      />
-      <div className="presets">
-        <span className="ctl-label">Black & white 黑白图案</span>
-        <button type="button" className="ghost" onClick={lab.monoPrint}>Apply B&W print 一键黑白图案</button>
-      </div>
-      {lab.effect === "mono" && (
-        <>
-          <p className="hint">Black-and-white photo: whites glow into the dark around them, slight softness, film grain.</p>
-          <MonoSliders m={lab.mono} set={(p) => lab.set({ mono: { ...lab.mono, ...p } })} />
-        </>
-      )}
-
-      <div className="presets">
-        <span className="ctl-label">Save 收藏</span>
-        <input className="text-input" placeholder={`Experiment ${lab.recipes.length + 1}`} value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="button" className="ghost" onClick={() => { lab.save(name.trim() || `Experiment ${lab.recipes.length + 1}`); setName(""); }}>Save 保存</button>
-      </div>
-      {lab.recipes.length > 0 && (
+      {recipes.length > 0 ? (
         <ul className="recipes">
-          {lab.recipes.map((r, i) => (
+          {recipes.map((r, i) => (
             <li key={i}>
               <span>{r.name}</span>
               <span className="zh">{r.a.material.type} + {r.mix.material.type} · {r.mix.mask}</span>
-              <button type="button" className="ghost" onClick={() => lab.load(i)}>Load 读取</button>
-              <button type="button" className="ghost" onClick={() => lab.remove(i)}>✕</button>
+              <button type="button" className="ghost" onClick={() => load(i)}>Load 读取</button>
+              <button type="button" className="ghost" onClick={() => remove(i)}>✕</button>
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="hint">Nothing saved yet: use Save 保存 at the bottom.</p>
       )}
-
-      <div className="presets">
-        <span className="ctl-label">Send to flower 用到花上 (Color + Material + Mix)</span>
-        {PART_NAMES.map((p) => (
-          <button key={p} type="button" className="ghost" onClick={() => { lab.sendTo(p); setSent(PART_LABEL[p]); }}>{PART_LABEL[p]}</button>
-        ))}
-      </div>
-      {sent && <p className="hint">Sent to {sent}. Open the Garden tab to see it on the flower.</p>}
-      <div className="presets">
-        <span className="ctl-label">Load from flower 从花上读取</span>
-        {PART_NAMES.map((p) => (
-          <button key={p} type="button" className="ghost" onClick={() => lab.loadFrom(p)}>{PART_LABEL[p]}</button>
-        ))}
-      </div>
     </>
+  );
+}
+
+/** Sticky footer 使用: save the experiment, send it to a flower part (undo), or start from a part (asks first). */
+function UseFooter() {
+  const lab = useLab();
+  const [name, setName] = useState("");
+  const [part, setPart] = useState<PartName>("petals");
+  const fallback = `Experiment ${lab.recipes.length + 1}`;
+  return (
+    <div className="lab-footer">
+      <div className="presets">
+        <input className="text-input" placeholder={fallback} value={name} onChange={(e) => setName(e.target.value)} />
+        <button type="button" className="ghost" onClick={() => { lab.save(name.trim() || fallback); setName(""); }}>Save 保存</button>
+      </div>
+      <div className="presets">
+        <select className="text-input" value={part} onChange={(e) => setPart(e.target.value as PartName)} aria-label="Flower part 花的部件">
+          {PART_NAMES.map((p) => <option key={p} value={p}>{PART_LABEL[p]}</option>)}
+        </select>
+        <button type="button" className="ghost" title="Color + Material + Mix → this part" onClick={() => lab.sendTo(part)}>Send 用到花上 →</button>
+        <button
+          type="button"
+          className="ghost"
+          title="Replace the experiment with this part's Color + Material + Mix"
+          onClick={() => {
+            if (window.confirm(`Replace the current experiment with ${PART_LABEL[part]}? 用这个部件替换当前实验？(Unsaved changes are lost 未保存的会丢失)`)) lab.loadFrom(part);
+          }}
+        >
+          ← Load 读取
+        </button>
+      </div>
+      {lab.lastSent && (
+        <div className="presets">
+          <span className="hint">Sent to {PART_LABEL[lab.lastSent.part]} 已发送 · see it in the Garden tab</span>
+          <button type="button" className="ghost" onClick={lab.undoSend}>Undo 撤销</button>
+        </div>
+      )}
+    </div>
   );
 }
 
 export default function LabPanel() {
   const bOn = useLab((s) => s.mix.on);
+  const count = useLab((s) => s.recipes.length);
   return (
     <aside className="panel">
       <ModeTabs />
@@ -220,6 +239,10 @@ export default function LabPanel() {
         <h1>Material Lab</h1>
         <span className="zh">材质实验室</span>
       </div>
+      <Toolbar />
+      <Section num="☰" en="Recipes" zh="配方" note={count ? String(count) : undefined}>
+        <RecipesSection />
+      </Section>
       <Section num="01" en="A · Base" zh="底层" open>
         <LayerA />
       </Section>
@@ -229,9 +252,7 @@ export default function LabPanel() {
       <Section num="03" en="Mix" zh="融合">
         <MixSection />
       </Section>
-      <Section num="04" en="Experiment" zh="实验" open>
-        <ExperimentSection />
-      </Section>
+      <UseFooter />
     </aside>
   );
 }

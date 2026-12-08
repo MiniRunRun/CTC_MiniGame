@@ -166,3 +166,14 @@ body {
 .census-row .good { color: #6fbf73; }
 .census-row .meh { color: #d9b84a; }
 .census-row .bad { color: #e0705a; }
+
+/* Lab: sticky toolbar / footer inside the scrolling panel (the panel has 16px padding, hence -16px). */
+.lab-toolbar, .lab-footer { position: sticky; z-index: 2; display: grid; gap: 6px; margin: 0 -16px; padding: 8px 16px; background: #202227; }
+.lab-toolbar { top: -16px; margin-bottom: 8px; border-bottom: 1px solid #2e3036; }
+.lab-footer { bottom: -16px; margin-top: 8px; border-top: 1px solid #2e3036; }
+.lab-footer select.text-input { flex: 1 1 100%; }
+/* Lab: View 预览 settings floating over the 3D tray */
+.lab-view { position: relative; width: 100%; height: 100%; }
+.view-controls { position: absolute; top: 12px; right: 12px; width: 220px; font-size: 12px; background: rgba(32, 34, 39, 0.9); border: 1px solid #2e3036; border-radius: 6px; }
+.view-controls summary { cursor: pointer; padding: 6px 10px; color: #cfd1d6; }
+.view-controls-body { display: grid; gap: 10px; padding: 0 10px 10px; }
