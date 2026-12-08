@@ -274,6 +274,12 @@ small JSON file, which the garden can reuse later.
   the tip and pales it while young (applied to registry entries with `unfold: true`, last patch so it runs first
   after `<begin_vertex>`; normals rotated at `<beginnormal_vertex>`); leaf / bud / fruit size uses
   `easeOut = 1 − (1 − x)³` (bursts from the bud), unfolding lags behind it; internodes keep the Beta curve.
+- v2 step 2 (§10 #4–6): per-organ variation while growing — layout.ts `flowerAt / budAt / fruitAt / leafAt` give each
+  organ a stable seed (`hash01`) → a few days' delay (`Grower.flower/bud/fruit(rank, delay)`), ±10% size, ±12° leaf
+  angle, a brightness `tint` (assemble `tint` arrays → three's instance color in `<Instances>`); the finished
+  plant stays exact. Flowers pop open with `springIn` (analytic underdamped spring, ~12% overshoot). With
+  `layout.growing`, assemble.ts gives every petal its own opening offset and wilt day (spreads out, shrinks,
+  browns, falls).
 - `Viewport.tsx`: see-through soil when growing; `FollowGrowth` moves the camera in / out by the plant's height ratio.
 
 ## Build order (milestones)

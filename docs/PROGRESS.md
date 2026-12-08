@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State v2 step 2: variation, bloom pop, petal stagger
+
+**Done:** `docs/GROWTH_RESEARCH.md` §10 #4–6. While growing, every leaf / bud / flower / fruit gets a stable random
+seed: born a few days earlier or later, ±10% size, leaves ±12° angle, a slight brightness / warmth shift (instance
+color). Flowers swell as buds to about half size, then pop to full size with a spring overshoot as they open.
+Each petal opens slightly on its own and wilts on its own day: spreading outward, shrinking, browning and
+falling, so the last petals hang on after the rest. Finished plant unchanged. Checked in the browser (day 70,
+76, 84, 92).
+**Not finished / known issues:** smaller first true leaves; branches still follow the main stem's timing (§10 #7);
+no wind / nutation (§10 #8).
+**Next:** §10 #7 / #10 branches, then #8 movement.
+
 ## 2026-12-07 — Growing State v2 step 1: pointed tip, folding young leaves, ease-out
 
 **Done:** the top three from `docs/GROWTH_RESEARCH.md` §10. The growing stem ends in a pointed shoot tip that fills

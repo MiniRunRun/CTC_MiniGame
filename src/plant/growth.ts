@@ -11,6 +11,22 @@ import type { GrowthSpec, GrowthTiming, PlantShapes } from "./spec";
 import { classify, type ClassId } from "./taxonomy";
 
 /** Beta growth function, normalised: x = time / duration (0 → 1), tm = when it grows fastest (0 – 1). */
+/** Stable 0 – 1 random number for organ `seed`, channel `k` (per-organ variation: timing, size, tint). */
+export function hash01(seed: number, k: number): number {
+  const x = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Opening "pop": an underdamped spring's step response (VegetationGeneratorThreeJS bloom spring), written out so the
+ * day slider can jump anywhere. Rises fast, overshoots ~12% at x ≈ 0.35, settles by x ≈ 1.
+ */
+export function springIn(x: number): number {
+  if (x <= 0) return 0;
+  const k = 6, w = 9;
+  return 1 - Math.exp(-k * x) * (Math.cos(w * x) + (k / w) * Math.sin(w * x));
+}
+
 /** Organ size from its bud: a fast burst, then a slow settle, 1 − (1 − x)³ (VegetationGeneratorThreeJS growEase). */
 export function easeOut(x: number): number {
   if (x <= 0) return 0;
@@ -126,9 +142,10 @@ export interface Grower {
   /** Branch / limb starting at stem fraction f: grown length fraction. */
   branch: (f: number) => number;
   leaf: (born: number) => LeafState;
-  flower: (rank: number) => FlowerState; // rank 0 = opens first → 1 = opens last
-  bud: (rank: number) => OrganState; // the plant's unopened buds
-  fruit: (rank: number) => OrganState;
+  /** rank 0 = opens first → 1 = opens last; `delay` (days) shifts this one organ (per-organ variation). */
+  flower: (rank: number, delay?: number) => FlowerState;
+  bud: (rank: number, delay?: number) => OrganState; // the plant's unopened buds
+  fruit: (rank: number, delay?: number) => OrganState;
   cotyledons: { size: number; open: number; wither: number };
   seed: number; // seed size (0 = gone)
   root: number; // root length, fraction of full
@@ -166,23 +183,25 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number): Gr
     const old = late(born + t.leaf + (t.life - E) * 0.75, t.leaf * 2);
     return { size, unfold, wither: Math.max(wither, old) };
   };
-  const flower = (rank: number): FlowerState => {
-    const o = F + rank * t.flowering; // opening starts
+  const flower = (rank: number, delay = 0): FlowerState => {
+    const o = F + rank * t.flowering + delay; // opening starts
     const budStart = o - t.bud;
     if (day < budStart) return { size: 0, open: 0, petals: 1, wither: 0 };
-    const size = 0.25 + 0.75 * beta((day - budStart) / Math.max(0.1, t.bud + t.open));
-    const open = beta((day - o) / Math.max(0.05, t.open));
+    // The bud swells to ~half size; on opening the flower pops to full size (spring overshoot) as it opens.
+    const x = (day - o) / Math.max(0.05, t.open);
+    const size = 0.2 + 0.3 * easeOut((day - budStart) / Math.max(0.1, t.bud)) + 0.5 * springIn(x * 0.8);
+    const open = Math.min(1.08, springIn(x * 0.7) * 0.6 + beta(x) * 0.4);
     const fade = o + t.open + t.bloom;
     const w = late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));
     const petals = 1 - late(fade, Math.max(0.5, t.bloom * 0.5));
     return { size, open, petals, wither: Math.max(wither, w) };
   };
-  const fruit = (rank: number): OrganState => {
-    const start = F + t.open + t.bloom + rank * t.flowering;
+  const fruit = (rank: number, delay = 0): OrganState => {
+    const start = F + t.open + t.bloom + rank * t.flowering + delay;
     return { size: easeOut((day - start) / Math.max(0.1, t.fruit)), wither: wither * 0.7 };
   };
-  const bud = (rank: number): OrganState => {
-    const start = F - t.bud + rank * t.flowering * 0.5;
+  const bud = (rank: number, delay = 0): OrganState => {
+    const start = F - t.bud + rank * t.flowering * 0.5 + delay;
     const s = easeOut((day - start) / Math.max(0.1, t.bud));
     return { size: s, wither };
   };

@@ -23,14 +23,17 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
   useEffect(() => () => items.forEach((x) => x.dispose()), [items]);
 }
 
+const tintColor = new THREE.Color();
+
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, wither, unfold, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, unfold, tint, castShadow = true, renderOrder = 0 }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[]; // attach point on the stem per copy (for animation, see animation.ts)
   wither: number[]; // Growing State: how dry each copy is (wither.ts)
   unfold: number[]; // Growing State: how open each young leaf is (unfold.ts)
+  tint: number[]; // Growing State: per-copy brightness shift (three's instance color)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
 }) {
@@ -46,8 +49,13 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, cast
     geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
     geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
     geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
+    // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
+    if (tint.some((v) => v !== 0) || mesh.instanceColor) {
+      tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
+      mesh.instanceColor!.needsUpdate = true;
+    }
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
-  }, [matrices, anchors, wither, unfold, geometry, material]);
+  }, [matrices, anchors, wither, unfold, tint, geometry, material]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -63,15 +71,16 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, cast
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither, unfold }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold, tint }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[];
   wither: number[];
   unfold: number[];
+  tint: number[];
 }) {
-  const w = { anchors, wither, unfold };
+  const w = { anchors, wither, unfold, tint };
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
@@ -155,7 +164,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   return (
     <>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} />
+        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} tint={assembly.tint[list]} />
       ))}
     </>
   );
