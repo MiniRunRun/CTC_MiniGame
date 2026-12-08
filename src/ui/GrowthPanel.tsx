@@ -47,17 +47,24 @@ export function GrowthControls() {
   const cycle = cycleDays(timing);
   const [playing, setPlaying] = useState(false);
 
-  // Play: `speed` days per second, stopping at death.
+  // Play: every animation frame (smooth, like a time-lapse), the whole life in `speed` seconds whatever the plant's
+  // cycle length (a 140-day daisy and a 2700-day tree both take the same time), stopping at death.
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => {
+    let id = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000); // a stalled frame doesn't jump the plant ahead
+      last = now;
       const s = usePlant.getState();
       const gr = s.spec.growth;
-      const next = gr.day + gr.speed * 0.05;
-      if (next >= cycle) setPlaying(false);
+      const next = gr.day + (cycle / Math.max(1, gr.speed)) * dt;
       s.update("growth", { on: true, day: Math.min(cycle, next) });
-    }, 50);
-    return () => clearInterval(id);
+      if (next >= cycle) setPlaying(false);
+      else id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
   }, [playing, cycle]);
 
   const stage = STAGES[stageOf(timing, g.day)];
@@ -92,7 +99,7 @@ export function GrowthControls() {
             </button>
             <button type="button" className="ghost" onClick={() => update("growth", { day: 0 })}>⟲ Sow again 重新播种</button>
           </div>
-          <Slider label="Speed 速度 (days / second 天每秒)" value={g.speed} min={0.5} max={100} step={0.5} onChange={(speed) => update("growth", { speed })} />
+          <Slider label="Whole life in 一生用时 (seconds 秒)" value={g.speed} min={5} max={120} step={1} format={(v) => `${v} s`} onChange={(speed) => update("growth", { speed })} />
           <Choice
             label="Soil 土壤"
             value={g.underground ? "see" : "solid"}

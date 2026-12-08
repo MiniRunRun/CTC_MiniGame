@@ -441,7 +441,7 @@ export interface GrowthSpec {
   day: number; // days since sowing
   auto: boolean; // timing from the plant class (true) or the edited `timing` (false)
   timing: GrowthTiming; // used when auto = false
-  speed: number; // play speed, days per second
+  speed: number; // Play: seconds for the whole life (sowing → death), whatever the cycle length
   underground: boolean; // see-through ground, so the seed and roots show
 }
 
@@ -678,7 +678,7 @@ export const DEFAULT_SPEC: PlantSpec = {
     day: 0,
     auto: true,
     timing: { germinate: 9, vegetative: 41, internode: 6, leaf: 10, bud: 6, open: 0.5, bloom: 1, flowering: 25, fruit: 20, life: 95, decline: 20 },
-    speed: 5,
+    speed: 20,
     underground: true,
   },
   scene: {

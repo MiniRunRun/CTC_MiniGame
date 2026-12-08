@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: smooth playback
+
+**Done:** owner ran VegetationGeneratorThreeJS in the preview (temp copy, `vegetation` launch config, not in this
+repo) and wants that natural growth feel. Biggest gap was playback: ours stepped 20× a second and rebuilt the stem
+materials each step (one 0.5 s stall). Now Play advances every frame, keeps stem / root materials, and the Speed
+slider is "whole life in N seconds" (default 20 s) so every class plays in the same time. Measured 119 fps, worst
+frame 15 ms (was 100 fps with a 523 ms stall).
+**Not finished / known issues:** no wind on leaves yet; stems are smooth curves (no wander).
+**Next:** port the hinge wind (leaves always moving) and a little stem wander, then owner review.
+
 ## 2026-12-07 — Growing State v2 step 3: branches, first leaves, tip circling
 
 **Done:** branches start close to the stem and swing out to their angle as they grow; tree limbs / twigs grow on

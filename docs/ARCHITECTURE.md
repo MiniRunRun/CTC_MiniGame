@@ -285,6 +285,9 @@ small JSON file, which the garden can reuse later.
   that limb grows; twigs start once the limb is 55% grown; a growing sapling gets an extra trunk "limb" with leaves
   that shed as the limbs take over. Nodes' first true leaves start at 55% size (heteroblasty). `grownStem` moves the
   young top quarter of a growing stem in a circle (circumnutation, one loop per 1.2 days, fading as it finishes).
+- Play (GrowthPanel): one step per animation frame (requestAnimationFrame, dt capped at 0.1 s), whole life in
+  `growth.speed` seconds. PartMesh keeps materials for borrowed geometry (stem, roots) across frames (`geosKey`),
+  so a growing frame only rebuilds the stem tube and instance matrices (measured 119 fps, worst frame 15 ms).
 - `Viewport.tsx`: see-through soil when growing; `FollowGrowth` moves the camera in / out by the plant's height ratio.
 
 ## Build order (milestones)

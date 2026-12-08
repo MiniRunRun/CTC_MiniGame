@@ -122,6 +122,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   const a = ps.animation;
   // A mesh sitting on the stem already moves with it; don't sway/glitch it a second time.
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
+  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => !g.own) ? `borrowed:${geos.length}:${geos.map((g) => g.geometry.hasAttribute("color")).join()}` : geos), [geos]);
   const mats = useMemo(
     () =>
       geos.map(({ geometry, color }) => {
@@ -136,7 +137,8 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           def.unfold ? size : undefined,
         );
       }),
-    [geos, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def],
+    // Borrowed geometry (stem, roots) is rebuilt every growing frame; its materials don't depend on it, so keep them.
+    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
