@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden UX doc: users, screens, workflows
+
+**Done:** The owner is about to build the real Garden UI and asked for user architecture and workflows. Wrote `docs/GARDEN_UX.md` (in Chinese), based on the current code and docs:
+- Three users: player, creator, owner. The current UI is built mostly for the owner.
+- Information architecture, today vs proposed. Proposed: the Garden is the home screen, and the Builder becomes a "Seed Studio" for editing one seed. The Lab is that studio's material drawer. All three share one current seed.
+- Seven workflows, each "today vs proposed": first visit, tend, arrange, make a seed, Lab material, save / share, owner preset → built-in seed.
+- 17 problems in the current UI. Examples: the tab names are swapped (the "Garden" tab is the Builder), the three pages don't connect, nothing is saved, plants can't be selected.
+- Proposed layouts (Garden with floating panels, seed bag, timeline; Seed Studio with a part list) and a 7-step build order.
+- 10 open questions for the owner.
+
+Added the doc to the table in `AGENTS.md`. No code changed. No decision was made yet, so `DECISIONS.md` is unchanged.
+
+**Next:** The owner answers the open questions in §7 of `GARDEN_UX.md`. Then record the answers in `DECISIONS.md` and `GAME_DESIGN.md`, and start build step 1 (names and home screen).
+
 ## 2026-12-08 — Input 输入: styles can draw with a mask texture
 
 **Done:** Built step 1 of `docs/MASK_AS_INPUT_RESEARCH.md`, following the owner's idea: each style's settings get an **Input 输入 · texture 纹理** fold.

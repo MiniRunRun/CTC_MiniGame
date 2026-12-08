@@ -24,6 +24,7 @@ must be in this repository. If it isn't written here, it doesn't exist.
 | `docs/PLANT_TAXONOMY.md` | Plant classes (families): shape signature, sun / water / wind needs, how a flower is classified (built in `taxonomy.ts`). |
 | `docs/PLANT_SYSTEM_REVIEW.md` | Review of the owner's plant-system PDF: what to adopt now / later / not, with research notes (proposal). |
 | `docs/LAB_UI_RESEARCH.md` | Lab 实验室 panel research: what makes it messy (measured), how material tools organize UI, proposed new structure and step plan (proposal). |
+| `docs/GARDEN_UX.md` | Real Garden UI/UX (proposal, in Chinese): who uses it, screens and how Garden / Builder / Lab connect, step-by-step workflows (plant, tend, arrange, make a seed, Lab material, save / share), current UI problems, proposed layout, build order, open questions for the owner. |
 | `docs/GLITCH_RESEARCH.md` | Glitch look: analysis of the owner's 6 references (common recipe), why a screen effect is needed, design of a "Glitch 故障画面" effect and step plan (proposal). |
 | `docs/BLENDER_SHADERS_RESEARCH.md` | Moving Blender shader nodes to three.js: export/bake/MaterialX routes, node → our-code table, the owner's 4 examples, recommended Metal/Glass plan (research). |
 | `docs/MASK_AS_INPUT_RESEARCH.md` | Mask textures as an input: how other tools use a texture as a per-pixel number (lookup, remap, mod matrix, warp, height, contour, steps, delay), what each style could take from it, proposed Input 输入 design and order (research). |
