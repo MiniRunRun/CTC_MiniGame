@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-07 — Audit: which features break or miss the growth effects
+
+**Done:** the owner asked which other features need the growth effects reworked. Audit in docs/GROWTH_RESEARCH.md
+§11.4. Measured in the browser: stem Build = Fused re-melts the stem every growing frame (1–2 s per day step vs
+17 ms smooth, ~25 ms pieces). Dream / Glitch materials get no wither / unfold / bloom shading (Dream petals stay flat
+in the bud). Also: halo shell and shadows don't bend; centers and fruits only scale.
+**Next:** waiting on the owner's choice of what to fix first.
+
 ## 2026-12-07 — Research: growth for every form, per-family flower opening
 
 **Done:** the owner asked why switching petals to Fused loses all the opening / wilting / blow-away work, and whether
