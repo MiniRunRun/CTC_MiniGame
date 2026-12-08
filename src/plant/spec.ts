@@ -201,7 +201,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -266,6 +266,40 @@ export const FROST_DEFAULT: FrostSpec = {
   patFrom: 0,
   patTo: 1,
   patFade: 0.15,
+};
+
+/**
+ * Heat 热感 (scene/heatMaterial.ts): the owner's Heatfield artifact ("Photo heat") as a material. The part's own
+ * light (facing + direct light, bent by liquid noise) is read through a looping heat palette in bands.
+ */
+export interface HeatSpec {
+  palette: "solarize" | "thermal" | "solar" | "acid";
+  bands: number; // 0.5 – 6, how many times the palette repeats over the heat range
+  shift: number; // 0 – 1, palette offset
+  warp: number; // 0 – 1, liquid noise bending the bands
+  scale: number; // 0.5 – 8, size of that noise (repeats along the part)
+  ripple: number; // 0 – 1, fine wobble on the bands
+  rings: number; // 0 – 1, thin contour lines where heat changes fast
+  core: number; // 0.3 – 1.2, heat above this burns to coreColor (1.2 = off)
+  coreColor: string;
+  light: number; // 0 (heat = facing the camera, halo round every outline) – 1 (heat = direct light)
+  grain: number; // 0 – 0.25
+  cycle: number; // 0 – 1, palette cycling speed (Animation → Pattern)
+}
+
+export const HEAT_DEFAULT: HeatSpec = {
+  palette: "solarize",
+  bands: 1.6,
+  shift: 0,
+  warp: 0.3,
+  scale: 1.2,
+  ripple: 0.1,
+  rings: 0.4,
+  core: 0.8,
+  coreColor: "#ffffff",
+  light: 0.35,
+  grain: 0.06,
+  cycle: 0.05,
 };
 
 export interface DreamSpec {
@@ -367,6 +401,7 @@ export interface MaterialSpec {
   pearl: PearlSpec; // used when type = "pearl"
   dream: DreamSpec; // used when type = "dream"
   glitch: GlitchSpec; // used when type = "glitch"
+  heat?: HeatSpec; // used when type = "heat" (Heat 热感, scene/heatMaterial.ts); missing = HEAT_DEFAULT
   frost?: FrostSpec; // used when type = "frost" (Frosted Dream 磨砂梦幻, scene/frostMaterial.ts); missing = FROST_DEFAULT
   hydra?: GlitchFxSpec; // used when type = "hydra" (Hydra 故障纹理, scene/hydraMaterial.ts); missing = HYDRA_MATERIAL_DEFAULT
   // Natural only (scene/surface.ts, partMaterial.ts):

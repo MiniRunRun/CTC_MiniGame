@@ -12,9 +12,9 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
-import type { FrostSpec } from "../plant/spec";
+import type { FrostSpec, HeatSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -213,6 +213,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "glitch", label: "Glitch 故障" },
           { value: "hydra", label: "Hydra 故障纹理" },
           { value: "frost", label: "Frost 磨砂梦幻" },
+          { value: "heat", label: "Heat 热感" },
           { value: "halftone", label: "Halftone 网点" },
           { value: "dither", label: "Dither 抖动" },
           { value: "paint", label: "Paint 绘画" },
@@ -267,10 +268,42 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {m.type === "pearl" && <PearlControls p={m.pearl} set={setPearl} />}
       {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={halo} />}
       {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
+      {m.type === "heat" && <HeatControls h={{ ...HEAT_DEFAULT, ...m.heat }} set={(patch) => set({ heat: { ...HEAT_DEFAULT, ...latest().heat, ...patch } })} />}
       {m.type === "frost" && <FrostControls f={{ ...FROST_DEFAULT, ...m.frost }} set={(patch) => set({ frost: { ...FROST_DEFAULT, ...latest().frost, ...patch } })} />}
       {m.type === "hydra" && (
         <GlitchFxEditor surface g={m.hydra ?? HYDRA_MATERIAL_DEFAULT} set={(patch) => set({ hydra: { ...(latest().hydra ?? HYDRA_MATERIAL_DEFAULT), ...patch } })} />
       )}
+    </>
+  );
+}
+
+/** Heat 热感 (scene/heatMaterial.ts): the Heatfield look on the part. Colors come from the palette, not Color. */
+function HeatControls({ h, set }: { h: HeatSpec; set: (patch: Partial<HeatSpec>) => void }) {
+  return (
+    <>
+      <Choice
+        label="Palette 色板"
+        value={h.palette}
+        onChange={(palette) => set({ palette })}
+        options={[
+          { value: "solarize", label: "Solarize 曝光" },
+          { value: "thermal", label: "Thermal 热像" },
+          { value: "solar", label: "Solar 日光" },
+          { value: "acid", label: "Acid 酸性" },
+        ]}
+      />
+      <Slider label="Bands 色带" value={h.bands} min={0.5} max={6} step={0.05} format={(v) => v.toFixed(2)} onChange={(bands) => set({ bands })} />
+      <Slider label="Shift 偏移" value={h.shift} min={0} max={1} step={0.005} format={pct} onChange={(shift) => set({ shift })} />
+      <Slider label="Rings 细环" value={h.rings} min={0} max={1} step={0.01} format={pct} onChange={(rings) => set({ rings })} />
+      <Slider label="Light 光照" value={h.light} min={0} max={1} step={0.01} format={pct} onChange={(light) => set({ light })} />
+      <Slider label="Warp 液化" value={h.warp} min={0} max={1} step={0.01} format={pct} onChange={(warp) => set({ warp })} />
+      <Slider label="Scale 尺度" value={h.scale} min={0.5} max={8} step={0.05} format={(v) => v.toFixed(2)} onChange={(scale) => set({ scale })} />
+      <Slider label="Ripple 波纹" value={h.ripple} min={0} max={1} step={0.01} format={pct} onChange={(ripple) => set({ ripple })} />
+      <Slider label="Core 过曝" value={h.core} min={0.3} max={1.2} step={0.005} format={(v) => (v >= 1.2 ? "off 关" : v.toFixed(2))} onChange={(core) => set({ core })} />
+      {h.core < 1.2 && <ColorPicker label="Core Color 过曝色" value={h.coreColor} onChange={(coreColor) => set({ coreColor })} />}
+      <Slider label="Grain 颗粒" value={h.grain} min={0} max={0.25} step={0.005} format={(v) => v.toFixed(3)} onChange={(grain) => set({ grain })} />
+      <Slider label="Cycle 色环流动" value={h.cycle} min={0} max={1} step={0.01} format={pct} onChange={(cycle) => set({ cycle })} />
+      <p className="hint">After the Heatfield tool: heat = how much the part faces you (Light mixes in the sun), bent by liquid noise. Animation → Pattern makes it flow and cycle. Looks best on black.</p>
     </>
   );
 }

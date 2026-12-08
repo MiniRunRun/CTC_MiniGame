@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Heat 热感 material (Heatfield look) + Photo heat in the Heatfield artifact
+
+**Done:**
+- **Heatfield artifact** (the owner's claude.ai tool):
+  - New **Looks → Photo heat**: the field is the photo's own tones (Field → "From photo tones"). A new **Rings** slider crowds the bands into thin contour lines where tones change fast. New **Solarize** palette, taken from the owner's solarized photo.
+  - The new shader code compiles in a local check. The page itself was not opened: it needs a claude.ai sign-in.
+- **New Style Heat 热感** (`scene/heatMaterial.ts`), the same idea on the flower:
+  - Heat = how much the part faces you (Light mixes in the key light), bent by liquid fBm warp and ripple.
+  - It is read through a looping palette in Bands, with Rings, a Core 过曝 color for the hottest part, and Grain.
+  - Palettes: Solarize, Thermal, Solar, Acid (256×1 textures, cached).
+  - Animation → Pattern drifts the warp and cycles the palette.
+- **Lab starters** (black tray): Heat solarize 热感曝光, Heat thermal 热像仪.
+- Checked in my own Lab tab:
+  - The first build failed because NOISE needs HASH; fixed.
+  - The first look was too noisy, so I made the bands smoother and the white core smaller.
+
+**Not finished / known issues:**
+- The heat comes from facing and light, not from the part's Color.
+- Looks best on black.
+
 ## 2026-12-08 — Frosted Dream 磨砂梦幻 material
 
 **Done:** a new Style, **Frost 磨砂梦幻** (`scene/frostMaterial.ts`), after the owner's reference of four grainy glowing tubes.

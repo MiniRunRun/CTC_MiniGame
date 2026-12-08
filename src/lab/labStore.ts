@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, FROST_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, FROST_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -93,6 +93,12 @@ function frost(name: string, colors: string[], f: Partial<FrostSpec>): Recipe {
   };
 }
 
+/** A Heat starter: B off, black tray. */
+function heat(name: string, h: Partial<HeatSpec>): Recipe {
+  const s = start();
+  return { name, a: { color: s.a.color, material: { ...s.a.material, type: "heat", heat: { ...HEAT_DEFAULT, ...h } } }, mix: { ...s.mix, on: false }, background: "#000000" };
+}
+
 /**
  * Built-in starters 起步配方 (Recipes section, before the saved ones). They set the material only and turn the
  * View back to plain (no Mono, default background). B&W print is separate: it also changes the View (monoPrint).
@@ -114,6 +120,9 @@ export const STARTERS: Recipe[] = [
   frost("Frost flecks blue 碎点蓝", ["#f4f2f6", "#d9dcf2", "#4b4fd8", "#1a1a3a"], { pattern: "flecks", patColor: "#b04a7a", patScale: 10, patWidth: 0.35, patFrom: 0.15, patTo: 1, patFade: 0.1 }),
   frost("Frost sunset 日落橙", ["#2a1410", "#e8632a", "#f08a6a", "#e4f6f0"], { edge: 0.7 }),
   frost("Frost stripes 条纹磨砂", ["#10282e", "#1a3a40", "#e83a8a", "#f2a03a"], { pattern: "stripes", patColor: "#8a8f98", patScale: 9, patWidth: 0.35, patTwist: 0.6, patFrom: 0.45, patTo: 1, patFade: 0.12 }),
+  // Heat 热感, after the owner's Heatfield tool (Photo heat look); meant for a black tray.
+  heat("Heat solarize 热感曝光", { bands: 2.2 }),
+  heat("Heat thermal 热像仪", { palette: "thermal", bands: 2.6, light: 0.6, warp: 0.25, rings: 0.3 }),
   starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 
@@ -160,7 +169,7 @@ interface LabState {
   reset: () => void;
 }
 
-const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"];
+const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"];
 const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
 const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];

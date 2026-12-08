@@ -1,4 +1,4 @@
-// Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra / frost) + its Color into three.js materials.
+// Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra / frost / heat) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
 import { GLASS_IOR_DEFAULT, PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
@@ -20,6 +20,7 @@ import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
 import { makeFrostMaterial } from "./frostMaterial";
+import { makeHeatMaterial } from "./heatMaterial";
 import { patchShader } from "./shaderPatch";
 
 export interface PartInfo {
@@ -156,6 +157,11 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       halo = makeDreamMaterial(m.dream, { ...info, halo: true, center: geometryCenter(o.haloGeometry) });
     }
     return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
+  }
+
+  if (m.type === "heat") {
+    const material = makeHeatMaterial(m.heat, o.size, o.doubleSide);
+    return { material, halo: null, mix: null, disposables: [material] };
   }
 
   if (m.type === "frost") {
