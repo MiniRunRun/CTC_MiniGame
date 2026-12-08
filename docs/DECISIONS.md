@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Glitch 故障画面: our own Hydra-style ops, not hydra-synth
+
+**Choice:** the glitch look is a screen effect in our own GLSL (`scene/glitchFx.ts`), with a fixed chain of
+Hydra-like steps and one slider group per step. It is not a live-coding box, and hydra-synth is not used. In the Lab,
+the result becomes a texture through "Use on A / B" (the picture becomes the layer's Image color) or Save PNG.
+**Why:** the owner asked for "more control to make my own textures":
+- Sliders per stage give that without writing code.
+- Our own code avoids hydra-synth's likely AGPL license and a second WebGL canvas.
+- It keeps one pipeline: the Garden and the Lab share the effect and the editor.
+**Alternatives considered:**
+- A, hydra-synth on our canvas: exact Hydra, but license and a second canvas.
+- A free-form node or code editor: more power, much more UI. The node editor was already dropped from the plan.
+
 ## 2026-12-08 — Lab motion is part of the experiment
 
 **Choice:** The Lab has one Motion (the same AnimationSpec a flower part has) for both layers; it is saved in

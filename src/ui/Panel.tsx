@@ -1,5 +1,6 @@
 // Slider panel: one collapsible section per flower part (see docs/GAME_DESIGN.md).
 // Every section has working controls. Shape groups have a "Drawn 手绘" option that opens a drawing pad.
+import { GlitchFxEditor } from "./GlitchFxEditor";
 import type { ReactNode } from "react";
 import { usePlant } from "../state/store";
 import { Choice, ColorPicker, RampEditor, Slider, cm, deg, mm, pct } from "./controls";
@@ -11,7 +12,7 @@ import { AnimationEditor, ColorEditor, MaterialEditor, MonoSliders } from "./Mat
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
-import { GRASS_DEFAULT, GRASS_FORMS, GRASS_LOOK_DEFAULT, MONO_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
+import { GRASS_DEFAULT, GRASS_FORMS, GLITCH_FX_DEFAULT, GRASS_LOOK_DEFAULT, MONO_DEFAULT, WIND_DEFAULT, buildPreset } from "../plant/spec";
 import type { MonoSpec, PatternType } from "../plant/spec";
 import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
@@ -651,9 +652,11 @@ function EffectControls() {
           { value: "none", label: "None 无" },
           { value: "dream", label: "Dream 梦境" },
           { value: "mono", label: "Mono 黑白照片" },
+          { value: "glitch", label: "Glitch 故障画面" },
         ]}
       />
       {e.mode === "mono" && <MonoControls />}
+      {e.mode === "glitch" && <GlitchFxEditor g={e.glitch ?? GLITCH_FX_DEFAULT} set={(p) => set({ glitch: { ...(e.glitch ?? GLITCH_FX_DEFAULT), ...p } })} />}
       {e.mode === "dream" && (
         <>
           <p className="hint">Blurs the picture, then recolors it by brightness with the ramp below.</p>

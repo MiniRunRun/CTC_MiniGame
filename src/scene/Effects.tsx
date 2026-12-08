@@ -8,6 +8,7 @@
 // Mono 黑白照片 (from the user's black-and-white reference: patterned shapes on black, glowing whites):
 //   render → one pass: brightness only, contrast / brightness, halation (bright parts bleed light into the dark
 //   around them: two rings of taps on the over-bright parts), slight lens softness, a little vignette, film grain.
+// Glitch 故障画面 (from the owner's Hydra references): one pass of our own Hydra-style ops, see glitchFx.ts.
 // Uses three.js' own EffectComposer; no extra library.
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -16,7 +17,8 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { usePlant } from "../state/store";
-import { MONO_DEFAULT, type EffectSpec } from "../plant/spec";
+import { GLITCH_FX_DEFAULT, MONO_DEFAULT, type EffectSpec } from "../plant/spec";
+import { GlitchFxPass } from "./glitchFx";
 import { HASH, PINGPONG, rampN } from "./glsl";
 
 const VERTEX = /* glsl */ `
@@ -143,10 +145,18 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
     composer.addPass(ramp);
     const mono = new ShaderPass(MonoShader);
     composer.addPass(mono);
-    return { composer, blurs, ramp, mono };
+    const glitch = new GlitchFxPass();
+    composer.addPass(glitch);
+    return { composer, blurs, ramp, mono, glitch };
   }, [gl, scene, camera]);
 
-  useEffect(() => () => chain.composer.dispose(), [chain]);
+  useEffect(
+    () => () => {
+      chain.glitch.dispose();
+      chain.composer.dispose();
+    },
+    [chain],
+  );
 
   useEffect(() => {
     chain.composer.setPixelRatio(gl.getPixelRatio());
@@ -156,8 +166,15 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
   // Settings → uniforms.
   useEffect(() => {
     const isMono = fx.mode === "mono";
-    chain.ramp.enabled = !isMono;
+    const isGlitch = fx.mode === "glitch";
+    chain.ramp.enabled = !isMono && !isGlitch;
     chain.mono.enabled = isMono;
+    chain.glitch.enabled = isGlitch;
+    if (isGlitch) {
+      chain.blurs.forEach((p) => (p.enabled = false));
+      chain.glitch.apply(fx.glitch ?? GLITCH_FX_DEFAULT, gl.getPixelRatio());
+      return;
+    }
     if (isMono) {
       chain.blurs.forEach((p) => (p.enabled = false));
       const m = fx.mono ?? MONO_DEFAULT;
@@ -195,6 +212,7 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
   useFrame((state) => {
     chain.ramp.uniforms.time.value = state.clock.elapsedTime % 100;
     chain.mono.uniforms.time.value = state.clock.elapsedTime % 100;
+    chain.glitch.tick(state.clock.elapsedTime);
     chain.composer.render();
   }, 1);
 

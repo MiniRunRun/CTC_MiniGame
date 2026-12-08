@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, MONO_DEFAULT, RAMP_PRESETS, type AnimationSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, GLITCH_FX_DEFAULT, MONO_DEFAULT, RAMP_PRESETS, type AnimationSpec, type GlitchFxSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -92,12 +92,13 @@ interface LabState {
   recipes: Recipe[];
   spin: boolean;
   background: string;
-  effect: "none" | "mono"; // screen effect on the tray (Mono 黑白照片, scene/Effects.tsx)
+  effect: "none" | "mono" | "glitch"; // screen effect on the tray (Mono 黑白照片 / Glitch 故障画面, scene/Effects.tsx)
   mono: MonoSpec;
+  glitchFx: GlitchFxSpec;
   setA: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setB: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setMix: (patch: Partial<MixSpec>) => void;
-  set: (patch: Partial<Pick<LabState, "spin" | "background" | "effect" | "mono">>) => void;
+  set: (patch: Partial<Pick<LabState, "spin" | "background" | "effect" | "mono" | "glitchFx">>) => void;
   /** One-click black-and-white print: dark base with a crisp white surface pattern, black tray, Mono effect. */
   monoPrint: () => void;
   swap: () => void;
@@ -141,6 +142,7 @@ export const useLab = create<LabState>((set, get) => ({
   background: BACKGROUND,
   effect: "none",
   mono: MONO_DEFAULT,
+  glitchFx: GLITCH_FX_DEFAULT,
   monoPrint: () =>
     set((s) => ({
       a: {

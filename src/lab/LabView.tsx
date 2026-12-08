@@ -1,5 +1,5 @@
 // Lab 3D view: the current experiment on a tray of specimens (petal, leaf, ball, bud) in a 2×2 grid, slowly
-// turning, with the View 预览 settings (spin, background, Mono) floating over it. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
+// turning, with the View 预览 settings (spin, background) floating over it. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
 // material A + Mix layer B + Dream halo), so what you see here is what the flower gets.
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -14,8 +14,7 @@ import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { AnimKind, PlantMotion } from "../scene/animation";
 import { useLab } from "./labStore";
 import Effects from "../scene/Effects";
-import { Choice, ColorPicker } from "../ui/controls";
-import { MonoSliders } from "../ui/MaterialEditors";
+import { ColorPicker } from "../ui/controls";
 
 interface Specimen {
   name: string;
@@ -87,12 +86,11 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
   );
 }
 
-/** View settings over the 3D tray (they change how you look at the specimens, not the material). */
+/** View settings over the 3D tray (they change how you look at the specimens, not the material). The screen
+ * effect (Mono / Glitch) has its own panel section, LabPanel ScreenEffectSection. */
 function ViewControls() {
   const spin = useLab((s) => s.spin);
   const background = useLab((s) => s.background);
-  const effect = useLab((s) => s.effect);
-  const mono = useLab((s) => s.mono);
   const set = useLab((s) => s.set);
   return (
     <details className="view-controls">
@@ -100,16 +98,6 @@ function ViewControls() {
       <div className="view-controls-body">
         <button type="button" className="ghost" onClick={() => set({ spin: !spin })}>{spin ? "Stop 停转" : "Spin 旋转"}</button>
         <ColorPicker label="Background 背景" value={background} onChange={(background) => set({ background })} />
-        <Choice
-          label="Effect 后期效果"
-          value={effect}
-          onChange={(effect) => set({ effect })}
-          options={[
-            { value: "none", label: "None 无" },
-            { value: "mono", label: "Mono 黑白照片" },
-          ]}
-        />
-        {effect === "mono" && <MonoSliders m={mono} set={(p) => set({ mono: { ...mono, ...p } })} />}
       </div>
     </details>
   );
@@ -121,7 +109,8 @@ export default function LabView() {
   const background = useLab((s) => s.background);
   const effect = useLab((s) => s.effect);
   const mono = useLab((s) => s.mono);
-  const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono }), [effect, mono]);
+  const glitch = useLab((s) => s.glitchFx);
+  const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono, glitch }), [effect, mono, glitch]);
   return (
     <div className="lab-view">
       {/* preserveDrawingBuffer: Save reads this canvas for the recipe thumbnail (capture.ts). */}

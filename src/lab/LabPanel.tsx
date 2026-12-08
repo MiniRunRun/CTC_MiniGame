@@ -9,7 +9,9 @@
 // View settings (spin, background, Mono effect) are on the 3D view itself (LabView.tsx).
 import { useState, type ReactNode } from "react";
 import { Choice, More, Slider, changed, pct } from "../ui/controls";
-import { AnimationEditor, COLOR_BY, ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
+import { AnimationEditor, COLOR_BY, ColorEditor, MaterialEditor, MonoSliders } from "../ui/MaterialEditors";
+import { GlitchFxEditor } from "../ui/GlitchFxEditor";
+import { captureLab, downloadLab } from "./capture";
 import { PATTERNS, isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
 import { STARTERS, useLab, type Recipe } from "./labStore";
@@ -313,10 +315,69 @@ function UseFooter() {
   );
 }
 
+/**
+ * Screen effect 画面效果: a filter over the whole tray picture (Mono photo, or the Hydra-style Glitch). Not part of
+ * a recipe or of Send; to keep a look, save it as a PNG or turn it into an image texture on layer A or B.
+ */
+function ScreenEffectSection() {
+  const effect = useLab((s) => s.effect);
+  const mono = useLab((s) => s.mono);
+  const g = useLab((s) => s.glitchFx);
+  const set = useLab((s) => s.set);
+  const setA = useLab((s) => s.setA);
+  const setB = useLab((s) => s.setB);
+  const setMix = useLab((s) => s.setMix);
+  const [msg, setMsg] = useState("");
+  const takeAs = (layer: "a" | "b") => {
+    const image = captureLab(128, "image/png");
+    if (!image) return setMsg("Nothing drawn yet, try again 画面还没画好");
+    const patch = { by: "image" as const, image, pixels: 128, mapping: "wrap" as const };
+    if (layer === "a") setA("color", patch);
+    else {
+      setB("color", patch);
+      setMix({ on: true });
+    }
+    set({ effect: "none" });
+    setMsg(`Now the ${layer.toUpperCase()} color. Effect turned off so you see it; turn it on again any time.`);
+  };
+  return (
+    <>
+      <Choice
+        label="Effect 效果"
+        value={effect}
+        onChange={(effect) => {
+          set({ effect });
+          setMsg("");
+        }}
+        options={[
+          { value: "none", label: "None 无" },
+          { value: "mono", label: "Mono 黑白照片" },
+          { value: "glitch", label: "Glitch 故障画面" },
+        ]}
+      />
+      {effect === "mono" && <MonoSliders m={mono} set={(p) => set({ mono: { ...mono, ...p } })} />}
+      {effect === "glitch" && <GlitchFxEditor g={g} set={(p) => set({ glitchFx: { ...g, ...p } })} />}
+      {effect !== "none" && (
+        <>
+          <div className="glitch-stage">Keep it 保存</div>
+          <div className="glitch-row">
+            <button type="button" className="ghost" onClick={() => downloadLab(effect)}>Save PNG 存为图片</button>
+            <button type="button" className="ghost" onClick={() => takeAs("a")} title="The picture becomes layer A's Color (Image)">Use on A 用作 A</button>
+            <button type="button" className="ghost" onClick={() => takeAs("b")} title="The picture becomes layer B's Color (Image)">Use on B 用作 B</button>
+          </div>
+          <p className="hint">Use on A / B: the tray picture becomes that layer's image color (Natural / Pearl show it), so it can go to a flower part with Send.</p>
+        </>
+      )}
+      {msg && <p className="hint">{msg}</p>}
+    </>
+  );
+}
+
 export default function LabPanel() {
   const count = useLab((s) => s.recipes.length);
   const [sel, setSel] = useState<"a" | "b">("a");
   const motion = useLab((s) => s.animation.type);
+  const effect = useLab((s) => s.effect);
   const motionNote = motion === "none" ? undefined : { sway: "Sway 摇摆", pulse: "Pulse 呼吸", glitch: "Glitch 故障", pattern: "Pattern 图案流动" }[motion];
   return (
     <aside className="panel">
@@ -338,6 +399,9 @@ export default function LabPanel() {
       </section>
       <Section num="▶" en="Motion" zh="动画" note={motionNote}>
         <MotionSection />
+      </Section>
+      <Section num="◧" en="Screen effect" zh="画面效果" note={effect === "none" ? undefined : effect === "mono" ? "Mono 黑白" : "Glitch 故障"}>
+        <ScreenEffectSection />
       </Section>
       <UseFooter />
     </aside>

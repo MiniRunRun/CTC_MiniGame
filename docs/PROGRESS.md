@@ -13,6 +13,39 @@ Template:
 
 ---
 
+## 2026-12-08 — Glitch 故障画面 screen effect (Hydra-style, our own code)
+
+**Done:** built option B from `docs/GLITCH_RESEARCH.md` §6 so the owner can make their own glitch textures.
+- `src/scene/glitchFx.ts`: one shader pass, a fixed Hydra-style chain written from scratch:
+  - Coordinate ops: warp → repeat → cut into rectangles and shift some → thin bands step sideways → drag (wide flat cells = horizontal bars) → macroblocks.
+  - Source: the 3D picture and/or generated noise / bands / cells.
+  - Color: contrast → invert → Bayer dither → posterize → 2–6 color palette → 1 px stripes on chosen levels → grain.
+  - Feedback trails from the last frame (ping-pong targets), and random layouts that jump N times a second.
+  - `GlitchFxPass` (three.js Pass) plus six presets after the six references.
+- `EffectSpec.mode` gains `"glitch"` with `effect.glitch: GlitchFxSpec` (`GLITCH_FX_DEFAULT` in `plant/spec.ts`); `scene/Effects.tsx` runs it.
+- `src/ui/GlitchFxEditor.tsx`: the editor, laid out as the chain runs.
+  - Looks (6 presets), then the stages 1 Source, 2 Cut, 3 Drag, 4 Blocks, 5 Color (+/− color, Flip), 6 Texture, 7 Time.
+  - Core sliders are open; the rest sit in More folds. "New layout" (new seed) and Reset.
+- Garden: Effect gets "Glitch 故障画面" with the same editor.
+- Lab: the screen effect moved out of the View overlay into a new panel section, "◧ Screen effect 画面效果" (None / Mono / Glitch).
+  - Save PNG 存为图片: downloads the whole tray picture.
+  - Use on A / Use on B: the tray picture becomes that layer's Image color (128 px PNG). The effect then turns off so you see it, and Send can carry it to a flower part.
+  - `captureLab` takes an image type, and there is a new `downloadLab`.
+- Checked in the browser:
+  - All six presets render full-frame and look different from each other.
+  - "Use on A" puts the glitch picture on the specimens.
+  - The Garden option shows the editor.
+  - No console errors. `npm run build` passes.
+
+**Not finished / known issues:**
+- Presets were matched by eye, not measured against the images.
+- The Lab's glitch settings are not saved in recipes and are lost on reload. To keep a look: Save PNG, Use on A/B, or Garden (part of the flower spec).
+- Use on A/B captures the center square of the tray, so it includes the 3D specimens unless Source mix is 100%.
+- Image color only shows on Natural / Pearl.
+
+**Next:** owner tries it and says which looks need tuning; maybe save glitch "looks" like recipes; maybe a
+"pattern only" capture that skips the specimens.
+
 ## 2026-12-08 — Glitch research: the references were made with Hydra
 
 **Done:** the owner said the 6 references were made with Hydra. Added section 6 to `docs/GLITCH_RESEARCH.md`:

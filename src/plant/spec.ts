@@ -414,7 +414,7 @@ export const GRASS_FORMS: Record<string, { label: string; look: Pick<GrassLookSp
 };
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
-export type EffectMode = "none" | "dream" | "mono";
+export type EffectMode = "none" | "dream" | "mono" | "glitch";
 
 /** Mono 黑白照片 (scene/Effects.tsx): black-and-white photo with glowing whites, after the user's reference. */
 export interface MonoSpec {
@@ -436,7 +436,69 @@ export interface EffectSpec {
   aberration: number; // 0 – 1, colored fringes at edges
   grain: number; // 0 – 1, film noise
   mono?: MonoSpec; // Mono 黑白照片 settings (missing = MONO_DEFAULT)
+  glitch?: GlitchFxSpec; // Glitch 故障画面 settings (missing = GLITCH_FX_DEFAULT)
 }
+
+/**
+ * Glitch 故障画面 screen effect (scene/glitchFx.ts): a fixed Hydra-style chain, in this order —
+ * source (the 3D picture and/or a generated noise / osc / voronoi) → warp → repeat → cut into rectangles and shift
+ * some → bands step sideways → drag (pixelate into wide flat cells) → macroblocks → posterize into a small palette
+ * → dither → 1 px stripes → grain → feedback trails. Built after the owner's Hydra references
+ * (docs/GLITCH_RESEARCH.md). Every number is 0–1 unless noted.
+ */
+export interface GlitchFxSpec {
+  // 1 Source 源
+  source: "scene" | "noise" | "osc" | "voronoi"; // the generated source used by `mix`
+  mix: number; // 0 = only the 3D picture, 1 = only the generated source
+  genScale: number; // 1 – 40, size of the generated source
+  warp: number; // bend the picture by noise (Hydra modulate)
+  warpScale: number; // 1 – 20
+  flow: number; // how fast the generated source and warp move
+  // 2 Cut 切块
+  repeatX: number; // 1 – 6 tiles across (Hydra repeat)
+  repeatY: number; // 1 – 6 tiles down
+  cols: number; // 1 – 6 rectangles across
+  rows: number; // 1 – 16 rectangles down
+  blocks: number; // chance a rectangle is shifted
+  shift: number; // how far (fraction of the screen)
+  // 3 Drag 拉伸
+  drag: number; // chance a row of rectangles is dragged into flat cells
+  cellsX: number; // 1 – 400 cells across (few = long horizontal bars)
+  cellsY: number; // 1 – 400 cells down
+  steps: number; // 1 – 60 thin bands that step sideways (Hydra modulateScrollX)
+  step: number; // how far they step
+  // 4 Blocks 宏块
+  blockPx: number; // 4 – 64 px
+  blocky: number; // chance a block is flattened
+  // 5 Color 配色
+  palette: string[]; // 2 – 6 sRGB colors: darkest input → first color
+  levels: number; // 2 – 8 flat levels (posterize)
+  contrast: number; // 0.5 – 3
+  offset: number; // -0.5 – 0.5
+  invert: boolean;
+  dither: number; // ordered (Bayer) dots on the steps between levels
+  // 6 Texture 纹理
+  stripes: number; // 1 px-style vertical lines
+  stripeWidth: number; // 1 – 8 px
+  stripeFrom: number; // 0 – 7: lines only on levels ≥ this
+  stripeColor: string;
+  grain: number;
+  // 7 Time 时间
+  fps: number; // 0 – 30 how often cuts / blocks re-roll (0 = frozen)
+  feedback: number; // 0 – 0.95 trails: keep part of the last frame (Hydra src(o0))
+  drift: number; // -1 – 1 trails slide sideways
+  seed: number; // picks a different random layout
+}
+
+export const GLITCH_FX_DEFAULT: GlitchFxSpec = {
+  source: "noise", mix: 0.8, genScale: 4, warp: 0.15, warpScale: 3, flow: 0.2,
+  repeatX: 1, repeatY: 1, cols: 2, rows: 6, blocks: 0.5, shift: 0.08,
+  drag: 0.6, cellsX: 12, cellsY: 220, steps: 14, step: 0.15,
+  blockPx: 16, blocky: 0.15,
+  palette: ["#dcdcdc", "#3ee8a8", "#6a4fd8"], levels: 3, contrast: 1.4, offset: 0, invert: true, dither: 0.2,
+  stripes: 0.6, stripeWidth: 1, stripeFrom: 1, stripeColor: "#e8e8e8", grain: 0.25,
+  fps: 10, feedback: 0, drift: 0, seed: 1,
+};
 
 /** Shape settings per part (外形, the Form category's first block). */
 export interface PartShapes {
