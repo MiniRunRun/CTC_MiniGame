@@ -2,7 +2,9 @@
 
 Written 2026-12-08. Status: **research / proposal, nothing built yet.** The owner shared 6 glitch reference images
 (pasted in chat, not stored in the repo) and asked how they are made, what they have in common, and how to build a
-glitch shader of our own that gets this look. Once the owner picks options, record them in `docs/DECISIONS.md`.
+glitch shader of our own that gets this look. **Update:** the owner says they were made with **Hydra**
+(hydra-synth, the browser live-coding video synth) — see section 6, which changes the plan in section 5.
+Once the owner picks options, record them in `docs/DECISIONS.md`.
 
 ## 一句话结论（中文摘要）
 
@@ -54,9 +56,7 @@ Colors are estimated by eye (hex is approximate).
    match: three.js `GlitchPass` (DigitalGlitch shader) and pmndrs `GlitchEffect` are built around random
    displacement + RGB split.
 
-**How they were probably made** (an inference from the look, not confirmed): a soft photo / render pushed
-through a datamosh or codec-corruption tool, or a node chain (e.g. TouchDesigner / After Effects) doing
-displacement + stretch, then a gradient map with a small neon palette, then a stripe/dither overlay.
+**How they were made:** with Hydra (owner, 2026-12-08). Section 6 maps each step above to Hydra functions.
 
 ## 3. Where our current Glitch stands
 
@@ -126,6 +126,67 @@ Open questions for the owner:
 - Which reference should be the default look?
 - Should Garden flowers get it too, or only the Lab at first?
 
+## 6. Made with Hydra — what that means
+
+Hydra builds a picture as a chain of small functions, all compiled into one GLSL fragment shader per output
+(`o0`–`o3`), working in **screen coordinates** — so these looks are screen effects, as section 3 concluded. Every
+step of the recipe has a direct Hydra counterpart:
+
+| Recipe step | Hydra functions (likely) |
+|---|---|
+| 1. soft source | `noise(scale, speed)`, `osc(freq, sync, offset)`, `voronoi()`, `gradient()`; softened with `.modulate(noise(3), 0.3)` |
+| 2. big rectangle displacement | `.repeat(x, y)` / `.repeatX()` (tiles, ref 4), `.scrollX()` / `.scrollY()` on parts kept by `.mask(shape(4, …))`, `.modulateScrollY(osc(…).thresh())` |
+| 3. horizontal drag / band steps | `.pixelate(fewX, manyY)` → wide flat cells = horizontal bars (refs 1, 6); `.modulateScrollX(noise().pixelate(1, n), amt)` → bands jump sideways (ref 5); feedback `src(o0).scrollX(0.001)` → smears |
+| 4. macroblocks | `.pixelate(n, n)`, `.modulatePixelate(noise(…), multiple, offset)` → block size varies by area (refs 3, 4) |
+| 5. posterize + palette | `.posterize(bins, gamma)`, then colors by `.color()`, `.colorama()`, `.luma()` / `.thresh()` masks with `solid(r,g,b).layer(…)` — a hand-made gradient map |
+| 6. 1 px vertical stripes | a very high-frequency `osc(≈width/2, 0, 0)` mixed in with `.mult()` / `.diff()` / `.layer()` (aliasing to pixel columns) |
+| 7. dither / grain | `.add(noise(1000), 0.04)`, `.modulate(noise(1000), 0.002)` |
+| (feedback) | `src(o0)` inside the chain of `o0` → trails and drifting smears, the "datamosh" feel |
+
+A sketch in Hydra syntax for a ref-1-like look (to try at https://hydra.ojack.xyz; numbers are a starting point,
+not the owner's code):
+
+```js
+// soft blobs → bands jump sideways → long horizontal bars → 4 levels
+noise(2.5, 0.05).modulate(noise(4), 0.3)
+  .modulateScrollX(osc(4, 0).pixelate(1, 6).thresh(0.5), 0.25)
+  .pixelate(16, 200)
+  .posterize(4, 1)
+  .out(o1)
+// palette by layers: light grey background, mint between, indigo on top; fine lines; grain
+solid(0.86, 0.86, 0.86)
+  .layer(solid(0.24, 0.91, 0.66).mask(src(o1).thresh(0.35, 0.01)))
+  .layer(solid(0.42, 0.31, 0.85).mask(src(o1).thresh(0.55, 0.01)))
+  .mult(osc(960, 0, 0).thresh(0.5).add(solid(1, 1, 1), 0.7))
+  .add(noise(900), 0.04)
+  .out(o0)
+render(o0)
+```
+
+**Two ways to get Hydra looks into the flower builder:**
+
+- **A. Run hydra-synth itself** on top of our 3D view: Hydra can take our canvas as a source
+  (`s0.init({ src: renderer.domElement })`, then `src(s0)…out()`), so the owner's own Hydra code would work as-is
+  and the flower becomes the "soft source". Costs: a second WebGL canvas and context; Hydra uses global functions
+  by default (it has a non-global mode); and **license: hydra-synth appears to be AGPL-3.0** (its wrappers and
+  forks are) — shipping it in our public site would put AGPL terms on the combined page. The owner must decide;
+  verify the LICENSE file first.
+- **B. Our own "Hydra-style" ops in `Effects.tsx`** (recommended): re-implement, from Hydra's documented behavior
+  (not its code), the dozen ops these looks need — `noise`, `osc`, `modulate`, `pixelate`, `modulatePixelate`,
+  `scrollX/Y`, `modulateScrollX/Y`, `repeat`, `posterize`, `thresh`, `layer` + `mask` palette, `src(o0)` feedback
+  — as a fixed chain whose amounts come from `EffectSpec`. Our 3D render replaces Hydra's `noise()` as the source.
+  No license question, works with our panels / presets / recipes, one canvas. The owner can still prototype a look
+  in Hydra and we copy the numbers into a preset.
+
+**Changes to the plan in section 5:** step 1 becomes "Hydra-style chain v1" (source → modulate → scroll / pixelate
+→ posterize → layer palette → stripes → grain); **feedback moves up to step 2** because Hydra looks lean on
+`src(o0)` for their smears. If the owner can share the Hydra code of the 6 references, presets can match them
+exactly instead of by eye.
+
+Open questions added:
+- Can the owner share the Hydra code for these images?
+- Option A (real Hydra, AGPL) or B (our own Hydra-style ops)?
+
 ## Sources
 
 - [Codrops — Breaking the Frame: Building a Real-Time Datamosh Effect with Three.js](https://tympanus.net/codrops/2026/09/02/breaking-the-frame-building-a-real-time-datamosh-effect-with-three-js/)
@@ -136,4 +197,9 @@ Open questions for the owner:
 - [three.js forum — Basic feedback and buffer implementation with GLSL](https://discourse.threejs.org/t/basic-feedback-and-buffer-implementation-with-glsl-shaders/409) (ping-pong render targets)
 - [three.js docs — GlitchPass](https://threejs.org/docs/pages/GlitchPass.html), [DigitalGlitch](https://threejs.org/docs/pages/module-DigitalGlitch.html)
 - [pmndrs postprocessing — GlitchEffect](https://pmndrs.github.io/postprocessing/public/docs/class/src/effects/GlitchEffect.js~GlitchEffect.html)
+- [Hydra docs — modulation (combine coordinates)](https://hydra.ojack.xyz/docs/docs/learning/video-synth-basics/combinecoord)
+- [Hydra function list (docs/funcs.md, mirror)](https://git.terata.org/eessppeelllloo/hydra/raw/commit/1fe99cb84c9353fed242d81ff073397fad1c4089/docs/funcs.md) (posterize, pixelate, scrollX, modulatePixelate, src(o0) feedback)
+- [hydra-synth on GitHub](https://github.com/hydra-synth/hydra-synth) (external canvas as a source: `s0.init({ src })`)
+- [hydra-element README](https://cdn.jsdelivr.net/npm/hydra-element@0.6.0/README.md) and [hydra-ts](https://awesome.ecosyste.ms/projects/github.com%2Ffolz%2Fhydra-ts) (AGPL-3.0, suggesting hydra-synth is AGPL too)
+- [Creating music videos with Hydra](https://agarnung.github.io/blog/hydra) (feedback with `src(o0).scrollX`)
 - [Alan Zucconi — GPU sorting](https://www.alanzucconi.com/2017/12/13/gpu-sorting-1/) (why pixel sorting needs many passes; not needed for this look)

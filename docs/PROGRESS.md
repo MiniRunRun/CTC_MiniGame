@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Glitch research: the references were made with Hydra
+
+**Done:** the owner said the 6 references were made with Hydra. Added section 6 to `docs/GLITCH_RESEARCH.md`:
+each recipe step mapped to Hydra functions (noise / osc / modulate, pixelate(fewX, manyY) for horizontal bars,
+modulateScrollX for band steps, modulatePixelate for blocks, posterize + layer/mask palette, high-frequency osc
+for 1 px lines, src(o0) feedback), a Hydra sketch for a ref-1-like look, and two ways in: A = run hydra-synth on
+our canvas (exact, but likely AGPL-3.0 + a second canvas) or B = our own Hydra-style ops in `Effects.tsx`
+(recommended). Plan changed: feedback moves up to step 2. No code changed.
+
+**Not finished / known issues:** hydra-synth's license is inferred from its wrappers/forks; check its LICENSE.
+The Hydra sketch in the doc is a guess, not tested.
+**Next:** ask the owner for the Hydra code of the references and A vs B.
+
 ## 2026-12-08 — Glitch research (proposal only)
 
 **Done:** the owner shared 6 glitch reference images and asked how they are made, what they share, and how to
