@@ -199,6 +199,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, onOutline }
           { value: "dither", label: "Dither 抖动" },
           { value: "paint", label: "Paint 绘画" },
           { value: "ink", label: "Ink 水墨" },
+          { value: "toon", label: "Toon 木刻卡通" },
           { value: "pixel", label: "Pixel 像素" },
           { value: "ps1", label: "PS1" },
         ]}
@@ -228,6 +229,7 @@ const LOOK_HINT: Record<LookType, string> = {
   dither: "Ordered dots in a few tones between Ink (dark) and Paper (light).",
   paint: "Shading in a few bands with brush-like edges and streaks.",
   ink: "Dark outline where the surface turns away, flat color washed onto paper.",
+  toon: "Woodblock-print cel shading: 2–4 flat light bands with rough cut edges, cool shadows, an ink outline.",
   pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
   ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
 };
@@ -245,13 +247,13 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
       <p className="hint">{LOOK_HINT[type]}</p>
       {size && <Slider label={size} value={l.size} min={2} max={24} step={1} format={(v) => `${v} px`} onChange={(v) => set({ size: v })} />}
       {type !== "halftone" && type !== "ps1" && (
-        <Slider label="Levels 色阶" value={l.levels} min={2} max={16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
+        <Slider label={type === "toon" ? "Bands 色块层数" : "Levels 色阶"} value={l.levels} min={2} max={type === "toon" ? 4 : 16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
       )}
-      {type === "ink" && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
-      {(type === "halftone" || type === "dither" || type === "paint" || type === "ink") && (
-        <ColorPicker label="Paper 纸色" value={l.paper} onChange={(paper) => set({ paper })} />
+      {(type === "ink" || type === "toon") && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
+      {(type === "halftone" || type === "dither" || type === "paint" || type === "ink" || type === "toon") && (
+        <ColorPicker label={type === "toon" ? "Highlight 高光" : "Paper 纸色"} value={l.paper} onChange={(paper) => set({ paper })} />
       )}
-      {(type === "halftone" || type === "dither" || type === "ink") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}
+      {(type === "halftone" || type === "dither" || type === "ink" || type === "toon") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}
     </div>
   );
 }

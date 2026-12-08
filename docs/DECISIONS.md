@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-07 — Petal bloom bend in the shader, not a baked VAT; scatter death as growth run backwards
+**Choice:**
+- Petals bend procedurally in the vertex shader (`scene/bloom.ts`), driven by each petal's openness and wilt.
+- Scatter death = the petals fly off (in `assemble.ts`, per petal), then the grower is evaluated at a day running backwards from `life`. One-off events stay as they were at `life`: cotyledons, seed, yellowed old leaves, flowers that already faded.
+- Toon is one more drawn look in `look.ts`.
+
+**Why:**
+- A VAT baked from Blender (what Codrops "Still" does) only fits one fixed flower shape, and our players design their own petals.
+- Running growth backwards gives a retracting stem, folding leaves and shrinking roots for every architecture without new layout code.
+
+**Alternatives considered:**
+- VAT for fixed presets (possible later if the owner provides a Blender pack).
+- A reveal-front stem cut (Still's `uv.x > growth` discard); it needs a separate path per architecture.
+
 ## 2026-12-07 — Growing State v1: grow the designed plant, not a second model
 **Choice:** the finished plant from the builder is the end state; the grower only answers "how far along is this
 organ today" (size, open, wither) and layout.ts places the same organs at that state. Cotyledons are one generic

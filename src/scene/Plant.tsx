@@ -26,13 +26,14 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
 const tintColor = new THREE.Color();
 
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, wither, unfold, tint, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, castShadow = true, renderOrder = 0 }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[]; // attach point on the stem per copy (for animation, see animation.ts)
   wither: number[]; // Growing State: how dry each copy is (wither.ts)
   unfold: number[]; // Growing State: how open each young leaf is (unfold.ts)
+  bloom: number[]; // Growing State: how open each petal is (bloom.ts)
   tint: number[]; // Growing State: per-copy brightness shift (three's instance color)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
@@ -49,13 +50,14 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, tint
     geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
     geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
     geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
+    geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
     // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
     if (tint.some((v) => v !== 0) || mesh.instanceColor) {
       tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
       mesh.instanceColor!.needsUpdate = true;
     }
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
-  }, [matrices, anchors, wither, unfold, tint, geometry, material]);
+  }, [matrices, anchors, wither, unfold, bloom, tint, geometry, material]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -71,16 +73,17 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, tint
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither, unfold, tint }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
   anchors: THREE.Vector3[];
   wither: number[];
   unfold: number[];
+  bloom: number[];
   tint: number[];
 }) {
-  const w = { anchors, wither, unfold, tint };
+  const w = { anchors, wither, unfold, bloom, tint };
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
@@ -135,10 +138,11 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,
+          def.bloom && list === "petals" ? size : undefined,
         );
       }),
     // Borrowed geometry (stem, roots) is rebuilt every growing frame; its materials don't depend on it, so keep them.
-    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def],
+    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
@@ -166,7 +170,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   return (
     <>
       {geos.map((g, i) => (
-        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} tint={assembly.tint[list]} />
+        <Part key={i} geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} anchors={assembly.anchors[list]} wither={assembly.wither[list]} unfold={assembly.unfold[list]} bloom={assembly.bloom[list]} tint={assembly.tint[list]} />
       ))}
     </>
   );
@@ -179,7 +183,7 @@ export default function Plant() {
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
   const gr = spec.growth;
   const { timing } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
-  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length) : undefined), [gr.on, gr.day, timing, p.stem.shape.length]);
+  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death]);
 
   const layout = useMemo(
     () => layoutPlant(shapesOf(spec), grower),

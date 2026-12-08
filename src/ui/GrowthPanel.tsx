@@ -109,6 +109,16 @@ export function GrowthControls() {
             ]}
             onChange={(v) => update("growth", { underground: v === "see" })}
           />
+          <Choice
+            label="Death 死亡方式"
+            value={g.death ?? "wither"}
+            options={[
+              { value: "wither", label: "Wither 枯萎" },
+              { value: "scatter", label: "Scatter 飘散" },
+            ]}
+            onChange={(death) => update("growth", { death })}
+          />
+          {g.death === "scatter" && <p className="hint">Petals blow away on the wind, then the plant draws back into the soil.</p>}
         </>
       )}
       <details className="category">

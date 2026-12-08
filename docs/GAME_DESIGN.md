@@ -61,7 +61,9 @@ These were not in the user's list. They were added because the 3D needs them; re
   class, or edited; "Back to auto"). The plant grows like a real one: seed → root → hooked hypocotyl breaks the soil
   → two seed leaves open → nodes and leaves from the bottom up → buds → flowers in order (spike bottom-first,
   umbel outside-in) → petals wilt and drop → fruits swell → leaves yellow from the bottom → the plant dries brown
-  and droops (docs/GROWTH_RESEARCH.md).
+  and droops (docs/GROWTH_RESEARCH.md). Petals bend as they grow: cupped and hooked shut in the bud, rippling open,
+  curling and crinkling as they wilt. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (petals blow away on
+  the wind, then the plant draws back into the soil like a time-lapse run backwards).
 - **Form → Build 构成** (every part; Stem's also covers receptacles, Sepals' covers buds):
   **Smooth 平滑 / Pieces 拼块 / Fused 融合** (restructure phase 2, see docs/WORKFLOW_PLAN.md).
   - Pieces: the part is rebuilt from primitives (Cube, Sphere, Gem, Cone, Torus, Capsule) placed along its surface.
@@ -107,7 +109,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   Random, Swap, Save / Load recipes, Send to flower part, Load from flower part.
 - **Drawn looks 画风** (Material Style options per part): **Halftone 网点** (CMYK dots on paper), **Dither 抖动**
   (ordered dots between Ink and Paper), **Paint 绘画** (shading bands with brush edges + streaks), **Ink 水墨**
-  (outline + flat wash on paper), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
+  (outline + flat wash on paper), **Toon 木刻卡通** (woodblock cel shading: 2–4 flat light bands with rough cut
+  edges, cool shadows, ink outline; Bands, Outline, Highlight, Ink), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
   15-bit color). Settings: Size, Levels, Outline, Paper, Ink; the Natural settings below still apply.
 - **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
   (+ color), and Pattern 图案 None + 47 patterns in a grouped dropdown with ◀ ▶ (Basic / Nature / Animal / Stone & Material / Geometric / Light; the original 7 plus 40 after TSL Textures, list in `src/scene/patterns.ts`; also the Lab / Mix masks) with Scale

@@ -13,7 +13,8 @@ export interface WitherUniforms {
 const VERT_HEAD = /* glsl */ `
 varying float vWither;
 uniform float uWither;
-#ifdef USE_INSTANCING
+#if defined(USE_INSTANCING) && !defined(ATTR_WITHER)
+#define ATTR_WITHER
 attribute float aWither;
 #endif
 `;

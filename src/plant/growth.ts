@@ -118,6 +118,8 @@ export interface FlowerState {
   open: number; // 0 closed bud → 1 fully open
   petals: number; // 1 → 0 as the petals wilt and drop
   wither: number; // 0 fresh → 1 dry and brown
+  /** Scatter death only: 0 → 1 as the petals let go and blow away (assemble.ts flies each one). */
+  blow?: number;
 }
 export interface LeafState {
   size: number;
@@ -158,7 +160,45 @@ export interface Grower {
 
 const N = 48;
 
-export function makeGrower(t: GrowthTiming, day: number, stemLength: number): Grower {
+/** How the plant dies: wither 枯萎 (dries brown and droops) or scatter 飘散 (petals blow away, then the plant
+ *  draws back into the soil, like a time-lapse run backwards; Codrops "Still"). */
+export type DeathStyle = "wither" | "scatter";
+
+/**
+ * The plant on `day`. Scatter death: over the decline the petals let go and fly off on the wind (first ~60%), and
+ * from ~35% the stem, leaves, roots and flower heads are grown backwards — the stem shrinks from the tip, the leaves
+ * fold back up — until it is gone below the soil. Nothing dries brown or droops. Things that only happen once
+ * (cotyledons dropping, the seed emptying, old leaves yellowing, flowers that already faded) stay as they were.
+ */
+export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "wither"): Grower {
+  if (death !== "scatter" || day <= t.life) return growerAt(t, day, stemLength);
+  const d = Math.min(1, (day - t.life) / Math.max(0.1, t.decline));
+  const back = smooth(Math.min(1, Math.max(0, (d - 0.35) / 0.65)));
+  const real = growerAt(t, t.life, stemLength); // the plant at the start of the decline
+  const g = growerAt(t, t.life - (t.life - t.germinate * 0.4) * back, stemLength);
+  return {
+    ...g,
+    day, // circumnutation phase keeps running
+    hook: 0,
+    seed: real.seed,
+    cotyledons: real.cotyledons,
+    wither: 0,
+    droop: 0,
+    leaf: (born) => ({ ...g.leaf(born), wither: real.leaf(born).wither }),
+    flower: (rank, delay) => {
+      const a = real.flower(rank, delay), b = g.flower(rank, delay);
+      // Earlier flowers let go first; each petal then has its own moment (assemble.ts).
+      const blow = Math.min(1, Math.max(0, (d - rank * 0.12) / 0.48));
+      return { size: b.size, open: Math.max(b.open, a.open * (1 - back)), petals: a.petals, wither: a.wither, blow };
+    },
+    fruit: (rank, delay) => ({ ...g.fruit(rank, delay), wither: 0 }),
+    bud: (rank, delay) => ({ ...g.bud(rank, delay), wither: 0 }),
+  };
+}
+
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
   const E = t.germinate;
   const F = E + t.vegetative;
   const cotNode = Math.min(0.15, Math.max(0.02, 0.03 / Math.max(0.05, stemLength)));

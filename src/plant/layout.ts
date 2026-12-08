@@ -24,6 +24,8 @@ export interface Placement {
   wither?: number;
   /** Growing State, flowers only: petal size 1 → 0 as they wilt and drop. */
   petals?: number;
+  /** Growing State, flowers only (scatter death): 0 → 1 as the petals blow away. */
+  blow?: number;
   /** Growing State, leaves only: 0 folded and curled (young) → 1 open (scene/unfold.ts). */
   unfold?: number;
   /** Growing State: brightness shift of this copy (−0.06 – 0.06), so no two leaves / flowers look identical. */
@@ -103,7 +105,7 @@ function grownStem(stem: StemSpec, g: Grower): { curve: THREE.CatmullRomCurve3; 
   return { curve: new THREE.CatmullRomCurve3(out), toArc };
 }
 
-const FULL = { size: 1, open: 1, petals: 1, wither: 0, tint: 0, seed: 0 };
+const FULL = { size: 1, open: 1, petals: 1, wither: 0, tint: 0, seed: 0, blow: 0 };
 
 /** Rotation that turns +Y into the stem direction `tangent`, then spins by `azimuth` around it. */
 function frameAt(tangent: THREE.Vector3, azimuth: number): THREE.Quaternion {
@@ -198,11 +200,11 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
     // Flowerless (ferns): no flowers, no buds.
   } else if (arch.mode === "single") {
     const fl = flowerAt(0);
-    if (fl.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither, tint: fl.tint, seed: fl.seed });
+    if (fl.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl.size, openness: fl.open, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
     budsBelowTop(spec.sepals.budCount);
   } else if (arch.mode === "branched") {
     const fl0 = flowerAt(0);
-    if (fl0.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl0.size, openness: fl0.open, petals: fl0.petals, wither: fl0.wither, tint: fl0.tint, seed: fl0.seed });
+    if (fl0.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl0.size, openness: fl0.open, petals: fl0.petals, blow: fl0.blow, wither: fl0.wither, tint: fl0.tint, seed: fl0.seed });
     const n = Math.round(stem.branches);
     for (let i = 0; i < n; i++) {
       const t = 0.45 + 0.4 * ((i + 0.5) / n);
@@ -228,7 +230,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
           quaternion: pointing(branch.getTangentAt(1).normalize()),
           scale: 0.8 * fl.size,
           openness: fl.open,
-          petals: fl.petals,
+          petals: fl.petals, blow: fl.blow,
           wither: fl.wither, tint: fl.tint, seed: fl.seed,
         });
       }
@@ -285,7 +287,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
     const heads = [{ p: tip, d: tipDir }, ...twigTips];
     heads.forEach((h, k) => {
       const fl = flowerAt(heads.length > 1 ? k / (heads.length - 1) : 0);
-      if (fl.size > 0) flowers.push({ position: h.p, quaternion: pointing(h.d), scale: 0.6 * fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither, tint: fl.tint, seed: fl.seed });
+      if (fl.size > 0) flowers.push({ position: h.p, quaternion: pointing(h.d), scale: 0.6 * fl.size, openness: fl.open, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
     });
   } else if (arch.mode === "spike") {
     // Many small flowers on short stalks up the top half of the stem; younger (smaller, more closed) toward the top.
@@ -300,7 +302,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE, 55 * DEG);
       const end = pedicel(p, d, L * 0.035);
-      flowers.push({ position: end, quaternion: pointing(d), scale: 0.5 * (1 - 0.45 * s) * fl.size, openness: g ? fl.open : 1 - 0.5 * s, petals: fl.petals, wither: fl.wither, tint: fl.tint, seed: fl.seed });
+      flowers.push({ position: end, quaternion: pointing(d), scale: 0.5 * (1 - 0.45 * s) * fl.size, openness: g ? fl.open : 1 - 0.5 * s, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
     }
     // Buds finish the spike at the very top.
     const nb = spec.sepals.budCount;
@@ -324,7 +326,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       if (fl.size <= 0) continue;
       const d = sideDirection(tipDir, i * GOLDEN_ANGLE, polar);
       const end = pedicel(tip, d, stalk);
-      flowers.push({ position: end, quaternion: pointing(d), scale: 0.4 * fl.size, openness: fl.open, petals: fl.petals, wither: fl.wither, tint: fl.tint, seed: fl.seed });
+      flowers.push({ position: end, quaternion: pointing(d), scale: 0.4 * fl.size, openness: fl.open, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
     }
     // Buds sit on shorter stalks inside the dome.
     const nb = spec.sepals.budCount;

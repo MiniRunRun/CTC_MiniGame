@@ -5,6 +5,9 @@
 //   dither  抖动   brightness → `levels` steps between Ink (dark) and Paper (light), picked by a Bayer 8×8 pattern
 //   paint   绘画   shading cut into a few bands with noisy, brush-like edges + streaks along the part
 //   ink     水墨   dark outline where the surface turns away (silhouette) + flat bands washed onto paper
+//   toon    木刻卡通 woodblock-print cel shading (Codrops "Still"): the light cut into 2–4 flat bands whose edges are
+//                  pushed around by noise like a cut block, cool shadow tint, warm paper-white highlight, an ink
+//                  outline and paper fibers
 //   pixel   像素   flat shading, vertices snapped to a `size`-px screen grid, each channel cut to `levels` steps
 //   ps1            vertices snapped to a ~240-line grid, 15-bit color with an ordered dither
 // Screen-space patterns use gl_FragCoord, so dots / pixels stay the same size on screen.
@@ -13,10 +16,10 @@ import type { LookSpec, MaterialType } from "../plant/spec";
 import { HASH, NOISE } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
-export const LOOKS = ["halftone", "dither", "paint", "ink", "pixel", "ps1"] as const;
+export const LOOKS = ["halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"] as const;
 export type LookType = (typeof LOOKS)[number];
 export const isLook = (t: MaterialType): t is LookType => (LOOKS as readonly string[]).includes(t);
-const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6 };
+const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6, toon: 7 };
 
 export interface LookUniforms {
   uLkRes: { value: THREE.Vector2 };
@@ -130,6 +133,31 @@ const FRAG_LOOK = /* glsl */ `
     #endif
     vec3 wash = uLkPaper * mix(vec3(1.0), lkBands(lkC, 0.0), 0.8);
     lkC = mix(wash, uLkInk, line);
+  #elif LOOK_MODE == 7
+    // How lit this pixel is = lit color ÷ its own base color (both in output sRGB), so the bands follow the light,
+    // not how dark the paint is. Band edges wobble with two octaves of noise, like a cut woodblock.
+    vec3 alb = pow(clamp(diffuseColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2));
+    float shade = lkLuma(lkC) / max(lkLuma(alb), 0.03);
+    float n = noise3(vLkObj * 3.0) * 0.65 + noise3(vLkObj * 9.0) * 0.35 - 0.5;
+    float steps = clamp(uLkLevels, 2.0, 4.0);
+    float band = clamp(floor(shade * 0.85 * (steps - 1.0) + 0.5 + n * 0.7), 0.0, steps - 1.0) / (steps - 1.0);
+    vec3 shadowC = alb * vec3(0.55, 0.58, 0.82); // cool, a little blue-violet, like printed shadow ink
+    vec3 litC = mix(alb, uLkPaper, 0.08);
+    lkC = mix(shadowC, litC, band);
+    // Highlight: a small warm paper-white patch where the light is strongest.
+    lkC = mix(lkC, uLkPaper, 0.45 * step(1.25 + n * 0.3, shade));
+    // Outline: silhouette, and the rim of thin blades.
+    vec3 lkN = normalize(normal);
+    float facing = abs(dot(lkN, normalize(vViewPosition)));
+    float line = 1.0 - smoothstep(uLkOutline * 0.4 + n * 0.1, uLkOutline * 0.4 + n * 0.1 + 0.05, facing);
+    #ifdef LOOK_EDGE
+      float rim = min(vLkAcross, 1.0 - vLkAcross);
+      line = max(line, 1.0 - smoothstep(uLkOutline * 0.06, uLkOutline * 0.06 + fwidth(rim) * 1.5, rim + n * 0.01));
+    #endif
+    lkC = mix(lkC, uLkInk, line * 0.9);
+    // Paper fibers: fine streaks on screen, very faint.
+    float fib = noise3(vec3(px * vec2(0.9, 0.12), 0.0));
+    lkC *= 0.96 + 0.06 * fib;
   #elif LOOK_MODE == 5
     lkC = floor(lkC * (uLkLevels - 1.0) + 0.5) / (uLkLevels - 1.0);
   #else
@@ -146,7 +174,7 @@ const srgbVec = (hex: string) => {
 };
 
 /** Adds the drawn look to a Natural-style material. `size` = part length (brush noise scale). `blade` = a thin
- *  double-sided sheet (petal, leaf, sepal): Ink outlines its rim from aAcross. */
+ *  double-sided sheet (petal, leaf, sepal): Ink and Toon outline its rim from aAcross. */
 export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, look: LookSpec, size: number, blade = false) {
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const u = {
@@ -163,7 +191,7 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
   const snap = type === "pixel" || type === "ps1";
   patchShader(material, `look-${type}${blade ? "-blade" : ""}`, (shader) => {
     Object.assign(shader.uniforms, u);
-    const def = `#define LOOK_MODE ${MODE[type]}\n${blade && type === "ink" ? "#define LOOK_EDGE\n" : ""}`;
+    const def = `#define LOOK_MODE ${MODE[type]}\n${blade && (type === "ink" || type === "toon") ? "#define LOOK_EDGE\n" : ""}`;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${def}${VERT_HEAD}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_POS}`);

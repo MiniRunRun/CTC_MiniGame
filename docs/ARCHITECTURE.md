@@ -162,12 +162,13 @@ small JSON file, which the garden can reuse later.
   `discard`, SF_DEPTH (6-step march along the view ray, adds emissive), SF_TRANS (backlight per directional light).
   `makePixelTexture` draws the image onto an n×n canvas (NearestFilter). `aAcross` comes from blade.ts, fused.ts,
   or `ensureAcross` in build.ts. Iridescence/sheen switch Natural to MeshPhysicalMaterial.
-- **Drawn looks (`src/scene/look.ts`, MaterialType halftone / dither / paint / ink / pixel / ps1,
+- **Drawn looks (`src/scene/look.ts`, MaterialType halftone / dither / paint / ink / toon / pixel / ps1,
   `MaterialSpec.look = {size, levels, paper, ink, outline}`):** built as Natural (MeshStandardMaterial + part color
   + surface), then `applyLook()` adds code after `#include <dithering_fragment>` that rewrites gl_FragColor
   (LOOK_MODE define): CMYK dots on rotated gl_FragCoord grids / Bayer 8×8 between ink and paper / noisy shading
   bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
-  only) over banded wash / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
+  only) over banded wash / toon: lit ÷ base color → 2–4 bands with noisy edges, cool shadow, highlight, outline
+  (LOOK_EDGE too), screen fibers / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
   snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.
 - **Spectrum direction (`ColorSpec.by = "direction"`, `dir`, `dirBy`, `ui/SpectrumBall.tsx`):** partRaw by 7 =
   `dot(objP − uPcCenter, uPcDir) / (2·uPcRadius) + 0.5` (shape) or `dot(objN, uPcDir)·0.5 + 0.5` (facing).
@@ -288,6 +289,16 @@ small JSON file, which the garden can reuse later.
 - Play (GrowthPanel): one step per animation frame (requestAnimationFrame, dt capped at 0.1 s), whole life in
   `growth.speed` seconds. PartMesh keeps materials for borrowed geometry (stem, roots) across frames (`geosKey`),
   so a growing frame only rebuilds the stem tube and instance matrices (measured 119 fps, worst frame 15 ms).
+- Petal bend (Codrops "Still" comparison): assemble.ts writes per-copy `bloom` (each petal's own openness while
+  growing, 1 otherwise) → instanced `aBloom`; `scene/bloom.ts` (registry `bloom: true`, petals list only, last
+  patch) cups the blade across its width, bends it about the base by `k·a²` (bud ≈ 70° inward, overshoot ≈ 20°
+  back, wilt ≈ 75° back), runs an opening ripple, crinkles when wilting (`aWither`); normals tilted by the cup slope
+  and turned by `θ + atan(2θ)`. aBloom = 1 and aWither = 0 leave the petal exactly as designed.
+- Death style `growth.death` ("wither" default, "scatter"): `makeGrower(t, day, L, death)`; scatter past `life`
+  evaluates `growerAt` at a day running back from `life` toward `0.4·germinate` (from 35% of the decline) for stem,
+  leaves, branches, roots, flower heads, fruits; keeps the `life`-day cotyledons, seed, old-leaf yellowing and
+  faded flowers; no wither / droop / hook. Flowers get `blow` (0 → 1, earlier ranks first) → Placement `blow` →
+  assemble.ts `flyPetal()` per petal (own start by hash, downwind + lift + spiral + tumble, shrinks out).
 - `Viewport.tsx`: see-through soil when growing; `TimeLapseCamera` sets a fixed side view framed on the finished
   plant when growth is switched on (restores the default view when off), so the plant grows into the frame.
 

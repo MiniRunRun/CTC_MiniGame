@@ -9,6 +9,7 @@ import { applyLook, isLook } from "./look";
 import { applyMask } from "./mix";
 import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
+import { applyBloom } from "./bloom";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
 import type { LookUniforms } from "./look";
 import { makeMatcapTexture } from "./matcap";
@@ -54,7 +55,7 @@ export interface PartMaterials {
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number): PartMaterials {
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number): PartMaterials {
   const pm = buildMaterial(m, o);
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
@@ -72,6 +73,8 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   for (const mat of [pm.material, pm.mix]) if (mat) applyWither(mat);
   // Leaves: young ones fold and curl (unfold.ts). Applied last so it runs first in the vertex shader.
   if (unfoldLength) for (const mat of [pm.material, pm.mix]) if (mat) applyUnfold(mat, unfoldLength);
+  // Petals: bend and curl with their own openness and wilting (bloom.ts), the same way.
+  if (bloomLength) for (const mat of [pm.material, pm.mix]) if (mat) applyBloom(mat, bloomLength);
   return pm;
 }
 

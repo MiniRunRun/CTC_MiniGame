@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-07 — Petals bend as they open, scatter death, toon material (ideas from Codrops "Still")
+
+**Done:** owner compared us with Codrops "Still" and asked for three things.
+(1) **Petals bend** while growing (`scene/bloom.ts`, per-petal `aBloom` + `aWither`):
+- In the bud they are cupped and hooked in, so the tips meet over the center.
+- A ripple runs through each petal as it opens, and the tip flicks slightly back at the bloom overshoot.
+- Wilting petals roll in, curl back and crinkle.
+- The finished plant is unchanged.
+
+(2) **Death style** (Growth → Death 死亡方式), Wither 枯萎 or Scatter 飘散:
+- Scatter: over the decline the petals let go one by one and fly downwind, spiralling and tumbling.
+- Then the plant grows backwards into the soil: the stem shrinks from the tip, the leaves fold back up, the roots retract.
+
+(3) **Toon 木刻卡通**, a new drawn-look material. It is woodblock cel shading:
+- 2–4 light bands with noisy cut edges;
+- cool shadow tint and a warm highlight;
+- ink outline and paper fibers.
+
+Checked in the browser: bud, opening, wilting, the petals in flight, the shrinking stem and the toon look. No console errors.
+**Not finished / known issues:**
+- A class with a short bloom (daisy: 10 days) has already dropped its petals before the decline, so Scatter only shows the plant drawing back. Petals fly only from flowers still open at that point.
+- Toon is per part; the ground is not toon.
+**Next:** owner review of the bend amounts. Maybe an ink-wash ground shadow (Still) for Toon.
+
 ## 2026-12-07 — Growing State: fixed time-lapse camera, calmer tip and leaves
 
 **Done:** owner said playback looked weird. Watched a full Play: (1) the camera zoomed with the plant, so it never

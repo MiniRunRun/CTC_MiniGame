@@ -2,6 +2,7 @@
 // Units: meters and degrees. Keep this file free of three.js so specs stay small, saveable JSON.
 // "drawn" shapes use a width profile (see profile.ts) the player drew on a drawing pad.
 import { sampleProfile } from "./profile";
+import type { DeathStyle } from "./growth";
 
 export type StemShape = "straight" | "curved" | "spiral";
 
@@ -198,8 +199,8 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  * Materials are their own layer of the part (PartSpec.material), so changing a material never rebuilds geometry.
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
- *  ink 水墨, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "halftone" | "dither" | "paint" | "ink" | "pixel" | "ps1";
+ *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -443,6 +444,7 @@ export interface GrowthSpec {
   timing: GrowthTiming; // used when auto = false
   speed: number; // Play: seconds for the whole life (sowing → death), whatever the cycle length
   underground: boolean; // see-through ground, so the seed and roots show
+  death?: DeathStyle; // how it dies (growth.ts); missing in older saves = "wither"
 }
 
 export interface PlantSpec {
@@ -680,6 +682,7 @@ export const DEFAULT_SPEC: PlantSpec = {
     timing: { germinate: 9, vegetative: 41, internode: 6, leaf: 10, bud: 6, open: 0.5, bloom: 1, flowering: 25, fruit: 20, life: 95, decline: 20 },
     speed: 20,
     underground: true,
+    death: "wither",
   },
   scene: {
     background: "#1d1f24",

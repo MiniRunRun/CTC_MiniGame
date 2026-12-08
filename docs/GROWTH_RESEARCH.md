@@ -311,6 +311,10 @@ TypeScript + Vite,和我们同一套技术栈)读了 `ivy.ts` / `tree.ts` / `flo
 | 9 | **茎从下往上"露出来"**(drawRange 按环揭示) | Vegetation `ivy.ts`、Codrops | 不用:我们的茎是按节间伸长(更真实),只借尖端收尖 | — |
 | 10 | **dL-system 角度也随时间长**(分枝角、叶柄角从小变大) | Prusinkiewicz 1993 | 已有叶子角度展开;加分枝角从贴着茎 → 设计角度 | `layout.ts` 分枝方向 |
 
+| 11 | **花瓣开放时弯曲翻卷**(花苞里杯状内扣,开放时波动展开,凋谢时卷缩起皱) | Codrops "Still"(他们用 Blender 烘焙 VAT) | 用 shader 程序化做,任何形状的花瓣都适用 | `scene/bloom.ts`(per-copy `aBloom`) |
+| 12 | **死亡时花瓣飘散、植株缩回** | Codrops "Still"(Die:茎和叶倒着缩回) | 可选死亡方式 Scatter:花瓣顺风飞走,然后把生长倒放 | `growth.ts makeGrower(death)`、`assemble.ts flyPetal` |
+| 13 | **木刻卡通着色**(2 层量化光影 + 噪声边界 + 冷色阴影 + 描边) | Codrops "Still" | 新的画风材质 Toon | `scene/look.ts` LOOK_MODE 7 |
+
 **不搬的:** Vegetation 的墙面爬藤、射线吸附、BVH;Codrops 的 VAT 烘焙动画(要 Blender 预烘焙);Ijiri 的花瓣
 细胞级模拟和 Pirk 的倒推算法(太重,只取结论:幼年形态不是成株缩小)。
 
