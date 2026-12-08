@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Glitch research (proposal only)
+
+**Done:** the owner shared 6 glitch reference images and asked how they are made, what they share, and how to
+build our own glitch shader. Wrote `docs/GLITCH_RESEARCH.md`: per-image palette and features, the common recipe
+(soft source → big rectangle displacement → horizontal drag → macroblocks → posterize + gradient map to 3–5 colors
+with the accent between levels → 1 px vertical stripes → dither / grain; no RGB split), why our Glitch material
+can't do the first half (needs other pixels → screen effect), a design for a "Glitch 故障画面" screen effect in
+`Effects.tsx` (two passes, stepped time, presets per reference), and a 5-step plan with sources. No code changed.
+
+**Not finished / known issues:** nothing built. The reference images are only in the chat, not in the repo.
+Open questions for the owner at the end of the doc.
+**Next:** owner picks; then step 1 (screen effect v1).
+
 ## 2026-12-08 — Motion 动画 in the Lab
 
 **Done:** the owner asked for animation in the Lab ("实验室里也要有动画").
