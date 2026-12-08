@@ -98,7 +98,7 @@ attribute float aAlong;
 
 /** Pattern type → number used by patternAt() (PatternSpec.type); the list and menu groups live in patterns.ts. */
 export { PATTERN_ID as PATTERN_TYPE } from "./patterns";
-import { SURFACE_FIRST } from "./patterns";
+import { HAMMERED_ID, SURFACE_FIRST } from "./patterns";
 
 /**
  * 3D procedural patterns, 0–1 (scene/surface.ts Pattern, scene/mix.ts mask): `float patternAt(int type, vec3 p)`
@@ -130,7 +130,21 @@ vec2 sfCells(vec3 p) {
   }
   return sqrt(vec2(d1, d2));
 }
+// Smooth F1 (Blender's Voronoi "Smooth F1"): distance to the nearest point, with the cell borders rounded off by a
+// smooth minimum of width w, so the dents have no creases.
+float sfSmoothF1(vec3 p, float w) {
+  vec3 i = floor(p), f = fract(p);
+  float d = 8.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    float e = length(g + sfHash3(i + g) - f);
+    float h = clamp(0.5 + 0.5 * (d - e) / w, 0.0, 1.0);
+    d = mix(d, e, h) - h * (1.0 - h) * w;
+  }
+  return d;
+}
 #define SURFACE_FIRST ${SURFACE_FIRST}
+#define PATTERN_HAMMERED ${HAMMERED_ID}
 // Surface patterns (ids ≥ SURFACE_FIRST), 0–1, at q = (across, along) already scaled to repeats; q.x has a whole
 // number of repeats around a round part, so they close without a seam.
 float surfPattern(int type, vec2 q) {
@@ -155,6 +169,8 @@ float patternAt(int type, vec3 p) {
   if (type >= SURFACE_FIRST) return surfPattern(type, p.xy); // solid use (Mix masks): the part's x / y
   // Basic patterns only (ids 1–5); the TSL Textures (marble, wood and ids ≥ 8) are in tslTextures.ts.
   if (type == 1) return smoothstep(0.3, 0.75, sfFbm(p));
+  // hammered: smooth F1 ^ 2.5 (0 in each dent, 1 on its rounded rim), as in the owner's Blender hammered metal
+  if (type == PATTERN_HAMMERED) return clamp(pow(max(sfSmoothF1(p, 0.2), 0.0) / 0.8, 2.5), 0.0, 1.0);
   if (type == 5) { // cracks: thin wavy lines where cells meet, big cracks + finer ones between
     vec3 q = p + (vec3(sfFbm(p), sfFbm(p + 5.2), sfFbm(p + 9.7)) - 0.5) * 0.6;
     vec2 a = sfCells(q), b = sfCells(q * 2.7 + 3.0);

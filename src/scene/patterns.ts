@@ -62,6 +62,7 @@ export const PATTERNS: PatternInfo[] = [
   { value: "stars", label: "Stars 星点", group: "Light 光" },
   { value: "gasGiant", label: "Gas Giant 气态行星带", group: "Light 光" },
   { value: "photosphere", label: "Photosphere 太阳米粒", group: "Light 光" },
+  { value: "hammered", label: "Hammered 锤纹", group: "Stone & Material 材质" }, // glsl.ts patternAt (not a TSL texture)
   // Surface 沿表面: drawn in (across, along), so they follow each blade (surface.ts). Keep these last (SURFACE_FIRST).
   { value: "stripes", label: "Stripes 纵条纹", group: "Surface 沿表面" },
   { value: "bands", label: "Bands 横带", group: "Surface 沿表面" },
@@ -79,4 +80,6 @@ export const PATTERN_ID: Record<PatternType, number> = Object.fromEntries([
 
 /** First surface pattern id: ids from here on are drawn in (across, along) (glsl.ts surfPattern). */
 export const SURFACE_FIRST = PATTERN_ID.stripes;
+/** Hammered 锤纹 id (glsl.ts patternAt). */
+export const HAMMERED_ID = PATTERN_ID.hammered;
 export const isSurfacePattern = (t: PatternType) => t !== "none" && PATTERN_ID[t] >= SURFACE_FIRST;

@@ -1,6 +1,6 @@
 # Blender shaders → three.js (our game): what is possible
 
-Written 2026-12-08. Status: **research only, nothing built.** The owner showed four Blender node setups:
+Written 2026-12-08. Status: research done. Section 4, steps 1–3 were built on 2026-12-08: Metal / Glass / Roughness, the Hammered pattern and 4 Lab starters. A reflective floor is not built. The owner showed four Blender node setups:
 1. A glossy grey ball with a reflection on the floor.
 2. Voronoi → Power → Bump → Glossy, a hammered metal ball.
 3. Glass Dispersion, a glass monkey with rainbow edges.

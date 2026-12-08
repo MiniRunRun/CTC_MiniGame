@@ -1,7 +1,7 @@
 // Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
-import { PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
+import { GLASS_IOR_DEFAULT, PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
 import { applyLeafLook, leafLookOn } from "./leafLook";
@@ -19,6 +19,7 @@ import { makeMatcapTexture } from "./matcap";
 import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
+import { patchShader } from "./shaderPatch";
 
 export interface PartInfo {
   /** The part's colors are in the geometry (vertex colors), e.g. blades and buds. */
@@ -167,9 +168,13 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   }
 
   // Natural (and the drawn looks on top of it). Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
-  const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: o.roughness };
+  // Metal & Glass 金属与玻璃 (Blender's Glossy / Glass BSDF): metalness, and three's transmission with IOR and
+  // dispersion. Glass costs an extra render of the scene behind it (three's transmission pass), so only when used.
+  const metal = m.metal ?? 0;
+  const glass = m.glass ?? 0;
+  const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: m.gloss ?? o.roughness, metalness: metal };
   const material =
-    m.iridescence > 0 || m.sheen > 0
+    m.iridescence > 0 || m.sheen > 0 || glass > 0
       ? new THREE.MeshPhysicalMaterial({
           ...params,
           iridescence: m.iridescence,
@@ -178,9 +183,17 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
           sheen: m.sheen,
           sheenColor: new THREE.Color(m.sheenColor),
           sheenRoughness: 0.45,
+          transmission: glass,
+          ior: m.ior ?? GLASS_IOR_DEFAULT,
+          dispersion: (m.dispersion ?? 0) * 5,
+          // Thin blades are sheets; round parts are solid, so light bends more through them.
+          thickness: glass > 0 ? (o.doubleSide ? 0.02 : 0.5) * o.size : 0,
+          // A specular layer keeps glass and polished metal crisp (Blender's Glass / Glossy are all reflection).
+          specularIntensity: 1,
         })
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds);
+  if (metal > 0 || glass > 0) boostReflections(material, 1 + 5 * Math.max(metal, glass));
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
@@ -189,9 +202,21 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   // Petals let a little light through even at Translucency 0 (they are only a few cells thick).
   if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);
-  // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image) gets real-world marks instead of one flat color
+  // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image, no Metal / Glass) gets real-world marks instead of one flat color
   // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
-  if (m.type === "natural" && m.pattern.type === "none" && !image) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide);
+  if (m.type === "natural" && m.pattern.type === "none" && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
+}
+
+/**
+ * Metal & Glass are almost all reflection, but the scenes keep the room light (scene.environment) faint so plain
+ * flowers stay soft (0.15 in Soft light, less in Cinema). This scales the room reflection for this material only.
+ */
+function boostReflections(material: THREE.Material, boost: number) {
+  patchShader(material, "envBoost", (shader) => {
+    shader.uniforms.uEnvBoost = { value: boost };
+    const pars = THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll("* envMapIntensity", "* envMapIntensity * uEnvBoost");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <envmap_physical_pars_fragment>", `uniform float uEnvBoost;\n${pars}`);
+  });
 }

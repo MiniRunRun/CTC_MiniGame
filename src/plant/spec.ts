@@ -263,6 +263,7 @@ export type PatternType =
   | "neon" | "perlin" | "polka" | "processedWood" | "protozoa" | "veins" | "paving" | "clay" | "eggs" | "rust"
   | "satin" | "static" | "tiger" | "smoke" | "voronoi" | "drops" | "watermelon" | "waves" | "zebra" | "stars"
   | "gasGiant" | "photosphere"
+  | "hammered" // Hammered 锤纹: smooth Voronoi F1 raised to a power (Blender's Voronoi Smooth F1 → Power → Bump)
   // Surface 沿表面 (scene/surface.ts): drawn in the part's own (across, along) coordinates, so they follow each
   // blade / wrap around each stem — stripes along a leaf, bands across a petal, dots on a ball, ikat zigzags.
   | "stripes" | "bands" | "dots" | "triangles" | "zigzag" | "checker";
@@ -334,6 +335,13 @@ export interface MaterialSpec {
   // Wear 自然痕迹 (scene/wear.ts), Natural with no Pattern / Image only: procedural marks (cell grain, blemishes, dry
   // tips and edges, dew, fibres) that change color, roughness and relief together. 0 – 1; missing = WEAR_DEFAULT.
   wear?: number;
+  // Metal & Glass 金属与玻璃 (partMaterial.ts, after Blender's Glossy / Glass BSDF; docs/BLENDER_SHADERS_RESEARCH.md).
+  // All optional (older flowers load): missing = the part's own roughness, no metal, no glass.
+  gloss?: number; // 0 – 1 Roughness 粗糙度 override (0 = mirror, 1 = matte)
+  metal?: number; // 0 – 1 metalness 金属
+  glass?: number; // 0 – 1 transmission 玻璃 (see-through, bends what is behind); uses MeshPhysicalMaterial
+  ior?: number; // 1 – 2.33 index of refraction 折射率; missing = GLASS_IOR_DEFAULT
+  dispersion?: number; // 0 – 1 rainbow split 色散 at glass edges (three's dispersion × 5)
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
@@ -341,6 +349,7 @@ export interface MaterialSpec {
 }
 
 export const PETAL_LOOK_DEFAULT = 0.6;
+export const GLASS_IOR_DEFAULT = 1.45;
 
 /**
  * Animation per part (动画). Each part picks ONE motion; it moves only that part (see scene/animation.ts).

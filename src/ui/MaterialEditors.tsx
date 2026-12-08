@@ -12,7 +12,7 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { GLASS_IOR_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
@@ -227,9 +227,21 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           <More
             id="surface"
             label={isLook(m.type) ? "Surface 质感 (Natural shading underneath 底层光影)" : "Surface 质感"}
-            note={changed([m.translucency, m.iridescence, m.sheen].filter((v) => v > 0).length + ((m.wear ?? WEAR_DEFAULT) !== WEAR_DEFAULT ? 1 : 0))}
+            note={changed([m.translucency, m.iridescence, m.sheen, m.metal ?? 0, m.glass ?? 0].filter((v) => v > 0).length + ((m.wear ?? WEAR_DEFAULT) !== WEAR_DEFAULT ? 1 : 0) + (m.gloss !== undefined ? 1 : 0))}
           >
-            {m.type === "natural" && m.pattern.type === "none" && (
+            {/* Metal & Glass 金属与玻璃 (Blender Glossy / Glass BSDF). Roughness: missing = the part's own. */}
+            <Slider label="Roughness 粗糙度" value={m.gloss ?? 0.5} min={0} max={1} step={0.01} format={(v) => (m.gloss === undefined ? "part 默认" : pct(v))} onChange={(gloss) => set({ gloss })} />
+            <Slider label="Metal 金属" value={m.metal ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(metal) => set({ metal })} />
+            <Slider label="Glass 玻璃" value={m.glass ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(glass) => set({ glass })} />
+            {(m.glass ?? 0) > 0 && (
+              <>
+                <Slider label="IOR 折射率" value={m.ior ?? GLASS_IOR_DEFAULT} min={1} max={2.33} step={0.01} format={(v) => v.toFixed(2)} onChange={(ior) => set({ ior })} />
+                <Slider label="Dispersion 色散" value={m.dispersion ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(dispersion) => set({ dispersion })} />
+                <p className="hint">Glass bends what is behind it: it shows best over a ground or a busy background. Costs an extra render.</p>
+              </>
+            )}
+            {(m.metal ?? 0) > 0 && <p className="hint">Metal reflects the room light: low Roughness = mirror, try Pattern Hammered 锤纹 with Bump.</p>}
+            {m.type === "natural" && m.pattern.type === "none" && (m.metal ?? 0) === 0 && (m.glass ?? 0) === 0 && (
               <Slider label="Wear 自然痕迹" value={m.wear ?? WEAR_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(wear) => set({ wear })} />
             )}
             <Slider label="Translucency 透光" value={m.translucency} min={0} max={1} step={0.01} format={pct} onChange={(translucency) => set({ translucency })} />

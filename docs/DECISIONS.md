@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Blender shaders are rebuilt by hand as Natural settings, not imported
+
+**Choice:**
+- The owner's Blender node examples are rebuilt inside Natural:
+  - Roughness 粗糙度, Metal 金属, Glass 玻璃, IOR 折射率 and Dispersion 色散, on three's `MeshPhysicalMaterial`.
+  - A new Hammered 锤纹 pattern: smooth Voronoi F1 ^ 2.5, the same node chain as in Blender.
+  - Four Lab starters that copy the examples.
+- Metal and glass parts get their own reflection boost: room light × (1 + 5 × max(metal, glass)).
+- The Lab now has the same faint room environment as the Garden (0.15).
+
+**Why:**
+- Blender procedural nodes cannot be exported (`docs/BLENDER_SHADERS_RESEARCH.md`). Built in our system, they stay live, adjustable and work on generated plants.
+- The scenes keep the room light faint so plain flowers stay soft, which made metal and glass flat and black. The boost fixes that for those parts only.
+- The Lab had no environment at all, so metal and glass had nothing to reflect. It now also matches the Garden.
+
+**Alternatives considered:**
+- Baking textures in Blender (fixed images, needs UVs).
+- MaterialX import (both sides support only part of the nodes).
+- Raising the environment for every flower (changes the soft default look).
+
 ## 2026-12-08 — Randomize stays inside the family, checked by the classifier
 
 **Choice:** Randomize jitters the numbers of the current family's preset and keeps the family's shape choices.

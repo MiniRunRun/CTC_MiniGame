@@ -69,6 +69,17 @@ function starter(
   };
 }
 
+/** A one-material starter (B off): Natural with a solid color and some Material fields set (Metal & Glass ones). */
+function solo(name: string, colors: string[], material: Partial<MaterialSpec>, pattern?: Partial<MaterialSpec["pattern"]>): Recipe {
+  const s = start();
+  const m = s.a.material;
+  return {
+    name,
+    a: { color: { ...s.a.color, by: "along", ramp: colors, repeat: 1 }, material: { ...m, type: "natural", ...material, pattern: { ...m.pattern, ...pattern } } },
+    mix: { ...s.mix, on: false },
+  };
+}
+
 /**
  * Built-in starters 起步配方 (Recipes section, before the saved ones). They set the material only and turn the
  * View back to plain (no Mono, default background). B&W print is separate: it also changes the View (monoPrint).
@@ -79,6 +90,12 @@ export const STARTERS: Recipe[] = [
   starter("Dream clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
   starter("Glitch cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
   { ...starter("Hydra mint 故障纹理", { type: "hydra" }, { type: "natural" }, {}), mix: { ...start().mix, on: false } },
+  // After the owner's Blender examples (docs/BLENDER_SHADERS_RESEARCH.md): Glossy, Voronoi → Power → Bump → Glossy,
+  // Glass Dispersion, Noise → Bump → Glass.
+  solo("Glossy 光滑球", ["#9a9a9a", "#b4b4b4"], { gloss: 0.08, wear: 0, translucency: 0 }),
+  solo("Hammered metal 锤纹金属", ["#d9d9d9", "#f0f0f0"], { gloss: 0.4, metal: 1, translucency: 0 }, { type: "hammered", scale: 5, amount: 0, bump: 1 }),
+  solo("Glass 玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0.1, glass: 1, ior: 1.45, dispersion: 0.4, translucency: 0 }),
+  solo("Wavy glass 波纹玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0, glass: 1, ior: 1.45, translucency: 0 }, { type: "noise", scale: 3, amount: 0, bump: 0.35 }),
   starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 

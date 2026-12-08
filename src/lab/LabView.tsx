@@ -1,6 +1,7 @@
 // Lab 3D view: the current experiment on a tray of specimens (petal, leaf, ball, bud) in a 2×2 grid, slowly
 // turning, with the View 预览 settings (spin, background) floating over it. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
 // material A + Mix layer B + Dream halo), so what you see here is what the flower gets.
+import { SoftEnvironment } from "../scene/SceneLights";
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -116,6 +117,8 @@ export default function LabView() {
       {/* preserveDrawingBuffer: Save reads this canvas for the recipe thumbnail (capture.ts). */}
       <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }}>
         <color attach="background" args={[background]} />
+        {/* The Garden's faint room light, so Metal & Glass have something to reflect here too (scene/SceneLights.tsx). */}
+        <SoftEnvironment intensity={0.15} />
         <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
         <directionalLight position={[3, 5, 3]} intensity={1.8} />
         <directionalLight position={[-3, 2, -2]} intensity={0.6} />

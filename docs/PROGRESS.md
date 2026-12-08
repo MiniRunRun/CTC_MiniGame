@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-08 — Metal & Glass, Hammered pattern, Blender-example Lab starters
+
+**Done:** follows up `docs/BLENDER_SHADERS_RESEARCH.md`.
+- **Natural → Surface 质感** has new sliders, all optional in the spec, so older flowers still load:
+  - Roughness 粗糙度 (missing = the part's own).
+  - Metal 金属.
+  - Glass 玻璃: transmission, with IOR 折射率 and Dispersion 色散. It uses `MeshPhysicalMaterial`, with thickness set by part size.
+- Metal and glass parts get a reflection boost (`boostReflections` in `partMaterial.ts`). Wear is skipped on them.
+- **Pattern Hammered 锤纹**:
+  - Smooth Voronoi F1 (`sfSmoothF1` in `glsl.ts`) ^ 2.5, the same chain as Blender's Voronoi Smooth F1 → Power → Bump.
+  - With Amount 0 and Bump on, it is relief only, with no color.
+- **Lab starters:**
+  - Glossy 光滑球
+  - Hammered metal 锤纹金属
+  - Glass 玻璃
+  - Wavy glass 波纹玻璃 (Noise as bump only)
+- The Lab view now has the Garden's soft room environment, so metal and glass reflect something. Plain materials in the Lab are a little brighter.
+- Checked in my own tab:
+  - Hammered metal looks like the Blender ball.
+  - Glass shows a light background through it and reflections on the dark tray.
+  - The Garden default flower is unchanged, and the console has no errors.
+
+**Not finished / known issues:**
+- Glass on the dark Lab tray looks dark: it shows what is behind it. It looks best on light backgrounds or over a ground.
+- Glass costs an extra scene render (three's transmission pass): watch this with many glass plants in the Digital Garden.
+- There is no reflective floor yet, so the glossy ball has no floor reflection.
+- Dispersion units differ from Blender's, so it is tuned by eye.
+
+**Next:** a reflective floor (drei `MeshReflectorMaterial`) if wanted; Lab background presets for glass.
+
 ## 2026-12-08 — Research: Blender shaders in three.js
 
 **Done:** wrote `docs/BLENDER_SHADERS_RESEARCH.md` (research only, no code).
