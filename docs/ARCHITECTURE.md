@@ -372,6 +372,10 @@ small JSON file, which the garden can reuse later.
   center, then downwind reach far·(0.35 + 1.3·wind), side swing, tumble + rock about the wind. Assembly `gone`
   (seed + 0–1) → instanced `aGone` → `scene/dissolve.ts` (noise in rest position + rim/tip bias → discard, pale
   glowing edge), applied with bloom on petals.
+  Later: no retract any more — the decline keeps the `life` plant and sets `Grower.dissolve` (→ `layout.dissolve` →
+  `setDissolve(uDsAll, uDsTop = stem length)` in Plant.tsx). `buildPartMaterials(..., dissolve = growing)` applies
+  dissolve.ts to every part (wave by instance height / vertex y; DS_BLADE rim bias) and makes `userData.dsDepth`,
+  used as `customDepthMaterial` on the meshes so shadows dissolve too.
 - `Viewport.tsx`: see-through soil when growing; `TimeLapseCamera` sets a fixed side view framed on the finished
   plant when growth is switched on (restores the default view when off), so the plant grows into the frame.
 

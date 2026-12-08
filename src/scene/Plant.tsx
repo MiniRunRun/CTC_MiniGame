@@ -16,6 +16,7 @@ import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMat
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
 import { setWither } from "./wither";
+import { setDissolve } from "./dissolve";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -68,6 +69,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
       ref={ref}
       args={[geometry, material, matrices.length]}
       castShadow={castShadow}
+      customDepthMaterial={material.userData.dsDepth} // dissolving parts cast dissolving shadows (dissolve.ts)
       renderOrder={renderOrder}
       frustumCulled={false} // copies are spread out; skip the single bounding-box cull
     />
@@ -123,6 +125,8 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   }, [...def.inputs(spec, layout), ps.build, fine]);
   useDisposeOnChange(useMemo(() => geos.filter((g) => g.own).map((g) => g.geometry), [geos]));
 
+  // Growing State: every part can dissolve (scatter death, dissolve.ts).
+  const growing = spec.growth.on;
   // Materials (natural / pearl / dream / glitch + Color + Animation), see partMaterial.ts.
   const { list, kind, size, animSize } = def.place(spec);
   const a = ps.animation;
@@ -142,10 +146,11 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           ps.mix,
           def.unfold ? size : undefined,
           def.bloom && list === "petals" ? size : undefined,
+          growing,
         );
       }),
     // Borrowed geometry (stem, roots) is rebuilt every growing frame; its materials don't depend on it, so keep them.
-    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list],
+    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
@@ -158,13 +163,16 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   // Meshes drawn once (stem, roots) dry up with the whole plant.
   const whole = list ? 0 : layout.stemWither;
   useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
+  // Scatter death: the whole plant dissolves from the top down (the wave is measured on the finished stem height).
+  const stemLen = spec.parts.stem.shape.length;
+  useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
 
   if (!list)
     return (
       <>
         {geos.map((g, i) => (
           <group key={i}>
-            <mesh geometry={g.geometry} material={mats[i].material} castShadow />
+            <mesh geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
             {mats[i].mix && <mesh geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
           </group>
         ))}

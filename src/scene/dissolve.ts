@@ -1,14 +1,24 @@
-// Scatter death 飘散, dissolve 消散: a petal the wind has taken crumbles away while it drifts (after Codrops "Still"
-// and teamLab "Flowers and People", where a flower falls apart at its fullest). Per copy from the instanced
-// attribute "aGone" (assemble.ts flyPetal): integer part = the petal's own seed (so every petal breaks differently
-// and its pattern doesn't crawl while it flies), fraction = 0 whole → 1 gone.
-//   where   noise in the petal's own rest shape (two octaves) plus how close to the rim / tip it is, so it frays
-//           from the edge inward and the last bits left are near its base
-//   edge    a thin pale, faintly glowing rim along the breaking edge, like dust catching the light
-// Works on MeshStandard / Physical (rim color + glow), Matcap and our ShaderMaterials (holes only).
-import type * as THREE from "three";
+// Scatter death 飘散, dissolve 消散 (after Codrops "Still" and teamLab "Flowers and People", where a flower falls
+// apart at its fullest). Two sources, the larger wins:
+//   petals   a petal the wind has taken crumbles while it drifts: per copy from the instanced attribute "aGone"
+//            (assemble.ts flyPetal) — integer part = the petal's own seed, fraction = 0 whole → 1 gone
+//   plant    the rest of the plant (flower heads, sepals, buds, leaves, fruit, stem, roots) dissolves where it
+//            stands as the decline goes on: uniform uDsAll (Grower.dissolve, 0 → 1), as a wave from the top down —
+//            each copy by its height on the plant (instance position), the stem / roots per vertex, so the stem
+//            frays from the tip toward the ground
+//   where    noise in the part's own rest shape (two octaves); blades fray from the rim and tip inward
+//   edge     a thin pale, faintly glowing rim along the breaking edge, like dust catching the light
+// Shadows dissolve too: material.userData.dsDepth is a depth material with the same holes (Plant.tsx sets it as
+// the mesh's customDepthMaterial). Works on MeshStandard / Physical (rim color + glow), Matcap and our
+// ShaderMaterials (holes only).
+import * as THREE from "three";
 import { ALONG, HASH, NOISE } from "./glsl";
 import { patchShader } from "./shaderPatch";
+
+export interface DissolveUniforms {
+  uDsAll: { value: number }; // whole plant 0 → 1
+  uDsTop: { value: number }; // plant height (m): the wave runs from here down to the ground
+}
 
 const VERT_HEAD = /* glsl */ `
 ${ALONG}
@@ -20,23 +30,40 @@ attribute float aAcross;
 #define ATTR_GONE
 attribute float aGone;
 #endif
-uniform float uDsSize;
+uniform float uDsSize, uDsAll, uDsTop;
 varying float vDsGone;
 varying float vDsRim;
 varying vec3 vDsP;
 `;
-// After <begin_vertex>: uses the rest `position`, so the holes stay put on the petal while it bends and tumbles.
+// After <begin_vertex>: uses the rest `position`, so the holes stay put on the part while it bends and tumbles.
 const VERT_MAIN = /* glsl */ `
 {
   #ifdef USE_INSTANCING
     float dsSeed = floor(aGone);
-    vDsGone = aGone - dsSeed;
+    float dsOwn = aGone - dsSeed;
+    vec3 dsAt = instanceMatrix[3].xyz;
+    if (dsSeed == 0.0) dsSeed = floor(fract(sin(dot(dsAt, vec3(12.99, 78.23, 37.72))) * 43758.55) * 997.0);
+    float dsH = dsAt.y;
   #else
     float dsSeed = 0.0;
-    vDsGone = 0.0;
+    float dsOwn = 0.0;
+    float dsH = position.y;
   #endif
-  vDsP = position / uDsSize * 9.0 + vec3(dsSeed * 1.731, dsSeed * 0.917, dsSeed * 2.113);
-  vDsRim = max(abs(aAcross - 0.5) * 2.0, aAlong); // 0 middle of the base → 1 at the rim and tip
+  // Whole plant: a wave from the top down (top starts first, the ground last; all gone at uDsAll = 1).
+  float dsHn = clamp(dsH / max(uDsTop, 0.01), 0.0, 1.0);
+  float dsAll = clamp(uDsAll * 1.8 - (1.0 - dsHn) * 0.8, 0.0, 1.0);
+  vDsGone = max(dsOwn, dsAll);
+  #ifdef DS_BLADE
+    float dsGrain = 9.0;
+  #else
+    float dsGrain = 20.0; // stems, heads, fruit: finer crumbs
+  #endif
+  vDsP = position / uDsSize * dsGrain + vec3(dsSeed * 1.731, dsSeed * 0.917, dsSeed * 2.113);
+  #ifdef DS_BLADE
+    vDsRim = max(abs(aAcross - 0.5) * 2.0, aAlong); // 0 middle of the base → 1 at the rim and tip
+  #else
+    vDsRim = 0.5;
+  #endif
 }
 `;
 const FRAG_HEAD = /* glsl */ `
@@ -66,11 +93,11 @@ totalEmissiveRadiance += vec3(1.0, 0.92, 0.8) * dsEdge * 0.2;
 #endif
 `;
 
-/** Lets blown petals dissolve. `length` = the petal's length (noise grain is measured in petal lengths). */
-export function applyDissolve(material: THREE.Material, length: number) {
-  patchShader(material, "dissolve", (shader) => {
-    shader.uniforms.uDsSize = { value: Math.max(length, 0.001) };
-    shader.vertexShader = (VERT_HEAD + shader.vertexShader).replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
+function patch(material: THREE.Material, u: DissolveUniforms & { uDsSize: { value: number } }, blade: boolean) {
+  patchShader(material, `dissolve${blade ? "-b" : ""}`, (shader) => {
+    Object.assign(shader.uniforms, u);
+    const def = blade ? "#define DS_BLADE\n" : "";
+    shader.vertexShader = (def + VERT_HEAD + shader.vertexShader).replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
     let f = FRAG_HEAD + shader.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n${FRAG_START}`);
     if (f.includes("#include <normal_fragment_begin>")) {
       const glow = f.includes("totalEmissiveRadiance") ? "#define DS_GLOW\n" : "";
@@ -78,4 +105,29 @@ export function applyDissolve(material: THREE.Material, length: number) {
     }
     shader.fragmentShader = f;
   });
+}
+
+/**
+ * Lets a part dissolve (Growing State). `length` = the part's length (noise grain is measured in part lengths);
+ * `blade` = thin sheet (frays from the rim). Returns the shared uniforms (also on material.userData.dissolve) and
+ * creates material.userData.dsDepth, a depth material with the same holes for the shadow pass.
+ */
+export function applyDissolve(material: THREE.Material, length: number, blade: boolean, shared?: DissolveUniforms): DissolveUniforms {
+  const u = { ...(shared ?? { uDsAll: { value: 0 }, uDsTop: { value: 1 } }), uDsSize: { value: Math.max(length, 0.001) } };
+  material.userData.dissolve = u;
+  patch(material, u, blade);
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: material.side });
+  patch(depth, u, blade);
+  material.userData.dsDepth = depth;
+  return u;
+}
+
+/** Sets the whole-plant dissolve on a part's materials. */
+export function setDissolve(materials: (THREE.Material | null | undefined)[], all: number, top: number) {
+  for (const m of materials) {
+    const u = m?.userData.dissolve as DissolveUniforms | undefined;
+    if (!u) continue;
+    u.uDsAll.value = all;
+    u.uDsTop.value = top;
+  }
 }

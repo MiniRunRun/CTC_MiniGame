@@ -59,7 +59,7 @@ export interface PartMaterials {
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number): PartMaterials {
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean): PartMaterials {
   const pm = buildMaterial(m, o);
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
@@ -79,8 +79,15 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   if (unfoldLength) for (const mat of [pm.material, pm.mix]) if (mat) applyUnfold(mat, unfoldLength);
   // Petals: bend and curl with their own openness and wilting (bloom.ts), the same way.
   if (bloomLength) for (const mat of [pm.material, pm.mix]) if (mat) applyBloom(mat, bloomLength);
-  // Blown petals (scatter death) dissolve while they drift (dissolve.ts).
-  if (bloomLength) for (const mat of [pm.material, pm.mix]) if (mat) applyDissolve(mat, bloomLength);
+  // Growing State: blown petals dissolve while they drift, and in scatter death the whole plant dissolves (dissolve.ts).
+  if (bloomLength || dissolve) {
+    let shared: ReturnType<typeof applyDissolve> | undefined;
+    for (const mat of [pm.material, pm.mix, pm.halo]) {
+      if (!mat) continue;
+      shared = applyDissolve(mat, bloomLength ?? o.size, !!o.doubleSide, shared);
+      pm.disposables.push(mat.userData.dsDepth);
+    }
+  }
   return pm;
 }
 

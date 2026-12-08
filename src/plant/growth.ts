@@ -157,6 +157,8 @@ export interface Grower {
   hook: number; // 1 = hooked over (cotyledons pointing down) → 0 straight
   wither: number; // whole plant: 0 → 1 dry
   droop: number; // whole plant: 0 → 1 collapsed
+  /** Scatter death: 0 → 1 as the whole plant dissolves in place, top first (scene/dissolve.ts). */
+  dissolve?: number;
   cotNode: number; // final stem fraction of the cotyledon node (top of the hypocotyl)
 }
 
@@ -170,9 +172,10 @@ export type DeathStyle = "wither" | "scatter";
  * The plant on `day`. Scatter death (after Codrops "Still" / teamLab "Flowers and People": a flower falls apart at
  * its fullest): a flower never wilts — when its time is up (its own fade day, or the plant's death, whichever comes
  * first) its petals let go a few at a time and the plant's wind carries them off while they dissolve (assemble.ts,
- * dissolve.ts), over `blowDays`. Over the decline, from ~35% the stem, leaves, roots and flower heads are grown
- * backwards — the stem shrinks from the tip, the leaves fold back up — until it is gone below the soil. Nothing dries
- * brown or droops. Things that only happen once (cotyledons dropping, the seed emptying, old leaves yellowing) stay.
+ * dissolve.ts), over `blowDays`. Over the decline, from ~25% the rest of the plant — flower heads, sepals, leaves,
+ * stem, roots — dissolves where it stands, from the top down (`dissolve` 0 → 1), instead of shrinking back. Nothing
+ * dries brown or droops. Things that only happen once (cotyledons dropping, the seed emptying, old leaves yellowing)
+ * stay.
  * `blowDays` = how many days one flower takes to blow away (Plant.tsx makes it ~3 s of Play); default 45 % of the
  * decline.
  */
@@ -191,12 +194,12 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number, dea
     return { ...g, flower: (rank, delay) => full(g.flower(rank, delay), rank) };
   }
   const d = Math.min(1, (day - t.life) / Math.max(0.1, t.decline));
-  const back = smooth(Math.min(1, Math.max(0, (d - 0.35) / 0.65)));
-  const real = growerAt(t, t.life, stemLength); // the plant at the start of the decline
-  const g = growerAt(t, t.life - (t.life - t.germinate * 0.4) * back, stemLength);
+  const real = growerAt(t, t.life, stemLength); // the plant at the start of the decline: it stays like that
+  const g = real;
   const now = growerAt(t, day, stemLength); // only for each flower's fade day
   return {
     ...g,
+    dissolve: smooth(Math.min(1, Math.max(0, (d - 0.25) / 0.75))),
     day, // circumnutation phase keeps running
     hook: 0,
     seed: real.seed,
@@ -207,7 +210,7 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number, dea
     flower: (rank, delay) => {
       const a = real.flower(rank, delay), b = g.flower(rank, delay);
       const blow = blowOf(rank, { ...a, fadeAt: now.flower(rank, delay).fadeAt });
-      return { size: b.size, open: Math.max(b.open, a.open * (1 - back)), petals: 1, wither: 0, blow };
+      return { size: b.size, open: Math.max(b.open, a.open), petals: 1, wither: 0, blow };
     },
     fruit: (rank, delay) => ({ ...g.fruit(rank, delay), wither: 0 }),
     bud: (rank, delay) => ({ ...g.bud(rank, delay), wither: 0 }),

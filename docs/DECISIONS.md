@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-07 — Scatter death dissolves the plant in place (no retract)
+**Choice:** in scatter death the plant no longer grows backwards into the soil; everything dissolves where it stands,
+top first, with the same noise-discard shader as the petals and a matching shadow depth material.
+**Why:** the owner wants the whole flower to dissolve with its petals, like Still's ink-wash fading, not shrink.
+**Alternatives considered:** keep the retract and add dissolve on top (two motions at once read as busy).
+
 ## 2026-12-07 — Scatter flowers go at their fullest; dissolve in the shader
 **Choice:** in scatter death a flower never wilts; its petals blow away at its fade day (or at the plant's death),
 over ~3 s of Play, carried by the plant's own wind, and dissolve via a per-copy `aGone` (seed + amount) noise discard.

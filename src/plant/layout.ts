@@ -47,6 +47,8 @@ export interface PlantLayout {
   rootGeometry: THREE.BufferGeometry | null;
   /** Growing State: whole-plant wither for the stem and roots (0 – 1). */
   stemWither: number;
+  /** Scatter death: 0 → 1 as the whole plant dissolves (Grower.dissolve), 0 otherwise. */
+  dissolve: number;
   /** True when laid out for a growing day (assemble.ts then staggers each petal). */
   growing: boolean;
 }
@@ -390,7 +392,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const done = () => {
     const stemGeometry = mergeGeometries(tubes);
     tubes.forEach((t) => t.dispose());
-    return { stemGeometry, flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry, stemWither: g ? g.wither : 0, growing: !!g };
+    return { stemGeometry, flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry, stemWither: g ? g.wither : 0, dissolve: g?.dissolve ?? 0, growing: !!g };
   };
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
     // Rosette 莲座: every leaf at the base; Crown 顶生叶冠: every leaf at the top of the stem (palms). Both spiral out

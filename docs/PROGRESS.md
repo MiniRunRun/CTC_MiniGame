@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-07 — Scatter death: the whole plant dissolves instead of shrinking back
+
+**Done:** the owner asked that, while the petals dissolve, the rest of the flower (and plant) dissolves too instead of
+retracting into the soil.
+- `growth.ts` scatter decline: the plant stays as it was at `life` (no backwards growth); new `Grower.dissolve`
+  0 → 1 from 25 % of the decline → `layout.dissolve`.
+- `dissolve.ts` now covers every part in Growing State: whole-plant `uDsAll` as a wave from the top down (instanced
+  copies by their height, stem / roots per vertex, so the stem frays from the tip to the ground), combined with the
+  petals' own `aGone`; finer crumbs on stems and heads; blades fray from the rim.
+- Shadows dissolve too: each material gets `userData.dsDepth` (a depth material with the same holes), set as the
+  mesh's `customDepthMaterial` (this also fixes blown petals' full shadows).
+Checked in the browser: day 131 (flower head and top of the stem crumbling, pale edges, petals blowing) and day 134
+(last bits near the ground, no leftover shadow).
+
 ## 2026-12-07 — Scatter death: petals carried off by the wind and dissolving (after "Still")
 
 **Done:** the owner asked for the dying flower to blow away and dissolve like Codrops "Still". Re-read the article:
