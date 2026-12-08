@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-07 — Scatter death: dust drifting off as the plant dissolves
+
+**Done:** the owner asked for dust particles drifting away during the dissolve.
+- New `src/scene/Dust.tsx`: one `THREE.Points` (soft round sprite, size in meters, shimmer + twinkle, no depth write),
+  mounted by Plant.tsx in scatter death while petals blow or `layout.dissolve > 0`.
+- Stateless: grains are placed from the dissolve progress, so Play and the Day slider both work. Plant dust is sampled
+  once on the stem vertices, leaves, heads, sepals, buds and fruit, released along the same top-down wave as
+  dissolve.ts; each grain rises and is carried downwind on the plant's wind, then fades. Each blown petal also sheds a
+  trail of dust left upwind behind it.
+Checked in the browser at day 106.5: a drifting cloud off the flower head plus grains lifting along the stem. The
+first try (3.5 mm grains, ~1000) was invisible; now ~3000 grains of ~11 mm.
+
+**Not finished / known issues:** the petal trail was not checked on its own in the browser; the dust ignores the
+Mono / white-world look (always pale cream).
+**Next:** maybe a Dust amount slider if the owner wants more or less.
+
 ## 2026-12-07 — Scatter death: the whole plant dissolves instead of shrinking back
 
 **Done:** the owner asked that, while the petals dissolve, the rest of the flower (and plant) dissolves too instead of

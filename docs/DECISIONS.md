@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-07 — Dissolve dust is stateless points
+**Choice:** the drifting dust is one `THREE.Points` whose grains are placed each change from the dissolve progress
+(sampled sources + release times), not a simulated particle system.
+**Why:** the decline is scrubbed with the Day slider as well as played; a stateless function of progress always
+matches the dissolve exactly and costs nothing when idle.
+**Alternatives considered:** a GPU/CPU particle simulation (needs state, breaks when scrubbing backwards).
+
 ## 2026-12-07 — Scatter death dissolves the plant in place (no retract)
 **Choice:** in scatter death the plant no longer grows backwards into the soil; everything dissolves where it stands,
 top first, with the same noise-discard shader as the petals and a matching shadow depth material.
