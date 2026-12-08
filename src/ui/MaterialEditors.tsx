@@ -12,7 +12,7 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { AIRBRUSH_DEFAULT, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
@@ -406,7 +406,7 @@ const LOOK_HINT: Record<LookType, string> = {
   toon: "Woodblock-print cel shading: 2–4 flat light bands with rough cut edges, cool shadows, an ink outline.",
   pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
   ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
-  airbrush: "Airbrush poster: chrome that mirrors a painted sky and ground with a bright horizon (Metal), soft spray from Dark through the part color to Light, a glow at the edge, thin colored contour lines along it. Try a black background. 喷枪海报：金属镜面（天空/地平线/地面）、柔和喷涂明暗、边缘发光、多色平行描边，配黑色背景。",
+  airbrush: "Airbrush poster: chrome that mirrors a painted sky and ground with a bright horizon (Metal), soft spray from Dark through the part color to Light, a glow at the edge; optional colored contour lines (Lines). Try a black background. 喷枪海报：金属镜面（天空/地平线/地面）、柔和喷涂明暗、边缘发光、可选多色描边，配黑色背景。",
 };
 const LOOK_SIZE: Partial<Record<LookType, string>> = {
   halftone: "Dot Size 网点大小",
@@ -417,7 +417,7 @@ const LOOK_SIZE: Partial<Record<LookType, string>> = {
 /** Airbrush 喷枪 (look.ts mode 8): spray ends, contour lines (count, colors outermost first, width, gap), edge glow. */
 function AirbrushControls({ l, set }: { l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
   const lines = l.lines ?? AIRBRUSH_DEFAULT.lines;
-  const all = [...lines, ...AIRBRUSH_DEFAULT.lines].slice(0, 4); // colors kept for lines switched back on
+  const all = [...lines, ...AIRBRUSH_LINE_COLORS.slice(lines.length)].slice(0, 4); // colors kept for lines switched back on
   return (
     <>
       <ColorPicker label="Dark 暗部" value={l.ink} onChange={(ink) => set({ ink })} />
@@ -428,8 +428,12 @@ function AirbrushControls({ l, set }: { l: LookSpec; set: (patch: Partial<LookSp
       {lines.map((c, i) => (
         <ColorPicker key={i} label={`Line ${i + 1} 第${i + 1}条${i === 0 ? " (outer 最外)" : ""}`} value={c} onChange={(v) => set({ lines: lines.map((x, j) => (j === i ? v : x)) })} />
       ))}
-      <Slider label="Line width 线宽" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />
-      <Slider label="Gap 间距" value={l.gap ?? AIRBRUSH_DEFAULT.gap} min={0} max={1} step={0.01} format={pct} onChange={(gap) => set({ gap })} />
+      {lines.length > 0 && (
+        <>
+          <Slider label="Line width 线宽" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />
+          <Slider label="Gap 间距" value={l.gap ?? AIRBRUSH_DEFAULT.gap} min={0} max={1} step={0.01} format={pct} onChange={(gap) => set({ gap })} />
+        </>
+      )}
     </>
   );
 }

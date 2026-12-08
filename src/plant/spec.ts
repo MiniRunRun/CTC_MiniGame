@@ -221,8 +221,11 @@ export interface LookSpec {
   glow?: number; // 0 – 1
   metal?: number; // 0 – 1, Airbrush chrome reflection
 }
-/** Airbrush defaults, after the owner's reference: red, green, white, blue lines on black-to-white spray. */
-export const AIRBRUSH_DEFAULT = { lines: ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"], gap: 0.35, glow: 0.45, metal: 0.85 };
+/** Airbrush defaults, after the owner's reference: chrome over black-to-white spray. */
+/** Colors offered when contour lines are switched on (outermost first): red, green, white, blue. */
+export const AIRBRUSH_LINE_COLORS = ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"];
+/** No contour lines by default (the owner asked to drop the strokes); add them with the Lines slider. */
+export const AIRBRUSH_DEFAULT = { lines: [] as string[], gap: 0.35, glow: 0.45, metal: 0.85 };
 
 /** Pearl (珍珠): ramp from the dark side of a ball to its highlight. */
 export interface PearlSpec {

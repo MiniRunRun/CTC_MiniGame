@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-08 — Airbrush: no strokes by default
+
+**Done:** the owner asked to drop the strokes. Airbrush now starts with 0 contour lines (`AIRBRUSH_DEFAULT.lines`
+= []); the Lines slider still adds them, picking colors from `AIRBRUSH_LINE_COLORS`; Line width / Gap only show when
+there are lines. Checked "Airbrush red frame" in the Lab: plain chrome, no outline, no console errors.
+**Next:** owner feedback on the chrome.
+
+---
+
 ## 2026-12-08 — Airbrush chrome metal
 
 **Done:** the owner wanted the metal feel of the poster. Airbrush now mirrors a painted world like airbrushed chrome:

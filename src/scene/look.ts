@@ -24,7 +24,7 @@
 //   pixel     the pixel size swells and shrinks
 //   ps1       vertices jitter between grid cells 15 times a second
 import * as THREE from "three";
-import { AIRBRUSH_DEFAULT, type LookSpec, type MaterialType } from "../plant/spec";
+import { AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, type LookSpec, type MaterialType } from "../plant/spec";
 import { HASH, NOISE } from "./glsl";
 import { patchShader, patternTime } from "./shaderPatch";
 
@@ -252,7 +252,7 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
     uLkPaper: { value: srgbVec(look.paper) },
     uLkInk: { value: srgbVec(look.ink) },
     uLkTime: patternTime(material),
-    uLkLines: { value: [0, 1, 2, 3].map((i) => srgbVec((look.lines ?? AIRBRUSH_DEFAULT.lines)[i] ?? "#000000")) },
+    uLkLines: { value: [0, 1, 2, 3].map((i) => srgbVec((look.lines ?? AIRBRUSH_DEFAULT.lines)[i] ?? AIRBRUSH_LINE_COLORS[i])) },
     uLkLineN: { value: Math.min(4, (look.lines ?? AIRBRUSH_DEFAULT.lines).length) },
     uLkGap: { value: look.gap ?? AIRBRUSH_DEFAULT.gap },
     uLkGlow: { value: look.glow ?? AIRBRUSH_DEFAULT.glow },
