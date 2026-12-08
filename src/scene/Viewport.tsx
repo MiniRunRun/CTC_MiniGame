@@ -7,44 +7,9 @@ import { OrbitControls, ContactShadows } from "@react-three/drei";
 import Plant from "./Plant";
 import Effects from "./Effects";
 import PhotoPost from "./PhotoPost";
+import { applySoil, makeGroundGeometry } from "./ground";
 import { usePlant } from "../state/store";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-
-/**
- * Photo look ground: mottled soil and short grass (a tiling canvas texture, seeded so it never changes), instead of
- * one flat color. Drawn once.
- */
-function makeGroundTexture() {
-  const S = 256;
-  const c = document.createElement("canvas");
-  c.width = c.height = S;
-  const g = c.getContext("2d")!;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  g.fillStyle = "#3a3d27";
-  g.fillRect(0, 0, S, S);
-  const blot = (n: number, rMin: number, rMax: number, colors: string[], alpha: number) => {
-    for (let i = 0; i < n; i++) {
-      const x = rnd() * S, y = rnd() * S, r = rMin + rnd() * (rMax - rMin);
-      g.globalAlpha = alpha * (0.5 + rnd() * 0.5);
-      g.fillStyle = colors[Math.floor(rnd() * colors.length)];
-      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
-        g.beginPath();
-        g.arc(x + dx, y + dy, r, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  };
-  blot(40, 20, 60, ["#4a4a2c", "#33402a", "#2a3322", "#4d4330"], 0.5); // patches of soil and moss
-  blot(900, 0.6, 2.2, ["#5d6b34", "#47562a", "#6f7a3c", "#2b2f1c", "#5a4a34"], 0.8); // grass blades, grit
-  g.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(36, 36);
-  t.anisotropy = 8;
-  return t;
-}
 
 /**
  * Soft light from all around (image-based lighting): three's RoomEnvironment (a lit box, generated, nothing to
@@ -109,7 +74,17 @@ export default function Viewport() {
   // Growing State: fixed time-lapse camera; see-through soil shows the seed and roots.
   const growing = usePlant((s) => s.spec.growth.on);
   const seeSoil = usePlant((s) => s.spec.growth.on && s.spec.growth.underground);
-  const groundMap = useMemo(makeGroundTexture, []);
+  // Realistic materials get real soil (ground.ts): relief, a mound at the stem, a procedural soil shader, real
+  // shadows from the key light (AO in the photo look does the contact darkening). Stylized ones keep the flat disc.
+  const realistic = usePlant((s) => !effectOn && Object.values(s.spec.parts).every((p) => p.material.type === "natural" || p.material.type === "pearl"));
+  const groundGeo = useMemo(() => makeGroundGeometry(photoOn ? 14 : 1.5), [photoOn]);
+  const soil = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.95, transparent: seeSoil, opacity: seeSoil ? 0.6 : 1, depthWrite: true });
+    applySoil(m);
+    return m;
+  }, [seeSoil]);
+  useEffect(() => () => groundGeo.dispose(), [groundGeo]);
+  useEffect(() => () => soil.dispose(), [soil]);
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
       <color attach="background" args={[scene.background]} />
@@ -136,18 +111,17 @@ export default function Viewport() {
 
       <Plant />
 
-      {/* Soft shadow under the plant so it feels grounded */}
-      {scene.ground && (
+      {scene.ground && realistic && <mesh geometry={groundGeo} material={soil} receiveShadow />}
+      {/* Stylized looks: the flat disc with a soft contact shadow under the plant. */}
+      {scene.ground && !realistic && (
         <>
           <ContactShadows position={[0, 0, 0]} opacity={0.5} scale={4} blur={2.5} far={2} />
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.001, 0]}>
-            {/* Photo look: a wide ground that fades into the haze, so no disc edge shows. */}
-            <circleGeometry args={[photoOn ? 14 : 1.5, 64]} />
+            <circleGeometry args={[1.5, 64]} />
             {seeSoil ? (
-              // Photo look: the see-through soil must write depth, or the photo pass takes it for background.
-              <meshStandardMaterial key={photoOn ? "photo" : "flat"} color={photoOn ? "#c9b8a0" : "#5a4632"} map={photoOn ? groundMap : null} transparent opacity={photoOn ? 0.55 : 0.35} depthWrite={photoOn} />
+              <meshStandardMaterial color="#5a4632" transparent opacity={0.35} depthWrite={false} />
             ) : (
-              <meshStandardMaterial key={photoOn ? "photo" : "flat"} color={photoOn ? "#ffffff" : "#2c3a2c"} map={photoOn ? groundMap : null} roughness={0.95} />
+              <meshStandardMaterial color="#2c3a2c" />
             )}
           </mesh>
         </>

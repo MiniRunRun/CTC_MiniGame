@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-07 — Procedural soil ground
+
+**Done:** the owner asked for better soil; I researched the methods and the owner picked the procedural shader.
+
+New `scene/ground.ts`:
+- relief mesh with a loose-soil mound at the stem;
+- world-space soil shader:
+  - macro dry / humus;
+  - two sizes of rounded crumbs with dark gaps;
+  - sand / grit / flecks;
+  - moss cushions;
+  - damp darker soil near the stem and in hollows;
+  - bump;
+- the ground receives the plant's real shadow.
+
+The first version used Voronoi plates with cracks and read as dried mud, so I switched to crumbs. Checked close up on a seedling and far away; ~100 fps.
+**Not finished / known issues:**
+- No scattered 3D detail yet (pebbles, leaf litter, grass): the owner sent GrassSystemThreeJS to look at next.
+- No soil heave or cracks where the seedling breaks through.
+
+**Next:** grass / scatter layer.
+
 ## 2026-12-07 — Photo look: depth of field, ambient occlusion, garden backdrop
 
 **Done:** the owner still found it a bit fake. The biggest giveaways were the flat dark background, the hard-edged ground disc and the "everything sharp, nothing touching" CG look. New `scene/PhotoPost.tsx`, on by default (Scene → Photo Look, Backdrop):

@@ -102,7 +102,9 @@ These were not in the user's list. They were added because the 3D needs them; re
 - **08 Scene 场景**:
   - **Photo Look 照片感** (on by default) makes the plant read like a macro photo: depth of field focused where the camera looks, soft darkening where parts crowd together, haze into the distance, lens vignette and film grain. It only works when every part uses a Natural or Pearl material and no screen effect is on.
   - **Backdrop 背景**: Garden 花园虚化 (soft out-of-focus greenery with bokeh, turning with the view) or Plain 纯色 (the Background color).
-  - In photo mode the ground is a wide mossy soil that fades into the backdrop.
+  - With realistic materials the ground is real soil (procedural, never repeating): gentle bumps, a low mound of loose
+    soil around the stem, small crumbs with dark gaps, sand grains, moss cushions, damp darker soil near the stem,
+    and the plant's real shadow on it. With the photo look it is wide and fades into the backdrop.
   - Background color, Ground show/hide.
 - **09 Effect 后期效果**: None / **Dream 梦境** — blur + 5-color gradient map (Blur, Contrast, Offset, Repeat,
   Fringe, Grain). From the user's blurred, pink-haloed reference image.

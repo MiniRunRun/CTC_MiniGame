@@ -176,6 +176,19 @@ small JSON file, which the garden can reuse later.
     - Aerial haze toward that same backdrop: 1 − exp(−(z − focus)·0.45). So the ground melts into it with no horizon line.
     - Vignette, grain, `linearToOutputTexel`.
   - In photo mode the ground disc grows to r = 14 with a seeded canvas soil/moss texture. The see-through soil writes depth, or the pass would treat it as background.
+- **Ground (`scene/ground.ts`):** used when every part is Natural / Pearl and no screen effect is on; stylized looks keep the flat disc + ContactShadows.
+  - Mesh: `makeGroundGeometry(r)` is a polar grid (rings ×1.075 from 4 mm, 128 segments; r = 14 with the photo look, else 1.5).
+  - Height: `groundHeight(x, z)` = 4-octave value-noise relief (±1 cm near the stem, growing to ~±4 cm at 4 m) plus a loose-soil mound at the stem (0.9 cm, r ≈ 7 cm, and 0.3 cm, r ≈ 16 cm).
+  - The mesh `receiveShadow`s the key light.
+  - `applySoil` patches MeshStandard in world xz, so it never tiles (sin-free Hoskins hash):
+    - macro fbm, dry soil ↔ humus;
+    - moss cushions away from the mound;
+    - damp: near the stem and in hollows, darker and less rough;
+    - two Voronoi crumb sizes (120 and 320 per m): rounded, own shade, dark gaps;
+    - grains at 450 per m: sand, grit, flecks;
+    - fwidth fades every detail level before it flickers;
+    - bump from the detail height via screen derivatives.
+  - The see-through soil (growing) is the same material, transparent 0.6, still writing depth.
 - **Lighting (`Viewport.tsx`):** soft daylight:
   - `SoftEnvironment` = three's RoomEnvironment through PMREM as `scene.environment` (intensity 0.15, nothing downloaded);
   - cool sky / green ground hemisphere 0.45;
