@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden UX: owner's answers recorded
+
+**Done:** Recorded the owner's answers in `docs/GARDEN_UX.md` §8.5:
+- **Species panel:** the right-hand panel edits a species already planted, and all its plants update.
+- **No limits** on constructed flowers or garden plants.
+- **Clean** is the erase brush.
+- **Real date:** the clock shows the real date and time, and the sun follows the real time.
+- **Intro:** the owner left it to me. I chose the title over a live garden, then learn-by-doing tips.
+
+Also updated `DECISIONS.md` and the Player flow in `GAME_DESIGN.md`. Docs only.
+
+**Not finished / risks:** "No limit" needs performance work, since the cap is 40 today. New open questions are in §8.6:
+- The garden at night.
+- Sped-up garden time or real time for growth.
+- Whether a species edit syncs back to the Construct flower.
+
+**Next:** The owner answers §8.6. Then measure how many garden plants run smoothly today, and start building the Construct editor.
+
 ## 2026-12-08 — Garden UX: owner's sketches reviewed
 
 **Done:** The owner shared six sketches: title, intro, Construct row, flower editor and Botanical Garden (two states). They also said players never see the Builder or the Lab.

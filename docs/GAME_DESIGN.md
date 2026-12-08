@@ -180,7 +180,17 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - Top: title, date and clock.
    - Top corners: an XYZ axis to change the view, and a **Global Control** for wind 风, sun 阳光 and irrigation 灌溉.
    - Left: **Plant** (a panel previewing the built flowers to sow), **Select** and **Clean**.
-   - Right: **Scene / Light / Filter** (contents still to design), and a Species / Color / Materials panel.
+   - Right: **Scene / Light / Filter**, and the **Species / Color / Materials** panel.
+     - The player picks a species already planted and changes its color or materials.
+     - Every plant of that species in the garden updates. It is not a whole-garden change.
+     - The Select inspector can also change just the selected plants.
+   - **Clean** = the erase brush.
+   - **No limit** on how many flowers a player constructs or how many plants the garden holds. This needs performance work (`GARDEN_UX.md` §8.5).
+   - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand.
+   - **Intro:** no text page.
+     - The title sits over a live 3D garden.
+     - Then 3–4 learn-by-doing tips appear where they are needed.
+     - They are skipped on later visits; a "?" button shows them again.
    - Bottom: a timeline.
 
 ## Digital Garden / 数字花园 (players)

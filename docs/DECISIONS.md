@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden answers: species editing, no limits, real date and sun, intro as tips
+
+**Choice:** The owner answered GARDEN_UX.md §8.4. The answers are recorded in §8.5.
+- **Species / Color / Materials** edits one species already planted, and every plant of that species updates. This is today's sown "kind", edited in place. It is not a whole-garden change. The Select inspector may also change just the selected plants.
+- **No limit** on constructed flowers or on garden plants.
+- **Clean** is the erase brush.
+- **Date and clock:** the real date and local time, and the sun's position follows the real time.
+- **Intro:** the owner left it to me. I chose the title over a live 3D garden, then learn-by-doing tips, skipped on later visits, with "?" to replay.
+
+**Why:**
+- Species editing keeps each player's per-flower designs, and still allows a quick change to a whole bed.
+- Tips shown where they are needed are read; a text page is skipped.
+
+**Alternatives considered:**
+- A whole-garden color / material override. It would overwrite every plant's design.
+- A one-page text intro.
+
+**Risk:** "No limit" needs performance work: shared geometry and instancing per species, LOD or impostors for distant plants, and cached growth stages. Today the cap is 40 (`MAX_PLANTS`).
+
+**Still open (GARDEN_UX.md §8.6):**
+- What the garden looks like at night.
+- Whether growth uses sped-up garden days or real time, and which one the timeline shows.
+- Whether a species edit syncs back to its Construct flower.
+
 ## 2026-12-08 — Player site: Title → Intro → Construct → Botanical Garden; Builder and Lab are owner-only
 
 **Choice:** The owner's sketches (recorded in `docs/GARDEN_UX.md` §8) set the player flow:
