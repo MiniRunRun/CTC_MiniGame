@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: the title shows on every visit
+
+**Done:** The owner couldn't see the "Cyber Garden" title page. Returning visitors skipped it (the `visited` flag in `playStore.ts`), and the owner had already clicked through once. Now every page load starts on the title; only the tips are skipped on later visits. The browser tab title is now "Cyber Garden" (`index.html`).
+
+**Checked:** In my browser tab with `visited` = true, a reload shows the title. No console errors, and the type check passes.
+
+**Next:** The owner tries the skeleton.
+
 ## 2026-12-08 — Player site skeleton: Title → Construct → Botanical Garden
 
 **Done:** The owner answered the last questions and asked for a working skeleton first:

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — The title page shows on every visit
+
+**Choice:** The player site always opens on the "Cyber Garden" title; returning players skip only the tips.
+**Why:** The owner couldn't find the title page after the first visit. The title is the way into the site, and it costs only one click.
+**Alternatives considered:** Skipping the title for returning players (the first skeleton did this).
+
 ## 2026-12-08 — Player site is the public page; owner tools move behind URL hashes
 
 **Choice:** No hash = the player site (`src/play/`: Title → Construct → Botanical Garden). The owner tools are at `#builder` (Flower Builder, was the default page), `#lab` and `#digital`, and only the owner tools show the mode tabs.

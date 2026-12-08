@@ -80,8 +80,9 @@ export const usePlay = create<PlayState>((set, get) => {
   };
   return {
     ...saved,
-    // Returning players skip the title (GARDEN_UX.md §8.5).
-    screen: saved.visited ? "construct" : "title",
+    // The title is the way in, so every page load starts there (owner, 2026-12-08: it was skipped for returning
+    // players and the owner couldn't find it). Only the tips are skipped on later visits.
+    screen: "title",
     current: 0,
     editing: null,
     go: (screen) => {

@@ -193,7 +193,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - **Intro:** no text page.
      - The title sits over a live 3D garden.
      - Then 3–4 learn-by-doing tips appear where they are needed.
-     - They are skipped on later visits; a "?" button shows them again.
+     - The tips are skipped on later visits; a "?" button shows them again. The title shows on every visit.
    - Bottom: a timeline.
 
 ## Digital Garden / 数字花园 (players)
