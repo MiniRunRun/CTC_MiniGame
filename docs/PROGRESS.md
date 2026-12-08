@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-07 — Growing State: why v1 looks fake (research)
+
+**Done:** owner said v1 still looks fake. Researched existing work (Prusinkiewicz 1993 dL-systems, Codrops "Still"
+WebGPU garden, Tian's PUBG plant grow shader, Ijiri 2008 flower opening, Pirk 2012 tree morphogenesis, nutation
+papers); wrote `docs/GROWTH_RESEARCH.md` §9: the timing model is fine, the fake look comes from organs scaling as
+miniature adults, no folded young leaves / apical bud, flowers only scaling + opening, no movement, everything too
+regular, and the camera zoom hiding growth. Proposed v2 order.
+**Not finished / known issues:** nothing implemented yet; Ijiri and Pirk PDFs could not be read in full.
+**Next:** owner picks; then v2 starting with leaf folding / unfolding + apical bud.
+
 ## 2026-12-07 — Growing State v1
 
 **Done:** `plant/growth.ts` (per-class timing for all 17 classes, Beta S-curves, stage names, `makeGrower`);

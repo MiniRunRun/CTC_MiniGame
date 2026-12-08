@@ -250,6 +250,47 @@ src/plant/growth.ts (纯逻辑，新)
 2. **校准页**:dev 页里打开视频(或 owner 下载的文件),逐帧点器官，读屏幕上的 Day N,拟合曲线，结果写回 taxonomy。
 3. 花园里的"真实一天天长"接在同一个 `stateAt` 上。
 
+## 9. 为什么 v1 看起来假:参考做法和改进清单(2026-12-07)
+
+v1 用的是"每个器官一个出生时间 + 一条 S 曲线",这和 Prusinkiewicz 1993(dL-system)、Codrops "Still"(2026)
+的核心做法是一样的,时间顺序本身没问题。假的原因主要在**形状**和**运动**,不在时间表:
+
+### 参考做法(查到的、能直接借的)
+- **Prusinkiewicz, Hammel, Mjolsness 1993, *Animation of Plant Development***:器官用三次 Hermite 生长函数
+  `x(t) = −2Δx/T³·t³ + 3Δx/T²·t² + x_min`,首尾增长速度为 0,保证整株高度一阶连续。**长的不只是长度,
+  还有分枝角度**(角度也按生长函数从小变大)。花瓣/萼片是由小分枝结构控制点撑起的 Bézier 面,结构的
+  段长和角度按生长函数变化,所以花苞→开花→结果是形状在变,不是缩放。论文自己承认没解决:器官(花瓣、
+  叶、果)生长的真实形状变化和萎蔫。
+- **Codrops "Still" (WebGPU 花园, 2026)**:每个器官一个 0–1 growth 值;茎是"生长前沿"向上推进
+  (片元超过 growth 就丢弃)+ 每圈半径 `startScale + growth·(1−startScale)`;叶子在生长前沿经过它的
+  挂点时开始长(`smoothstep(attachT, attachT+window, stemGrow)`);**叶子从紧紧卷着慢慢展开**;
+  每片花瓣用 id 的 hash 错开时间,避免重复感;死亡时花瓣先掉、叶子往回收。
+- **Tian, *Plant Grow Shader* (PUBG Mobile, 2022)**:按顶点距离做生长会出现一条"切割线",很假;改成
+  **每个独立部件(一片叶、一片花瓣)一个值**,从自己的基部(pivot)长出来。
+- **Ijiri et al. 2008, 花开放模拟**:花开是花瓣内外两层生长速度不同 → 花瓣曲率变化;开花时花瓣
+  主要在最后几天猛长,并且向外翻卷。
+- **Pirk/Neubert et al. 2012, *Capturing and Animating the Morphogenesis of Polygonal Tree Models***:用
+  异速生长规则(allometry)从成株倒推幼年形态,幼株不是成株的缩小版。
+- **Bastien & Meroz 2016 / Agostinelli et al. 2020**:茎尖回旋运动(circumnutation)= 茎周围生长速度差,
+  茎尖画圈,茎越长圈越大。延时视频里"活"的感觉主要来自这个和叶子的昼夜运动。
+
+### v1 假在哪(对照上面)
+1. **叶子是成年叶整体缩小**。真实幼叶沿中脉对折或卷着、颜色更浅更黄绿、叶柄很短、比例更窄;我们只
+   改了大小和与茎的夹角。→ 加"展开"变形:半片叶绕中脉折起 `(1−unfold)·~80°`,叶尖向内卷,颜色变浅。
+2. **花苞和开花是缩放 + 打开角度**。真实花苞花瓣紧裹在萼片里、绿色,开花前后花瓣才猛长、出颜色、
+   向外翻卷;萎蔫是卷曲、下垂、皱缩,不是均匀缩小。→ 花瓣长度/宽度/弯曲按各自曲线变化,颜色从绿到花色,
+   萎蔫时卷曲下垂。
+3. **茎尖没有"顶芽"**。真实茎尖是一团挤在一起的小折叶(未伸长的节间);v1 里还没长的叶子直接消失。
+   → 未展开的叶子以很小、折起的样子挤在茎尖。
+4. **没有运动**。真实延时里茎尖画圈、叶子白天抬晚上垂、植物追光。v1 播放时植物是静止地变大。
+   → 回旋运动(茎尖相位随时间转)+ 叶子按日周期上下摆。
+5. **太整齐**。所有器官完全按公式排队,同一种叶子一模一样。→ 每个器官用 hash 加 ±15% 的时间、大小、
+   角度扰动。
+6. **镜头一直跟着缩放**,看不出"变大"。真实延时是固定机位。→ 加"固定机位"模式(按成株大小取景)。
+
+### 建议 v2 顺序(效果从大到小)
+叶子折叠展开 + 顶芽 → 花苞/开花/萎蔫形状 → hash 扰动 → 回旋运动和叶子昼夜运动 → 固定机位。
+
 ## Sources
 
 - Prusinkiewicz, Hammel & Mjolsness 1993, *Animation of Plant Development*, SIGGRAPH 93 — https://algorithmicbotany.org/papers/animdev.sig93.html
@@ -264,3 +305,10 @@ src/plant/growth.ts (纯逻辑，新)
 - Li et al. 2013, *Analyzing growing plants from 4D point cloud data*, ACM TOG 32(6) — https://geometry.stanford.edu/lgl_2024/papers/lfmccc-agp4pcd-13/lfmccc-agp4pcd-13.pdf
 - Tracker video analysis tool — https://physlets.org/tracker/
 - Owner's reference video: *I filmed 20 Plants for 3653 DAYS*, Interesting as FCK — https://www.youtube.com/watch?v=QYMPB9Wkw6s
+- Prusinkiewicz, Hammel & Mjolsness 1993, *Animation of Plant Development*, SIGGRAPH 93 — https://algorithmicbotany.org/papers/animdev.sig93.html
+- Ijiri et al. 2008, flower opening by growth simulation, GI 2008 — https://www-ui.is.s.u-tokyo.ac.jp/~takeo/papers/ijiri_GI2008_FlowerOpening.pdf
+- Codrops 2026, *Still: building a generative garden in WebGPU* — https://tympanus.net/codrops/2026/09/09/still-from-akira-to-ink-wash-building-a-generative-garden-in-webgpu/
+- Tian 2022, *Plant Grow Shader* — https://tianc377.github.io/posts/PlantGrowShader
+- Pirk et al. 2012, *Capturing and Animating the Morphogenesis of Polygonal Tree Models* — https://infoscience.epfl.ch/record/184129
+- Bastien & Meroz 2016, nutation kinematics — https://arxiv.org/pdf/1603.00459.pdf
+- Chiro Visuals ivy / fig generator (three.js, growth slider) — https://80.lv/articles/this-fully-procedural-ivy-and-fig-tree-generator-runs-in-your-browser
