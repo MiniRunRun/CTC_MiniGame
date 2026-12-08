@@ -81,7 +81,7 @@ const VERT_SNAP = /* glsl */ `
 `;
 
 const FRAG_HEAD = /* glsl */ `
-uniform float uLkSize, uLkLevels, uLkOutline, uLkTime, uLkGap, uLkGlow, uLkLineN;
+uniform float uLkSize, uLkLevels, uLkOutline, uLkTime, uLkGap, uLkGlow, uLkLineN, uLkMetal;
 uniform vec3 uLkLines[4];
 uniform vec3 uLkPaper, uLkInk;
 uniform vec2 uLkRes;
@@ -194,9 +194,22 @@ const FRAG_LOOK = /* glsl */ `
     shade *= 1.0 + 0.3 * sin(uLkTime * 1.2 - dot(vLkObj, vec3(0.4, 1.0, 0.2)) * 2.0) * step(0.001, uLkTime); // light drifts
     float s = smoothstep(0.08, 1.3, shade);
     vec3 c = s < 0.5 ? mix(uLkInk, alb, smoothstep(0.0, 1.0, s * 2.0)) : mix(alb, uLkPaper, smoothstep(0.0, 1.0, s * 2.0 - 1.0));
-    c += (hash21(px) - 0.5) * 0.018; // the finest spray grain
     vec3 lkN = normalize(normal);
     float facing = abs(dot(lkN, normalize(vViewPosition)));
+    // Airbrushed chrome: the surface mirrors a painted world — sky darkening upward to a hard bright horizon,
+    // a dark band just below it, then the ground lightening toward the bottom — with a hot glint.
+    vec3 rv = reflect(-normalize(vViewPosition), lkN * (gl_FrontFacing ? 1.0 : -1.0));
+    vec3 rw = normalize((vec4(rv, 0.0) * viewMatrix).xyz); // view → world, so the horizon stays level
+    float hy = rw.y + (noise3(vLkObj * 1.5) - 0.5) * 0.22; // hand-painted wobble of the horizon
+    vec3 sky = mix(uLkPaper, mix(alb, uLkInk, 0.45), smoothstep(0.02, 0.85, hy));
+    vec3 gnd = mix(uLkInk, mix(alb, uLkPaper, 0.35), smoothstep(-0.05, -0.9, hy));
+    vec3 chrome = hy > 0.0 ? sky : gnd;
+    chrome = mix(chrome, uLkPaper * 1.15, 1.0 - smoothstep(0.0, 0.035, abs(hy - 0.012))); // horizon line
+    chrome = mix(chrome, mix(chrome, uLkInk, 0.6), (1.0 - s) * 0.45); // still shaded by the light
+    float glint = pow(max(dot(rw, normalize(vec3(-0.45, 0.75, 0.5))), 0.0), 90.0);
+    chrome += glint * 1.4;
+    c = mix(c, chrome, uLkMetal);
+    c += (hash21(px) - 0.5) * 0.018; // the finest spray grain
     c = mix(c, uLkPaper, uLkGlow * pow(1.0 - facing, 3.0)); // light glowing round the edge
     // Distance from the edge in screen pixels: silhouette (facing → 0) and, for thin blades, the rim.
     float d = facing / max(fwidth(facing), 1e-4);
@@ -243,6 +256,7 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
     uLkLineN: { value: Math.min(4, (look.lines ?? AIRBRUSH_DEFAULT.lines).length) },
     uLkGap: { value: look.gap ?? AIRBRUSH_DEFAULT.gap },
     uLkGlow: { value: look.glow ?? AIRBRUSH_DEFAULT.glow },
+    uLkMetal: { value: look.metal ?? AIRBRUSH_DEFAULT.metal },
   };
   material.userData.look = u; // Plant.tsx keeps uLkRes = drawing buffer size
   if (type === "pixel") material.flatShading = true;

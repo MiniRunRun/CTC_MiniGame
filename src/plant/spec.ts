@@ -219,9 +219,10 @@ export interface LookSpec {
   lines?: string[];
   gap?: number; // 0 – 1
   glow?: number; // 0 – 1
+  metal?: number; // 0 – 1, Airbrush chrome reflection
 }
 /** Airbrush defaults, after the owner's reference: red, green, white, blue lines on black-to-white spray. */
-export const AIRBRUSH_DEFAULT = { lines: ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"], gap: 0.35, glow: 0.45 };
+export const AIRBRUSH_DEFAULT = { lines: ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"], gap: 0.35, glow: 0.45, metal: 0.85 };
 
 /** Pearl (珍珠): ramp from the dark side of a ball to its highlight. */
 export interface PearlSpec {

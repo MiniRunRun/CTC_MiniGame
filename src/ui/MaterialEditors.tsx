@@ -406,7 +406,7 @@ const LOOK_HINT: Record<LookType, string> = {
   toon: "Woodblock-print cel shading: 2–4 flat light bands with rough cut edges, cool shadows, an ink outline.",
   pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
   ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
-  airbrush: "Airbrush poster: soft spray from Dark through the part color to Light, a glow at the edge, thin colored contour lines along it. Try a black background. 喷枪海报：柔和喷涂明暗、边缘发光、多色平行描边，配黑色背景。",
+  airbrush: "Airbrush poster: chrome that mirrors a painted sky and ground with a bright horizon (Metal), soft spray from Dark through the part color to Light, a glow at the edge, thin colored contour lines along it. Try a black background. 喷枪海报：金属镜面（天空/地平线/地面）、柔和喷涂明暗、边缘发光、多色平行描边，配黑色背景。",
 };
 const LOOK_SIZE: Partial<Record<LookType, string>> = {
   halftone: "Dot Size 网点大小",
@@ -422,6 +422,7 @@ function AirbrushControls({ l, set }: { l: LookSpec; set: (patch: Partial<LookSp
     <>
       <ColorPicker label="Dark 暗部" value={l.ink} onChange={(ink) => set({ ink })} />
       <ColorPicker label="Light 亮部" value={l.paper} onChange={(paper) => set({ paper })} />
+      <Slider label="Metal 金属" value={l.metal ?? AIRBRUSH_DEFAULT.metal} min={0} max={1} step={0.01} format={pct} onChange={(metal) => set({ metal })} />
       <Slider label="Glow 边缘发光" value={l.glow ?? AIRBRUSH_DEFAULT.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
       <Slider label="Lines 描边条数" value={lines.length} min={0} max={4} step={1} format={(v) => String(v)} onChange={(n) => set({ lines: all.slice(0, n) })} />
       {lines.map((c, i) => (

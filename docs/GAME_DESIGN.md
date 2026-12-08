@@ -135,7 +135,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   (ordered dots between Ink and Paper), **Paint 绘画** (shading bands with brush edges + streaks), **Ink 水墨**
   (outline + flat wash on paper), **Toon 木刻卡通** (woodblock cel shading: 2–4 flat light bands with rough cut
   edges, cool shadows, ink outline; Bands, Outline, Highlight, Ink), **Pixel 像素** (flat facets on a pixel grid, Levels), **PS1** (wobbly vertices,
-  15-bit color), **Airbrush 喷枪** (soft spray shading Dark → color → Light with grain, a glow at the edges, and up to 4
+  15-bit color), **Airbrush 喷枪** (airbrushed chrome that mirrors a painted sky and ground with a bright
+  horizon line and a glint — Metal 金属 — over soft spray shading Dark → color → Light with grain, a glow at the edges, and up to 4
   colored contour lines running parallel to the outline; Lines, per-line colors, Line width, Gap, Glow). Settings: Size, Levels, Outline, Paper, Ink; the Natural settings below still apply.
 - **Surface 表面** (Natural material, from the texture research): Translucency 透光, Iridescence 虹彩, Sheen 绒面
   (+ color), and Pattern 图案 None + 47 patterns in a grouped dropdown with ◀ ▶ (Basic / Nature / Animal / Stone & Material / Geometric / Light; the original 7 plus 40 after TSL Textures, list in `src/scene/patterns.ts`; also the Lab / Mix masks) with Scale
