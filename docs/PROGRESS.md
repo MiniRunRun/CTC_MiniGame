@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-07 — Dissolve dust removed
+
+**Done:** the owner asked to take the dust particles out again. Deleted `src/scene/Dust.tsx` and its mount in
+Plant.tsx; ARCHITECTURE / GAME_DESIGN / AGENTS table back to the dissolve without dust. Scatter death is now: petals
+blow off and dissolve, then the plant dissolves top-down (no particles).
+**Next:** —
+
 ## 2026-12-07 — Scatter death: dust drifting off as the plant dissolves
 
 **Done:** the owner asked for dust particles drifting away during the dissolve.

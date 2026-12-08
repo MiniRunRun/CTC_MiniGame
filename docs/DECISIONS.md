@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-07 — No dust particles in scatter death
+**Choice:** removed the drifting dust (Dust.tsx); the dissolve itself (noise holes with pale edges) is the whole effect.
+**Why:** the owner asked to take it out.
+**Alternatives considered:** keep it behind a toggle (not wanted).
+
 ## 2026-12-07 — Dissolve dust is stateless points
 **Choice:** the drifting dust is one `THREE.Points` whose grains are placed each change from the dissolve progress
 (sampled sources + release times), not a simulated particle system.

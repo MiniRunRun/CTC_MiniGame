@@ -65,7 +65,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   curling and crinkling as they wilt. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
   flower stays at its fullest, then its petals let go a few at a time, lift, and are carried off by the plant's wind
   while they dissolve from the edges; then the rest of the plant dissolves where it stands, from the top down to the
-  ground, shadow included, shedding pale dust that drifts off on the wind).
+  ground, shadow included).
 - **Form → Build 构成** (every part; Stem's also covers receptacles, Sepals' covers buds):
   **Smooth 平滑 / Pieces 拼块 / Fused 融合** (restructure phase 2, see docs/WORKFLOW_PLAN.md).
   - Pieces: the part is rebuilt from primitives (Cube, Sphere, Gem, Cone, Torus, Capsule) placed along its surface.

@@ -17,7 +17,6 @@ import type { PlantMotion } from "./animation";
 import { PART_MESHES, type PartMeshDef } from "./parts";
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
-import Dust from "./Dust";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -229,16 +228,6 @@ export default function Plant() {
       {PART_MESHES.map((def) => (
         <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} />
       ))}
-      {/* Scatter death: dust lifting off what dissolves (Dust.tsx). */}
-      {gr.on && gr.death === "scatter" && (blowing || layout.dissolve > 0) && (
-        <Dust
-          layout={layout}
-          assembly={assembly}
-          windAmt={spec.plantAnimation.wind ?? WIND_DEFAULT.wind}
-          windDir={THREE.MathUtils.degToRad(spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir)}
-          stemLength={p.stem.shape.length}
-        />
-      )}
     </group>
   );
 }
