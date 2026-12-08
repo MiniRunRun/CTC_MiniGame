@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-08 — Leaf poses: leaves arch, curl, fold, twist and wave, each one different
+
+**Done:** built the plan from `docs/LEAF_POSE_RESEARCH.md`.
+- `plant/leafPose.ts`: the `LeafPose` fields (arch, droop, tip, side, fold, twist, roll, wave, waves, asym, vary),
+  9 presets, a pose per family (`CLASS_LEAF_POSE`, all 17) and `leafPoseOf`.
+- `scene/leafPose.ts`: a vertex-shader pose for leaf copies.
+  - Cross-section: edges roll and wave, then each half folds.
+  - The midrib is walked in 12 steps (arch, droop, tip curl, side bend), so leaf length is kept.
+  - Then a twist about the midrib. Normals turn with the frame.
+  - Each copy is varied by a seed (its instance index). Drying adds droop, fold and a tip curl.
+  - Leaf shadows use a posed depth material.
+- Shader order: unfold → pose → wither → animation.
+- The flat blade replaces the old fixed −0.3 droop. Leaves have 48 rows.
+- Panel: Leaves → "Pose 叶子姿态" with Auto (family), presets and sliders. It is also in the Digital Garden's Advanced
+  settings. `spec.leaves.shape.pose` missing = auto.
+- Checked in the browser on a rosette with big leaves, close up: flat vs auto, hook, twisted, folded, crescent and
+  wavy all read clearly. Leaves differ from each other. No console errors. Type check and build pass.
+
+**Not finished / known issues:**
+- Leaves drawn with Dream / Glitch / drawn looks (non-standard materials) stay flat.
+- Pieces / Fused leaves are posed as a whole.
+- Petiole curve and leaf damage (holes, ragged edges) are not done.
+- The family poses are estimates.
+
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Research: natural leaf poses
 
 **Done:** looked at the owner's two leaf reference sheets and wrote `docs/LEAF_POSE_RESEARCH.md`.

@@ -55,6 +55,8 @@ export interface PartMeshDef {
   onStem?: boolean;
   /** A leaf blade: young copies are drawn folded and curled (Growing State, scene/unfold.ts). */
   unfold?: boolean;
+  /** A leaf blade: bent into its own pose, each copy a little different (scene/leafPose.ts). */
+  pose?: boolean;
   /** A petal: cupped and hooked in while closed, rippling as it opens, curling as it wilts (scene/bloom.ts). */
   bloom?: boolean;
   /** Settings the smooth geometry depends on (memo inputs; build and color driver are added by Plant.tsx). */
@@ -107,6 +109,7 @@ export const PART_MESHES: PartMeshDef[] = [
     id: "leaf",
     part: "leaves",
     unfold: true,
+    pose: true,
     axis: "x",
     roughness: 0.55,
     doubleSide: true,

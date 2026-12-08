@@ -7,7 +7,9 @@ import type { LeafShape, LeafSpec } from "./spec";
 import { buildBlade, DRAWN_ROWS } from "./blade";
 import { profileAt } from "./profile";
 
-const CURVATURE = -0.3; // leaf tips droop a little
+// The blade is built flat: its arch, droop, fold, twist … are the leaf pose (leafPose.ts), bent per leaf in the
+// shader (scene/leafPose.ts). The old fixed droop (−0.3 as a shear) is gone.
+const CURVATURE = 0;
 
 /** Half-width of the leaf at v (0 = base, 1 = tip), as a fraction of leaf length. */
 export function leafWidth(shape: LeafShape, v: number, drawn: number[]): number {
@@ -40,7 +42,7 @@ function colors(spec: LeafSpec) {
 
 /** Thick leaf: a bulging front face + a flatter back face, meeting at the edge. */
 function succulent(spec: LeafSpec): THREE.BufferGeometry {
-  const o = { length: spec.size, halfWidth: (v: number) => leafWidth("succulent", v, spec.drawn), rows: 32, curvature: -0.15, ...colors(spec) };
+  const o = { length: spec.size, halfWidth: (v: number) => leafWidth("succulent", v, spec.drawn), rows: 32, ...colors(spec) };
   const front = buildBlade({ ...o, puff: 0.85 });
   const back = buildBlade({ ...o, puff: -0.45, flip: true });
   const g = mergeGeometries([front, back])!;
@@ -65,7 +67,7 @@ function compound(spec: LeafSpec): THREE.BufferGeometry {
         halfWidth: (w) => 0.2 * Math.pow(Math.sin(Math.PI * Math.pow(w, 0.8)), 0.7),
         rows: 10,
         cols: 6,
-        curvature: -0.2,
+        curvature: -0.15, // leaflets keep a slight droop of their own; the frond's pose bends the midrib
         cup: 0.05,
         ...c,
       });
@@ -91,10 +93,19 @@ export function buildLeafGeometry(spec: LeafSpec): THREE.BufferGeometry {
     length: spec.size,
     halfWidth: (v) => leafWidth(spec.shape, v, spec.drawn),
     // enough rows to show each serration / drawn detail
-    rows: spec.shape === "serrated" ? 88 : spec.shape === "drawn" ? DRAWN_ROWS : 36,
+    rows: spec.shape === "serrated" ? 88 : spec.shape === "drawn" ? DRAWN_ROWS : 48, // enough to show a hooked tip
+    cols: 14,
     curvature: CURVATURE,
     cup: 0.08,
     lengthShift: spec.shape === "heart" ? (u, v) => -0.18 * u * u * Math.pow(1 - v, 3) : undefined,
     ...colors(spec),
   });
+}
+
+/** Widest half-width of the leaf (fraction of its length): the pose measures margins (roll, wave) against it. */
+export function leafMaxHalf(spec: LeafSpec): number {
+  if (spec.shape === "compound") return 0.3; // leaflets reach ~0.3 of the frond's length out from the midrib
+  let m = 0;
+  for (let i = 0; i <= 40; i++) m = Math.max(m, leafWidth(spec.shape, i / 40, spec.drawn));
+  return m;
 }

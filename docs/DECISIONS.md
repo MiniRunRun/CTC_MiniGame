@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-08 — Leaf pose in the vertex shader, per copy
+**Choice:** leaves are built flat and posed per copy in the vertex shader (midrib walked in 12 steps + cross-section
+fold / roll / wave + twist), varied by the instance index, with a family default pose (auto) like the flowering
+habit. The old fixed −0.3 shear droop is gone.
+**Why:** one mesh drawn in one call can still give every leaf its own pose. Stepping along the midrib keeps the
+length and lets tips hook over. The young-leaf fold and drying work on the same flat blade, in order.
+**Alternatives considered:** baking a few pose variants on the CPU (more draw calls, still repeats, and
+unfold / wither would have to undo the bend).
+
 ## 2026-12-08 — Style Input reuses the mask's texture code
 
 **Choice:** Input 输入 (`scene/texInput.ts`) builds its texture with the mask's own code. `mix.ts` now exports `textureGlsl(prefix)` and `textureSetup(prefix, …)`: the mask uses prefix "Mx", Input uses "Ti". The Input has its own texture picker, independent of the mask.

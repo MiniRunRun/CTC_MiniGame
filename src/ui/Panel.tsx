@@ -17,6 +17,7 @@ import type { MonoSpec, PatternType } from "../plant/spec";
 import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
+import LeafPoseControls from "./LeafPoseControls";
 import { GrowthControls, PartGrowth } from "./GrowthPanel";
 
 /** One layer of one part from the store + a setter that merges into the latest state. */
@@ -206,6 +207,7 @@ function StemControls() {
 
 function LeafControls() {
   const [l, set] = useLayer("leaves", "shape");
+  const spec = usePlant((st) => st.spec);
   return (
     <>
       <Choice
@@ -241,6 +243,7 @@ function LeafControls() {
       />
       <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />
       <ColorPicker label="Color 颜色" value={l.color} onChange={(color) => set({ color })} />
+      <LeafPoseControls spec={spec} setLeaves={set} />
     </>
   );
 }

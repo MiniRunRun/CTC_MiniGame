@@ -9,6 +9,7 @@ import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import ModeTabs from "../ui/ModeTabs";
 import { LevelBar, RangeBar } from "../ui/PlantTypeCard";
 import { usePresets } from "../state/presets";
+import LeafPoseControls from "../ui/LeafPoseControls";
 import { CLASSES, CLASS_BY_ID, classify, type ClassId } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { shapesOf, type ArchitectureMode, type PartName, type PartsSpec, type PlantSpec } from "../plant/spec";
@@ -123,6 +124,7 @@ function Advanced() {
       <Slider label="Leaves 叶数" value={p.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => shape("leaves", { count })} />
       <Slider label="Leaf size 叶长" value={p.leaves.shape.size} min={0.04} max={0.3} step={0.005} onChange={(size) => shape("leaves", { size })} />
       <ColorPicker label="Leaf color 叶色" value={p.leaves.shape.color} onChange={(color) => shape("leaves", { color })} />
+      <LeafPoseControls spec={seed} setLeaves={(patch) => shape("leaves", patch)} />
       <Slider label="Petals 花瓣数" value={p.petals.shape.count} min={0} max={24} step={1} onChange={(count) => shape("petals", { count })} />
       <Slider label="Layers 层数" value={p.petals.shape.layers} min={1} max={5} step={1} onChange={(layers) => shape("petals", { layers })} />
       <Slider label="Petal size 花瓣长" value={p.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => shape("petals", { size })} />

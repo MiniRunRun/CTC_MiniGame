@@ -4,7 +4,8 @@ The owner's request: "叶子幅度调整, 真实的叶子不是直来直去的".
 - a sheet of 30 cartoon leaves in different poses;
 - a pencil study of curled, twisted leaves with damaged edges.
 
-This is a research proposal. Nothing is built yet.
+Status: steps 1–4 of §6 were built on 2026-12-08 (`plant/leafPose.ts`, `scene/leafPose.ts`, `ui/LeafPoseControls.tsx`).
+Steps 5–6 (petiole, sepals / petals, damage) are still open.
 
 ## 1. What the references show
 

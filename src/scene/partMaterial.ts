@@ -11,6 +11,7 @@ import { applyMask } from "./mix";
 import { applyTexInput } from "./texInput";
 import { applyWither } from "./wither";
 import { applyUnfold } from "./unfold";
+import { applyLeafPose, canPose } from "./leafPose";
 import { applyBloom } from "./bloom";
 import { applyDissolve } from "./dissolve";
 import { applyWear } from "./wear";
@@ -66,7 +67,7 @@ export interface PartMaterials {
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean): PartMaterials {
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean, leafPose?: { length: number; half: number }): PartMaterials {
   const pm = buildMaterial(m, o);
   // Input 输入: a texture the style draws with (texInput.ts), before B's mask so B can have one too.
   applyTexInput(pm.material, m.input, o.paint, o.size, o.bounds, !o.doubleSide);
@@ -85,6 +86,9 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   }
   // Growing State: every part can dry up (per copy, see wither.ts). Inactive (no cost beyond a branch) at 0.
   for (const mat of [pm.material, pm.mix]) if (mat) applyWither(mat);
+  // Leaves: every copy bent into its own pose (leafPose.ts), after the young-leaf fold and before drying.
+  const pose = leafPose && canPose(pm.material) ? applyLeafPose(pm.material, leafPose.length, leafPose.half) : undefined;
+  if (pose && pm.mix && canPose(pm.mix)) applyLeafPose(pm.mix, leafPose!.length, leafPose!.half, pose);
   // Leaves: young ones fold and curl (unfold.ts). Applied last so it runs first in the vertex shader.
   if (unfoldLength) for (const mat of [pm.material, pm.mix]) if (mat) applyUnfold(mat, unfoldLength);
   // Petals: bend and curl with their own openness and wilting (bloom.ts), the same way.
@@ -98,6 +102,17 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
       pm.disposables.push(mat.userData.dsDepth);
     }
   }
+  // The posed leaf casts a posed shadow: its depth material gets the same pose (made here if dissolve made none).
+  if (pose) {
+    let depth = pm.material.userData.dsDepth as THREE.Material | undefined;
+    if (!depth) {
+      depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: pm.material.side });
+      pm.material.userData.dsDepth = depth;
+      pm.disposables.push(depth);
+    }
+    applyLeafPose(depth, leafPose!.length, leafPose!.half, pose);
+  }
+
   return pm;
 }
 

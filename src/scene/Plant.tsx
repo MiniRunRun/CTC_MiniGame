@@ -20,6 +20,9 @@ import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { setBloomHabit } from "./bloom";
 import { habitOf, type FlowerHabit } from "../plant/habit";
+import { leafPoseOf, type LeafPose } from "../plant/leafPose";
+import { leafMaxHalf } from "../plant/leaf";
+import { setLeafPose } from "./leafPose";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /** Free GPU memory for geometries/materials we no longer show. */
@@ -106,13 +109,14 @@ const bufferSize = new THREE.Vector2();
 const GROWING_DETAIL = 40;
 
 /** One registry entry: source geometry → build → materials → instances. */
-function PartMesh({ def, spec, layout, assembly, plant, habit }: {
+function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   def: PartMeshDef;
   spec: PlantSpec;
   layout: PlantLayout;
   assembly: Assembly;
   plant: PlantMotion;
   habit: FlowerHabit;
+  leafPose: LeafPose;
 }) {
   const ps = spec.parts[def.part];
   // Cubes need finer faces only when each piece shows its own gradient (Color by Piece).
@@ -147,6 +151,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit }: {
   const a = ps.animation;
   // A mesh sitting on the stem already moves with it; don't sway/glitch it a second time.
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
+  // Leaf pose: the shader needs the leaf's length and widest half (margins roll / ripple against it).
+  const poseHalf = def.pose ? leafMaxHalf(spec.parts.leaves.shape) : 0;
   const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => g.geometry.hasAttribute("color")).join()}` : geos), [geos]);
   const mats = useMemo(
     () =>
@@ -162,6 +168,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit }: {
           def.unfold ? size : undefined,
           def.bloom && list === "petals" ? size : undefined,
           growing,
+          def.pose ? { length: size, half: poseHalf } : undefined,
         );
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
@@ -172,7 +179,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit }: {
         return pm;
       }),
     // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
-    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig],
+    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
@@ -187,6 +194,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit }: {
   useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
   // Flowering habit: how cupped / hooked the petals are in the bud and how hard they flick back opening (bloom.ts).
   useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex)), [mats, habit]);
+  // Leaf pose: arch, droop, fold, twist … and how much each leaf differs (leafPose.ts).
+  useEffect(() => { if (def.pose) mats.forEach((m) => setLeafPose([m.material, m.mix], leafPose)); }, [mats, leafPose, def.pose]);
   // Scatter death: the whole plant dissolves from the top down (the wave is measured on the finished stem height).
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
@@ -225,6 +234,7 @@ export function PlantView({ spec }: { spec: PlantSpec }) {
   const gr = spec.growth;
   const { timing, classId } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
   const habit = useMemo(() => habitOf(gr.habit, classId), [gr.habit, classId]);
+  const leafPose = useMemo(() => leafPoseOf(p.leaves.shape.pose, classId), [p.leaves.shape.pose, classId]);
   // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
   const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
   const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death, blowDays) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death, blowDays]);
@@ -258,7 +268,7 @@ export function PlantView({ spec }: { spec: PlantSpec }) {
   return (
     <group>
       {PART_MESHES.map((def) => (
-        <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} />
+        <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
       ))}
     </group>
   );

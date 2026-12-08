@@ -4,6 +4,7 @@
 import { sampleProfile } from "./profile";
 import type { DeathStyle } from "./growth";
 import type { FlowerHabit } from "./habit";
+import type { LeafPose } from "./leafPose";
 
 export type StemShape = "straight" | "curved" | "spiral";
 
@@ -32,6 +33,7 @@ export interface LeafSpec {
   angle: number; // angle between leaf and stem, 15 – 90°
   color: string;
   drawn: number[]; // width profile used when shape = "drawn"
+  pose?: LeafPose; // how the blade is bent (leafPose.ts); missing = the plant family's own
 }
 
 export type PetalShape = "round" | "pointed" | "wavy" | "drawn";

@@ -347,6 +347,14 @@ small JSON file, which the garden can reuse later.
   (Yin 2003) over `internode` days, grown height `stemAt(f)` = ∫ grown (a 48-step table, so the stem grows from the
   top). Leaves / buds / flowers / fruits each have their own birth day and Beta curve; flowers take a rank 0 → 1
   (first → last to open). Senescence: `wither` (life → life + decline), `droop`, old leaves yellow first.
+- `plant/leafPose.ts` + `scene/leafPose.ts`: leaf pose (docs/LEAF_POSE_RESEARCH.md). `applyLeafPose(material, length,
+  half)` patches beginnormal + begin_vertex (key "leafpose"; uniforms uLpA arch/droop/tip/side, uLpB
+  fold/twist/roll/wave, uLpC waves/asym/vary/on, uLpL length/widest half). Per vertex: lpVary(seed = gl_InstanceID,
+  aWither) → cross-section (roll + wave height from |z| / widest half, fold per side) → lpMidrib (12 steps of
+  pitch = arch·0.9·(1−2v) − droop·1.5·v² + tip·2.4·r², yaw = side·1.3·v) + lpFrame(pitch, yaw, twist·2v) ·
+  cross-section. Applied in buildPartMaterials between wither and unfold (so it runs after unfold, before wither);
+  a posed MeshDepthMaterial becomes `userData.dsDepth`. `setLeafPose(materials, pose)` from Plant.tsx
+  (`leafPoseOf(spec.leaves.shape.pose, classId)`); `parts.ts` leaf def `pose: true`; `leafMaxHalf` in leaf.ts.
 - `plant/habit.ts`: flowering habit per class (`CLASS_HABIT`) or the owner's edited one (`spec.growth.habit`,
   undefined = auto): petal order (together / outer / inner / spiral / random) + stagger, bud cup / hook / twist,
   whole-flower turn (orchid 180°), cup hold, opening reflex, petal drop. `assemble(..., { habit })` uses order /
