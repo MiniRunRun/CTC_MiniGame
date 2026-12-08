@@ -204,7 +204,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1";
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1" | "airbrush";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -212,8 +212,16 @@ export interface LookSpec {
   levels: number; // 2 – 16 steps: dither tones, paint / ink shading bands, pixel color steps
   paper: string; // halftone paper, dither light, paint / ink wash
   ink: string; // halftone black dots, dither dark, ink outline
-  outline: number; // 0 – 1, ink outline width
+  outline: number; // 0 – 1, ink outline width (airbrush: width of each contour line)
+  // Airbrush 喷枪 (look.ts mode 8): soft sprayed shading Ink (dark) → part color → Paper (light), contour lines
+  // following the edge in these colors (outermost first, 1 – 4), `gap` between them, `glow` = light at the edge.
+  // Optional for older saves (missing = AIRBRUSH_DEFAULT).
+  lines?: string[];
+  gap?: number; // 0 – 1
+  glow?: number; // 0 – 1
 }
+/** Airbrush defaults, after the owner's reference: red, green, white, blue lines on black-to-white spray. */
+export const AIRBRUSH_DEFAULT = { lines: ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"], gap: 0.35, glow: 0.45 };
 
 /** Pearl (珍珠): ramp from the dark side of a ball to its highlight. */
 export interface PearlSpec {

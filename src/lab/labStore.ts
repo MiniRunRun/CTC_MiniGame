@@ -130,6 +130,9 @@ export const STARTERS: Recipe[] = [
   // Heat 热感, after the owner's Heatfield tool (Photo heat look); meant for a black tray.
   heat("Heat solarize 热感曝光", { bands: 2.2 }),
   heat("Heat thermal 热像仪", { palette: "thermal", bands: 2.6, light: 0.6, warp: 0.25, rings: 0.3 }),
+  // Airbrush 喷枪, after the owner's airbrush poster (grey spray, red bands, red / green / white / blue contours).
+  { ...solo("Airbrush grey 喷枪灰", ["#d8d8d8", "#8a8a8a"], { type: "airbrush" }), background: "#000000" },
+  { ...solo("Airbrush red frame 喷枪红框", ["#d9d9d6", "#c8231c", "#e8e8e4", "#c8231c", "#d9d9d6"], { type: "airbrush" }), background: "#000000" },
   starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 
@@ -176,7 +179,7 @@ interface LabState {
   reset: () => void;
 }
 
-const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"];
+const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"];
 const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
 const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];

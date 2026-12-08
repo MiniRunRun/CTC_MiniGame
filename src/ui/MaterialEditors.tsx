@@ -12,7 +12,7 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { AIRBRUSH_DEFAULT, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
@@ -221,6 +221,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "toon", label: "Toon 木刻卡通" },
           { value: "pixel", label: "Pixel 像素" },
           { value: "ps1", label: "PS1" },
+          { value: "airbrush", label: "Airbrush 喷枪" },
         ]}
       />
       {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}
@@ -405,12 +406,32 @@ const LOOK_HINT: Record<LookType, string> = {
   toon: "Woodblock-print cel shading: 2–4 flat light bands with rough cut edges, cool shadows, an ink outline.",
   pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
   ps1: "Wobbly vertices on a ~240-line grid, 15-bit color.",
+  airbrush: "Airbrush poster: soft spray from Dark through the part color to Light, a glow at the edge, thin colored contour lines along it. Try a black background. 喷枪海报：柔和喷涂明暗、边缘发光、多色平行描边，配黑色背景。",
 };
 const LOOK_SIZE: Partial<Record<LookType, string>> = {
   halftone: "Dot Size 网点大小",
   dither: "Cell 颗粒大小",
   pixel: "Pixel Size 像素大小",
 };
+
+/** Airbrush 喷枪 (look.ts mode 8): spray ends, contour lines (count, colors outermost first, width, gap), edge glow. */
+function AirbrushControls({ l, set }: { l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
+  const lines = l.lines ?? AIRBRUSH_DEFAULT.lines;
+  const all = [...lines, ...AIRBRUSH_DEFAULT.lines].slice(0, 4); // colors kept for lines switched back on
+  return (
+    <>
+      <ColorPicker label="Dark 暗部" value={l.ink} onChange={(ink) => set({ ink })} />
+      <ColorPicker label="Light 亮部" value={l.paper} onChange={(paper) => set({ paper })} />
+      <Slider label="Glow 边缘发光" value={l.glow ?? AIRBRUSH_DEFAULT.glow} min={0} max={1} step={0.01} format={pct} onChange={(glow) => set({ glow })} />
+      <Slider label="Lines 描边条数" value={lines.length} min={0} max={4} step={1} format={(v) => String(v)} onChange={(n) => set({ lines: all.slice(0, n) })} />
+      {lines.map((c, i) => (
+        <ColorPicker key={i} label={`Line ${i + 1} 第${i + 1}条${i === 0 ? " (outer 最外)" : ""}`} value={c} onChange={(v) => set({ lines: lines.map((x, j) => (j === i ? v : x)) })} />
+      ))}
+      <Slider label="Line width 线宽" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />
+      <Slider label="Gap 间距" value={l.gap ?? AIRBRUSH_DEFAULT.gap} min={0} max={1} step={0.01} format={pct} onChange={(gap) => set({ gap })} />
+    </>
+  );
+}
 
 /** Drawn looks (scene/look.ts): halftone … ps1. They sit on top of Natural, so its settings follow below. */
 function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
@@ -419,7 +440,7 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
     <div className="subgroup">
       <p className="hint">{LOOK_HINT[type]}</p>
       {size && <Slider label={size} value={l.size} min={2} max={24} step={1} format={(v) => `${v} px`} onChange={(v) => set({ size: v })} />}
-      {type !== "halftone" && type !== "ps1" && (
+      {type !== "halftone" && type !== "ps1" && type !== "airbrush" && (
         <Slider label={type === "toon" ? "Bands 色块层数" : "Levels 色阶"} value={l.levels} min={2} max={type === "toon" ? 4 : 16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
       )}
       {(type === "ink" || type === "toon") && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
@@ -427,6 +448,7 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
         <ColorPicker label={type === "toon" ? "Highlight 高光" : "Paper 纸色"} value={l.paper} onChange={(paper) => set({ paper })} />
       )}
       {(type === "halftone" || type === "dither" || type === "ink" || type === "toon") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}
+      {type === "airbrush" && <AirbrushControls l={l} set={set} />}
     </div>
   );
 }

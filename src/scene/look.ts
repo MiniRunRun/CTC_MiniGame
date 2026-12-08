@@ -10,6 +10,10 @@
 //                  outline and paper fibers
 //   pixel   像素   flat shading, vertices snapped to a `size`-px screen grid, each channel cut to `levels` steps
 //   ps1            vertices snapped to a ~240-line grid, 15-bit color with an ordered dither
+//   airbrush 喷枪  soft sprayed shading from Ink (dark) through the part color to Paper (light), a glow where the
+//                  surface turns away, and 1 – 4 thin contour lines in their own colors running parallel to the edge
+//                  (silhouette, and the rim of thin blades), measured in screen pixels — after the owner's
+//                  airbrush poster reference
 // Screen-space patterns use gl_FragCoord, so dots / pixels stay the same size on screen.
 // Motion (Animation → Pattern, uLkTime = the pattern clock, 0 = still):
 //   halftone  dots breathe in rings spreading from the middle of the screen, grids turn slowly
@@ -20,14 +24,14 @@
 //   pixel     the pixel size swells and shrinks
 //   ps1       vertices jitter between grid cells 15 times a second
 import * as THREE from "three";
-import type { LookSpec, MaterialType } from "../plant/spec";
+import { AIRBRUSH_DEFAULT, type LookSpec, type MaterialType } from "../plant/spec";
 import { HASH, NOISE } from "./glsl";
 import { patchShader, patternTime } from "./shaderPatch";
 
-export const LOOKS = ["halftone", "dither", "paint", "ink", "toon", "pixel", "ps1"] as const;
+export const LOOKS = ["halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"] as const;
 export type LookType = (typeof LOOKS)[number];
 export const isLook = (t: MaterialType): t is LookType => (LOOKS as readonly string[]).includes(t);
-const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6, toon: 7 };
+const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6, toon: 7, airbrush: 8 };
 
 export interface LookUniforms {
   uLkRes: { value: THREE.Vector2 };
@@ -77,7 +81,8 @@ const VERT_SNAP = /* glsl */ `
 `;
 
 const FRAG_HEAD = /* glsl */ `
-uniform float uLkSize, uLkLevels, uLkOutline, uLkTime;
+uniform float uLkSize, uLkLevels, uLkOutline, uLkTime, uLkGap, uLkGlow, uLkLineN;
+uniform vec3 uLkLines[4];
 uniform vec3 uLkPaper, uLkInk;
 uniform vec2 uLkRes;
 varying vec3 vLkObj;
@@ -182,6 +187,30 @@ const FRAG_LOOK = /* glsl */ `
     // Paper fibers: fine streaks on screen, very faint.
     float fib = noise3(vec3(px * vec2(0.9, 0.12), 0.0));
     lkC *= 0.96 + 0.06 * fib;
+  #elif LOOK_MODE == 8
+    // Airbrush: how lit (lit ÷ base color, like Toon) sprayed smoothly from Ink through the part color to Paper.
+    vec3 alb = pow(clamp(diffuseColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2));
+    float shade = lkLuma(lkC) / max(lkLuma(alb), 0.03);
+    shade *= 1.0 + 0.3 * sin(uLkTime * 1.2 - dot(vLkObj, vec3(0.4, 1.0, 0.2)) * 2.0) * step(0.001, uLkTime); // light drifts
+    float s = smoothstep(0.08, 1.3, shade);
+    vec3 c = s < 0.5 ? mix(uLkInk, alb, smoothstep(0.0, 1.0, s * 2.0)) : mix(alb, uLkPaper, smoothstep(0.0, 1.0, s * 2.0 - 1.0));
+    c += (hash21(px) - 0.5) * 0.018; // the finest spray grain
+    vec3 lkN = normalize(normal);
+    float facing = abs(dot(lkN, normalize(vViewPosition)));
+    c = mix(c, uLkPaper, uLkGlow * pow(1.0 - facing, 3.0)); // light glowing round the edge
+    // Distance from the edge in screen pixels: silhouette (facing → 0) and, for thin blades, the rim.
+    float d = facing / max(fwidth(facing), 1e-4);
+    #ifdef LOOK_EDGE
+      float rim = min(vLkAcross, 1.0 - vLkAcross);
+      d = min(d, rim / max(fwidth(rim), 1e-4));
+    #endif
+    float lw = 1.0 + uLkOutline * 4.0, lp = lw + uLkGap * 6.0;
+    float li = floor(d / lp), lin = d - li * lp;
+    if (li < uLkLineN) {
+      float a = 1.0 - smoothstep(lw - 0.6, lw + 0.4, lin);
+      c = mix(c, uLkLines[int(li)], a);
+    }
+    lkC = c;
   #elif LOOK_MODE == 5
     lkC = floor(lkC * (uLkLevels - 1.0) + 0.5) / (uLkLevels - 1.0);
   #else
@@ -210,13 +239,17 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
     uLkPaper: { value: srgbVec(look.paper) },
     uLkInk: { value: srgbVec(look.ink) },
     uLkTime: patternTime(material),
+    uLkLines: { value: [0, 1, 2, 3].map((i) => srgbVec((look.lines ?? AIRBRUSH_DEFAULT.lines)[i] ?? "#000000")) },
+    uLkLineN: { value: Math.min(4, (look.lines ?? AIRBRUSH_DEFAULT.lines).length) },
+    uLkGap: { value: look.gap ?? AIRBRUSH_DEFAULT.gap },
+    uLkGlow: { value: look.glow ?? AIRBRUSH_DEFAULT.glow },
   };
   material.userData.look = u; // Plant.tsx keeps uLkRes = drawing buffer size
   if (type === "pixel") material.flatShading = true;
   const snap = type === "pixel" || type === "ps1";
   patchShader(material, `look-${type}${blade ? "-blade" : ""}`, (shader) => {
     Object.assign(shader.uniforms, u);
-    const def = `#define LOOK_MODE ${MODE[type]}\n${blade && (type === "ink" || type === "toon") ? "#define LOOK_EDGE\n" : ""}`;
+    const def = `#define LOOK_MODE ${MODE[type]}\n${blade && (type === "ink" || type === "toon" || type === "airbrush") ? "#define LOOK_EDGE\n" : ""}`;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${def}${VERT_HEAD}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_POS}`);

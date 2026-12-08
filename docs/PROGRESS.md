@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Airbrush 喷枪 drawn look
+
+**Done:** from the owner's airbrush poster. New Material Style "Airbrush 喷枪" (`look.ts` mode 8): soft spray shading
+from Dark through the part color to Light with fine grain, a glow at the edges, and up to 4 colored contour lines
+running parallel to the outline (Lines, per-line colors, Line width, Gap, Glow in `AirbrushControls`). Lab starters
+"Airbrush grey 喷枪灰" and "Airbrush red frame 喷枪红框" on a black tray.
+
+Checked in the Lab: compiles with no console errors, lines follow the outline of each specimen.
+**Not finished / known issues:** not tuned on a whole flower in the Garden yet; the lines are thin on small parts.
+**Next:** owner feedback on the look; maybe darker default shading to match the poster.
+
+---
+
 ## 2026-12-08 — Dying leaves: patchy yellow, spots, holes, bitten edges
 
 **Done:** worked from the owner's reference of a dying leaf. New `scene/leafDecay.ts` on leaf blades replaces the plain

@@ -232,13 +232,16 @@ small JSON file, which the garden can reuse later.
   `discard`, SF_DEPTH (6-step march along the view ray, adds emissive), SF_TRANS (backlight per directional light).
   `makePixelTexture` draws the image onto an n×n canvas (NearestFilter). `aAcross` comes from blade.ts, fused.ts,
   or `ensureAcross` in build.ts. Iridescence/sheen switch Natural to MeshPhysicalMaterial.
-- **Drawn looks (`src/scene/look.ts`, MaterialType halftone / dither / paint / ink / toon / pixel / ps1,
+- **Drawn looks (`src/scene/look.ts`, MaterialType halftone / dither / paint / ink / toon / pixel / ps1 / airbrush,
   `MaterialSpec.look = {size, levels, paper, ink, outline}`):** built as Natural (MeshStandardMaterial + part color
   + surface), then `applyLook()` adds code after `#include <dithering_fragment>` that rewrites gl_FragColor
   (LOOK_MODE define): CMYK dots on rotated gl_FragCoord grids / Bayer 8×8 between ink and paper / noisy shading
   bands + streaks (object-space noise, varying vLkObj) / facing outline + blade rim via aAcross (LOOK_EDGE, blades
   only) over banded wash / toon: lit ÷ base color → 2–4 bands with noisy edges, cool shadow, highlight, outline
-  (LOOK_EDGE too), screen fibers / channel steps / 15-bit + dither. Pixel (flatShading, `size`-px grid) and PS1 (214×120)
+  (LOOK_EDGE too), screen fibers / channel steps / 15-bit + dither / airbrush (mode 8: lit ÷ base → ink → color → paper
+  spray with grain, edge glow by (1−facing)³, then parallel contour lines: screen distance to the silhouette =
+  facing / fwidth(facing), min with the blade rim, cut into bands of width `outline` and spacing `gap`, colored by
+  `look.lines[i]` uniforms uLkLines[4]). Pixel (flatShading, `size`-px grid) and PS1 (214×120)
   snap gl_Position at the end of the vertex shader. `material.userData.look.uLkRes` is set each frame by Plant.tsx.
 - **Spectrum direction (`ColorSpec.by = "direction"`, `dir`, `dirBy`, `ui/SpectrumBall.tsx`):** partRaw by 7 =
   `dot(objP − uPcCenter, uPcDir) / (2·uPcRadius) + 0.5` (shape) or `dot(objN, uPcDir)·0.5 + 0.5` (facing).

@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-08 — Airbrush look: contour lines from screen-space facing
+**Choice:** a new drawn look (mode 8 in look.ts). The parallel colored outlines are bands of the pixel distance to the
+silhouette, estimated as facing / fwidth(facing) (and the blade rim the same way), not extra geometry.
+**Why:** the owner's airbrush poster: soft sprayed shading plus several colored lines tracing the outline. One pass in
+the fragment shader works on every part and with Growing State, and the lines stay a fixed width on screen.
+**Alternatives considered:** inverted-hull outlines (one mesh per line, wrong on thin blades); post-process edge
+detection (whole-screen, can't color per part).
+
 ## 2026-12-08 — Dying leaves get eaten, not just browned
 **Choice:** leaf blades die with patchy yellowing, spots, holes and bitten edges in the fragment shader (noise in the
 flat blade's own space, cut with discard, also in the shadow), per copy, scaled by a Damage setting. The plain
