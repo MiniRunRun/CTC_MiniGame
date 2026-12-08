@@ -26,6 +26,7 @@ must be in this repository. If it isn't written here, it doesn't exist.
 | `docs/LAB_UI_RESEARCH.md` | Lab 实验室 panel research: what makes it messy (measured), how material tools organize UI, proposed new structure and step plan (proposal). |
 | `docs/GLITCH_RESEARCH.md` | Glitch look: analysis of the owner's 6 references (common recipe), why a screen effect is needed, design of a "Glitch 故障画面" effect and step plan (proposal). |
 | `docs/BLENDER_SHADERS_RESEARCH.md` | Moving Blender shader nodes to three.js: export/bake/MaterialX routes, node → our-code table, the owner's 4 examples, recommended Metal/Glass plan (research). |
+| `docs/MASK_AS_INPUT_RESEARCH.md` | Mask textures as an input: how other tools use a texture as a per-pixel number (lookup, remap, mod matrix, warp, height, contour, steps, delay), what each style could take from it, proposed Input 输入 design and order (research). |
 | `src/garden/` | Digital Garden 数字花园 (players): `gardenStore.ts` (seed, sown plants, clock, environment, brush), `GardenView.tsx` (white world with a shadow-only floor, brush sowing / erasing, every plant drawn with `PlantView`), `GardenPanel.tsx` (seeds, Advanced, brush, environment, time). |
 | `src/state/presets.ts` | My presets 我的预设: plants saved by name in the Garden tool (localStorage), offered as seeds in the Digital Garden. |
 | `src/lab/` | Material Lab 材质实验室: `labStore.ts` (experiment A + Mix, saved recipes, send to / load from a flower part), `LabPanel.tsx`, `LabView.tsx` (specimens: petal, leaf, ball, bud; optional Mono effect). |

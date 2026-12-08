@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Research: mask textures as an input
+
+**Done:** The owner wants the Lab's mask textures to become an input for the styles, with the mask itself unchanged. Wrote `docs/MASK_AS_INPUT_RESEARCH.md`:
+- How Blender, TouchDesigner, Substance and synth mod matrices use a texture as a per-pixel number (8 patterns).
+- A per-style table of what the texture could drive.
+- A proposed **Input 输入** block (Source / Use as / Amount / Range / Invert) and a 3-step build order.
+
+No code changed.
+
+**Next:** The owner picks what to build first. Pearl motion tuning is still waiting.
+
 ## 2026-12-08 — Natural motion redone to the owner's picks
 
 **Done:** The owner said the suggested motions were not what they wanted, and we are now tuning them one style at a time. For **Natural** they picked four motions, built in the new `scene/naturalMotion.ts` (runs only when Motion = Pattern 图案流动):
