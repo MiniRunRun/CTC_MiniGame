@@ -270,19 +270,53 @@ function fusePieces(pieces: Piece[], spec: BuildSpec, along: (p: THREE.Vector3) 
   const w = new THREE.Vector3(), local = new THREE.Vector3(), sum = new THREE.Color();
   const cr: Corner = { color: new THREE.Color(), along: 0, pieceStart: 0, across: 0 };
   const inv = pieces.map((p) => new THREE.Matrix4().compose(p.center, p.quat, p.dims).invert());
-  const reach2 = (avg * 2) ** 2;
+  const reach = avg * 2, reach2 = reach * reach;
+  // Pieces sorted into a grid of `reach`-sized cells, so each vertex only looks at the pieces around it (a melted
+  // part can have hundreds of pieces and over 100 000 vertices; checking every pair took ~0.4 s).
+  const N = pieces.length;
+  const pc = new Float64Array(N * 3), pcol = new Float32Array(N * 3);
+  pieces.forEach((p, pi) => {
+    pc[pi * 3] = p.center.x; pc[pi * 3 + 1] = p.center.y; pc[pi * 3 + 2] = p.center.z;
+    pcol[pi * 3] = p.color.r; pcol[pi * 3 + 1] = p.color.g; pcol[pi * 3 + 2] = p.color.b;
+  });
+  const cellKey = (x: number, y: number, z: number) => ((x + 1e5) * 2e5 + (y + 1e5)) * 2e5 + (z + 1e5); // exact below 2^53
+  const grid = new Map<number, number[]>();
+  for (let pi = 0; pi < N; pi++) {
+    const k = cellKey(Math.floor(pc[pi * 3] / reach), Math.floor(pc[pi * 3 + 1] / reach), Math.floor(pc[pi * 3 + 2] / reach));
+    const list = grid.get(k);
+    if (list) list.push(pi);
+    else grid.set(k, [pi]);
+  }
+  const nearCache = new Map<number, number[]>(); // a cell's own pieces and its 26 neighbors'
+  let total = 0, best = -1, bestD = Infinity, sr = 0, sg = 0, sb = 0;
+  const visit = (pi: number, x: number, y: number, z: number) => {
+    const ex = x - pc[pi * 3], ey = y - pc[pi * 3 + 1], ez = z - pc[pi * 3 + 2];
+    const d2 = ex * ex + ey * ey + ez * ez + 1e-9;
+    if (d2 < bestD) { bestD = d2; best = pi; }
+    if (d2 > reach2 && total > 0) return; // far pieces barely count
+    const wt = 1 / (d2 * d2);
+    sr += pcol[pi * 3] * wt; sg += pcol[pi * 3 + 1] * wt; sb += pcol[pi * 3 + 2] * wt;
+    total += wt;
+  };
   for (let i = 0; i < P.count; i++) {
     w.fromBufferAttribute(P, i);
-    sum.setRGB(0, 0, 0);
-    let total = 0, best = -1, bestD = Infinity;
-    pieces.forEach((p, pi) => {
-      const d2 = w.distanceToSquared(p.center) + 1e-9;
-      if (d2 < bestD) { bestD = d2; best = pi; }
-      if (d2 > reach2 && total > 0) return; // far pieces barely count; skip them (big speed-up with many pieces)
-      const wt = 1 / (d2 * d2);
-      sum.r += p.color.r * wt; sum.g += p.color.g * wt; sum.b += p.color.b * wt;
-      total += wt;
-    });
+    total = 0; best = -1; bestD = Infinity; sr = sg = sb = 0;
+    const cx = Math.floor(w.x / reach), cy = Math.floor(w.y / reach), cz = Math.floor(w.z / reach);
+    const ck = cellKey(cx, cy, cz);
+    let near = nearCache.get(ck);
+    if (!near) {
+      near = [];
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const list = grid.get(cellKey(cx + dx, cy + dy, cz + dz));
+            if (list) near.push(...list);
+          }
+      nearCache.set(ck, near);
+    }
+    for (let q = 0; q < near.length; q++) visit(near[q], w.x, w.y, w.z);
+    if (best < 0) for (let pi = 0; pi < N; pi++) visit(pi, w.x, w.y, w.z); // nothing close (very big pieces): look at all
+    sum.setRGB(sr, sg, sb);
     col[i * 3] = sum.r / total;
     col[i * 3 + 1] = sum.g / total;
     col[i * 3 + 2] = sum.b / total;

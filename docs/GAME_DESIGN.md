@@ -68,6 +68,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   ground, shadow included).
 - **Form → Build 构成** (every part; Stem's also covers receptacles, Sepals' covers buds):
   **Smooth 平滑 / Pieces 拼块 / Fused 融合** (restructure phase 2, see docs/WORKFLOW_PLAN.md).
+  Every build grows: a fused whole flower opens from a closed bud, droops and dissolves petal by petal like the
+  separate petals do (its petals stay melted together, so in Scatter death they dissolve in place instead of flying).
   - Pieces: the part is rebuilt from primitives (Cube, Sphere, Gem, Cone, Torus, Capsule) placed along its surface.
     Count 数量 (1 = one piece fitted to the whole part), Size 大小, Variation 大小变化, Tilt 倾斜, Width, Thickness,
     Align 排列 (Follow 顺着走势 / Grid 网格).

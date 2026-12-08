@@ -143,6 +143,43 @@ export function melt(pieces: SdfPiece[], k: number, detail: number): THREE.Buffe
 }
 
 /**
+ * Growing State rig (scene/fusedRig.ts): which petal each surface point moves with. The melted flower is one shape,
+ * but each petal still opens, droops and dissolves on its own, so every vertex is bound to its two nearest petals
+ * and the center (which stays put) with soft weights from the pieces' distances — like skinning a mesh to bones,
+ * so the melted joins stretch smoothly instead of tearing. Writes aOrgan (the two petal indices) and aOrgW (their
+ * weights; the rest belongs to the center).
+ */
+function rigPetals(g: THREE.BufferGeometry, center: SdfPiece, petals: SdfPiece[][], soft: number) {
+  const P = g.getAttribute("position");
+  const organ = new Float32Array(P.count * 2), weight = new Float32Array(P.count * 2);
+  const inBox = (p: SdfPiece, x: number, y: number, z: number, pad: number) =>
+    x >= p.min.x - pad && x <= p.max.x + pad && y >= p.min.y - pad && y <= p.max.y + pad && z >= p.min.z - pad && z <= p.max.z + pad;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    let a = -1, da = Infinity, bi = -1, db = Infinity;
+    for (let pi = 0; pi < petals.length; pi++) {
+      let d = Infinity;
+      for (const piece of petals[pi]) if (inBox(piece, x, y, z, soft * 3)) d = Math.min(d, piece.sdf(x, y, z));
+      if (d < da) { bi = a; db = da; a = pi; da = d; }
+      else if (d < db) { bi = pi; db = d; }
+    }
+    const dc = center.sdf(x, y, z);
+    // Soft-min weights: the closest piece wins, pieces within ~`soft` share.
+    const m = Math.min(da, db, dc);
+    const wa = a >= 0 ? Math.exp(-(da - m) / soft) : 0;
+    const wb = bi >= 0 ? Math.exp(-(db - m) / soft) : 0;
+    const wc = Math.exp(-(dc - m) / soft);
+    const sum = wa + wb + wc;
+    organ[i * 2] = Math.max(0, a);
+    organ[i * 2 + 1] = Math.max(0, bi);
+    weight[i * 2] = wa / sum;
+    weight[i * 2 + 1] = wb / sum;
+  }
+  g.setAttribute("aOrgan", new THREE.BufferAttribute(organ, 2));
+  g.setAttribute("aOrgW", new THREE.BufferAttribute(weight, 2));
+}
+
+/**
  * Whole fused flower in flower-local space (+Y = flower axis), with vertex colors from the petal color and aAlong
  * from the center outward. Petal ellipsoids use the build's width / thickness (fractions of petal length).
  */
@@ -153,18 +190,22 @@ export function buildFusedFlower(petals: PetalSpec, b: BuildSpec, innerRadius: n
   const r = new THREE.Vector3(L / 2, (L * b.thickness) / 2, (L * b.width) / 2);
   const local = new THREE.Vector3(L / 2, 0, 0); // ellipsoid center in petal space (petal grows along +X)
   const tips: THREE.Vector3[] = [];
+  const own: SdfPiece[][] = []; // per petal: its ellipsoid and its stalk
   const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
   for (const p of petalPlacements(petals, innerRadius + b.stalk)) {
     const m = ringMatrix(p);
     m.decompose(pos, quat, scl);
     const c = local.clone().applyMatrix4(m);
     tips.push(c);
-    pieces.push(ellipsoidPiece(c, quat, r.clone().multiply(scl), k));
+    const e = ellipsoidPiece(c, quat, r.clone().multiply(scl), k);
     // Stalk: from the center (at this layer's height) to the petal center.
-    pieces.push(stalkPiece(new THREE.Vector3(0, p.height, 0), c, b.stalkWidth, b.stalkWidth * 0.6, k));
+    const st = stalkPiece(new THREE.Vector3(0, p.height, 0), c, b.stalkWidth, b.stalkWidth * 0.6, k);
+    pieces.push(e, st);
+    own.push([e, st]);
   }
 
   const g = melt(pieces, k, b.detail);
+  rigPetals(g, pieces[0], own, Math.max(k, L * 0.05));
   // "Part" colors: the petal color, a little darker toward the center. aAlong = distance from the axis (center →
   // petal tips), so Material → Color "Along" colors the flower from the middle outward.
   const P = g.getAttribute("position");

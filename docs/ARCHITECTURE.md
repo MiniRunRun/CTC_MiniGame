@@ -93,6 +93,14 @@ small JSON file, which the garden can reuse later.
   isolation 0, cached per resolution) makes the triangles. `buildFusedFlower(petals, build, …)` = whole-flower
   fusion (center ball + ellipsoid per petal on the petal ring pushed out by `stalk` + tapered stalks), vertex colors
   petal color → color2 radially, instanced on `parts.heads` (Dream "length" is radial then).
+  Growing State rig (`src/scene/fusedRig.ts`): `rigPetals()` in fused.ts binds every vertex to its two nearest
+  petals and the center (`aOrgan` vec2 = petal indices, `aOrgW` vec2 = weights, soft-min of the pieces' SDFs).
+  `assemble(..., fusedFlower)` writes `Assembly.fused` (per head, per petal: current ring matrix × inverse of the
+  open one the shape was melted at, as 3 rows + (gone)); Plant.tsx loads it into a float DataTexture (row =
+  `gl_InstanceID`, 4 texels per petal) and the shader blends the petals' moves (linear blend skinning). Petal gone →
+  `fzGone` → dissolve.ts. Melted petals never fly: they open, droop / shrink, and dissolve in place.
+  Speed: the colour pass after melting looks up nearby pieces through a grid (not every piece); a growing stem /
+  roots are re-melted every frame at `GROWING_DETAIL` (40) and keep their materials (`live` geometry in Plant.tsx).
 - **Shared helpers:** `src/plant/ramp.ts` (`pingpong`, `sampleRamp`, `wrap01`) for builders; `src/scene/glsl.ts`
   (`HASH`, `NOISE`, `PINGPONG`, `ramp5(name)`) pasted into every shader (dream, glitch, animation, Effects);
   `RampEditor` in `src/ui/controls.tsx` for every color ramp/palette in the panel.

@@ -37,6 +37,12 @@ export interface Assembly {
    * seed 0 – 996 for its own noise, fraction = 0 whole → 1 gone; scene/dissolve.ts). 0 elsewhere.
    */
   gone: Record<AnchoredList, number[]>;
+  /**
+   * Growing State with a fused whole flower (scene/fusedRig.ts): per flower head, per petal, how that petal has moved
+   * from where the melted shape has it — a 3×4 matrix (3 rows) and (gone, 0, 0, 0): 16 floats per petal, rows of
+   * `petals` petals per head. Null otherwise.
+   */
+  fused: { petals: number; data: Float32Array } | null;
 }
 
 /** The wind the petals are carried by (spec.plantAnimation): strength 0 – 1 and the direction it blows toward. */
@@ -96,7 +102,16 @@ function flyPetal(m: THREE.Matrix4, t: number, far: number, center: THREE.Vector
   return m.compose(_t, _q, _s);
 }
 
-export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }): Assembly {
+/** Writes `m` (rows 0–2) and the extra value into `data` at petal slot `at` (16 floats). */
+function writeRig(data: Float32Array, at: number, m: THREE.Matrix4, gone: number) {
+  const e = m.elements; // column-major
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) data[at + r * 4 + c] = e[c * 4 + r];
+  data[at + 12] = gone;
+  data[at + 13] = data[at + 14] = data[at + 15] = 0;
+}
+
+/** `fusedFlower`: the petals are drawn as one melted shape per flower (Build → Fused, whole flower). */
+export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }, fusedFlower = false): Assembly {
   const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
   const anchors: Assembly["anchors"] = lists();
   const wither: Assembly["wither"] = lists();
@@ -104,7 +119,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const tint: Assembly["tint"] = lists();
   const bloom: Assembly["bloom"] = lists();
   const gone: Assembly["gone"] = lists();
-  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint, gone };
+  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint, gone, fused: null };
   /** Add one copy to a list: its matrix, where it is attached, how withered / unfolded / open it is, its tint. */
   const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0, u = 1, c = 0, b = 1, g = 0) => {
     out[list].push(m);
@@ -140,7 +155,13 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   };
 
   const ring32 = (o: number) => ringsFor(Math.round(o * 32) / 32); // growing flowers: a few cached ring layouts
-  for (const f of layout.flowers) {
+  // Fused flower rig: each petal's move = its current ring matrix × the inverse of the open one the shape was melted at.
+  const rigOn = fusedFlower && layout.growing;
+  const restInv = rigOn ? ringsFor(1).petals.map((m) => m.clone().invert()) : [];
+  const rigN = restInv.length;
+  if (rigOn) out.fused = { petals: rigN, data: new Float32Array(Math.max(1, layout.flowers.length * rigN * 16)) };
+  const rigM = new THREE.Matrix4();
+  for (const [fi, f] of layout.flowers.entries()) {
     const m = placementMatrix(f);
     const r = layout.growing ? ring32(f.openness) : ringsFor(f.openness); // finished plant: exact, as designed
     const w = f.wither ?? 0;
@@ -156,10 +177,17 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
       r.petals.forEach((_, i) => {
         const h = hash01(seed, 10 + i), h2 = hash01(seed, 40 + i), h3 = hash01(seed, 70 + i);
         const di = THREE.MathUtils.clamp((drop - h2 * 0.45) / 0.55, 0, 1);
-        if (di >= 0.99) return; // fallen
         const oi = THREE.MathUtils.clamp(f.openness + (h - 0.5) * 0.25 * Math.min(1, f.openness * 4), 0, 1.08);
         const p = ring32(Math.min(1.35, oi + di * 0.45)).petals[i];
         const k = 1 - di;
+        if (out.fused && i < rigN) {
+          // Melted petals can't fly off: a blown one dissolves where it is, a dropping one shrinks and droops.
+          const ti = THREE.MathUtils.clamp((blow - h3 * 0.55) / 0.45, 0, 1);
+          const kk = Math.max(k, 0.02);
+          rigM.copy(p).multiply(new THREE.Matrix4().makeScale(kk, kk, kk)).multiply(restInv[i]);
+          writeRig(out.fused.data, (fi * rigN + i) * 16, rigM, di >= 0.99 ? 1 : THREE.MathUtils.smoothstep(ti, 0.05, 0.95));
+        }
+        if (di >= 0.99) return; // fallen
         let pm = m.clone().multiply(p).multiply(new THREE.Matrix4().makeScale(k, k, k));
         // A few at a time: each petal lets go at its own moment and flies for 45 % of the blow-away time.
         const ti = THREE.MathUtils.clamp((blow - h3 * 0.55) / 0.45, 0, 1); // this petal's flight, 0 → 1

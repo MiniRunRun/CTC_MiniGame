@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-08 — Fused whole flower grows by skinning, petals dissolve in place
+**Choice:** the melted flower is melted once (fully open) and bent per frame in the vertex shader, every vertex
+following its two nearest petals with soft weights (linear blend skinning, data in a float texture per head). In
+scatter death its petals dissolve where they are instead of flying.
+**Why:** re-melting per frame is too slow and pops; skinning keeps one smooth shape whose joins stretch. Melted
+petals flying off would drag the shape apart.
+**Alternatives considered:** pre-melting ~8 openness steps and switching (jumps between steps, 8× build time).
+
 ## 2026-12-07 — No dust particles in scatter death
 **Choice:** removed the drifting dust (Dust.tsx); the dissolve itself (noise holes with pale edges) is the whole effect.
 **Why:** the owner asked to take it out.

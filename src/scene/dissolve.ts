@@ -41,6 +41,9 @@ const VERT_MAIN = /* glsl */ `
   #ifdef USE_INSTANCING
     float dsSeed = floor(aGone);
     float dsOwn = aGone - dsSeed;
+    #ifdef FZ_RIG
+      dsOwn = max(dsOwn, fzGone); // fused whole flower: each petal's own dissolve (fusedRig.ts)
+    #endif
     vec3 dsAt = instanceMatrix[3].xyz;
     if (dsSeed == 0.0) dsSeed = floor(fract(sin(dot(dsAt, vec3(12.99, 78.23, 37.72))) * 43758.55) * 997.0);
     float dsH = dsAt.y;

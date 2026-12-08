@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-08 — Fused whole flower grows; fused stem plays smoothly
+
+**Done:** the owner asked to fix the two Fused problems from the audit.
+- Fused whole flower: new `scene/fusedRig.ts`. The melted flower is skinned to its petals (fused.ts `rigPetals` →
+  `aOrgan` / `aOrgW`); `assemble(..., fusedFlower)` gives each petal's move per head (`Assembly.fused`), Plant.tsx
+  loads it into a float texture, the vertex shader blends the moves; petal dissolve goes to dissolve.ts (`fzGone`);
+  the shadow material gets the same rig. Checked in the browser: day 67 a closed cup opening, day 69 open as
+  designed, day 82 (wither) brown and drooping petal by petal, day 93 (scatter) petals dissolving one by one.
+- Fused stem: materials are no longer rebuilt every growing frame for Pieces / Fused stems and roots (`live`
+  geometry); while growing they melt at detail ≤ 40; the colour pass in `fusePieces` looks up nearby pieces through
+  a grid (receptacle 0.43 s → 0.13 s). Production build, fused stem, Play: median 9 ms per frame, none over 40 ms.
+- Correction to the audit: the "1–2 s per step" was the test tab running in the background of the browser pane
+  (1 frame per second); fixed in GROWTH_RESEARCH §11.4.
+
+**Not finished / known issues:** a fused receptacle with a high piece count is still ~0.13 s to rebuild (slider
+changes only); fused flower petals don't get the per-petal cup / curl of bloom.ts, only their open / droop motion.
+**Next:** waiting on the owner (Dream / Glitch growth shading, or the per-family flower habit table).
+
 ## 2026-12-07 — Audit: which features break or miss the growth effects
 
 **Done:** the owner asked which other features need the growth effects reworked. Audit in docs/GROWTH_RESEARCH.md

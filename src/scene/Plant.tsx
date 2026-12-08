@@ -14,7 +14,8 @@ import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
-import { PART_MESHES, type PartMeshDef } from "./parts";
+import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
+import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { makeGrower, timingOf } from "../plant/growth";
@@ -99,6 +100,8 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
 }
 
 const bufferSize = new THREE.Vector2();
+/** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
+const GROWING_DETAIL = 40;
 
 /** One registry entry: source geometry → build → materials → instances. */
 function PartMesh({ def, spec, layout, assembly, plant }: {
@@ -113,14 +116,18 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   const fine = ps.color.by === "piece";
 
   // Geometries. Form → Build = Pieces / Fused rebuilds each one (plant/build.ts); every geometry also gets
-  // "aAlong" (base → tip) for Material → Color. `own` = ours to free later.
+  // "aAlong" (base → tip) for Material → Color. `own` = ours to free later. `live` = made from the layout's stem /
+  // roots, which change every growing frame (also when rebuilt as Pieces / Fused).
   const geos = useMemo(() => {
     const src = def.source(spec, layout);
+    const live = !!src.borrowed;
     return src.pieces.map(({ geometry, color }) => {
-      if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed };
-      const out = buildPart(geometry, { spec: ps.build, color, axis: def.axis, fine });
+      if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed, live };
+      // A growing stem / roots are melted again every frame: keep that quick with a coarser grid.
+      const build = live && layout.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
+      const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine });
       if (!src.borrowed) geometry.dispose();
-      return { geometry: ensureAlong(out, def.axis), color, own: true };
+      return { geometry: ensureAlong(out, def.axis), color, own: true, live };
     });
   }, [...def.inputs(spec, layout), ps.build, fine]);
   useDisposeOnChange(useMemo(() => geos.filter((g) => g.own).map((g) => g.geometry), [geos]));
@@ -129,17 +136,22 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
   const growing = spec.growth.on;
   // Materials (natural / pearl / dream / glitch + Color + Animation), see partMaterial.ts.
   const { list, kind, size, animSize } = def.place(spec);
+  // Fused whole flower while growing: one melted shape per head, skinned to its petals (fusedRig.ts).
+  const rigged = growing && def.id === "petal" && list === "heads";
+  const rig = useMemo(() => (rigged ? makeFusedRig() : null), [rigged]);
+  useEffect(() => () => { if (rig) disposeFusedRig(rig); }, [rig]);
+  useLayoutEffect(() => { if (rig) updateFusedRig(rig, assembly.fused, assembly.heads.length); }, [rig, assembly]);
   const a = ps.animation;
   // A mesh sitting on the stem already moves with it; don't sway/glitch it a second time.
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
-  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => !g.own) ? `borrowed:${geos.length}:${geos.map((g) => g.geometry.hasAttribute("color")).join()}` : geos), [geos]);
+  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => g.geometry.hasAttribute("color")).join()}` : geos), [geos]);
   const mats = useMemo(
     () =>
       geos.map(({ geometry, color }) => {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
         const vertexColors = geometry.hasAttribute("color");
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        return buildPartMaterials(
+        const pm = buildPartMaterials(
           ps.material,
           { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds: geometry.boundingSphere!, haloGeometry: def.halo ? geometry : undefined },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
@@ -148,9 +160,16 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
           def.bloom && list === "petals" ? size : undefined,
           growing,
         );
+        if (rig && geometry.hasAttribute("aOrgan"))
+          for (const m of [pm.material, pm.mix, pm.halo]) {
+            if (!m) continue;
+            applyFusedRig(m, rig);
+            if (m.userData.dsDepth) applyFusedRig(m.userData.dsDepth, rig); // the shadow follows the petals too
+          }
+        return pm;
       }),
-    // Borrowed geometry (stem, roots) is rebuilt every growing frame; its materials don't depend on it, so keep them.
-    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing],
+    // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
+    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig],
   );
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
@@ -207,9 +226,10 @@ export default function Plant() {
   const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
   const windAmt = blowing ? (spec.plantAnimation.wind ?? WIND_DEFAULT.wind) : 0;
   const windDir = blowing ? THREE.MathUtils.degToRad(spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir) : 0;
+  const fusedFlower = flowerFused(spec);
   const assembly = useMemo(
-    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }),
-    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir],
+    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }, fusedFlower),
+    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir, fusedFlower],
   );
   useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
 
