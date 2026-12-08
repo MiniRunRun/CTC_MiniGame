@@ -7,7 +7,7 @@ import DrawPad from "./DrawPad";
 import { petalWidth } from "../plant/petal";
 import { leafWidth } from "../plant/leaf";
 import { budWidth, sepalWidth } from "../plant/sepal";
-import { ColorEditor, MaterialEditor } from "./MaterialEditors";
+import { ColorEditor, MaterialEditor, MonoSliders } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
 import { MaskControls } from "../lab/LabPanel";
@@ -701,11 +701,7 @@ function MonoControls() {
       <p className="hint">Black-and-white photo: whites glow into the dark around them, slight softness, film grain.</p>
       <button type="button" className="ghost" onClick={applyMonoPatterns}>Apply pattern set 一键黑白图案</button>
       <p className="hint">Gives every part a surface pattern (stripes on leaves, bands on petals, dots on the center, ikat on sepals, dashes on the stem), dark base, white print; black background, ground hidden.</p>
-      <Slider label="Contrast 对比度" value={m.contrast} min={0.5} max={3} step={0.05} format={(v) => v.toFixed(2)} onChange={(contrast) => set({ contrast })} />
-      <Slider label="Brightness 亮度" value={m.brightness} min={-0.5} max={0.5} step={0.01} format={(v) => v.toFixed(2)} onChange={(brightness) => set({ brightness })} />
-      <Slider label="Halation 白光晕" value={m.halation} min={0} max={1} step={0.01} format={pct} onChange={(halation) => set({ halation })} />
-      <Slider label="Soft 柔焦" value={m.soft} min={0} max={1} step={0.01} format={pct} onChange={(soft) => set({ soft })} />
-      <Slider label="Grain 颗粒" value={m.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+      <MonoSliders m={m} set={set} />
     </>
   );
 }

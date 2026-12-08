@@ -244,7 +244,10 @@ small JSON file, which the garden can reuse later.
 - **Lab (`src/lab/`, `src/ui/ModeTabs.tsx`):** App switches on the URL hash (`useMode`). `labStore.ts` (zustand:
   `a` = {color, material}, `mix`, recipes in localStorage, random / swap / sendTo(part) / loadFrom(part)),
   `LabPanel.tsx` (A / B editors from `ui/MaterialEditors.tsx`, `MaskControls` also used by Garden),
-  `LabView.tsx` (four specimen meshes through the same buildPartMaterials + `tickMaterials`).
+  `LabView.tsx` (four specimen meshes through the same buildPartMaterials + `tickMaterials`; `<Effects settings>`
+  with the Lab's own `effect` / `mono` when Mono is on). `monoPrint()` sets the B&W print experiment.
+  Mix masks: `applyMask(..., round)` adds MX_SURFACE (mask map "surface" or a Surface pattern) and MX_ROUND, with the
+  same (across, along) mapping as surface.ts.
 - **Surface map (surface.ts SF_SURFACE / SF_ROUND):** when `pattern.map = "surface"` or the type is a Surface pattern (`isSurfacePattern`, ids ≥ `SURFACE_FIRST` in patterns.ts), the vertex shader passes `vSfS` = (across, 0, along) for blades or (cos 2πa, sin 2πa, along) for round parts (`round: !doubleSide` from partMaterial.ts), and replaces vSfObj / vSfLoc by a matching sheet / tube point so 3D and TSL patterns follow the surface too. Surface patterns: `surfPattern(type, q)` in glsl.ts with q = (across × round(scale), along × scale × 2). `uSfSharp` re-thresholds the pattern (smoothstep around 0.5), `uSfBleed` shifts it along per 1/10-repeat thread + noise.
 - **Mono (`effect.mode = "mono"`, `effect.mono` = MONO_DEFAULT):** Effects.tsx MonoShader after the RenderPass (blurs and ramp disabled): perceptual grey with contrast / brightness, 4-tap softness, halation from 2 × 12 rotated taps at 6 and 16 px on the over-bright parts, vignette, grain; sRGB out.
 - **Screen effects (`src/scene/Effects.tsx`):** when `effect.mode = "dream"`, an EffectComposer renders the scene

@@ -13,6 +13,7 @@ import { ensureAlong, type BuildAxis } from "../plant/build";
 import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { AnimKind, PlantMotion } from "../scene/animation";
 import { useLab } from "./labStore";
+import Effects from "../scene/Effects";
 
 interface Specimen {
   name: string;
@@ -88,6 +89,9 @@ export default function LabView() {
   const specimens = useMemo(makeSpecimens, []);
   useEffect(() => () => specimens.forEach((s) => s.geometry.dispose()), [specimens]);
   const background = useLab((s) => s.background);
+  const effect = useLab((s) => s.effect);
+  const mono = useLab((s) => s.mono);
+  const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono }), [effect, mono]);
   return (
     <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]}>
       <color attach="background" args={[background]} />
@@ -97,6 +101,7 @@ export default function LabView() {
       {specimens.map((s, i) => (
         <SpecimenMesh key={s.name} s={s} at={[(i % 2 ? 1 : -1) * 0.17, i < 2 ? 0.17 : -0.17]} />
       ))}
+      {effect !== "none" && <Effects settings={fx} />}
       <OrbitControls target={[0, 0, 0]} minDistance={0.3} maxDistance={4} enablePan={false} />
     </Canvas>
   );

@@ -7,12 +7,15 @@
 //   blend  cut 切分 → B is opaque where mask > ½ (discard elsewhere), a crisp border, no sorting problems
 //          mix 渐变 → B's alpha = mask (see-through, soft)      add 叠光 → B's color × mask is added as light
 //          multiply 正片叠底 → A × B where the mask is (B tints / darkens A)
+// Mask Map 贴法 "surface" (and the Surface patterns): the mask is drawn in (aAcross, aAlong) like surface.ts, so it
+// follows each blade and wraps round stems (MX_SURFACE, MX_ROUND).
 // B is drawn after A (renderOrder) with depth test ≤ and a small polygon offset so it wins on the same surface.
 // Hook: B's vertex shader passes the part-space position / along / up; the mask code goes at the very end of B's
 // fragment shader (after its lighting, look and color-space code).
 import * as THREE from "three";
 import type { MixSpec } from "../plant/spec";
 import { ALONG, PATTERN, PATTERN_TYPE } from "./glsl";
+import { isSurfacePattern } from "./patterns";
 import { TSL, TSL_HELPERS, tslFunction, tslUniforms } from "./tslTextures";
 import { patchShader } from "./shaderPatch";
 
@@ -29,6 +32,13 @@ varying vec3 vMxLoc;
 varying vec3 vMxOff;
 varying float vMxAlong;
 varying float vMxUp;
+#ifdef MX_SURFACE
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
+varying vec3 vMxS;
+#endif
 `;
 const VERT_MAIN = /* glsl */ `
 {
@@ -41,6 +51,17 @@ const VERT_MAIN = /* glsl */ `
   vMxOff = mxOff;
   vMxAlong = aAlong;
   vMxUp = normalize(objectNormal).y * 0.5 + 0.5;
+  #ifdef MX_SURFACE
+    #ifdef MX_ROUND
+      vMxS = vec3(cos(6.2831853 * aAcross), sin(6.2831853 * aAcross), aAlong);
+      vMxObj = vec3(vMxS.x * 0.3, aAlong, vMxS.y * 0.3) + mxOff;
+      vMxLoc = vec3(vMxS.x * 0.6, aAlong * 2.0 - 1.0, vMxS.y * 0.6);
+    #else
+      vMxS = vec3(aAcross, 0.0, aAlong);
+      vMxObj = vec3((aAcross - 0.5) * 0.4, aAlong, 0.0) + mxOff;
+      vMxLoc = vec3((aAcross - 0.5) * 0.8, aAlong * 2.0 - 1.0, 0.0);
+    #endif
+  #endif
 }
 `;
 const FRAG_HEAD = /* glsl */ `
@@ -52,6 +73,9 @@ varying vec3 vMxLoc;
 varying vec3 vMxOff;
 varying float vMxAlong;
 varying float vMxUp;
+#ifdef MX_SURFACE
+varying vec3 vMxS;
+#endif
 uniform float uMxP[10];
 uniform vec3 uMxC[4];
 MX_TSL_CODE
@@ -66,6 +90,16 @@ const FRAG_END = /* glsl */ `
         vec3 mxO = vMxOff + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25);
         mxV = txPatternMx(vMxLoc.zxy, mxO.zxy, uMxP, uMxC, uMxTime).a;
       #else
+        #ifdef MX_SURFACE
+        if (uMxType >= SURFACE_FIRST) {
+          #ifdef MX_ROUND
+            float mxU = atan(vMxS.y, vMxS.x) / 6.2831853 + 0.5;
+          #else
+            float mxU = vMxS.x;
+          #endif
+          mxV = surfPattern(uMxType, vec2(mxU * max(1.0, floor(uMxScale + 0.5)), vMxS.z * uMxScale * 2.0 - uMxTime * uMxFlow * 0.6));
+        } else
+        #endif
         mxV = patternAt(uMxType, vMxObj * uMxScale + vec3(0.0, uMxTime * uMxFlow * 0.6, uMxTime * uMxFlow * 0.25));
       #endif
     }
@@ -81,8 +115,11 @@ const FRAG_END = /* glsl */ `
 }
 `;
 
-/** Turns material B into the masked top layer of a Mix. `size` = the part's length (pattern scale). */
-export function applyMask(material: THREE.Material, mix: MixSpec, size: number, bounds?: THREE.Sphere) {
+/**
+ * Turns material B into the masked top layer of a Mix. `size` = the part's length (pattern scale); `round` = the
+ * part is round (stem, ball): surface masks wrap around it by angle.
+ */
+export function applyMask(material: THREE.Material, mix: MixSpec, size: number, bounds?: THREE.Sphere, round = false) {
   const tsl = TSL[mix.mask] ? mix.mask : null;
   const { P, C } = tslUniforms(tsl ?? "", mix.maskParams, undefined, (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
   const u = {
@@ -114,11 +151,14 @@ export function applyMask(material: THREE.Material, mix: MixSpec, size: number, 
     material.blending = THREE.MultiplyBlending;
     material.premultipliedAlpha = true; // three only supports Multiply with premultiplied alpha
   }
-  const head = FRAG_HEAD.replace("MX_TSL_CODE", tsl ? `#define MX_TSL\n${TSL_HELPERS}\n${tslFunction(tsl, "txPatternMx")}` : "");
-  patchShader(material, `mix-${tsl ?? ""}`, (shader) => {
+  const masked = mix.mask !== "along" && mix.mask !== "up";
+  const surface = masked && (mix.maskMap === "surface" || isSurfacePattern(mix.mask as Parameters<typeof isSurfacePattern>[0]));
+  const defs = surface ? `#define MX_SURFACE\n${round ? "#define MX_ROUND\n" : ""}` : "";
+  const head = defs + FRAG_HEAD.replace("MX_TSL_CODE", tsl ? `#define MX_TSL\n${TSL_HELPERS}\n${tslFunction(tsl, "txPatternMx")}` : "");
+  patchShader(material, `mix-${tsl ?? ""}-${surface ? (round ? "sr" : "s") : ""}`, (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${VERT_HEAD}`)
+      .replace("#include <common>", `#include <common>\n${defs}${VERT_HEAD}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
     // Our own ShaderMaterials (dream, glitch) have no <common> in the fragment shader: put the header first.
     const f = shader.fragmentShader;

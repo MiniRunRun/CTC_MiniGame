@@ -6,7 +6,8 @@
 //   04 Experiment 实验     random / swap / save / send to flower
 import { useState, type ReactNode } from "react";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
-import { ColorEditor, MaterialEditor } from "../ui/MaterialEditors";
+import { ColorEditor, MaterialEditor, MonoSliders } from "../ui/MaterialEditors";
+import { isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type MaskBy, type PartName } from "../plant/spec";
 import { useLab } from "./labStore";
 import ModeTabs from "../ui/ModeTabs";
@@ -66,6 +67,17 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
   return (
     <>
       <PatternPicker label="Mask 遮罩 (where B shows)" value={mix.mask} onChange={(mask) => set({ mask })} extra={MASK_EXTRA} />
+      {pattern && !isSurfacePattern(mix.mask as Parameters<typeof isSurfacePattern>[0]) && (
+        <Choice
+          label="Map 贴法"
+          value={mix.maskMap ?? "solid"}
+          onChange={(maskMap) => set({ maskMap })}
+          options={[
+            { value: "solid", label: "Solid 3D 实体" },
+            { value: "surface", label: "Surface 沿表面" },
+          ]}
+        />
+      )}
       {pattern && !TSL[mix.mask] && <Slider label="Scale 密度" value={mix.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => set({ scale })} />}
       {TSL[mix.mask] && <TslControls type={mix.mask} params={mix.maskParams} setParams={(maskParams) => set({ maskParams })} noColors />}
       <Slider label="Balance A↔B 比例" value={mix.balance} min={0} max={1} step={0.01} format={pct} onChange={(balance) => set({ balance })} />
@@ -127,6 +139,25 @@ function ExperimentSection() {
         <button type="button" className="ghost" onClick={() => lab.set({ spin: !lab.spin })}>{lab.spin ? "Stop 停转" : "Spin 旋转"}</button>
       </div>
       <ColorPicker label="Background 背景" value={lab.background} onChange={(background) => lab.set({ background })} />
+      <Choice
+        label="Effect 后期效果"
+        value={lab.effect}
+        onChange={(effect) => lab.set({ effect })}
+        options={[
+          { value: "none", label: "None 无" },
+          { value: "mono", label: "Mono 黑白照片" },
+        ]}
+      />
+      <div className="presets">
+        <span className="ctl-label">Black & white 黑白图案</span>
+        <button type="button" className="ghost" onClick={lab.monoPrint}>Apply B&W print 一键黑白图案</button>
+      </div>
+      {lab.effect === "mono" && (
+        <>
+          <p className="hint">Black-and-white photo: whites glow into the dark around them, slight softness, film grain.</p>
+          <MonoSliders m={lab.mono} set={(p) => lab.set({ mono: { ...lab.mono, ...p } })} />
+        </>
+      )}
 
       <div className="presets">
         <span className="ctl-label">Save 收藏</span>

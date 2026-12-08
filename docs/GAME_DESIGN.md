@@ -122,7 +122,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   Cells / Spots / Scales / Cracks / Marble / Wood / Along / Up) with Scale, Balance, Softness, Invert, Flow and Blend
   Cut 切分 / Mix 渐变 / Add 叠光 / Multiply 正片叠底. "Edit in Lab" opens the part in the Lab.
 - **Lab 实验室** (tab at the top, `#lab`): experiment with A + B + Mix on four specimens (petal, leaf, ball, bud);
-  Random, Swap, Save / Load recipes, Send to flower part, Load from flower part.
+  Random, Swap, Save / Load recipes, Send to flower part, Load from flower part. Effect None / Mono 黑白照片 (+ its
+  sliders) and "Apply B&W print 一键黑白图案". Masks have Map 贴法 Solid / Surface like patterns.
 - **Drawn looks 画风** (Material Style options per part): **Halftone 网点** (CMYK dots on paper), **Dither 抖动**
   (ordered dots between Ink and Paper), **Paint 绘画** (shading bands with brush edges + streaks), **Ink 水墨**
   (outline + flat wash on paper), **Toon 木刻卡通** (woodblock cel shading: 2–4 flat light bands with rough cut

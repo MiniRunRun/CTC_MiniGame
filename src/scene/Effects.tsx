@@ -16,7 +16,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { usePlant } from "../state/store";
-import { MONO_DEFAULT } from "../plant/spec";
+import { MONO_DEFAULT, type EffectSpec } from "../plant/spec";
 import { HASH, PINGPONG, rampN } from "./glsl";
 
 const VERTEX = /* glsl */ `
@@ -124,9 +124,11 @@ void main() {
 
 const BLUR_ROUNDS = 3;
 
-export default function Effects() {
+/** `settings` overrides the flower's effect (the Lab passes its own Mono settings). */
+export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
   const { gl, scene, camera, size } = useThree();
-  const fx = usePlant((s) => s.spec.effect);
+  const flowerFx = usePlant((s) => s.spec.effect);
+  const fx = settings ?? flowerFx;
 
   const chain = useMemo(() => {
     const composer = new EffectComposer(gl);

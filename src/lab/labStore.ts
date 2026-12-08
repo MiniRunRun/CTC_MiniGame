@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, RAMP_PRESETS, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { DEFAULT_SPEC, MONO_DEFAULT, RAMP_PRESETS, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 
@@ -45,10 +45,14 @@ interface LabState {
   recipes: Recipe[];
   spin: boolean;
   background: string;
+  effect: "none" | "mono"; // screen effect on the tray (Mono 黑白照片, scene/Effects.tsx)
+  mono: MonoSpec;
   setA: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setB: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setMix: (patch: Partial<MixSpec>) => void;
-  set: (patch: Partial<Pick<LabState, "spin" | "background">>) => void;
+  set: (patch: Partial<Pick<LabState, "spin" | "background" | "effect" | "mono">>) => void;
+  /** One-click black-and-white print: dark base with a crisp white surface pattern, black tray, Mono effect. */
+  monoPrint: () => void;
   swap: () => void;
   randomize: (what: "all" | "mask" | "styles") => void;
   save: (name: string) => void;
@@ -81,6 +85,22 @@ export const useLab = create<LabState>((set, get) => ({
   recipes: loadRecipes(),
   spin: true,
   background: "#1d1f24",
+  effect: "none",
+  mono: MONO_DEFAULT,
+  monoPrint: () =>
+    set((s) => ({
+      a: {
+        color: { ...s.a.color, by: "along", ramp: ["#262626", "#3a3a3a"], repeat: 1 },
+        material: {
+          ...s.a.material,
+          type: "natural",
+          pattern: { ...s.a.material.pattern, type: "stripes", scale: 6, color: "#ffffff", amount: 1, sharp: 0.85, bleed: 0, map: "surface", holes: 0, fade: 0, depth: 0, glow: 0.15 },
+        },
+      },
+      mix: { ...s.mix, on: false },
+      background: "#000000",
+      effect: "mono",
+    })),
   setA: (key, patch) => set((s) => ({ a: { ...s.a, [key]: { ...s.a[key], ...patch } } })),
   setB: (key, patch) => set((s) => ({ mix: { ...s.mix, [key]: { ...s.mix[key], ...patch } } })),
   setMix: (patch) => set((s) => ({ mix: { ...s.mix, ...patch } })),

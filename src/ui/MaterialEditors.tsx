@@ -11,6 +11,7 @@ import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
 import { LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import type { MonoSpec } from "../plant/spec";
 import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -412,5 +413,18 @@ function LeafLookControls({ l, set }: { l: LeafLookSpec; set: (patch: Partial<Le
       <Slider label="Variation 每片色差" value={l.vary} min={0} max={1} step={0.01} format={pct} onChange={(vary) => set({ vary })} />
       <p className="hint">With Translucency on, look toward the light: thin leaf glows yellow-green, veins stay dark. A photo (below) replaces the generated veins.</p>
     </div>
+  );
+}
+
+/** Mono 黑白照片 effect sliders (flower Effect section and the Lab). */
+export function MonoSliders({ m, set }: { m: MonoSpec; set: (patch: Partial<MonoSpec>) => void }) {
+  return (
+    <>
+      <Slider label="Contrast 对比度" value={m.contrast} min={0.5} max={3} step={0.05} format={(v) => v.toFixed(2)} onChange={(contrast) => set({ contrast })} />
+      <Slider label="Brightness 亮度" value={m.brightness} min={-0.5} max={0.5} step={0.01} format={(v) => v.toFixed(2)} onChange={(brightness) => set({ brightness })} />
+      <Slider label="Halation 白光晕" value={m.halation} min={0} max={1} step={0.01} format={pct} onChange={(halation) => set({ halation })} />
+      <Slider label="Soft 柔焦" value={m.soft} min={0} max={1} step={0.01} format={pct} onChange={(soft) => set({ soft })} />
+      <Slider label="Grain 颗粒" value={m.grain} min={0} max={1} step={0.01} format={pct} onChange={(grain) => set({ grain })} />
+    </>
   );
 }

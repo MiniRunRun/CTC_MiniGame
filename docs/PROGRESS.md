@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-07 — Black-and-white surface look in the Lab
+
+**Done:** the owner asked for the new look in the Lab too.
+- Surface patterns / Map / Sharp / Bleed already show in the Lab's A and B editors (same MaterialEditor).
+- Mix mask: new **Map 贴法** Solid / Surface (`mix.maskMap`); the Surface patterns are always surface-mapped as masks
+  (mix.ts MX_SURFACE / MX_ROUND, round = not double-sided, same as surface.ts). Works on flowers too.
+- Lab Experiment: **Effect 后期效果** None / Mono 黑白照片 with the same sliders (shared `MonoSliders`), and
+  **Apply B&W print 一键黑白图案** (A = dark base + white surface stripes, Mix off, black tray, Mono on).
+  `Effects` now takes optional `settings`, so the Lab passes its own.
+Checked in the browser: the B&W print on all four specimens, and a surface Dots mask (B white) on top.
+
+**Not finished / known issues:** dots masks look a little stretched on long specimens (repeats along = 2 × scale).
+
 ## 2026-12-07 — Surface patterns + Mono black-and-white photo effect
 
 **Done:** the owner showed a black-and-white reference: printed patterns that follow each shape (stripes along leaves,

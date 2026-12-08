@@ -63,7 +63,7 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
     const b = buildMaterial(mix.material, { ...o, paint: mix.color, haloGeometry: undefined });
-    applyMask(b.material, mix, o.size, o.bounds);
+    applyMask(b.material, mix, o.size, o.bounds, !o.doubleSide);
     pm.mix = b.material;
     pm.disposables.push(...b.disposables);
   }

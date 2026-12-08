@@ -471,6 +471,7 @@ export interface MixSpec {
   maskParams?: Record<string, number[]>; // TSL Texture masks: their own sliders (per pattern), see PatternSpec.params
   flow: number; // 0 – 1, the mask drifts through the part
   blend: "cut" | "mix" | "add" | "multiply";
+  maskMap?: "solid" | "surface"; // pattern masks: solid 3D 实体 or along the surface 沿表面 (missing = solid)
 }
 
 export interface PartSpec<S> {
