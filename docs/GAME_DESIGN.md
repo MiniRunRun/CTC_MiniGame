@@ -163,6 +163,26 @@ updates when the stroke ends. Strokes add up until **Clear 清除**. Picking a p
 The app turns the outline into a 3D shape by bending and cupping it with the sliders. Players do **not**
 sculpt in full 3D; that is too hard for players and too heavy for a minigame (see `DECISIONS.md`).
 
+## Player flow / 玩家流程 (owner's sketches, 2026-12-08)
+
+Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see only this flow. The Flower Building Tool above and the Lab are the **owner's tools** (making presets and material recipes) and are not in the player's site.
+
+1. **Title** "Cyber Garden".
+2. **Intro:** how things work.
+3. **Construct 造花:**
+   - A row of the player's flowers; the player can make many.
+   - Editing one flower:
+     - Hover a part and it glows; click it to select it.
+     - Left panel: **Form 形态**. Right panel: **Styling 风格材质**.
+     - **Name your plant** at the top, **Save the plant** at the bottom.
+     - A timeline to drag through the plant's growth and death.
+4. **Botanical Garden 植物园** (sowing):
+   - Top: title, date and clock.
+   - Top corners: an XYZ axis to change the view, and a **Global Control** for wind 风, sun 阳光 and irrigation 灌溉.
+   - Left: **Plant** (a panel previewing the built flowers to sow), **Select** and **Clean**.
+   - Right: **Scene / Light / Filter** (contents still to design), and a Species / Color / Materials panel.
+   - Bottom: a timeline.
+
 ## Digital Garden / 数字花园 (players)
 
 The Garden 花园 page is the owner's tool for making presets (My presets 我的预设). The **Digital Garden** page is the

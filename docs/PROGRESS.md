@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Garden UX: owner's sketches reviewed
+
+**Done:** The owner shared six sketches: title, intro, Construct row, flower editor and Botanical Garden (two states). They also said players never see the Builder or the Lab.
+- Recorded the sketches and my suggestions in `docs/GARDEN_UX.md` §8.
+- **Suggestions:**
+  - Title over a live 3D garden, with an intro of learn-by-doing tips.
+  - Construct: a "+ new" slot that starts from a species template, a "go plant" button, a plant cap, and part tabs next to the hover-picking.
+  - Styling uses Lab recipe thumbnails.
+  - The clock drives play / pause and maybe the sun.
+  - Global Control becomes a weather dial.
+  - Scene = world / ground, Light = soft / cinema + time, Filter = Dream / Mono / Glitch.
+  - The "global" Species / Color / Materials panel becomes the Select inspector, so it doesn't overwrite every plant.
+  - Clean = the erase brush.
+- **Decision:** `DECISIONS.md` (player flow; Builder and Lab are owner-only).
+- **Game design:** new "Player flow" section in `GAME_DESIGN.md`.
+
+Docs only, no code.
+
+**Next:** The owner answers `GARDEN_UX.md` §8.4. Then build: Construct editor (part glow + Form / Styling), Construct row, Botanical Garden layout, then Title / Intro.
+
 ## 2026-12-08 — Airbrush: no strokes by default
 
 **Done:** the owner asked to drop the strokes. Airbrush now starts with 0 contour lines (`AIRBRUSH_DEFAULT.lines`

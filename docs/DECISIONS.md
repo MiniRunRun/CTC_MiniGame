@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: Title → Intro → Construct → Botanical Garden; Builder and Lab are owner-only
+
+**Choice:** The owner's sketches (recorded in `docs/GARDEN_UX.md` §8) set the player flow:
+1. Title "Cyber Garden"
+2. Intro
+3. Construct: a row of the player's flowers, any number of them. Editing one uses hover-to-glow part picking, a Form panel on the left and a Styling panel on the right, Name and Save, and a timeline of that plant's life.
+4. Botanical Garden: date and clock, an XYZ view gizmo, and a Global Control for wind, sun and irrigation. Plant / Select / Clean tools on the left, Scene / Light / Filter on the right, and a timeline at the bottom.
+
+Players never see today's Builder 造花工具 or the Lab 实验室; those are the owner's tools.
+**Why:** Players should plant only flowers they made themselves, and the owner's tools have too many controls for players. This replaces the earlier "Garden as home" proposal in GARDEN_UX.md §2.2 / §5.
+**Alternatives considered:** Garden as the home screen, with the Builder and Lab opened from a seed (GARDEN_UX.md §2.2).
+**Still open:** These are only suggestions and need the owner's answer (GARDEN_UX.md §8.4):
+- Merge Title and Intro, with learn-by-doing tips.
+- Make the right "Species / Color / Materials" panel change only the selected plants.
+- Let Clean mean the erase brush.
+
 ## 2026-12-08 — Airbrush chrome is a painted fake reflection
 **Choice:** the Airbrush metal is the reflection vector (turned to world space) looking up a hand-painted world:
 sky above a bright horizon line, a dark band and ground below, plus one glint, tinted by Dark / Light / part color.
