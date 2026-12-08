@@ -161,5 +161,17 @@ updates when the stroke ends. Strokes add up until **Clear 清除**. Picking a p
 The app turns the outline into a 3D shape by bending and cupping it with the sliders. Players do **not**
 sculpt in full 3D; that is too hard for players and too heavy for a minigame (see `DECISIONS.md`).
 
+## Digital Garden / 数字花园 (players)
+
+The Garden 花园 page is the owner's tool for making presets (My presets 我的预设). The **Digital Garden** page is the
+drawing tool players use to make their own garden:
+- **Seeds 种子:** a preset per plant family, plus the owner's saved presets.
+- **Advanced 高级设置:** fine-tune the seed's shape; these values decide which family the plant is classified as.
+- **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab.
+- **Global environment 全局环境:** sun 阳光, irrigation 灌溉, wind 风 for the whole garden. Each family has its own
+  needs, so the same garden makes some families live long and others die young (before flowering if it is bad
+  enough). Plants already growing react when the settings change.
+- **Time:** the garden grows on its own clock (play / pause / speed); a list shows each family's life there.
+
 ## Later (not designed yet)
-- Planting flowers in the garden, saving/sharing flowers, colors per part, animation (wind, blooming).
+- Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).

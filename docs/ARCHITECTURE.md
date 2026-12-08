@@ -249,6 +249,14 @@ small JSON file, which the garden can reuse later.
   smoothstep(1−balance ± softness/2), invert, flow (uMxTime). Blend cut = discard < ½ (opaque); mix = alpha;
   add = AdditiveBlending; multiply = MultiplyBlending + premultipliedAlpha. Plant.tsx draws `mats.mix` as a second
   Instances (renderOrder 1). Header goes before the source when a fragment shader has no `<common>` (dream, glitch).
+- **Digital Garden (`src/garden/`, hash `#digital`):** `gardenStore.ts` (zustand: `seed` + `seedName`, `kinds`
+  = seed snapshots made on sowing, `plants` {kind, x, z, rot, scale, sowDay, cut?}, `day` / `playing` / `speed`
+  days per s, `env`, `brush`; `kindInfo(spec, env)` cached per spec + env → classId, needs, `fitOf`, `timingIn`,
+  cycle; `tick` marks `cut` (age when decline began) and removes plants past cut + decline). `GardenView.tsx`
+  (soil from ground.ts, brush ring, left-drag dabs every 0.6 × radius, OrbitControls on the right button; each
+  plant = `<PlantView spec>` with growth on, the kind's timing and its quantized day — cycle / 60 steps — and wind
+  from env). `GardenPanel.tsx` (seeds, Advanced shape sliders, brush, environment, time + census).
+  `plant/environment.ts`: `rangeFit`, `windFit`, `fitOf`, `timingIn`. `state/presets.ts`: saved presets (localStorage).
 - **Lab (`src/lab/`, `src/ui/ModeTabs.tsx`):** App switches on the URL hash (`useMode`). `labStore.ts` (zustand:
   `a` = {color, material}, `mix`, recipes in localStorage, random / swap / sendTo(part) / loadFrom(part)),
   `LabPanel.tsx` (A / B editors from `ui/MaterialEditors.tsx`, `MaskControls` also used by Garden),

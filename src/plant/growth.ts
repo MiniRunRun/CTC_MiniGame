@@ -247,7 +247,8 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
   const flower = (rank: number, delay = 0): FlowerState => {
     const o = F + rank * t.flowering + delay; // opening starts
     const budStart = o - t.bud;
-    if (day < budStart) return { size: 0, open: 0, petals: 1, wither: 0 };
+    // A plant whose life ends first (a short-lived one in a poor garden, plant/environment.ts) never opens this one.
+    if (day < budStart || budStart >= t.life) return { size: 0, open: 0, petals: 1, wither: 0 };
     // The bud swells to ~half size; on opening the flower pops to full size (spring overshoot) as it opens.
     const x = (day - o) / Math.max(0.05, t.open);
     const size = 0.2 + 0.3 * easeOut((day - budStart) / Math.max(0.1, t.bud)) + 0.5 * springIn(x * 0.8);
@@ -259,10 +260,12 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
   };
   const fruit = (rank: number, delay = 0): OrganState => {
     const start = F + t.open + t.bloom + rank * t.flowering + delay;
+    if (start - t.open - t.bloom - t.bud >= t.life) return { size: 0, wither: 0 }; // its flower never came
     return { size: easeOut((day - start) / Math.max(0.1, t.fruit)), wither: wither * 0.7 };
   };
   const bud = (rank: number, delay = 0): OrganState => {
     const start = F - t.bud + rank * t.flowering * 0.5 + delay;
+    if (start >= t.life) return { size: 0, wither: 0 };
     const s = easeOut((day - start) / Math.max(0.1, t.bud));
     return { size: s, wither };
   };

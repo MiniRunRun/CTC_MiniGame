@@ -1,15 +1,16 @@
 // 00 Plant Type 植物种类 (plant/taxonomy.ts): preset buttons for the 10 classes, and a live card that says which
 // class the current plant is closest to, and its needs — the two closest classes blended by similarity, then
 // adjusted by the plant's own traits.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
 import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
+import { exportPresets, usePresets } from "../state/presets";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
 
 /** 0–100 track: the min–max band, the optimum as a tick. */
-function RangeBar({ label, r, color }: { label: string; r: Range3; color: string }) {
+export function RangeBar({ label, r, color }: { label: string; r: Range3; color: string }) {
   return (
     <div className="need">
       <span className="need-label">{label}</span>
@@ -22,7 +23,7 @@ function RangeBar({ label, r, color }: { label: string; r: Range3; color: string
   );
 }
 
-function LevelBar({ label, v, color }: { label: string; v: number; color: string }) {
+export function LevelBar({ label, v, color }: { label: string; v: number; color: string }) {
   return (
     <div className="need">
       <span className="need-label">{label}</span>
@@ -30,6 +31,38 @@ function LevelBar({ label, v, color }: { label: string; v: number; color: string
         <div className="need-band" style={{ left: 0, width: `${v}%`, background: color }} />
       </div>
       <span className="need-value">{v}</span>
+    </div>
+  );
+}
+
+/** My presets 我的预设: save the current plant by name; saved ones load here and are seeds in the Digital Garden. */
+function SavedPresets() {
+  const { list, save, remove } = usePresets();
+  const [name, setName] = useState("");
+  const saveNow = () => {
+    const n = name.trim();
+    if (!n) return;
+    save(n, usePlant.getState().spec);
+    setName("");
+  };
+  return (
+    <div className="saved-presets">
+      <span className="ctl-label">My presets 我的预设 (seeds in the Digital Garden 数字花园的种子)</span>
+      <div className="save-row">
+        <input type="text" placeholder="Name 名字" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveNow()} />
+        <button type="button" className="ghost" onClick={saveNow} disabled={!name.trim()}>Save 保存</button>
+      </div>
+      {list.length > 0 && (
+        <div className="presets">
+          {list.map((p) => (
+            <span key={p.id} className="saved-chip">
+              <button type="button" className="ghost" onClick={() => usePlant.setState((st) => ({ spec: { ...p.spec, growth: st.spec.growth } }))}>{p.name}</button>
+              <button type="button" className="ghost x" title="Delete 删除" onClick={() => remove(p.id)}>×</button>
+            </span>
+          ))}
+          <button type="button" className="ghost" onClick={() => exportPresets(list)}>Export JSON 导出</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -55,6 +88,8 @@ export default function PlantTypeCard() {
           </button>
         ))}
       </div>
+
+      <SavedPresets />
 
       <div className="type-card">
         <div className="type-head">

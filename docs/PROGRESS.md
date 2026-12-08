@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-08 — Digital Garden page (players sow with a brush)
+
+**Done:** new page **Digital Garden 数字花园** (`#digital`, third mode tab; `src/garden/`). The Garden 花园 tool stays
+the owner's preset maker and gets **My presets 我的预设** (save by name, load, delete, export JSON; localStorage,
+`state/presets.ts`). In the Digital Garden: pick a seed (one preset per family + My presets), tune it in **Advanced 高级设置**
+(structure, height, stem, branches, flowers, leaves, petals, colors, center, fruit) while the card shows the family it
+now falls into, its needs and its life here; **Brush 画笔** sow / erase / look with size and seeds per dab (left drag
+paints, right drag orbits, max 40 plants); **Environment 全局环境** sun / irrigation / wind; **Time** play / pause /
+speed / clear and a per-family list with each family's life here. Life = family life × fit (`plant/environment.ts`:
+1 at the optimum, 0.8 at the range ends, 0 at 30 beyond; wind from the tolerance); a plant whose life ends before
+its flowers never opens them (`growth.ts` gate). When the garden turns worse, plants already past their new life
+start declining that day (wither, then disappear) instead of vanishing. Plants are drawn by the builder's own
+renderer (`PlantView` in Plant.tsx, now taking a spec prop), each stepped ~60 times over its life. Checked in the
+browser: sowing asters / lilies / cacti, each on its family's timing; irrigation 50 → 5 cut asters from 127 to 29
+days and they withered away; dry-garden asters die before flowering; cactus at irrigation 50 shows "水太多";
+saved preset appears as a seed; 20 plants at 8 ms / frame (dev); the Garden tool still works.
+
+**Not finished / known issues:** no saving of a garden; plants can't be moved; sun only dims the light (no shade
+between plants); the brush can't sow on slopes beyond the bed (radius 5 m).
+**Next:** waiting on the owner.
+
 ## 2026-12-08 — Flowering habit per plant family
 
 **Done:** new `src/plant/habit.ts` with `CLASS_HABIT` for all 17 classes: petal order + stagger, bud cup / hook /

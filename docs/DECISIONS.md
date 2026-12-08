@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Digital Garden: environment sets lifespan, sowing snapshots the seed
+**Choice:** the garden's sun / irrigation / wind scale each family's life by how well they fit its needs (product of
+three fits, min 10 %); the stages keep the family's own days, so a short life cuts off flowering. Sowing snapshots
+the seed (editing it later changes only what is sown next). Each plant is a full builder plant, max 40.
+**Why:** the owner asked that the global settings change the lifespan of different families; keeping the stage
+days means a bad garden shows as "dies young / never flowers", which reads clearly. Full plants keep the look the
+owner designed.
+**Alternatives considered:** stressed plants ageing faster (they would still flower, just rushed); cheap instanced
+stand-ins for many plants (later, if gardens need more than 40).
+
 ## 2026-12-08 — Flowering habit changes the way to full bloom, not full bloom
 **Choice:** each family's habit (habit.ts) only shapes the bud, the opening and the end; at full bloom every petal is
 exactly where the owner designed it. No day / night opening rhythm for now.

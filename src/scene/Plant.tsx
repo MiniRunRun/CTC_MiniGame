@@ -211,8 +211,14 @@ function PartMesh({ def, spec, layout, assembly, plant, habit }: {
   );
 }
 
+/** The Flower Builder's plant (the settings in the store). */
 export default function Plant() {
   const spec = usePlant((s) => s.spec);
+  return <PlantView spec={spec} />;
+}
+
+/** One plant drawn from its settings: used by the builder and, once per sown plant, by the Digital Garden. */
+export function PlantView({ spec }: { spec: PlantSpec }) {
   const p = spec.parts;
 
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.

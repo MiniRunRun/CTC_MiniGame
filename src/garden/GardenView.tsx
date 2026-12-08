@@ -1,0 +1,151 @@
+// Digital Garden 数字花园 3D view: a round bed of soil, a brush ring that follows the pointer, and every sown plant
+// drawn with the Flower Builder's own plant renderer (scene/Plant.tsx PlantView), grown to its own age.
+//   Left drag on the soil  → sow 播种 / erase 擦除 with the brush (Look 视角 mode: left drag orbits instead)
+//   Right drag             → orbit,  wheel → zoom
+// The sun setting dims or brightens the key light and the sky, so a dark garden looks dark.
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { PlantView } from "../scene/Plant";
+import { applySoil, groundHeight, makeGroundGeometry } from "../scene/ground";
+import type { PlantSpec } from "../plant/spec";
+import { GROUND_RADIUS, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+
+/** One sown plant: the kind's spec on this plant's own day (stepped, so it rebuilds ~60 times over its life). */
+function GardenPlantView({ p }: { p: GardenPlant }) {
+  const kind = useGarden((s) => s.kinds[p.kind]);
+  const env = useGarden((s) => s.env);
+  const speed = useGarden((s) => s.speed);
+  const info = kindInfo(kind, env);
+  const step = Math.max(0.25, info.cycle / 60);
+  const day = useGarden((s) => Math.floor((s.day - p.sowDay) / step) * step);
+  // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
+  const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
+  const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: (env.wind / 100) * 0.9 }), [kind, env.wind]);
+  const spec = useMemo<PlantSpec>(
+    () => ({
+      ...kind,
+      plantAnimation,
+      // speed = seconds for the whole life, so a scattering flower blows away in ~3 s of garden time.
+      growth: { ...kind.growth, on: true, auto: false, timing, day, speed: info.cycle / Math.max(0.1, speed), underground: false },
+    }),
+    [kind, plantAnimation, timing, info.cycle, day, speed],
+  );
+  const y = useMemo(() => groundHeight(p.x, p.z), [p.x, p.z]);
+  return (
+    <group position={[p.x, y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale}>
+      <PlantView spec={spec} />
+    </group>
+  );
+}
+
+function Plants() {
+  const plants = useGarden((s) => s.plants);
+  return (
+    <>
+      {plants.map((p) => (
+        <GardenPlantView key={p.id} p={p} />
+      ))}
+    </>
+  );
+}
+
+function Clock() {
+  const tick = useGarden((s) => s.tick);
+  useFrame((_, dt) => tick(Math.min(dt, 0.1)));
+  return null;
+}
+
+/** The soil bed plus the brush: a ring on the ground under the pointer; dragging dabs seeds (or erases) along the way. */
+function Bed() {
+  const brush = useGarden((s) => s.brush);
+  const geo = useMemo(() => makeGroundGeometry(GROUND_RADIUS), []);
+  const soil = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+    applySoil(m, 0);
+    return m;
+  }, []);
+  useEffect(() => () => (geo.dispose(), soil.dispose()), [geo, soil]);
+  const ring = useRef<THREE.Mesh>(null);
+  const painting = useRef<THREE.Vector3 | null>(null);
+  useEffect(() => {
+    const up = () => (painting.current = null);
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  }, []);
+  const dab = (pt: THREE.Vector3) => {
+    const g = useGarden.getState();
+    if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
+    else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
+  };
+  const move = (e: ThreeEvent<PointerEvent>) => {
+    if (ring.current) {
+      ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
+      ring.current.visible = true;
+    }
+    const last = painting.current;
+    if (last && last.distanceTo(e.point) > brush.radius * 0.6) {
+      painting.current = e.point.clone();
+      dab(e.point);
+    }
+  };
+  const down = (e: ThreeEvent<PointerEvent>) => {
+    if (e.button !== 0 || brush.mode === "look") return;
+    e.stopPropagation();
+    painting.current = e.point.clone();
+    dab(e.point);
+  };
+  const ringColor = brush.mode === "erase" ? "#ff6b5a" : "#fff6c8";
+  return (
+    <>
+      <mesh geometry={geo} material={soil} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => ring.current && (ring.current.visible = false)} />
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
+        <ringGeometry args={[brush.radius * 0.94, brush.radius, 64]} />
+        <meshBasicMaterial color={ringColor} transparent opacity={brush.mode === "look" ? 0 : 0.85} depthTest={false} />
+      </mesh>
+    </>
+  );
+}
+
+export default function GardenView() {
+  const sun = useGarden((s) => s.env.sun) / 100;
+  const look = useGarden((s) => s.brush.mode === "look");
+  // Sky from grey-blue dusk (no sun) to a bright warm day.
+  const sky = useMemo(() => new THREE.Color("#4a5260").lerp(new THREE.Color("#cfe3f2"), sun).getStyle(), [sun]);
+  return (
+    <Canvas camera={{ position: [0, 3.2, 5.2], fov: 42 }} shadows dpr={[1, 1.5]}>
+      <color attach="background" args={[sky]} />
+      <fog attach="fog" args={[sky, 7, 16]} />
+      <hemisphereLight args={["#e8f0ff", "#56664a", 0.25 + 0.4 * sun]} />
+      <directionalLight
+        position={[4, 7, 3]}
+        color="#fff3e2"
+        intensity={0.2 + 2.2 * sun}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-GROUND_RADIUS}
+        shadow-camera-right={GROUND_RADIUS}
+        shadow-camera-top={GROUND_RADIUS}
+        shadow-camera-bottom={-GROUND_RADIUS}
+      />
+      <directionalLight position={[-3, 2, -4]} color="#ffe6c8" intensity={0.25 + 0.5 * sun} />
+      <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3} />
+      <Bed />
+      <Plants />
+      <Clock />
+      <OrbitControls
+        makeDefault
+        target={[0, 0.3, 0]}
+        minDistance={0.4}
+        maxDistance={11}
+        maxPolarAngle={Math.PI * 0.47}
+        enablePan={false}
+        // Left drag paints, so orbit sits on the right button (or on the left in Look mode).
+        mouseButtons={{ LEFT: look ? THREE.MOUSE.ROTATE : (-1 as THREE.MOUSE), MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }}
+      />
+    </Canvas>
+  );
+}
