@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-07 — Realism defaults: wind and petal look on by default; IBL without downloads
+**Choice:**
+- Wind (30%) and the Petal look (60%) are on by default, also for saved plants that don't have the fields.
+- Soft light comes from three's generated RoomEnvironment, not an HDRI file.
+- Plants cast shadows but don't receive them.
+
+**Why:**
+- The owner's goal is a natural look; a frozen plant or a plastic petal reads as fake whatever the shape.
+- An HDRI would be a download from a third-party CDN.
+- Shadow maps ignore our vertex motion, so self-shadows would slide as the plant moves.
+
+**Alternatives considered:** drei `<Environment preset>` (fetches HDRIs), N8AO / SSAO (new dependency).
+
 ## 2026-12-07 — Petal bloom bend in the shader, not a baked VAT; scatter death as growth run backwards
 **Choice:**
 - Petals bend procedurally in the vertex shader (`scene/bloom.ts`), driven by each petal's openness and wilt.

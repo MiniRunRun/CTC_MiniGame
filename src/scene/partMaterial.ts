@@ -1,10 +1,11 @@
 // Turns one part's MaterialSpec (natural / pearl / dream / glitch) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
-import type { AnimationSpec, ColorSpec, PartName, MaterialSpec, MixSpec } from "../plant/spec";
+import { PETAL_LOOK_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
 import { applyLeafLook, leafLookOn } from "./leafLook";
+import { applyPetalLook } from "./petalLook";
 import { applyLook, isLook } from "./look";
 import { applyMask } from "./mix";
 import { applyWither } from "./wither";
@@ -22,6 +23,8 @@ export interface PartInfo {
   /** Otherwise one color for the whole part. */
   color?: string;
   doubleSide?: boolean;
+  /** A petal blade: gets the petal look (veins, thin rim, light through, velvet; petalLook.ts) unless the leaf look is on. */
+  petal?: boolean;
   roughness: number;
   /** The part's Color (Material → Color: ramp + what drives it), see partColor.ts. */
   paint: ColorSpec;
@@ -164,8 +167,11 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
-  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf ? 0 : m.translucency, size: o.size, bounds: o.bounds });
+  const petal = o.petal && !leaf ? (m.petal ?? PETAL_LOOK_DEFAULT) : 0;
+  applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf || petal > 0 ? 0 : m.translucency, size: o.size, bounds: o.bounds });
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
+  // Petals let a little light through even at Translucency 0 (they are only a few cells thick).
+  if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }

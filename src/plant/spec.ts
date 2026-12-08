@@ -325,7 +325,10 @@ export interface MaterialSpec {
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
+  petal?: number; // 0 – 1 petal look 花瓣质感 (Natural on petals, scene/petalLook.ts); missing = PETAL_LOOK_DEFAULT
 }
+
+export const PETAL_LOOK_DEFAULT = 0.6;
 
 /**
  * Animation per part (动画). Each part picks ONE motion; it moves only that part (see scene/animation.ts).

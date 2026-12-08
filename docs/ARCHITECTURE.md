@@ -155,6 +155,24 @@ small JSON file, which the garden can reuse later.
   vein map from the blade UVs (midrib + side veins) used as color, bump and thickness; front = glossy, back = pale and
   matte (`gl_FrontFacing`); translucency added after the lights = light color × tinted albedo × exp(−thickness·(1+3·vein))
   for light coming from behind (Habel et al. 2007). When on, Surface translucency is skipped for that part.
+- **Petal look (`src/scene/petalLook.ts`, `MaterialSpec.petal`, default `PETAL_LOOK_DEFAULT` 0.6):** Natural on the
+  petal blades (PartInfo `petal`, petals list only; off when the Leaf look is on). It uses the same hooks as the Leaf look:
+  - fan veins = lines of constant aAcross, doubling past mid-length, used for color (paler) and a slight groove;
+  - thin rim / tip paler;
+  - shaded base (fake AO);
+  - roughness toward 0.75 (matte);
+  - light from behind through the petal, in a richer petal color (more at the rim, less on veins and the base), with strength max(Translucency, 0.3·amount);
+  - velvet glow at grazing angles.
+
+  Surface translucency is skipped while it is on.
+- **Lighting (`Viewport.tsx`):** soft daylight:
+  - `SoftEnvironment` = three's RoomEnvironment through PMREM as `scene.environment` (intensity 0.15, nothing downloaded);
+  - cool sky / green ground hemisphere 0.45;
+  - warm key 1.6, with a 2048 shadow map, bias −0.0004, normalBias 0.02 and a ±2 m shadow box;
+  - warm back light 0.7 (rims, light through petals and leaves);
+  - faint cool fill 0.3.
+
+  Plant meshes cast but don't receive shadows: the depth pass ignores wind and sway, so self-shadows would slide.
 - **Patterns (`src/scene/patterns.ts` + `glsl.ts patternAt`):** 47 one-value 3D patterns (7 original + 40 after TSL
   Textures), id = position in `PATTERNS` + 1; used by Surface Pattern (uSfType) and Mix masks (uMxType; along = 100,
   up = 101). Menus use `ui/PatternPicker.tsx`. Ids ≥ 6 (marble, wood, the 40 TSL ones) are formula-by-formula GLSL ports in

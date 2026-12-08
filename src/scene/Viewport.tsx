@@ -7,6 +7,32 @@ import { OrbitControls, ContactShadows } from "@react-three/drei";
 import Plant from "./Plant";
 import Effects from "./Effects";
 import { usePlant } from "../state/store";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+/**
+ * Soft light from all around (image-based lighting): three's RoomEnvironment (a lit box, generated, nothing to
+ * download) prefiltered into an environment map. It fills shadows with soft, slightly directional light and gives
+ * glossy parts something to reflect, which flat ambient light can't. Affects Natural / looks (MeshStandard); Pearl,
+ * Dream and Glitch light themselves.
+ */
+function SoftEnvironment({ intensity }: { intensity: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const env = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = intensity;
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      pmrem.dispose();
+      room.dispose();
+    };
+  }, [gl, scene, intensity]);
+  return null;
+}
 
 /**
  * Growing State: a fixed time-lapse camera (like the reference videos and VegetationGeneratorThreeJS): framed on the
@@ -45,11 +71,26 @@ export default function Viewport() {
   return (
     <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
       <color attach="background" args={[scene.background]} />
-      {/* Sky/ground light + key light from above-front + soft fill from the other side,
-          so petals read well from any angle (their undersides would otherwise go dark). */}
-      <hemisphereLight args={["#ffffff", "#5a6a5a", 1.1]} />
-      <directionalLight position={[3, 5, 3]} intensity={1.8} castShadow />
-      <directionalLight position={[-3, 2, -2]} intensity={0.6} />
+      {/* Soft daylight: light from all around (environment) + a cool sky / green ground bounce, a warm key "sun"
+          with a soft, finer shadow, a warm light from behind (rims, and light glowing through petals and leaves)
+          and a faint cool fill so undersides never go black. */}
+      <SoftEnvironment intensity={0.15} />
+      <hemisphereLight args={["#e8f0ff", "#56664a", 0.45]} />
+      <directionalLight
+        position={[3, 5, 3]}
+        color="#fff3e2"
+        intensity={1.6}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-2}
+        shadow-camera-right={2}
+        shadow-camera-top={2}
+        shadow-camera-bottom={-2}
+      />
+      <directionalLight position={[-2, 3, -3]} color="#ffe6c8" intensity={0.7} />
+      <directionalLight position={[-3, 1.5, 2]} color="#d6e4ff" intensity={0.3} />
 
       <Plant />
 

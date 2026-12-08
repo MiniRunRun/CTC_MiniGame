@@ -9,7 +9,7 @@ import { TSL } from "../scene/tslTextures";
 import { Choice, ColorPicker, RampEditor, Slider, deg, pct } from "./controls";
 import { paintMatcap } from "../scene/matcap";
 import { isLook, type LookType } from "../scene/look";
-import { LEAF_OFF, RAMP_PRESETS } from "../plant/spec";
+import { LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -169,13 +169,14 @@ export function ColorEditor({ c, set, style, build }: {
  * Material category (材质) of every part section. Materials are still images; motion is in Animation.
  * Natural / Pearl 珍珠 / Dream 梦境 / Glitch 故障, each with its own settings, stored in spec.parts[part].material.
  */
-export function MaterialEditor({ m, set, latest, halo, blade = true, onOutline }: {
+export function MaterialEditor({ m, set, latest, halo, blade = true, petal = false, onOutline }: {
   m: MaterialSpec;
   set: (patch: Partial<MaterialSpec>) => void;
   /** The latest stored value: nested settings start from it so quick successive changes don't undo each other. */
   latest: () => MaterialSpec;
   halo: boolean; // Dream can grow a halo shell (not on the stem)
   blade?: boolean; // thin double-sided part (leaves, petals, sepals): shows the Leaf look 叶片质感
+  petal?: boolean; // petals: shows Petal look 花瓣质感
   /** Leaf photo → the part's Form outline (Drawn); omitted where there is no Form (Lab). */
   onOutline?: (profile: number[]) => void;
 }) {
@@ -211,6 +212,9 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, onOutline }
           <Slider label="Iridescence 虹彩" value={m.iridescence} min={0} max={1} step={0.01} format={pct} onChange={(iridescence) => set({ iridescence })} />
           <Slider label="Sheen 绒面" value={m.sheen} min={0} max={1} step={0.01} format={pct} onChange={(sheen) => set({ sheen })} />
           {m.sheen > 0 && <ColorPicker label="Sheen Color 绒面颜色" value={m.sheenColor} onChange={(sheenColor) => set({ sheenColor })} />}
+          {petal && (
+            <Slider label="Petal Look 花瓣质感" value={m.petal ?? PETAL_LOOK_DEFAULT} min={0} max={1} step={0.01} format={pct} onChange={(v) => set({ petal: v })} />
+          )}
           {m.translucency > 0 && <p className="hint">Translucency shows when light comes from behind: turn the view toward the light.</p>}
           {blade && <LeafLookControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} />}
           {blade && <LeafPhotoControls l={m.leaf ?? LEAF_OFF} set={(patch) => set({ leaf: { ...(latest().leaf ?? LEAF_OFF), ...patch } })} onOutline={onOutline} />}

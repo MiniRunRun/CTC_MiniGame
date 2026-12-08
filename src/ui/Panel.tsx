@@ -446,7 +446,7 @@ function MaterialControls({ part }: { part: PartName }) {
     if (part === "leaves" || part === "petals") setPart(part, "shape", { shape: "drawn", drawn });
     else if (part === "sepals") setPart("sepals", "shape", { shape: "drawn", drawnSepal: drawn });
   };
-  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} blade={part === "leaves" || part === "petals" || part === "sepals"} onOutline={onOutline} />;
+  return <MaterialEditor m={m} set={set} latest={() => usePlant.getState().spec.parts[part].material} halo={part !== "stem"} blade={part === "leaves" || part === "petals" || part === "sepals"} petal={part === "petals"} onOutline={onOutline} />;
 }
 
 /** Material → Mix 融合: a second material laid over this part by a mask (made in the Lab, scene/mix.ts). */

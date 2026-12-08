@@ -134,7 +134,7 @@ function PartMesh({ def, spec, layout, assembly, plant }: {
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         return buildPartMaterials(
           ps.material,
-          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, roughness: def.roughness, paint: ps.color, size, bounds: geometry.boundingSphere!, haloGeometry: def.halo ? geometry : undefined },
+          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds: geometry.boundingSphere!, haloGeometry: def.halo ? geometry : undefined },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,

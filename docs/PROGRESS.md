@@ -13,6 +13,31 @@ Template:
 
 ---
 
+## 2026-12-07 — Petal look and softer daylight
+
+**Done:** next realism step after the wind.
+
+**Petal Look 花瓣质感** (`scene/petalLook.ts`) is on for every petal by default (60%; slider in Petals → Material):
+- fine veins fan out from the base and split toward the tip;
+- the rim and tip are thinner and paler;
+- light from behind glows through in a richer pink;
+- matte, velvety sheen at grazing angles;
+- the base is shaded where the petals overlap.
+
+**Lighting:**
+- soft light from all around (three's RoomEnvironment, generated locally);
+- warm key light with a finer, softer shadow;
+- warm back light (rims and glow through petals);
+- cool fill, and a cooler sky with a greener ground bounce.
+
+The first try washed the colors out, so I lowered it until the pink came back. Checked from the front and from behind; no console errors.
+**Not finished / known issues:**
+- No real ambient occlusion: it needs a post-process library we don't have.
+- The plant does not shadow itself: shadows ignore wind and sway, so they would slide.
+- Lighting changed for every material: Natural / looks / Toon look softer; Pearl / Dream / Glitch are unchanged.
+
+**Next:** owner review of the look.
+
 ## 2026-12-07 — Wind: leaves and petals flap on their stalks, the stem leans in gusts
 
 **Done:** the owner agreed that the next step for realism is wind (the plant was frozen between frames). Ported the hinge-wind model from VegetationGeneratorThreeJS `wind.ts` into our vertex shaders (`scene/animation.ts`):
