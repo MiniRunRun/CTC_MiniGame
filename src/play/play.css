@@ -778,3 +778,32 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.left > :is(.ed-head, .ed-sec):has(+ .ed-sec.shut)::after { transform: scaleY(0) scaleX(0.4); }
 @media (prefers-reduced-motion: reduce) { .ed-sec > .ed-tab, .ed-sec > .ed-tab::before, .ed-sec > .ed-tab::after { transition: none; } }
 
+
+/* ── Editor top row (owner, 2026-12-09) ──
+   - "Name your plant" uses the same UI as the buttons: in Gloss a glossy pill (inputs can't hold a ::before, so the
+     gloss band is a soft white ellipse in the background).
+   - The Sun / Water / Wind tile stretches so the two top-left tiles end where the left column below ends.
+   - The top-right nav asks before leaving in the page itself (.ed-ask; EditorNav in Construct.tsx). */
+.ed-data { width: calc(var(--col-l) - 131px - var(--m)); }
+.ed-need { grid-template-columns: 40px 1fr; }
+.pl-app.gloss .ed-name {
+  border-radius: 999px;
+  background: radial-gradient(ellipse 42% 19% at 50% 28%, #fff 62%, rgba(255, 255, 255, 0) 100%), var(--gloss-body);
+  box-shadow: var(--gloss-shadow-sm);
+  transition: box-shadow var(--m-fade);
+}
+.pl-app.gloss .ed-name:hover:not(:focus) { background: radial-gradient(ellipse 42% 19% at 50% 28%, #fff 62%, rgba(255, 255, 255, 0) 100%), var(--gloss-body); box-shadow: var(--gloss-shadow); }
+.pl-app.gloss .ed-name:focus { box-shadow: var(--gloss-shadow), inset 0 0 0 1.5px var(--ink-soft); }
+.ed-navpill button { cursor: pointer; color: var(--ink); }
+.ed-ask { position: absolute; right: 0; top: calc(var(--block) + var(--m)); width: 296px; box-sizing: border-box; padding: var(--m) 14px 14px;
+  border-radius: var(--r); background: var(--ed-bg); font-size: var(--fs); animation: ed-ask-in 0.35s cubic-bezier(0.55, 0, 0.45, 1) both; }
+.ed-ask p { margin: 2px 0 var(--m); font-weight: 500; text-align: center; }
+.ed-ask-row { display: flex; gap: 8px; justify-content: center; }
+.ed-ask-row button { flex: 1; height: 32px; border: 0; border-radius: var(--r); background: var(--ed-on); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; }
+.ed-ask-row .ed-ask-save { background: var(--ink); color: #fff; }
+@keyframes ed-ask-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: none; } }
+.pl-app.gloss .ed-ask { background: var(--gloss-body); box-shadow: var(--gloss-panel-shadow, var(--gloss-shadow-sm)); }
+.pl-app.gloss .ed-ask-row button { position: relative; isolation: isolate; border-radius: 999px; background: var(--gloss-body); box-shadow: var(--gloss-shadow-sm); }
+.pl-app.gloss .ed-ask-row .ed-ask-save { color: var(--ink); box-shadow: var(--gloss-shadow); }
+.pl-app.glass .ed-ask { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+@media (prefers-reduced-motion: reduce) { .ed-ask { animation: none; } }

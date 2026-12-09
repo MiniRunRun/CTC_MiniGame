@@ -169,28 +169,43 @@ function DataTile({ spec }: { spec: PlantSpec }) {
   );
 }
 
-/** Navigation pill + menu (☰). */
-function EditorNav({ back }: { back: () => void }) {
+/** Navigation pill + menu (☰), top right. Owner, 2026-12-09: "the top-right panel must really work; nothing can be
+ *  pressed now". Leaving used window.confirm, which some embedded browsers (like the app's preview pane) never show:
+ *  the click then silently did nothing. Now leaving asks in the page itself (.ed-ask under the pill): Save (saves
+ *  this flower, then goes), Don't save, Cancel. The pill's buttons are words, not faint icons. */
+type Leave = "construct" | "garden";
+function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
-  const toGarden = () => {
-    if (window.confirm("Go to the garden without saving?")) usePlay.setState({ editing: null, screen: "garden" });
-  };
+  const [ask, setAsk] = useState<Leave | null>(null);
+  const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
+  const tips = () => { setAsk(null); usePlay.setState({ seen: {} }); };
+  const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className="ed-nav">
       <div className="ed-navpill">
-        <button type="button" title="Construct" onClick={back}>←</button>
-        <button type="button" title="Garden" onClick={toGarden}>🌱</button>
-        <button type="button" title="Tips" onClick={() => usePlay.setState({ seen: {} })}>?</button>
+        <button type="button" className={ask === "construct" ? "on" : ""} onClick={() => leave("construct")}>← Back</button>
+        <button type="button" className={ask === "garden" ? "on" : ""} onClick={() => leave("garden")}>Garden</button>
+        <button type="button" title="Show tips again" onClick={tips}>Tips</button>
       </div>
-      <button type="button" className="ed-menu" aria-label="Menu" onClick={() => setOpen(!open)}>
+      <button type="button" className="ed-menu" aria-label="Menu" aria-expanded={open} onClick={() => { setAsk(null); setOpen(!open); }}>
         <img src={menuLine} alt="" /><img src={menuLine} alt="" /><img src={menuLine} alt="" />
       </button>
       {open && (
-        <div className="ed-menu-list" onClick={() => setOpen(false)}>
-          <button type="button" onClick={back}>← Construct</button>
-          <button type="button" onClick={toGarden}>Garden</button>
-          <button type="button" onClick={() => usePlay.setState({ seen: {} })}>Show tips again</button>
+        <div className="ed-menu-list">
+          <button type="button" onClick={() => leave("construct")}>← Construct</button>
+          <button type="button" onClick={() => leave("garden")}>Garden</button>
+          <button type="button" onClick={() => { setOpen(false); tips(); }}>Show tips again</button>
           <LookSwitch className="ed-menu-look" />
+        </div>
+      )}
+      {ask && (
+        <div className="ed-ask" role="dialog" aria-label="Leave the editor">
+          <p>{ask === "garden" ? "Go to the garden." : "Back to Construct."} Save this flower first?</p>
+          <div className="ed-ask-row">
+            <button type="button" className="ed-ask-save" onClick={() => { save(); go(ask); setAsk(null); }}>Save</button>
+            <button type="button" onClick={() => { go(ask); setAsk(null); }}>Don't save</button>
+            <button type="button" onClick={() => setAsk(null)}>Cancel</button>
+          </div>
         </div>
       )}
     </div>
@@ -352,9 +367,6 @@ export function FlowerEditor() {
   const day = spec.growth.on ? spec.growth.day : null;
   const setDay = (d: number | null) => usePlant.getState().update("growth", d === null ? { on: false } : { on: true, day: d, underground: false });
   const pick: PartPick = { hover, selected: sel === "whole" ? null : sel, onHover: setHover, onPick: setSel };
-  const back = () => {
-    if (window.confirm("Leave without saving?")) usePlay.setState({ editing: null, screen: "construct" });
-  };
   const labRecipes = useLab((st) => st.recipes);
   const randomStyle = () => {
     const all = [...STARTERS, ...labRecipes];
@@ -380,7 +392,7 @@ export function FlowerEditor() {
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
-      <EditorNav back={back} />
+      <EditorNav save={() => usePlay.getState().saveEditing(name)} />
 
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>

@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-09 — Editor top row: name pill, working nav, wide Sun tile
+
+- Owner:
+  - "Name your plant" should use the same UI effect.
+  - The top-right panel must really work; nothing can be pressed.
+  - The Sun tile at top left should stretch to line up with the panel below.
+- Name field: in Gloss it's a glossy pill (gloss body, band as a soft white ellipse in the background since inputs
+  can't hold ::before, gloss shadow; a stronger shadow on hover and focus).
+- Top-right nav (EditorNav):
+  - Leaving used window.confirm, which embedded browsers like the app's preview pane may never show, so clicks did
+    nothing.
+  - Now Back / Garden (pill or ☰ menu) open an in-page prompt under the pill (`.ed-ask`): Save (saves this flower,
+    then goes), Don't save, Cancel. It's glossy in Gloss and frosted in Glass.
+  - The pill's faint icons became words: "← Back", "Garden", "Tips".
+  - The prompt's buttons join the hover-light and tilt list.
+- Sun / Water / Wind tile: width is col-l − 131 − m, so the two top-left tiles end exactly where the left column ends
+  (226.25 vs 226.27 px in my tab).
+- Checked in my own tab with real clicks: Garden opens the prompt and "Don't save" goes to the garden. Screenshots
+  show the glossy name pill and the aligned tile.
+- Not changed: Delete on the Construct screen still uses window.confirm.
+
 ## 2026-12-09 — Buttons tilt toward the pointer
 
 - Owner: on hover, a button should lean left when the mouse is on the left and right when it's on the right,
