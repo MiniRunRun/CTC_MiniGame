@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-08 — #motion page: tune the player buttons' motion live
+
+**Done:** The owner asked how to design UI motion. The answer: Figma for screen flow, Rive for animated assets, and fine-tuning of micro-interactions in the browser. They then asked for a tuning page.
+- **CSS variables:** every motion number in `src/play/play.css` is now a `--m-*` variable: spring time, bounce, fade, press time, hover scale for pills / chips / tiles, lift, squish width / height, light spot size / strength, gloss lean. The gloss lean moved from JS pixels to CSS (`--px` from `useGlassPointer`).
+- **Saved values:** they live in `src/play/motion.json`. `src/play/motion.ts` applies them on load, for the player site and the motion page.
+- **`#motion` page:** `src/motion/MotionPage.tsx` + `motion.css`, a new ModeTabs entry.
+  - Left: grouped sliders (a "•" marks changed ones), a spring-curve drawing, and Slow-mo ×1 / ×3 / ×6 (preview only).
+  - Buttons: 保存 Save, 恢复 Revert, 复制 Copy JSON.
+  - Right: the real player controls (pills, arrows, ?, chips, Random, tool tiles, dial, recipe tiles, slider), live.
+- **Saving:** 保存 POSTs to `/__motion`, a dev-only Vite middleware in `vite.config.ts` that accepts only finite numbers and writes `motion.json`. On the live site, saving is off (preview and copy only).
+- **New dev dependency:** `@types/node`, referenced only in `vite.config.ts`.
+
+Checked in a background tab: a slider changes the live variable. 保存 wrote the file, Vite reloaded it, and Save went back to disabled. I then put the test value back to 1.04. The player site still gets the values after a reload. Build passes.
+**Not finished / known issues:** Only button hover / press is tunable. Screen transitions and panel open / close have no motion yet. Saved values go live only after a commit + push.
+**Next:** Add screen and panel transitions (with Motion for React) and expose their numbers on this page.
+
 ## 2026-12-08 — Player site: liquid-glass hover on every control
 
 **Done:** The owner said yes to the same liquid-glass hover everywhere. The green hover glow is gone from:

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — UI motion is tuned in the browser (#motion), saved to motion.json
+
+**Choice:** Button motion numbers are CSS variables, saved in `src/play/motion.json` and tuned on the owner-only `#motion` page beside the real controls. In dev, Save writes the file.
+**Why:** Pointer-following light and spring feel can't be judged in Figma, and numbers tuned there would have to be redone in code anyway. Tuning the real controls gives exactly what players see. Figma stays for screen flow, Rive for animated assets.
+**Alternatives considered:** Figma Smart Animate / ProtoPie prototypes (no handoff, no pointer light); localStorage-only overrides (wouldn't reach the live site); Copy-JSON only (Copy is kept as a fallback).
+
 ## 2026-12-08 — Button hover is liquid glass, not an outer glow
 
 **Choice:** Hovered pill buttons swell, lift, and get a light spot that follows the pointer; pressing squishes them like jelly. There is no outer glow ring.

@@ -1,0 +1,15 @@
+{
+  "spring": 0.45,
+  "bounce": 1.56,
+  "fade": 0.35,
+  "press": 0.12,
+  "pillScale": 1.04,
+  "smallScale": 1.05,
+  "tileScale": 1.04,
+  "pressX": 1.06,
+  "pressY": 0.92,
+  "lift": 12,
+  "spot": 60,
+  "spotAlpha": 0.95,
+  "lean": 0.12
+}

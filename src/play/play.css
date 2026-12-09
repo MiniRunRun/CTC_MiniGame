@@ -65,32 +65,32 @@
    - hover lifts and swells slightly on a springy curve, the shadow grows;
    - press squishes like jelly (wider, flatter) and springs back on release. */
 .pl-pill, .pl-arrow, .pl-help {
-  --mx: 50%; --my: 30%; --dx: 0px;
-  transition: box-shadow 0.35s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+  --mx: 50%; --my: 30%; --px: 0.5;
+  transition: box-shadow var(--m-fade) ease, scale var(--m-spring) var(--m-ease), background var(--m-fade);
 }
-.pl-pill::before, .pl-arrow::before, .pl-help::before { transition: translate 0.35s ease-out, opacity 0.3s; }
+.pl-pill::before, .pl-arrow::before, .pl-help::before { transition: translate var(--m-fade) ease-out, opacity var(--m-fade); }
 .pl-pill::after, .pl-arrow::after, .pl-help::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background:
-    radial-gradient(circle 60px at var(--mx) var(--my), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 45%, transparent 75%),
-    radial-gradient(circle 90px at var(--mx) var(--my), transparent 55%, rgba(170, 190, 210, 0.12) 100%);
-  opacity: 0; transition: opacity 0.3s;
+    radial-gradient(circle var(--m-spot) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.37)) 45%, transparent 75%),
+    radial-gradient(circle calc(var(--m-spot) * 1.5) at var(--mx) var(--my), transparent 55%, rgba(170, 190, 210, 0.12) 100%);
+  opacity: 0; transition: opacity var(--m-fade);
 }
 .pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover {
-  scale: 1.04;
+  scale: var(--m-pill-scale);
   box-shadow:
     inset 0 -3px 6px rgba(255, 255, 255, 1),
     inset 0 1px 2px rgba(0, 0, 0, 0.05),
-    0 12px 16px -4px rgba(0, 0, 0, 0.3),
-    0 20px 40px rgba(0, 0, 0, 0.18),
+    0 var(--m-lift) calc(var(--m-lift) * 1.33) -4px rgba(0, 0, 0, 0.3),
+    0 calc(var(--m-lift) * 1.67) calc(var(--m-lift) * 3.33) rgba(0, 0, 0, 0.18),
     0 0 16px rgba(0, 0, 0, 0.08);
 }
 .pl-pill:hover::after, .pl-arrow:hover::after, .pl-help:hover::after { opacity: 1; }
-.pl-pill:hover::before, .pl-arrow:hover::before, .pl-help:hover::before { translate: var(--dx) 0; }
+.pl-pill:hover::before, .pl-arrow:hover::before, .pl-help:hover::before { translate: calc((var(--px) - 0.5) * var(--m-lean) * 125%) 0; }
 /* Pressed: squish (wider and flatter), shadow tucks in; springs back on release via the scale curve above. */
 .pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active {
-  scale: 1.06 0.92;
-  transition: box-shadow 0.12s, scale 0.12s ease-out;
+  scale: var(--m-press-x) var(--m-press-y);
+  transition: box-shadow var(--m-press), scale var(--m-press) ease-out;
   box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
 }
 .pl-pill.quiet::after { display: none; }
@@ -254,11 +254,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    press squishes like jelly. Green stays only for what is picked (.on). */
 .pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button {
   --mx: 50%; --my: 30%;
-  transition: box-shadow 0.35s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s;
+  transition: box-shadow var(--m-fade) ease, scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
 .pl-chip:hover, .pl-tools button:hover, .pl-dial:hover, .pl-app .ghost:hover, .pl-app .pattern-picker button:hover {
-  scale: 1.05;
-  background-image: radial-gradient(circle 46px at var(--mx) var(--my), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.3) 50%, transparent 80%);
+  scale: var(--m-small-scale);
+  background-image: radial-gradient(circle calc(var(--m-spot) * 0.77) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.32)) 50%, transparent 80%);
 }
 .pl-chip:hover:not(.on), .pl-app .ghost:hover, .pl-app .pattern-picker button:hover:not(.on) {
   box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), 0 6px 10px -3px rgba(0, 0, 0, 0.25), 0 10px 22px rgba(0, 0, 0, 0.12);
@@ -267,16 +267,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   background-color: #f8f8f8;
   box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 1), 0 10px 14px -4px rgba(0, 0, 0, 0.22), 0 16px 32px rgba(0, 0, 0, 0.12);
 }
-.pl-tools button:hover { scale: 1.04; }
-.pl-dial:hover { scale: 1.04; }
+.pl-tools button:hover { scale: var(--m-tile-scale); }
+.pl-dial:hover { scale: var(--m-tile-scale); }
 .pl-dial:hover:not(.on) { box-shadow: 0 10px 14px -4px rgba(0, 0, 0, 0.2), 0 16px 32px rgba(0, 0, 0, 0.12); }
 span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: none; }
-.pl-recipe:hover img, .pl-recipe:hover i { scale: 1.06; box-shadow: 0 8px 12px -4px rgba(0, 0, 0, 0.3), 0 12px 24px rgba(0, 0, 0, 0.14); }
+.pl-recipe:hover img, .pl-recipe:hover i { scale: calc(var(--m-small-scale) + 0.01); box-shadow: 0 8px 12px -4px rgba(0, 0, 0, 0.3), 0 12px 24px rgba(0, 0, 0, 0.14); }
 .pl-chip:active, .pl-app .ghost:active, .pl-app .pattern-picker button:active, .pl-recipe:active img, .pl-recipe:active i {
-  scale: 1.07 0.92; transition: box-shadow 0.12s, scale 0.12s ease-out;
+  scale: calc(var(--m-press-x) + 0.01) var(--m-press-y); transition: box-shadow var(--m-press), scale var(--m-press) ease-out;
 }
-.pl-tools button:active, .pl-dial:active { scale: 1.05 0.94; transition: box-shadow 0.12s, scale 0.12s ease-out; }
-.pl-app .ctl input[type="range"]::-webkit-slider-thumb { transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s; }
+.pl-tools button:active, .pl-dial:active { scale: calc(var(--m-press-x) - 0.01) calc(var(--m-press-y) + 0.02); transition: box-shadow var(--m-press), scale var(--m-press) ease-out; }
+.pl-app .ctl input[type="range"]::-webkit-slider-thumb { transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
 .pl-app .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 1.2; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3); }
 .pl-app .ctl input[type="range"]:active::-webkit-slider-thumb { scale: 1.3 1.1; }
 @media (prefers-reduced-motion: reduce) {

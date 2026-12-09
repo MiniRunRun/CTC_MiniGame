@@ -1,10 +1,10 @@
 // Owner tools switch at the top of every owner panel: Builder 造花工具 (#builder) / Lab 实验室 (#lab) / Digital Garden
-// 数字花园 (#digital). The mode lives in the URL hash, so each page can be linked to and the back button works.
+// 数字花园 (#digital) / Motion 动效 (#motion, tunes the player site's button motion). The mode lives in the URL hash, so each page can be linked to and the back button works.
 // No hash = the player site (src/play/), which has no tabs: players never see the owner tools (GARDEN_UX.md §8).
 // The mode id "garden" is the Builder (its old name).
 import { useSyncExternalStore } from "react";
 
-export type Mode = "play" | "garden" | "lab" | "digital";
+export type Mode = "play" | "garden" | "lab" | "digital" | "motion";
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
@@ -13,7 +13,7 @@ const subscribe = (cb: () => void) => {
 export function useMode(): Mode {
   return useSyncExternalStore(subscribe, () => {
     const h = window.location.hash;
-    return h === "#lab" ? "lab" : h === "#digital" ? "digital" : h === "#builder" ? "garden" : "play";
+    return h === "#lab" ? "lab" : h === "#motion" ? "motion" : h === "#digital" ? "digital" : h === "#builder" ? "garden" : "play";
   });
 }
 export function goTo(mode: Mode) {
@@ -27,6 +27,7 @@ export default function ModeTabs() {
       <a href="#builder" className={mode === "garden" ? "on" : ""}>Builder 造花</a>
       <a href="#lab" className={mode === "lab" ? "on" : ""}>Lab 实验室</a>
       <a href="#digital" className={mode === "digital" ? "on" : ""}>Digital Garden 数字花园</a>
+      <a href="#motion" className={mode === "motion" ? "on" : ""}>Motion 动效</a>
       <a href="#" title="The player site 玩家页">Player 玩家页</a>
     </nav>
   );
