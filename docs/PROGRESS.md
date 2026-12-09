@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — XYZ tile is a live view gizmo
+
+- New `src/play/AxisTile.tsx`, replacing the Figma arrow SVGs (removed). At rest the tile shows six grey dots, the two
+  ends of each axis as the editor camera sees them, and they follow the camera.
+- Press and drag on the tile to orbit the camera (azimuth / polar on the OrbitControls). While held, or while
+  orbiting the 3D view itself, lines grow from the middle out to the dots and X / Y / Z labels fade in. Everything is
+  shaded by depth (nearer is darker). Release and it goes back to dots.
+- Z is drawn as the vertical axis (world up), as in the owner's sketch. `ViewBridge` inside the editor's Canvas
+  shares the camera and controls with the tile.
+- Checked in my own tab: the dots follow the camera, a drag turns the view, and the lines and labels show while held
+  and fade on release.
+
 ## 2026-12-09 — Classification is a top drawer you can pull up
 
 - Classification is now a drawer across the very top of the editor, edge to edge and above everything. It holds the

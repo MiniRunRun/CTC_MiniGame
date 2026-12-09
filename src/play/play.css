@@ -240,10 +240,15 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Top-left tiles */
 .ed-tiles { position: absolute; left: var(--m); top: calc(var(--drawer) + var(--m)); display: flex; gap: var(--m); z-index: 2; }
 .ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: 37px; background: var(--ed-bg); }
-.ed-axes img { position: absolute; left: 64.6px; top: calc(74.3px - 7.36px); transform-origin: 0 50%; pointer-events: none; }
-.ed-axes .y { transform: rotate(-90deg); }
-.ed-axes .x { transform: rotate(-20.18deg); }
-.ed-axes .z { transform: rotate(180deg); }
+/* XYZ view gizmo (AxisTile.tsx): grey dots at rest; pressed / orbiting, lines grow out to the dots and labels show */
+.ed-axes { cursor: grab; touch-action: none; user-select: none; }
+.ed-axes.active { cursor: grabbing; }
+.ed-axes svg { display: block; overflow: visible; }
+.ax-dot { fill: var(--ed-on); transition: fill var(--m-fade); }
+.ax-line { stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--m-spring) var(--m-ease), opacity var(--m-fade); }
+.ed-axes.active .ax-line { stroke-dashoffset: 0; opacity: 1; }
+.ax-label { font-size: var(--fs); opacity: 0; transition: opacity var(--m-fade); }
+.ed-axes.active .ax-label { opacity: 1; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
 .ed-need { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: var(--m); }

@@ -19,11 +19,9 @@ import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
+import { AxisTile, ViewBridge } from "./AxisTile";
 import { usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
-import axisX from "./figma/axis-x.svg";
-import axisY from "./figma/axis-y.svg";
-import axisZ from "./figma/axis-z.svg";
 import menuLine from "./figma/menu-line.svg";
 
 /** The plant on `day` of its life, or finished (null). */
@@ -159,17 +157,6 @@ const STRUCTURES = [
   { value: "none", label: "None" },
   { value: "tree", label: "Tree" },
 ] as const;
-
-/** XYZ tile: the three axis arrows from the design (blue up, green right, pink left). */
-function AxisTile() {
-  return (
-    <div className="ed-tile ed-axes" aria-label="XYZ">
-      <img src={axisY} alt="" className="y" />
-      <img src={axisX} alt="" className="x" />
-      <img src={axisZ} alt="" className="z" />
-    </div>
-  );
-}
 
 /** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
 function DataTile({ spec }: { spec: PlantSpec }) {
@@ -328,6 +315,7 @@ export function FlowerEditor() {
         </PartPickContext.Provider>
         <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={3} blur={2.5} far={2} />
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
+        <ViewBridge />
       </Canvas>
 
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
