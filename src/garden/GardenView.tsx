@@ -203,7 +203,9 @@ function Bed() {
     painting.current = e.point.clone();
     dab(e.point);
   };
-  const ringColor = brush.mode === "erase" ? "#e0503c" : "#4f8a5b";
+  // the brush: a soft grey glow from the centre out to the radius, no ring stroke (owner, 2026-12-09); erasing keeps a
+  // red tint so the two modes stay apart
+  const ringColor = brush.mode === "erase" ? "#d0604f" : "#7a7a7a";
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
@@ -211,11 +213,30 @@ function Bed() {
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
-        <ringGeometry args={[brush.radius * 0.94, brush.radius, 64]} />
-        <meshBasicMaterial color={ringColor} transparent opacity={brush.mode === "look" ? 0 : 0.85} depthTest={false} />
+        <circleGeometry args={[brush.radius, 64]} />
+        <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : 0.55} depthTest={false} depthWrite={false} />
       </mesh>
     </>
   );
+}
+
+/** A white radial glow, opaque in the middle and fading smoothly to nothing at the edge; tinted by the material. */
+let glow: THREE.CanvasTexture | null = null;
+function glowTexture() {
+  if (glow) return glow;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10, a = (1 - t) ** 2 * (1 + 2 * t); // smooth fall-off, no hard edge
+    r.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`);
+  }
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  glow = new THREE.CanvasTexture(c);
+  glow.colorSpace = THREE.SRGBColorSpace;
+  return glow;
 }
 
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */

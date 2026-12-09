@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden brush: a grey glow, no ring
+
+- Owner: replace the green brush ring with a grey radial glow from the centre, no stroke.
+- The brush (GardenView.tsx) is now a disc the size of the brush radius with a radial glow texture: opaque in the
+  middle, fading smoothly to nothing at the edge.
+- Colours:
+  - Sowing: grey (#7a7a7a, opacity 0.55).
+  - Erasing: the same glow tinted red (#d0604f), so the two modes stay apart.
+- The green "picked plant" ring when selecting a plant is unchanged.
+- Checked in my own tab: hovering the garden ground shows a soft grey round glow with no hard edge and no green
+  stroke.
+
 ## 2026-12-09 — Classification bubble follows the pointer, in the UI's look
 
 - Owner: the bubble should follow the mouse, and look like the rest of the UI.
