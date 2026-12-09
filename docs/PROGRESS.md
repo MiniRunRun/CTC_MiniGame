@@ -20,7 +20,9 @@ Template:
   not all at once.
 - A seed whose start is still ahead is hidden (as before for not-yet-sown plants). It still keeps its spot (spacing
   check) and can be erased.
-- Not tested in a browser, to avoid sowing into the owner's saved garden. tsc and build pass.
+- Tested in the owner test garden (#digital, which saves nothing). Three dabs of 12 seeds on a 127-day Asteraceae
+  started between day 1.9 and 10.2. On day 30 the seedlings clearly differ in size within and between patches; by
+  day 58 the difference is smaller.
 
 ## 2026-12-09 — Plants die by scatter (飘散) by default
 
