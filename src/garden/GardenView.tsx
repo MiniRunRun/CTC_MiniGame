@@ -203,9 +203,9 @@ function Bed() {
     painting.current = e.point.clone();
     dab(e.point);
   };
-  // the brush: a soft grey glow from the centre out to the radius, no ring stroke (owner, 2026-12-09); erasing keeps a
+  // the brush: a soft green glow from the centre out to the radius, no ring stroke (owner, 2026-12-09); erasing keeps a
   // red tint so the two modes stay apart
-  const ringColor = brush.mode === "erase" ? "#d0604f" : "#7a7a7a";
+  const ringColor = brush.mode === "erase" ? "#d0604f" : "#4f8a5b";
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>

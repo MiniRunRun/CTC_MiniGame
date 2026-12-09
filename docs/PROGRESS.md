@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden brush glow: green
+
+- Owner: make it a green glow.
+- The sowing glow is now the brush's old green (#4f8a5b) instead of grey; erasing stays red.
+- Not re-checked in the browser: one colour changed.
+
 ## 2026-12-09 — Garden brush: a grey glow, no ring
 
 - Owner: replace the green brush ring with a grey radial glow from the centre, no stroke.
