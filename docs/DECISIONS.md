@@ -846,3 +846,10 @@ Hover only lights a control up (white); nothing grows on hover. Pressing keeps i
 The owner asked to "try" liquid / Figma glass on the whole interface. It is added as a second look (Flat / Glass, on
 #motion or `?look=glass`), built only by overriding surface tokens and adding backdrop blur and rims, so the flat
 look stays untouched and either can win after the owner compares them.
+
+## 2026-12-09 — Hover highlight is instant
+
+The owner asked for no delay on hover. The sliding hover pill no longer slides or fades: it appears on the hovered
+item at once and is clamped inside its group. This replaces the "slides between items" part of the flat-hover
+decision.
+

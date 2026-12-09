@@ -405,9 +405,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    No glow, gloss or shadow; the press keeps its squish. The pill element is added by useHoverPill (PlayApp.tsx). */
 :where(.hover-group) { position: relative; } /* zero specificity: groups that are already positioned (the garden tool columns) keep theirs */
 .hover-group > :not(.hover-pill) { position: relative; z-index: 1; }
-.hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r); background: #fff; pointer-events: none; opacity: 0;
-  transition: translate var(--m-spring) var(--m-ease), width var(--m-spring) var(--m-ease), height var(--m-spring) var(--m-ease), opacity var(--m-fade); }
-.hover-pill.instant { transition: opacity var(--m-fade); }
+/* No delay (owner, 2026-12-09): the pill is on the hovered item at once, no slide and no fade. */
+.hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r); background: #fff; pointer-events: none; opacity: 0; transition: none; }
 .hover-pill.show { opacity: 1; }
 .ed-navpill > .hover-pill, .pl-chips > .hover-pill { border-radius: var(--r); }
 .pl-app :is(.pl-pill, .pl-arrow, .pl-help, .pl-global, .pl-app .ghost, .ed-save, .ed-rand, .ed-menu, .ed-drawer-tab):hover:not(:disabled):not(.on) {
@@ -616,7 +615,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
 }
 /* hover inside groups: a lighter glossy bead */
-.pl-app.gloss .hover-pill { border-radius: 999px; background: var(--gloss-body); box-shadow: inset 0 -2px 4px #fff, 0 3px 8px rgba(0, 0, 0, 0.14); }
+.pl-app.gloss .hover-pill { border-radius: 999px; background: var(--gloss-body); box-shadow: inset 0 -2px 4px #fff, 0 1px 3px rgba(0, 0, 0, 0.12); } /* a tight shadow: stays inside the panel */
 /* picked buttons in groups use ink, not the faint grey */
 .pl-app.gloss :is(.ed-grid, .pl-tools, .choice) button.on { color: var(--ink); }
 

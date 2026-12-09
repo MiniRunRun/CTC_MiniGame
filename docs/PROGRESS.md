@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Hover pill: no delay, stays inside its group
+
+- Owner: the hover highlight should have no delay and never go outside its area.
+  - The hover pill (useHoverPill) now lands on the hovered item at once in every look: no slide, no fade.
+  - Its box is clamped to the group's inner box.
+  - In Gloss its shadow is tight, so it doesn't spill past the panel.
+- Checked in my own tab with a real hover on "Spike": the pill's right edge is within the group's, and the
+  transition is 0s.
+
 ## 2026-12-09 — Gloss panels: soft top light instead of the white band
 
 - The owner found the white gloss bands on panels too abrupt; the ones on buttons are fine. Panels now get a soft,

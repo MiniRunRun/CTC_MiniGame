@@ -118,11 +118,12 @@ function useHoverPill() {
       if (g !== group) hide();
       if (!g || !item || item.disabled) return;
       const p = pillOf(g);
-      const fresh = !p.classList.contains("show");
-      p.classList.toggle("instant", fresh); // appear in place, then slide between items
-      p.style.width = `${item.offsetWidth}px`;
-      p.style.height = `${item.offsetHeight}px`;
-      p.style.translate = `${item.offsetLeft}px ${item.offsetTop}px`;
+      // On the item at once (no slide), and never outside the group: clamped to the group's inner box (owner, 2026-12-09).
+      const x0 = Math.max(item.offsetLeft, 0), y0 = Math.max(item.offsetTop, 0);
+      const x1 = Math.min(item.offsetLeft + item.offsetWidth, g.clientWidth), y1 = Math.min(item.offsetTop + item.offsetHeight, g.clientHeight);
+      p.style.width = `${Math.max(0, x1 - x0)}px`;
+      p.style.height = `${Math.max(0, y1 - y0)}px`;
+      p.style.translate = `${x0}px ${y0}px`;
       p.classList.add("show");
       group = g;
     };
