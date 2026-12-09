@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline: every line the same thickness and spacing
+
+- Owner: keep the grey lines the same thickness and evenly spaced.
+- Before:
+  - Ticks sat at fractional positions, so antialiasing drew some thicker or lighter than others. This was worse in
+    the CSS-zoomed editor.
+  - The longer grey stage-start lines broke the rhythm.
+- Now (`TickTimeline`):
+  - **Spacing:** the gap is about 24 bar px, rounded to whole device pixels.
+  - **Thickness:** the line width is about 1.5 px, also rounded to whole device pixels.
+  - **Snapping:** the ruler's shift is snapped in screen pixels, taking the editor's zoom and the bar's on-screen
+    left edge into account, so every tick starts on a whole device pixel at any value. The needle uses the same
+    width.
+  - **Stage starts:** the stage-start lines are gone; the names stay.
+- Checked in my own tab at DPR 2 (after scrolling the ruler too), each screen has one gap size and one width, all
+  ticks within 0.04 device px of a whole pixel:
+  - Construct and garden: gap 48 / width 3 device px.
+  - Editor (zoomed): gap 28 / width 2 device px.
+
 ## 2026-12-09 — Timeline motion: light ease-out
 
 - Owner: the timeline doesn't need such a strong animation; it should just be smooth, a slight ease-out.

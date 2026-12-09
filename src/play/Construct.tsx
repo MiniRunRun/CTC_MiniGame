@@ -451,17 +451,32 @@ export type TimelineMark = { at: number; name: string };
 export function TickTimeline({ value, max, step, label, onChange, onRelease, marks = [] }: {
   value: number; max: number; step: number; label: React.ReactNode; onChange: (v: number) => void; onRelease?: () => void; marks?: TimelineMark[];
 }) {
-  const TICKS = 45;
   const bar = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(600);
+  // device pixels per bar px (the editor UI is CSS-zoomed) and the bar's left edge in device px, so every tick can
+  // be put on a whole device pixel and drawn equally thick
+  const [px, setPx] = useState({ k: 2, left: 0 });
   useLayoutEffect(() => {
     const el = bar.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    const measure = () => {
+      const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      setW(el.clientWidth);
+      if (el.clientWidth) setPx({ k: (r.width / el.clientWidth) * dpr, left: r.left * dpr });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const span = w * 2; // ruler length in the bar's own px
+  // Owner, 2026-12-09: every line the same thickness, the same spacing. The gap and the line width are whole device
+  // pixels (about 24 and 1.5 bar px), and the ruler's shift is snapped so each tick starts on a whole device pixel.
+  const GAP = Math.max(4, Math.round(24 * px.k)) / px.k;
+  const LINE = Math.max(1, Math.round(1.5 * px.k)) / px.k;
+  const count = Math.max(2, Math.round((w * 2) / GAP) + 1);
+  const span = (count - 1) * GAP; // ruler length in the bar's own px, a whole number of gaps (about twice the bar)
+  const snap = (x: number) => (Math.round(px.left + x * px.k) - px.left) / px.k; // → a whole device pixel on screen
+  const mid = snap(w / 2);
   const f = max > 0 ? Math.min(1, Math.max(0, value / max)) : 1;
   const set = (v: number) => onChange(Math.min(max, Math.max(0, Math.round(v / step) * step)));
   const perPx = max > 0 ? max / span : 0;
@@ -507,20 +522,19 @@ export function TickTimeline({ value, max, step, label, onChange, onRelease, mar
         onKeyDown={(e) => {
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
-          set(value + (e.key === "ArrowRight" ? 1 : -1) * Math.max(step, max / (TICKS - 1)));
+          set(value + (e.key === "ArrowRight" ? 1 : -1) * Math.max(step, max / (count - 1)));
           onRelease?.();
         }}>
-        <div className="ed-ruler" style={{ width: span, transform: `translateX(${w / 2 - f * span}px)` }}>
-          {Array.from({ length: TICKS }, (_, i) => (
-            <span key={i} className={i / (TICKS - 1) <= f + 1e-6 ? "ed-tick past" : "ed-tick"} style={{ left: `${(i / (TICKS - 1)) * 100}%` }} />
+        <div className="ed-ruler" style={{ width: span, ["--line" as string]: `${LINE}px`, transform: `translateX(${snap(mid - f * span)}px)` }}>
+          {Array.from({ length: count }, (_, i) => (
+            <span key={i} className={i / (count - 1) <= f + 1e-6 ? "ed-tick past" : "ed-tick"} style={{ left: i * GAP }} />
           ))}
           {named.map((m) => (
             <span key={m.at} className={m === named.find((x) => x.at === stage?.at) ? "ed-mark on" : "ed-mark"}
               style={{ left: `${(m.mid / Math.max(max, 1e-6)) * 100}%`, opacity: m.wide < 56 ? 0 : undefined }}>{m.name}</span>
           ))}
-          {named.map((m) => <span key={`s${m.at}`} className="ed-mark-start" style={{ left: `${(m.at / Math.max(max, 1e-6)) * 100}%` }} />)}
         </div>
-        <span className="ed-needle" />
+        <span className="ed-needle" style={{ left: mid, width: LINE }} />
       </div>
     </div>
   );
