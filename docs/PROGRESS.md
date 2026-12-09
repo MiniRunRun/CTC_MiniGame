@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline half as tall
+
+- Owner: halve the timeline (first said width, then corrected to height).
+- `--bar` is now 32px (was 63px); the ticks are 16px tall at top 8px (were 29px at 17px). Everything that sits on
+  the timeline's line (panels' bottom, the Save button, the look switch, the garden drawer) follows through
+  `--panel-bot` / `--above-bar`, so the panels are 31px taller.
+- The width change was undone before committing.
+- Checked in my own tab: the bar measures 32px on Construct, and the editor screenshot shows the thin bar with ticks
+  inside and Save above it.
+
 ## 2026-12-09 — Hand-over: ready to continue from another account
 
 - Owner: wants to share this project's conversation with another account and continue there; chose the most

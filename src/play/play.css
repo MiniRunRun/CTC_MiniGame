@@ -215,7 +215,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    the timeline share the left edge; nav, Styling and the timeline share the right edge; the top row shares one top;
    both panels share their top and bottom, and Save sits on that same bottom line.
    .ed-ui is laid out in design pixels (1728 × 1117) and zoomed to the window (useFrameScale). */
-.pl-app { --m: 13px; --tile: 135px; --bar: 63px; --now: 31px; --col-l: 378px; --col-r: calc(296px + var(--m) + 55px); --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
+.pl-app { --m: 13px; --tile: 135px; --bar: 32px; /* timeline height, halved from 63 (owner, 2026-12-09) */ --now: 31px; --col-l: 378px; --col-r: calc(296px + var(--m) + 55px); --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
 .ed-ui { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ed-ui > * { pointer-events: auto; }
 
@@ -301,7 +301,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Timeline: a full-width grey bar of ticks, black up to today, the current mark and % above it */
 .ed-timeline { position: absolute; left: var(--m); right: var(--m); bottom: var(--m); height: var(--bar); z-index: 2; }
 .ed-bar { position: absolute; inset: 0; border-radius: var(--r); background: var(--ed-bg); }
-.ed-ticks { position: absolute; left: 24px; right: 24px; top: 17px; height: 29px; display: flex; justify-content: space-between; pointer-events: none; }
+.ed-ticks { position: absolute; left: 24px; right: 24px; top: 8px; height: 16px; display: flex; justify-content: space-between; pointer-events: none; }
 /* ticks: the design's 1.5 px round-capped lines, black up to today, #dadada after (CSS, so they stay sharp when zoomed) */
 .ed-tick { display: block; width: 1.5px; min-width: 1px; height: 100%; border-radius: 1px; background: #dadada; translate: -50% 0; }
 .ed-tick.past { background: #000; }
