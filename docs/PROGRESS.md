@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-09 — Scatter death: no withering droop
+
+- Owner: go back to the scatter effect for dying, with no withering droop (the plant shouldn't bend over).
+- `makeGrower` scatter (growth.ts) now has two steps:
+  1. The plant yellows while the petals blow away.
+  2. From 45% into the decline, it dissolves standing upright.
+- `droop` is held at 0, so the stem no longer leans over and the leaves no longer hang down. The withering step that
+  ran to 70% is gone.
+- Checked with the script (Asteraceae timing; % = how far into the decline):
+
+  | Into decline | Yellowing | Droop | Dissolve |
+  |---|---|---|---|
+  | 25% | 0.65 (petals gone) | 0 | 0 |
+  | 50% | 1.00 | 0 | 0.02 |
+  | 70% | 1.00 | 0 | 0.43 |
+  | 100% | 1.00 | 0 | 1 (gone) |
+
+- Builder hint updated.
+
 ## 2026-12-09 — Garden: Time-lapse of the plants' whole life; plants live longer
 
 - Owner: a way to play their whole life like a time-lapse, and let them live longer.
