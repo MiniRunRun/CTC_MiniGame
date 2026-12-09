@@ -264,6 +264,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.right { right: var(--m); width: var(--col-r); } /* as wide as the nav above it */
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
 .ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
+/* the Form Randomizer's three strengths sit in one row where the single button was */
+.ed-rand-row { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; display: flex; gap: 6px; }
+.ed-rand-row .ed-rand { position: static; translate: none; width: 86px; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }
 .ed-sec.grow { flex: 1; }
 /* the neck joining a section (or the Styling body) to the block above */

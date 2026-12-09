@@ -15,7 +15,7 @@ import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf } from "../plant/taxonomy";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
-import { randomizeWild } from "../plant/randomize";
+import { randomizeLevel } from "../plant/randomize";
 import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
@@ -706,7 +706,15 @@ export function FlowerEditor() {
             ) : null}
           </div>
         </Sec>
-        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeWild(st.spec) }))}>Randomizer</button>
+        {/* Form Randomizer in three strengths (owner, 2026-12-09): Mild keeps the family, Medium goes partway, Wild
+            changes everything (plant/randomize.ts) */}
+        <div className="ed-rand-row">
+          {(["mild", "medium", "wild"] as const).map((lv) => (
+            <button key={lv} type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeLevel(st.spec, lv) }))}>
+              {{ mild: "Mild", medium: "Medium", wild: "Wild" }[lv]}
+            </button>
+          ))}
+        </div>
       </aside>
 
       <aside className="ed-panel right">

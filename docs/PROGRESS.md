@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-09 — Randomize in three strengths: Mild / Medium / Wild
+
+- Owner: split it into three, one most conservative, one medium, one most destructive.
+- `randomizeLevel(spec, level)` (plant/randomize.ts):
+  - **Mild 保守:** `randomizeInFamily`, same family, numbers jittered, every choice kept (a cactus stays a
+    cactus).
+  - **Medium 中等:** `randomizeMedium` takes a random family's plant and pulls it 40% of the way toward a wild one.
+    Numbers land in between, and each choice (shape, arrangement, Build mode, architecture…) switches to the wild
+    one 30% of the time. The flowering habit changes 30% of the time.
+  - **Wild 大胆:** `randomizeWild`, everything from its whole range.
+- Builder's Plant Type card: "🎲 Randomize 随机形态" with three buttons, Mild 保守 / Medium 中等 / Wild 大胆.
+- Player editor: the single Form "Randomizer" under the left panel is now a row of three buttons, Mild / Medium /
+  Wild, at the same spot.
+- Checked in my own tab:
+  - Five clicks each: Mild stayed 菊科; Medium gave 兰科, 天门冬科, 菊科, 菊科, 棕榈科; Wild gave 百合科, 菊科,
+    天南星科, 兰科, 仙人掌科. No errors.
+  - The editor row sits under the left panel.
+
 ## 2026-12-09 — Randomize: everything that can be random is
 
 - Owner (with a screenshot of Build 构成 Smooth / Pieces / Fused): everything random, choices included; whatever

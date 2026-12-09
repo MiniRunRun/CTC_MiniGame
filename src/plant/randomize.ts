@@ -216,3 +216,54 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
     growth: { ...spec.growth, habit: randomHabit(), death: one(["wither", "scatter"] as const) },
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Three strengths (owner, 2026-12-09: "one most conservative, one medium, one most destructive"):
+//   mild   = randomizeInFamily: same family, numbers jittered, every choice kept (a cactus stays a cactus)
+//   medium = a family's random plant pulled 40% of the way toward a wild one: numbers in between, each choice
+//            (shape, arrangement, Build mode, architecture…) switches to the wild one 30% of the time
+//   wild   = randomizeWild: everything from its whole range
+export type RandomLevel = "mild" | "medium" | "wild";
+
+/** Mix two values of the same shape: numbers lerp by t, other leaves take b with probability p. */
+function blend(a: unknown, b: unknown, t: number, p: number): unknown {
+  if (typeof a === "number" && typeof b === "number") return a + (b - a) * t;
+  if (Array.isArray(a) || Array.isArray(b)) return chance(p) ? b : a;
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const out: Record<string, unknown> = { ...(a as Record<string, unknown>) };
+    for (const k of Object.keys(b as Record<string, unknown>)) out[k] = k in out ? blend(out[k], (b as Record<string, unknown>)[k], t, p) : chance(p) ? (b as Record<string, unknown>)[k] : undefined;
+    return out;
+  }
+  return chance(p) ? b : a;
+}
+const INT_KEYS = new Set([...INTS, "waves", "detail"]);
+function roundInts(o: unknown): unknown {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return o;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) out[k] = typeof v === "number" && INT_KEYS.has(k) ? Math.round(v) : roundInts(v);
+  return out;
+}
+
+export function randomizeMedium(spec: PlantSpec): PlantSpec {
+  const family = CLASSES[Math.floor(Math.random() * CLASSES.length)].id;
+  const tame = randomizeInFamily(spec, family);
+  const wild = randomizeWild(spec);
+  const parts = { ...spec.parts };
+  for (const part of PARTS) {
+    parts[part] = {
+      ...parts[part],
+      shape: roundInts(blend(tame.parts[part].shape, wild.parts[part].shape, 0.4, 0.3)),
+      build: roundInts(blend(tame.parts[part].build, wild.parts[part].build, 0.4, 0.3)),
+    } as never; // colors stay the current plant's: both sides already carry them
+  }
+  return {
+    ...spec,
+    parts,
+    architecture: roundInts(blend(tame.architecture, wild.architecture, 0.4, 0.3)) as PlantSpec["architecture"],
+    growth: { ...spec.growth, habit: chance(0.3) ? wild.growth.habit : spec.growth.habit },
+  };
+}
+
+export function randomizeLevel(spec: PlantSpec, level: RandomLevel): PlantSpec {
+  return level === "mild" ? randomizeInFamily(spec) : level === "medium" ? randomizeMedium(spec) : randomizeWild(spec);
+}

@@ -6,7 +6,7 @@ import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
 import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
 import { exportPresets, usePresets } from "../state/presets";
-import { randomizeInFamily, randomizeWild } from "../plant/randomize";
+import { randomizeLevel } from "../plant/randomize";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -112,26 +112,16 @@ export default function PlantTypeCard() {
       </div>
 
       <div className="presets">
-        {/* Bold, every shape parameter random (owner, 2026-12-09: "in the Builder too"); the old same-family one stays
-            as the second button */}
-        <button
-          type="button"
-          className="ghost"
-          title="Every shape setting of every part and the architecture drawn at random from its whole range. Colors and materials stay."
-          onClick={() => usePlant.setState((st) => ({ spec: randomizeWild(st.spec) }))}
-        >
-          🎲 Randomize 随机形态
-        </button>
-        <button
-          type="button"
-          className="ghost"
-          title={`New random shapes, still ${a.cls.zh} ${a.cls.en}: sizes, counts, angles, bend… Colors and materials stay.`}
-          onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))} // family read now, not from the last render
-        >
-          Same family 同科 · {a.cls.zh}
-        </button>
+        {/* Three strengths (owner, 2026-12-09): mild keeps the family, medium goes partway, wild changes everything */}
+        <span className="ctl-label">🎲 Randomize 随机形态</span>
+        <button type="button" className="ghost" title={`Same family (${a.cls.zh} ${a.cls.en}): numbers jittered, every choice kept. Colors and materials stay.`}
+          onClick={() => usePlant.setState((st) => ({ spec: randomizeLevel(st.spec, "mild") }))}>Mild 保守</button>
+        <button type="button" className="ghost" title="Any family, partway to wild: numbers in between, about a third of the choices change. Colors and materials stay."
+          onClick={() => usePlant.setState((st) => ({ spec: randomizeLevel(st.spec, "medium") }))}>Medium 中等</button>
+        <button type="button" className="ghost" title="Everything random from its whole range: shapes, Build, pose, drawn outlines, architecture, habit. Colors and materials stay."
+          onClick={() => usePlant.setState((st) => ({ spec: randomizeLevel(st.spec, "wild") }))}>Wild 大胆</button>
       </div>
-      <p className="hint">Randomize: anything goes, every setting random. Same family 同科随机: a cactus stays a cactus.</p>
+      <p className="hint">Mild 保守: a cactus stays a cactus · Medium 中等: partway · Wild 大胆: every setting random.</p>
 
       <SavedPresets />
 
