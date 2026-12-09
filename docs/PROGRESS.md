@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden: brush on arrival, Your plants drawer
+
+- Plant is picked on arrival, so the brush panel (bottom right) shows right away. The first flower is put in hand if
+  none is.
+- The Plant panel is replaced by a "Your plants" drawer, made like the editor's Classification. It sits bottom left
+  above "← Construct": a tab that pulls a strip of flower thumbnails up, with a concave shoulder where the tab joins
+  the strip. Clicking a thumbnail puts that flower in hand and picks Plant; the one in hand is outlined. ✎ (on hover)
+  edits a flower, and the + tile goes to make a new one. Thumbnails come from `Thumbs.tsx` and are made again when a
+  flower changes. The drawer starts closed.
+- It is anchored left rather than centered, so when open it doesn't run into the brush panel (at a 1000 px window:
+  drawer 13–573, brush panel from 652).
+- Checked in a tab with writes disabled: Plant on and the brush panel showing on arrival, 3 thumbnails rendered,
+  picking works. Screenshot taken.
+
 ## 2026-12-09 — Fix: garden tool column vanished on hover
 
 - The flat-hover script adds `hover-group` to a group of choices, and `.hover-group { position: relative }` overrode

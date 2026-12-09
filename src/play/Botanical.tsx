@@ -19,6 +19,7 @@ import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
+import { usePlantThumbs } from "./Thumbs";
 
 const REAL_SPEED = 1 / 86_400; // garden days per second = real time
 
@@ -67,24 +68,40 @@ function Weather() {
 type Tool = "plant" | "select" | "clean";
 const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase" };
 
-function PlantPanel() {
+/** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
+ *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
+ *  tool, so the next drag sows it. ✎ edits a flower, the last tile makes a new one. */
+function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () => void; onPick: () => void }) {
   const flowers = usePlay((s) => s.flowers);
   const seedId = useGarden((s) => s.seedId);
+  // the key changes when a flower is edited, so its picture is made again
+  const items = useMemo(() => flowers.map((f) => ({ key: `${f.id}:${JSON.stringify(f.spec).length}`, name: f.name, spec: f.spec, f })), [flowers]);
+  const { thumb, baker } = usePlantThumbs(items);
+  // something in hand on arrival: the first flower
+  useEffect(() => {
+    if (!useGarden.getState().seedId && flowers[0]) useGarden.getState().setSeed(flowers[0].spec, flowers[0].name, flowers[0].id);
+  }, [flowers]);
   return (
-    <div className="pl-float pl-tool-panel pl-editor">
-      <h2>Plant</h2>
-      <h3>Your plants</h3>
-      <div className="pl-chips">
-        {flowers.map((f) => (
-          <span key={f.id} className={seedId === f.id ? "pl-chip on" : "pl-chip"}>
-            <button type="button" onClick={() => useGarden.getState().setSeed(f.spec, f.name, f.id)}>
-              <i style={{ background: f.spec.parts.petals.shape.color }} />{f.name}
-            </button>
-            <button type="button" title="Edit" onClick={() => usePlay.getState().edit(f.id)}>✎</button>
-          </span>
-        ))}
+    <div className={open ? "pl-plants open" : "pl-plants"}>
+      <div className="pl-plants-body" aria-hidden={!open}>
+        <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
+          {items.map(({ key, f }) => {
+            const url = thumb(key);
+            return (
+              <span key={f.id} className={seedId === f.id ? "pl-plant on" : "pl-plant"}>
+                <button type="button" tabIndex={open ? 0 : -1} title={f.name}
+                  onClick={() => { useGarden.getState().setSeed(f.spec, f.name, f.id); onPick(); }}>
+                  {url ? <img src={url} alt={f.name} /> : <i />}
+                </button>
+                <button type="button" className="edit" tabIndex={open ? 0 : -1} title={`Edit ${f.name}`} onClick={() => usePlay.getState().edit(f.id)}>✎</button>
+              </span>
+            );
+          })}
+          <button type="button" className="pl-plant-new" tabIndex={open ? 0 : -1} title="New flower" onClick={() => usePlay.getState().go("construct")}>+</button>
+        </div>
       </div>
-      <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>+ New flower</button>
+      <button type="button" className="pl-plants-tab" aria-expanded={open} onClick={onToggle}>Your plants</button>
+      {baker}
     </div>
   );
 }
@@ -247,9 +264,10 @@ function GardenTimeline() {
 }
 
 export function Botanical() {
-  // Nothing picked on arrival (owner, 2026-12-09): no panel and no brush, the player just looks around. Clicking a
-  // tool picks it and opens its panel; clicking it again puts it down.
-  const [tool, setTool] = useState<Tool | null>(null);
+  // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
+  // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
+  const [tool, setTool] = useState<Tool | null>("plant");
+  const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
   // Real-time growth while this screen is open; the Digital Garden's own speed comes back on leaving.
   useEffect(() => {
@@ -286,7 +304,6 @@ export function Botanical() {
             </button>
           ))}
         </nav>
-        {tool === "plant" && <PlantPanel />}
         {tool === "select" && <Inspector />}
         {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
         <nav className="pl-tools right">
@@ -302,6 +319,7 @@ export function Botanical() {
             {side === "filter" && <h2>Filter</h2>}
           </div>
         )}
+        <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <Tip id="garden" text="Plant: pick one of your flowers and drag on the ground to sow. Right-drag to turn, scroll to zoom. The timeline skips growth." />
       </div>
