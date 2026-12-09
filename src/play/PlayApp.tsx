@@ -118,7 +118,10 @@ function useHoverPill() {
       if (g !== group) hide();
       if (!g || !item || item.disabled) return;
       const p = pillOf(g);
-      // On the item at once (no slide), and never outside the group: clamped to the group's inner box (owner, 2026-12-09).
+      // A fresh pill appears in place (fades in); after that it slides between items. Never outside the group: clamped
+      // to the group's inner box (owner, 2026-12-09).
+      const fresh = !p.classList.contains("show");
+      p.classList.toggle("instant", fresh);
       const x0 = Math.max(item.offsetLeft, 0), y0 = Math.max(item.offsetTop, 0);
       const x1 = Math.min(item.offsetLeft + item.offsetWidth, g.clientWidth), y1 = Math.min(item.offsetTop + item.offsetHeight, g.clientHeight);
       p.style.width = `${Math.max(0, x1 - x0)}px`;

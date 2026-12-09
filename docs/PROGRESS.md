@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-09 — Hover pill slides again, fast and without overshoot
+
+- Owner: keep the slide, just don't pop. The pill slides between items again, over 0.18 s on an ease-out curve with
+  no overshoot. The old spring bounced past the group's edge.
+- A fresh pill fades in over 0.12 s where it is, and it stays clamped inside its group.
+- Build passes. Not checked on screen.
+
 ## 2026-12-09 — Hover pill: no delay, stays inside its group
 
 - Owner: the hover highlight should have no delay and never go outside its area.

@@ -849,7 +849,7 @@ look stays untouched and either can win after the owner compares them.
 
 ## 2026-12-09 — Hover highlight is instant
 
-The owner asked for no delay on hover. The sliding hover pill no longer slides or fades: it appears on the hovered
-item at once and is clamped inside its group. This replaces the "slides between items" part of the flat-hover
-decision.
+The owner asked for no delay and nothing outside the area, but then to keep the slide and not pop. So the pill
+still slides between items, but fast (0.18 s) and on a curve with no overshoot, so it never bounces past the group.
+A fresh pill fades in (0.12 s) in place, and it is clamped inside its group.
 
