@@ -20,6 +20,8 @@ interface Saved {
   flowers: Flower[];
   seen: Record<string, boolean>;
   visited: boolean;
+  /** Names of the owner's default flowers (starters.json) this browser has already been given. */
+  starters?: string[];
 }
 
 const newId = () => `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
@@ -40,14 +42,26 @@ function starters(): Flower[] {
   });
 }
 
+const STARTER_NAMES = (STARTERS as { name: string }[]).map((f) => f.name);
+
+/** Owner, 2026-12-09 ("I set default flowers but they're not there"): when the owner's defaults change, a returning
+ *  player gets the new ones added to their row too, not only first-time visitors. Each default is given once (by
+ *  name), so one the player deleted doesn't come back. Older saves don't record this: there, a default is new if no
+ *  flower of that name is in the row. */
+function addNewStarters(s: Saved): Saved {
+  const given = new Set(s.starters ?? s.flowers.map((f) => f.name));
+  const fresh = starters().filter((f) => STARTER_NAMES.includes(f.name) && !given.has(f.name));
+  return { ...s, flowers: [...s.flowers, ...fresh], starters: [...new Set([...given, ...STARTER_NAMES])] };
+}
+
 function load(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
-    if (s && Array.isArray(s.flowers)) return { flowers: (s.flowers as Flower[]).map(scatter), seen: s.seen ?? {}, visited: !!s.visited };
+    if (s && Array.isArray(s.flowers)) return addNewStarters({ flowers: (s.flowers as Flower[]).map(scatter), seen: s.seen ?? {}, visited: !!s.visited, starters: s.starters });
   } catch {
     // broken save: start fresh
   }
-  return { flowers: starters(), seen: {}, visited: false };
+  return { flowers: starters(), seen: {}, visited: false, starters: STARTER_NAMES };
 }
 function persist(s: Saved) {
   try {
@@ -82,7 +96,7 @@ const saved = load();
 export const usePlay = create<PlayState>((set, get) => {
   const keep = (patch: Partial<Saved>) => {
     const s = { ...get(), ...patch };
-    persist({ flowers: s.flowers, seen: s.seen, visited: s.visited });
+    persist({ flowers: s.flowers, seen: s.seen, visited: s.visited, starters: s.starters });
     set(patch);
   };
   return {

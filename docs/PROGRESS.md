@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-09 — Default flowers reach returning players; owner's data pushed
+
+- Owner: "I set default flowers, why aren't they there?" Two reasons:
+  1. The Builder's "→ Player defaults" had written 8 flowers (1–8) to src/play/starters.json on disk, but the file
+     wasn't committed, so the live site still had the old 3. The same held for presets.json, classification.json
+     and recipes.json.
+  2. Defaults were only given on a first visit. A browser with saved flowers (the owner's: 1, 2, 3) never got new
+     ones, even locally.
+- **Fix:** playStore remembers which defaults a browser has been given (`starters`, by name). On load, defaults it
+  hasn't had yet are added to the end of the row. Each is given once, so a deleted one doesn't come back. Older
+  saves count a default as given if a flower of that name is already in the row.
+- **Data:** committed the owner's dev-saved starters.json (8), presets.json, classification.json and recipes.json,
+  so they go live. motion.json stays uncommitted, as agreed.
+- Checked in my own tab (reading the owner's save, not writing it): saved row 1, 2, 3 → Construct shows 1 / 8.
+
 ## 2026-12-09 — Material Lab: flower preview and one-click random colors
 
 - Owner: random all parts needs a preview, and a global control to randomize the colors in one click instead of one
