@@ -32,7 +32,7 @@ export interface Brush {
   mode: BrushMode;
   radius: number; // m
   density: number; // seeds per dab
-  spread: number; // 0 – 1, how staggered the start is (0 = everything comes up at the same time, the default)
+  spread: number; // 0 – 1, how staggered the start is (1 = the default stagger, 0 = everything comes up at once)
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -151,7 +151,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   speed: 10,
   afterJump: "stay",
   env: ENV_DEFAULT,
-  brush: { mode: "sow", radius: 0.6, density: 3, spread: 0 },
+  brush: { mode: "sow", radius: 0.6, density: 3, spread: 1 },
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
@@ -186,10 +186,10 @@ export const useGarden = create<GardenState>((set, get) => ({
         kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
       }
       const gap = spacingOf(s.seed);
-      // Start (owner, 2026-12-09, later: "by default everything is planted at the same time"): with Spread 0 every
-      // seed starts on today. Spread 0 – 1 staggers it as before: each dab starts later as a whole (up to 12 % × spread
-      // of the plant's life cycle), and each seed in it adds its own delay (up to another 12 % × spread).
-      const cycle = kindInfo(s.seed, s.env).cycle * (s.brush.spread ?? 0);
+      // Staggered start (owner, 2026-12-09): each dab starts later as a whole (up to 12 % × spread of the plant's life
+      // cycle), and each seed in it adds its own delay (up to another 12 % × spread), so patches come up one after
+      // another and ragged inside. Spread defaults to 1 (the owner confirmed this is right); 0 = all at once.
+      const cycle = kindInfo(s.seed, s.env).cycle * (s.brush.spread ?? 1);
       const dab = s.day + Math.random() * cycle * 0.12;
       const added: GardenPlant[] = [];
       const room = (x: number, z: number) =>

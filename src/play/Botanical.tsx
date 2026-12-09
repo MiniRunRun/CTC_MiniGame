@@ -4,7 +4,7 @@
 //   corners: XYZ view gizmo (top left, in the 3D view) · Global Control 天气 (top right: sun / irrigation / wind)
 //   left:   Plant 种植 (the player's flowers → sow brush) · Select 选择 (pick a plant → inspector) · Clean 擦除 (erase brush)
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
-//           Scene 场景 · Light 光影 · Filter 滤镜 (skeleton: Light works, Scene / Filter are placeholders)
+//           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
@@ -109,7 +109,7 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () =>
 /** Brush panel (bottom right, owner 2026-12-09, after a paint app's brush box): a preview of the brush (its circle to
  *  scale, the seeds of one dab as dots) beside Size and Seeds, each with its value and a reset. Shown while a brush
  *  tool (Plant, Clean) is picked; Clean has no seeds, so that row is greyed out. */
-const BRUSH_DEFAULT = { radius: 0.6, density: 3, spread: 0 };
+const BRUSH_DEFAULT = { radius: 0.6, density: 3, spread: 1 };
 const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
@@ -139,8 +139,8 @@ function BrushPanel({ sow }: { sow: boolean }) {
       <div className="pl-brush-rows">
         {row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius")}
         {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
-        {/* 0 = everything sown comes up at the same time (the default); more = later and more ragged starts */}
-        {row("Spread", brush.spread ?? 0, 0, 1, 0.05, (brush.spread ?? 0) === 0 ? "Together" : pct(brush.spread), "spread", !sow)}
+        {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
+        {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
       </div>
     </div>
   );
@@ -260,7 +260,32 @@ function LightPanel() {
   );
 }
 
-type Side = "species" | "scene" | "light" | "filter";
+/** Time 时间 (owner, 2026-12-09: "the user chooses when the timeline plays and adjusts its speed"; it took Filter's
+ *  place on the right): Play / Pause and how fast garden time runs while playing, from real time up to a month a
+ *  second. The timeline itself never starts by itself. */
+const SPEEDS = [
+  { value: "real", label: "Real time", v: REAL_SPEED },
+  { value: "1", label: "1 day/s", v: 1 },
+  { value: "7", label: "1 week/s", v: 7 },
+  { value: "30", label: "1 month/s", v: 30 },
+];
+function TimePanel() {
+  const playing = useGarden((s) => s.playing);
+  const speed = useGarden((s) => s.speed);
+  const { setPlaying, setSpeed } = useGarden.getState();
+  const cur = SPEEDS.reduce((a, b) => (Math.abs(Math.log(b.v / speed)) < Math.abs(Math.log(a.v / speed)) ? b : a));
+  return (
+    <div className="pl-editor">
+      <h2>Time</h2>
+      <Choice label="Timeline" value={playing ? "play" : "pause"} onChange={(v) => setPlaying(v === "play")}
+        options={[{ value: "pause", label: "❚❚ Pause" }, { value: "play", label: "▶ Play" }]} />
+      <Choice label="Speed" value={cur.value} onChange={(v) => setSpeed(SPEEDS.find((x) => x.value === v)!.v)}
+        options={SPEEDS.map(({ value, label }) => ({ value, label }))} />
+    </div>
+  );
+}
+
+type Side = "species" | "scene" | "light" | "time";
 
 /** Bottom timeline: the garden's days; drag or scroll to skip ahead or go back. It stays where it is put: no
  *  playing on by itself (owner, 2026-12-09). */
@@ -295,7 +320,7 @@ export function Botanical() {
     { id: "species" as const, label: "Species" },
     { id: "scene" as const, label: "Scene" },
     { id: "light" as const, label: "Light" },
-    { id: "filter" as const, label: "Filter" },
+    { id: "time" as const, label: "Time" },
   ], []);
   // Dark sky (real local night): the glass look tints its panels dark with light text (play.css "Glass look").
   const dark = (useRealSun(true)?.sky ?? 1) < 0.5;
@@ -321,14 +346,14 @@ export function Botanical() {
           ))}
         </nav>
         {/* Every panel the garden opens sits bottom right, where the brush panel is (owner, 2026-12-09): the side
-            panel (Species / Scene / Light / Filter) stacked over the tool's panel (brush or Select). */}
+            panel (Species / Scene / Light / Time) stacked over the tool's panel (brush or Select). */}
         <div className="pl-dock">
           {side && (
             <div className="pl-float pl-side-panel">
               {side === "species" && <SpeciesPanel />}
               {side === "light" && <LightPanel />}
               {side === "scene" && <h2>Scene</h2>}
-              {side === "filter" && <h2>Filter</h2>}
+              {side === "time" && <TimePanel />}
             </div>
           )}
           {tool === "select" && <Inspector />}

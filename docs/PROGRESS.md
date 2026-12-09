@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden: Time panel replaces Filter; sowing stagger back on
+
+- Owner: "everything comes up one after another" was right. What they meant was that the player chooses when the
+  timeline plays and how fast, in a right-hand panel, with Filter turned into Time.
+- **Sowing:** the stagger is back by default. Brush `spread` defaults to 1 (100%), and the Spread row in the brush
+  panel can still bring it down to "Together" (0).
+- **Time panel:** the right column's Filter is now Time (Botanical.tsx `TimePanel`).
+  - Timeline: ❚❚ Pause / ▶ Play.
+  - Speed: Real time / 1 day/s / 1 week/s / 1 month/s.
+  - The garden still opens paused.
+- Checked in my own tab:
+  - The right nav reads Species / Scene / Light / Time, and Spread shows 100%.
+  - At 1 week/s, Play moved Day 1860 → 1863 in 2 s (less than 14, since the tab was throttled), and Pause held it.
+
 ## 2026-12-09 — Timeline doesn't start playing by itself
 
 - Owner: the timeline shouldn't start playing by default.
