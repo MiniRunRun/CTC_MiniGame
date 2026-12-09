@@ -88,7 +88,7 @@ function SpecimenMesh({ s, at }: { s: Specimen; at: [number, number] }) {
 }
 
 /** View settings over the 3D tray (they change how you look at the specimens, not the material). The screen
- * effect (Mono / Glitch) has its own panel section, LabPanel ScreenEffectSection. */
+ * effect (Mono / Glitch / Aura) has its own panel section, LabPanel ScreenEffectSection. */
 function ViewControls() {
   const spin = useLab((s) => s.spin);
   const background = useLab((s) => s.background);
@@ -114,7 +114,8 @@ export default function LabView() {
   const effect = useLab((s) => s.effect);
   const mono = useLab((s) => s.mono);
   const glitch = useLab((s) => s.glitchFx);
-  const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono, glitch }), [effect, mono, glitch]);
+  const aura = useLab((s) => s.aura);
+  const fx = useMemo(() => ({ ...DEFAULT_SPEC.effect, mode: effect, mono, glitch, aura }), [effect, mono, glitch, aura]);
   return (
     <div className="lab-view">
       {/* preserveDrawingBuffer: Save reads this canvas for the recipe thumbnail (capture.ts). */}

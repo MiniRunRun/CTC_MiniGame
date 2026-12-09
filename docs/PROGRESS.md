@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-08 — Aura 光晕 screen effect (owner's red-head reference)
+
+**Done:** The owner sent a reference: a red glowing head on black with hard-edged cool patches inside, and asked how to make it in the Lab. Then they asked for it to be built.
+- **The effect:** a new screen effect mode, `aura`.
+  - `scene/auraFx.ts` (`AuraPass`) does the work. The scene is drawn without its background (`CutoutRenderPass` in `Effects.tsx`), so alpha is the silhouette.
+  - A small blur at half size gives a "melted" copy. A big three-round blur at quarter size gives the glow cloud.
+  - Paint: glow amount → background / edge / body / core colors. Patches go where the picture is brighter than its surroundings (local contrast), colored by its brightness step from a 4-color palette. Much darker spots become dark strokes. Then vignette and grain.
+- **Settings:** `AuraSpec` / `AURA_DEFAULT` in `plant/spec.ts` (`effect.aura`): spread, strength, glow ramp, background, patch palette, amount, dark strokes, levels, melt, opacity, flow, grain.
+- **Where it shows:** the Builder's 10 Effect section and the Lab's Screen effect section (`labStore.aura`), both through `ui/AuraEditor.tsx`.
+- **Tuning:** the first version painted patches by absolute brightness and covered the Lab's pale specimens almost entirely. Switching to local contrast made it mostly red glow with patch accents, like the reference.
+
+**Checked in the browser:** Lab tray and a Builder flower. Red glow spills past the outline; there are cool patches and dark strokes; no console errors. I set the Builder back to None afterwards. Build passes.
+
+**Not finished / known issues:**
+- The player site's canvases don't run screen effects, so Aura isn't on Construct or the garden yet.
+- The Builder ground disc and shadow are part of the silhouette; hide the ground for a clean look.
+- Lab recipes don't save the screen effect.
+
+**Next:** Owner tuning; maybe an Aura preset button (black background, ground hidden).
+
 ## 2026-12-08 — Construct starts with the owner's presets 1, 2, 3
 
 **Done:** The owner asked for their Builder presets "1", "2" and "3" to be the Construct defaults.

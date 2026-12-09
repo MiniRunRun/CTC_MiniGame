@@ -9,6 +9,8 @@
 //   render → one pass: brightness only, contrast / brightness, halation (bright parts bleed light into the dark
 //   around them: two rings of taps on the over-bright parts), slight lens softness, a little vignette, film grain.
 // Glitch 故障画面 (from the owner's Hydra references): one pass of our own Hydra-style ops, see glitchFx.ts.
+// Aura 光晕 (from the owner's red-head reference): soft glow on black + hard flat patches, see auraFx.ts. The scene is
+//   drawn without its background for Aura (CutoutRenderPass), so alpha = the subject's silhouette.
 // Uses three.js' own EffectComposer; no extra library.
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -17,8 +19,9 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { usePlant } from "../state/store";
-import { GLITCH_FX_DEFAULT, MONO_DEFAULT, type EffectSpec } from "../plant/spec";
+import { AURA_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, type EffectSpec } from "../plant/spec";
 import { GlitchFxPass } from "./glitchFx";
+import { AuraPass } from "./auraFx";
 import { HASH, PINGPONG, rampN } from "./glsl";
 
 const VERTEX = /* glsl */ `
@@ -126,6 +129,21 @@ void main() {
 
 const BLUR_ROUNDS = 3;
 
+/** Draws the scene; with `cutout` on, without its background and cleared to alpha 0, so alpha = the subject. */
+class CutoutRenderPass extends RenderPass {
+  cutout = false;
+  constructor(scene: THREE.Scene, camera: THREE.Camera) {
+    super(scene, camera, undefined, new THREE.Color(0, 0, 0), 0);
+  }
+  render(...args: Parameters<RenderPass["render"]>) {
+    const bg = this.scene.background;
+    if (this.cutout) this.scene.background = null;
+    this.clearAlpha = this.cutout ? 0 : 1;
+    super.render(...args);
+    this.scene.background = bg;
+  }
+}
+
 /** `settings` overrides the flower's effect (the Lab passes its own Mono settings). */
 export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
   const { gl, scene, camera, size } = useThree();
@@ -134,7 +152,8 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
 
   const chain = useMemo(() => {
     const composer = new EffectComposer(gl);
-    composer.addPass(new RenderPass(scene, camera));
+    const render = new CutoutRenderPass(scene, camera);
+    composer.addPass(render);
     const blurs: ShaderPass[] = [];
     for (let i = 0; i < BLUR_ROUNDS * 2; i++) {
       const p = new ShaderPass(BlurShader);
@@ -147,12 +166,15 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
     composer.addPass(mono);
     const glitch = new GlitchFxPass();
     composer.addPass(glitch);
-    return { composer, blurs, ramp, mono, glitch };
+    const aura = new AuraPass();
+    composer.addPass(aura);
+    return { composer, render, blurs, ramp, mono, glitch, aura };
   }, [gl, scene, camera]);
 
   useEffect(
     () => () => {
       chain.glitch.dispose();
+      chain.aura.dispose();
       chain.composer.dispose();
     },
     [chain],
@@ -167,9 +189,17 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
   useEffect(() => {
     const isMono = fx.mode === "mono";
     const isGlitch = fx.mode === "glitch";
-    chain.ramp.enabled = !isMono && !isGlitch;
+    const isAura = fx.mode === "aura";
+    chain.ramp.enabled = !isMono && !isGlitch && !isAura;
     chain.mono.enabled = isMono;
     chain.glitch.enabled = isGlitch;
+    chain.aura.enabled = isAura;
+    chain.render.cutout = isAura;
+    if (isAura) {
+      chain.blurs.forEach((p) => (p.enabled = false));
+      chain.aura.apply(fx.aura ?? AURA_DEFAULT);
+      return;
+    }
     if (isGlitch) {
       chain.blurs.forEach((p) => (p.enabled = false));
       chain.glitch.apply(fx.glitch ?? GLITCH_FX_DEFAULT, gl.getPixelRatio());
@@ -213,6 +243,7 @@ export default function Effects({ settings }: { settings?: EffectSpec } = {}) {
     chain.ramp.uniforms.time.value = state.clock.elapsedTime % 100;
     chain.mono.uniforms.time.value = state.clock.elapsedTime % 100;
     chain.glitch.tick(state.clock.elapsedTime);
+    chain.aura.tick(state.clock.elapsedTime);
     chain.composer.render();
   }, 1);
 

@@ -11,6 +11,7 @@ import { useState, type ReactNode } from "react";
 import { Choice, More, Slider, changed, pct } from "../ui/controls";
 import { AnimationEditor, COLOR_BY, ColorEditor, MaterialEditor, MonoSliders } from "../ui/MaterialEditors";
 import { GlitchFxEditor } from "../ui/GlitchFxEditor";
+import { AuraEditor } from "../ui/AuraEditor";
 import { captureLab, downloadLab } from "./capture";
 import { PATTERNS, isSurfacePattern } from "../scene/patterns";
 import { PART_NAMES, type ColorSpec, type MaskBy, type MaterialType, type PartName } from "../plant/spec";
@@ -334,6 +335,7 @@ function UseFooter() {
 function ScreenEffectSection() {
   const effect = useLab((s) => s.effect);
   const mono = useLab((s) => s.mono);
+  const aura = useLab((s) => s.aura);
   const g = useLab((s) => s.glitchFx);
   const set = useLab((s) => s.set);
   const setA = useLab((s) => s.setA);
@@ -365,9 +367,11 @@ function ScreenEffectSection() {
           { value: "none", label: "None 无" },
           { value: "mono", label: "Mono 黑白照片" },
           { value: "glitch", label: "Glitch 故障画面" },
+          { value: "aura", label: "Aura 光晕" },
         ]}
       />
       {effect === "mono" && <MonoSliders m={mono} set={(p) => set({ mono: { ...mono, ...p } })} />}
+      {effect === "aura" && <AuraEditor a={aura} set={(p) => set({ aura: { ...aura, ...p } })} />}
       {effect === "glitch" && <GlitchFxEditor g={g} set={(p) => set({ glitchFx: { ...g, ...p } })} />}
       {effect !== "none" && (
         <>
@@ -412,7 +416,7 @@ export default function LabPanel() {
       <Section num="▶" en="Motion" zh="动画" note={motionNote}>
         <MotionSection />
       </Section>
-      <Section num="◧" en="Screen effect" zh="画面效果" note={effect === "none" ? undefined : effect === "mono" ? "Mono 黑白" : "Glitch 故障"}>
+      <Section num="◧" en="Screen effect" zh="画面效果" note={effect === "none" ? undefined : effect === "mono" ? "Mono 黑白" : effect === "aura" ? "Aura 光晕" : "Glitch 故障"}>
         <ScreenEffectSection />
       </Section>
       <UseFooter />

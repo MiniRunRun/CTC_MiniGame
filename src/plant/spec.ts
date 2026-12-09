@@ -563,7 +563,7 @@ export const GRASS_FORMS: Record<string, { label: string; look: Pick<GrassLookSp
 };
 
 /** Screen effect applied after the 3D is drawn (see scene/Effects.tsx). */
-export type EffectMode = "none" | "dream" | "mono" | "glitch";
+export type EffectMode = "none" | "dream" | "mono" | "glitch" | "aura";
 
 /** Mono 黑白照片 (scene/Effects.tsx): black-and-white photo with glowing whites, after the user's reference. */
 export interface MonoSpec {
@@ -574,6 +574,31 @@ export interface MonoSpec {
   grain: number; // 0 – 1
 }
 export const MONO_DEFAULT: MonoSpec = { contrast: 1.5, brightness: 0, halation: 0.6, soft: 0.3, grain: 0.35 };
+
+/**
+ * Aura 光晕 (scene/auraFx.ts), after the owner's red-head reference: on a black background the subject is a soft
+ * red glow that spills far past its outline (layer 1), with hard-edged flat patches of contrasting cool colors
+ * inside (layer 2). Glow = the silhouette blurred a lot, colored by a 3-stop ramp; patches = the sharp picture,
+ * slightly melted, cut into a few flat brightness levels and recolored by the palette.
+ */
+export interface AuraSpec {
+  glow: number; // 0 – 1 how far the glow spreads
+  strength: number; // 0.3 – 2 how bright the glow is (higher = more of the core color)
+  glowRamp: string[]; // 3 sRGB colors: edge → body → core
+  background: string;
+  levels: number; // 2 – 6 flat brightness levels in the patches
+  cut: number; // 0 – 1 how much of the bright parts become patches
+  dark: number; // 0 – 1 how much of the dark parts become dark strokes (palette[0])
+  melt: number; // 0 – 1 0 = patch shapes follow the picture exactly, 1 = soft blobby shapes
+  palette: string[]; // 4 sRGB colors, dark → bright patch levels
+  opacity: number; // 0 – 1 how solid the patches are
+  flow: number; // 0 – 1 patches drift and change shape over time
+  grain: number; // 0 – 1
+}
+export const AURA_DEFAULT: AuraSpec = {
+  glow: 0.6, strength: 1.1, glowRamp: ["#6a0a1c", "#e3213f", "#ff5c9e"], background: "#0b0b0b",
+  levels: 4, cut: 0.42, dark: 0.3, melt: 0.5, palette: ["#4b5531", "#8fb27a", "#7fc9d1", "#dccbf2"], opacity: 0.9, flow: 0, grain: 0.25,
+};
 
 export interface EffectSpec {
   mode: EffectMode; // none / dream 梦境: blur + gradient map, like a blurred thermal photo
@@ -586,6 +611,7 @@ export interface EffectSpec {
   grain: number; // 0 – 1, film noise
   mono?: MonoSpec; // Mono 黑白照片 settings (missing = MONO_DEFAULT)
   glitch?: GlitchFxSpec; // Glitch 故障画面 settings (missing = GLITCH_FX_DEFAULT)
+  aura?: AuraSpec; // Aura 光晕 settings (missing = AURA_DEFAULT)
 }
 
 /**

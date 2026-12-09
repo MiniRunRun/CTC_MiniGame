@@ -2,7 +2,7 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import { create } from "zustand";
-import { DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
+import { AURA_DEFAULT, type AuraSpec, DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
@@ -150,13 +150,14 @@ interface LabState {
   spin: boolean;
   background: string;
   env: number; // Environment 环境光 of the tray: 0 – 2 × the room light (1 = default, as in the Garden)
-  effect: "none" | "mono" | "glitch"; // screen effect on the tray (Mono 黑白照片 / Glitch 故障画面, scene/Effects.tsx)
+  effect: "none" | "mono" | "glitch" | "aura"; // screen effect on the tray (Mono 黑白照片 / Glitch 故障画面 / Aura 光晕, scene/Effects.tsx)
   mono: MonoSpec;
+  aura: AuraSpec;
   glitchFx: GlitchFxSpec;
   setA: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setB: <K extends keyof LabLayer>(key: K, patch: Partial<LabLayer[K]>) => void;
   setMix: (patch: Partial<MixSpec>) => void;
-  set: (patch: Partial<Pick<LabState, "spin" | "background" | "env" | "effect" | "mono" | "glitchFx">>) => void;
+  set: (patch: Partial<Pick<LabState, "spin" | "background" | "env" | "effect" | "mono" | "glitchFx" | "aura">>) => void;
   /** One-click black-and-white print: dark base with a crisp white surface pattern, black tray, Mono effect. */
   monoPrint: () => void;
   swap: () => void;
@@ -250,6 +251,7 @@ export const useLab = create<LabState>((set, get) => ({
   effect: "none",
   mono: MONO_DEFAULT,
   glitchFx: GLITCH_FX_DEFAULT,
+  aura: AURA_DEFAULT,
   monoPrint: () =>
     set((s) => ({
       a: {
