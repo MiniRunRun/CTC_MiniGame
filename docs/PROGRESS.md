@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-09 — Section tab titles no longer spread
+
+- The owner asked to drop the letter spreading: tab titles ("Parts", "Structure", "Advanced") are plain centered words again, in dark grey.
+
 ## 2026-12-09 — All text medium, never bold
 
 - The owner asked for medium, not bold. Every text on the player site is now weight 500 (`.pl-app *` rule). Only the garden's striped

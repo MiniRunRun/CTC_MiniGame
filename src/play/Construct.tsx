@@ -217,10 +217,7 @@ function EditorNav({ back }: { back: () => void }) {
 function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={`ed-sec ${className}`}>
-      <span className="ed-tab" aria-label={title}>
-        {/* letters spread across the tab, like the owner's reference */}
-        <span className="ed-spread" aria-hidden>{[...title].map((c, i) => <i key={i}>{c}</i>)}</span>
-      </span>
+      <span className="ed-tab">{title}</span>
       <div className="ed-body">{children}</div>
     </section>
   );
