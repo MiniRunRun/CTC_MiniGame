@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Agreed: environment as a drawing tool
+
+- **Done:** agreed with the owner, written to DECISIONS.md:
+  - Sun / Water / Wind shape the plants instead of shortening their life; 50 = as designed.
+  - Sun and Wind each get a free direction dial.
+  - Stems bend toward the sun and downwind; flower heads face the sun.
+- **Next:** step 1 (no environment death; 0–100 sliders with Reset; the two dials; the effects shown at once to
+  tune them). Then "grow into new growth", then per-kind sensitivity.
+
 ## 2026-12-09 — Research: the garden Control System spec
 
 - **Done:** checked the owner's "Digital Garden — Control System" spec against the engine; written up in

@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-09 — Sun, Water and Wind shape the plants instead of deciding their life
+**Choice:** the garden's Global Sun / Water / Wind become controls of how plants look, like a growing drawing tool
+(owner: "more sunlight makes larger petals, more water makes the stems thicker"). The environment no longer
+shortens a plant's life. Each slider is 0–100 with its own Reset; 50 = the plant exactly as designed in Construct.
+- Sun: petal / flower and leaf size, how open flowers are, colour saturation. Stems bend toward the sun
+  (phototropism) and flower heads turn to face it.
+- Water: stem thickness, plant height, leaf fullness (upright vs drooping), growth speed.
+- Wind: stems bend downwind, leaves sweep to the downwind side, sway amount.
+- Wind has its own direction dial. The sun has its own direction dial too, dragged freely like the wind one (owner
+  chose this over following the scene light), so it can differ from the shadows.
+Every effect goes through per-plant numbers (layout / assembly, stem rings, the batch's per-plant shader row),
+never through rebuilding part meshes, so the shared geometry and batching stay.
+**Why:** with fixed tolerance ranges the global controls only made some plants decay earlier, and the plants all
+looked the same.
+**Alternatives considered:** the full "Control System" spec (docs/CONTROL_SYSTEM_RESEARCH.md); the owner wants
+this simpler version first. Still open: changes show at once vs only grow into new growth (recommended), and
+whether natural ageing stays (recommended).
+
 ## 2026-12-09 — Garden bed is an 8 × 8 m square with a 150-plant cap
 **Choice:** the garden floor and the sowing area are a square, 4 m from the centre to each side (was a 5 m circle);
 sowing stops at 150 plants (standing plus seeds still to come up), and the brush panel shows "Plants n / 150" and

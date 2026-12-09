@@ -1,5 +1,10 @@
 # Digital Garden — Control System: research (2026-12-09)
 
+> **Update (same day):** the owner chose a simpler version first. Global Sun / Water / Wind shape the plants
+> (50 = as designed); Sun and Wind each have a free direction dial. Flowers turn to the sun, stems bend toward
+> it and downwind. See DECISIONS.md, "Sun, Water and Wind shape the plants". The rest of this document is the
+> research on the full spec.
+
 The owner's spec "Digital Garden — Control System" was checked against today's engine:
 - plant/growth.ts, plant/layout.ts, plant/environment.ts;
 - garden/gardenStore.ts, play/gardenSave.ts;
