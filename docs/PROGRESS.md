@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Part focus is a real fade, not a mask
+
+- Owner: hovering only gives a mask; make it live and more natural.
+- `scene/PartFocus.tsx` no longer paints over the screen. It fades the other parts' own materials: opacity down to
+  18%, transparent, no depth write. So the hovered part shows through them, lit and moving as usual, and the faded
+  parts keep their shading, wind and growth.
+  - Each part has its own 0.35 s ease-in-out clock, so moving between parts cross-fades.
+  - Original opacity, transparent and depthWrite are kept in material.userData and put back when the fade ends or the
+    editor closes.
+  - Rendering is back to R3F's own (no priority-1 takeover).
+- Checked in my own tab with real hovers: on a leaf, the stem goes see-through and the leaves show through it. On the
+  stem, the leaves fade. Moving off restores everything. No console errors.
+
 ## 2026-12-09 — Editor column joined by liquid necks; entrance chains down it
 
 - Owner: the panels are separate, which makes the recording hard to imitate; join them, then use its animation.
