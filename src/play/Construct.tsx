@@ -15,7 +15,7 @@ import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf } from "../plant/taxonomy";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
-import { randomizeInFamily } from "../plant/randomize";
+import { randomizeWild } from "../plant/randomize";
 import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
@@ -706,7 +706,7 @@ export function FlowerEditor() {
             ) : null}
           </div>
         </Sec>
-        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>Randomizer</button>
+        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeWild(st.spec) }))}>Randomizer</button>
       </aside>
 
       <aside className="ed-panel right">

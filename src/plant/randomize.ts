@@ -68,3 +68,89 @@ export function randomizeInFamily(spec: PlantSpec, family: ClassId = familyOf(sp
   for (const part of PARTS) parts[part] = { ...parts[part], shape: { ...base.parts[part].shape, color: spec.parts[part].shape.color } } as never;
   return { ...spec, parts, architecture: base.architecture };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Bold randomize (player editor's Form "Randomizer", owner 2026-12-09: "bolder, every parameter random"): every shape
+// setting of every part and the architecture is drawn fresh from its whole range (the ranges in spec.ts), not
+// jittered around a family. Kind-of-shape choices (stem / leaf / petal / sepal / bud / fruit shape, arrangement,
+// center type, symmetry, stacking, architecture) are random too; hand-drawn shapes are left out (they need a drawing).
+// Colors, materials, animation, scene and growth stay as they are.
+const u = (a: number, b: number) => a + Math.random() * (b - a);
+/** Skewed toward the low end (k > 1), so huge counts are possible but rarer. */
+const lowish = (a: number, b: number, k = 1.8) => a + Math.random() ** k * (b - a);
+const int = (a: number, b: number) => Math.floor(u(a, b + 1));
+const one = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
+const chance = (p: number) => Math.random() < p;
+
+export function randomizeWild(spec: PlantSpec): PlantSpec {
+  const p = spec.parts;
+  const mode = one(["single", "single", "branched", "branched", "spike", "cluster", "tree", "none"] as const);
+  const flowerless = mode === "none";
+  const stem = {
+    ...p.stem.shape,
+    shape: one(["straight", "curved", "spiral"] as const),
+    length: u(0.3, 2),
+    thickness: lowish(0.005, 0.05),
+    bend: u(0, 1),
+    lean: lowish(0, 60),
+    leanDirection: u(0, 360),
+    branches: int(1, 6),
+  };
+  const leaves = {
+    ...p.leaves.shape,
+    shape: one(["heart", "oval", "slender", "serrated", "succulent", "compound"] as const),
+    count: chance(0.1) ? 0 : Math.round(lowish(2, 60)),
+    size: u(0.04, 0.3),
+    arrangement: one(["alternate", "opposite", "whorled", "rosette", "crown"] as const),
+    angle: u(15, 90),
+  };
+  const petals = {
+    ...p.petals.shape,
+    shape: one(["round", "pointed", "wavy"] as const),
+    count: flowerless ? 0 : chance(0.08) ? 1 : int(3, 24),
+    layers: Math.round(lowish(1, 6, 2.2)),
+    size: u(0.05, 0.4),
+    curvature: u(-1, 1),
+    spread: u(10, 120),
+    stack: chance(0.35),
+    layerGap: u(-0.15, 0.15),
+    symmetry: chance(0.2) ? ("bilateral" as const) : ("radial" as const),
+  };
+  const center = {
+    ...p.center.shape,
+    type: one(["disc", "column", "stamens"] as const),
+    size: u(0.02, 0.25),
+    height: lowish(0, 0.15),
+    density: Math.round(lowish(5, 400)),
+  };
+  const sepals = {
+    ...p.sepals.shape,
+    count: flowerless ? 0 : int(0, 10),
+    shape: one(["pointed", "round", "narrow"] as const),
+    budShape: one(["round", "oval", "pointed"] as const),
+    budCount: flowerless ? 0 : int(0, 8),
+  };
+  const fruit = {
+    ...p.fruit.shape,
+    shape: one(["round", "pepper", "long"] as const),
+    count: chance(0.45) ? 0 : int(1, 20),
+    size: lowish(0.01, 0.3),
+    width: u(0.4, 2.5),
+    curve: u(0, 1),
+    hang: u(0, 1),
+    husk: chance(0.6) ? 0 : u(0.1, 1),
+  };
+  return {
+    ...spec,
+    parts: {
+      ...p,
+      stem: { ...p.stem, shape: stem },
+      leaves: { ...p.leaves, shape: leaves },
+      petals: { ...p.petals, shape: petals },
+      center: { ...p.center, shape: center },
+      sepals: { ...p.sepals, shape: sepals },
+      fruit: { ...p.fruit, shape: fruit },
+    },
+    architecture: { ...spec.architecture, mode, flowers: int(3, 30) },
+  };
+}

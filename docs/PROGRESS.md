@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — Form Randomizer: bolder, every parameter random
+
+- Owner: randomizing the plant form should be bolder, with every parameter generated at random.
+- New `randomizeWild` (plant/randomize.ts), used by the player editor's Form "Randomizer".
+- **What's random:** every shape setting of every part (stem, leaves, petals, center, sepals/buds, fruit) and the
+  architecture are drawn fresh from their whole ranges in spec.ts.
+  - It is no longer limited to the current family; it used to jitter ±35% around the family preset and reject
+    results that left the family.
+  - Kind-of-shape choices are random too: stem / leaf / petal / sepal / bud / fruit shape, leaf arrangement,
+    center type, symmetry, stacked layers and architecture (single, branched, spike, cluster, tree, or none).
+  - Counts lean toward the low end, so huge numbers happen but less often.
+- **What stays:** hand-drawn shapes are left out (they need a drawing); colors, materials, animation, scene and
+  growth are kept.
+- The Builder's "Randomize" (PlantTypeCard) still keeps the family.
+- Checked in my own tab: 12 clicks in a row, no errors; three results looked very different (a tall spike, a big
+  tangle of large leaves, a branched plant with flowers on several stems).
+
 ## 2026-12-09 — Material Lab: randomize color
 
 - Owner: allow randomizing color in the Material Lab.
