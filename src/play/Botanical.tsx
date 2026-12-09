@@ -109,7 +109,7 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () =>
 /** Brush panel (bottom right, owner 2026-12-09, after a paint app's brush box): a preview of the brush (its circle to
  *  scale, the seeds of one dab as dots) beside Size and Seeds, each with its value and a reset. Shown while a brush
  *  tool (Plant, Clean) is picked; Clean has no seeds, so that row is greyed out. */
-const BRUSH_DEFAULT = { radius: 0.6, density: 3 };
+const BRUSH_DEFAULT = { radius: 0.6, density: 3, spread: 0 };
 const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
@@ -119,7 +119,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
     const a = i * 2.39996, d = r * 0.75 * Math.sqrt((i + 0.5) / brush.density); // golden-angle spread
     return [48 + Math.cos(a) * d, 48 + Math.sin(a) * d];
   }) : [];
-  const row = (label: string, value: number, min: number, max: number, step: number, text: string, key: "radius" | "density", off = false) => (
+  const row = (label: string, value: number, min: number, max: number, step: number, text: string, key: "radius" | "density" | "spread", off = false) => (
     <div className={off ? "pl-brush-row off" : "pl-brush-row"}>
       <span>{label}</span>
       <button type="button" title="Reset" disabled={off || value === BRUSH_DEFAULT[key]} onClick={() => setBrush({ [key]: BRUSH_DEFAULT[key] })}>↺</button>
@@ -139,6 +139,8 @@ function BrushPanel({ sow }: { sow: boolean }) {
       <div className="pl-brush-rows">
         {row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius")}
         {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
+        {/* 0 = everything sown comes up at the same time (the default); more = later and more ragged starts */}
+        {row("Spread", brush.spread ?? 0, 0, 1, 0.05, (brush.spread ?? 0) === 0 ? "Together" : pct(brush.spread), "spread", !sow)}
       </div>
     </div>
   );

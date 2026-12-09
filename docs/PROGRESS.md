@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden sowing: everything comes up at the same time by default
+
+- Owner: by default, everything is planted at the same time.
+- Sowing used to give each dab and each seed a random delay (up to 12% + 12% of the plant's life cycle), so plants
+  came up one after another.
+- New brush setting `spread` (gardenStore `Brush`), default 0: every seed sown starts on today.
+- The brush panel (Plant tool) has a third row, "Spread": "Together" at 0, up to 100%, where it staggers as before
+  (delays × spread). Reset ↺ puts it back to Together.
+- Checked:
+  - With a script on the store: 8 seeds at the default all started at +0 days; at Spread 1, between +8.5 and
+    +20.9 days.
+  - In my own tab: the brush panel shows Size / Seeds / Spread "Together".
+
 ## 2026-12-09 — Builder: one obvious "Publish all to the player page" button
 
 - Owner: make it obvious, like one push of all presets to the player page's defaults.
