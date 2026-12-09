@@ -807,3 +807,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss .ed-ask-row .ed-ask-save { color: var(--ink); box-shadow: var(--gloss-shadow); }
 .pl-app.glass .ed-ask { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 @media (prefers-reduced-motion: reduce) { .ed-ask { animation: none; } }
+.pl-ask { display: grid; gap: var(--m); text-align: center; animation: ed-ask-in 0.35s cubic-bezier(0.55, 0, 0.45, 1) both; width: min(340px, 90%); }
+.pl-ask b { font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .pl-ask { animation: none; } }

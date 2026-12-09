@@ -54,6 +54,7 @@ export function ConstructRow() {
   const { setCurrent, edit, newFlower, go, removeFlower } = usePlay.getState();
   const [day, setDay] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null); // flower id whose Delete is being asked
   const mid = flowers[current];
   const life = useMemo(() => (mid ? lifeOf(mid.spec) : 100), [mid]);
   const slots: { f: (typeof flowers)[number]; x: number; i: number }[] = [];
@@ -83,10 +84,20 @@ export function ConstructRow() {
         <button type="button" className="pl-arrow right" disabled={current >= flowers.length - 1} onClick={() => setCurrent(current + 1)}>▶</button>
         <div className="pl-row-actions">
           {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
-          <button type="button" className="pl-pill" onClick={() => setPicking(!picking)}>+ New flower</button>
-          {mid && <button type="button" className="pl-pill quiet" onClick={() => window.confirm(`Delete ${mid.name}?`) && removeFlower(mid.id)}>Delete</button>}
+          <button type="button" className="pl-pill" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
+          {mid && <button type="button" className={asking === mid.id ? "pl-pill quiet on" : "pl-pill quiet"} onClick={() => { setPicking(false); setAsking(asking === mid.id ? null : mid.id); }}>Delete</button>}
           <span className="pl-count">{flowers.length ? `${current + 1} / ${flowers.length}` : ""}</span>
         </div>
+        {/* Delete asks in the page (owner, 2026-12-09): window.confirm never shows in some embedded browsers. */}
+        {mid && asking === mid.id && (
+          <div className="pl-float pl-templates pl-ask" role="dialog" aria-label={`Delete ${mid.name}`}>
+            <b>Delete {mid.name}? This can't be undone.</b>
+            <div className="ed-ask-row">
+              <button type="button" className="ed-ask-save" onClick={() => { setAsking(null); removeFlower(mid.id); }}>Delete</button>
+              <button type="button" onClick={() => setAsking(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
         {picking && (
           <div className="pl-float pl-templates">
             <b>Pick a species</b>

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-09 — Delete asks in the page
+
+- Owner: yes, switch Delete on the Construct screen to the in-page prompt too.
+- Construct's Delete no longer uses window.confirm. It opens a small panel above the action row (`.pl-ask`, the same
+  float spot as "Pick a species"): "Delete {name}? This can't be undone.", with Delete and Cancel buttons styled like
+  the editor's leave prompt.
+- Opening "+ New flower" closes the prompt, and the reverse; clicking Delete again closes it.
+- The player site now has no window.confirm left.
+- Checked in my own tab with saving disabled: 1 / 3 → Cancel keeps 1 / 3 → Delete makes 1 / 2. A screenshot shows the
+  prompt above the buttons.
+
 ## 2026-12-09 — Editor top row: name pill, working nav, wide Sun tile
 
 - Owner:
@@ -32,7 +43,7 @@ Template:
   (226.25 vs 226.27 px in my tab).
 - Checked in my own tab with real clicks: Garden opens the prompt and "Don't save" goes to the garden. Screenshots
   show the glossy name pill and the aligned tile.
-- Not changed: Delete on the Construct screen still uses window.confirm.
+- Delete on the Construct screen was switched in the next entry.
 
 ## 2026-12-09 — Buttons tilt toward the pointer
 
