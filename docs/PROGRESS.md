@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline motion: light ease-out
+
+- Owner: the timeline doesn't need such a strong animation; it should just be smooth, a slight ease-out.
+- The timeline's curve is now cubic-bezier(0.25, 0.4, 0.4, 1), a light ease-out with no strong slow start (it was
+  the slow-in / slow-out curve).
+- It's also quicker: the ruler moves in 0.2 s; height, ticks, needle and info in 0.3 s; names fade in 0.25 s.
+- Not checked in the browser: only timing values changed, and the behaviour is the one checked in the entry below.
+
 ## 2026-12-09 — Timeline: centred info, dial ruler, hover to expand, scroll to turn
 
 - Owner, with a reference of a dial ruler under a fixed needle:
