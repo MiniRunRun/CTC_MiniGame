@@ -6,9 +6,9 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView } from "../scene/Plant";
@@ -79,6 +79,43 @@ function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
     }
   }
   return out;
+}
+
+// 4. Shaders ahead of time (owner, 2026-12-09, "yes, pre-compile"): the first time a flower kind appeared, its
+//    shaders compiled mid-stroke (frames of 170–280 ms). SeedWarmup keeps the seed in hand mounted at a few ages
+//    (sprout, growing, bloom, decline) on a layer the camera never draws, and compiles them with compileAsync (the
+//    GPU driver works in parallel where it can) as soon as the seed is picked. They stay mounted while that seed is
+//    in hand: three.js frees a program once no material uses it, so unmounting them would throw the work away.
+const WARM_LAYER = 31;
+function SeedWarmup() {
+  const seed = useGarden((s) => s.seed);
+  const env = useGarden((s) => s.env);
+  const { gl, camera, scene } = useThree();
+  const specs = useMemo(() => {
+    const { timing, cycle } = kindInfo(seed, env);
+    const parts = gardenParts(seed.parts);
+    return [0, timing.life * 0.3, timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
+      ...seed,
+      parts,
+      growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
+    }));
+  }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const group = useRef<THREE.Group>(null);
+  // never drawn: every piece on the warm layer, also pieces that mount a little later
+  const hide = () => group.current?.traverse((o) => o.layers.set(WARM_LAYER));
+  useLayoutEffect(hide);
+  useFrame(hide);
+  useEffect(() => {
+    const g = group.current;
+    if (!g) return;
+    hide();
+    gl.compileAsync(g, camera, scene).catch(() => {});
+  }, [specs, gl, camera, scene]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <group ref={group} position={[0, -20, 0]}>
+      {specs.map((sp, i) => <PlantView key={i} spec={sp} />)}
+    </group>
+  );
 }
 
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
@@ -341,6 +378,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <BreezeDecay />
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
+      <SeedWarmup />
       {children}
       <Clock />
       {cinema && photo && <PhotoPost garden={false} background={bg} vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}

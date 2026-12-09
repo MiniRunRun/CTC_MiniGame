@@ -900,3 +900,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-screen.garden .pl-tools.right { transition: top 0.35s cubic-bezier(0.25, 0.4, 0.4, 1), transform 0.35s cubic-bezier(0.25, 0.4, 0.4, 1); }
 .pl-screen.garden.docked .pl-tools.right { top: calc(var(--m) * 2 + var(--tile)); transform: none; }
 .pl-screen.garden.docked .pl-dock { top: calc(var(--m) * 3 + var(--tile) + var(--block) * 4 + var(--edge) * 2); }
+
+/* Garden: Clear all 清空 at the foot of the left tools (Botanical.tsx ClearAllButton); asks on the button itself */
+.pl-tools .pl-clear-all { margin-top: 6px; }
+.pl-tools .pl-clear-all.asking { color: #e5483a; }
+.pl-tools .pl-clear-all:disabled { opacity: 0.35; cursor: default; }

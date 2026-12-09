@@ -66,6 +66,30 @@ function Weather() {
 }
 
 type Tool = "plant" | "select" | "clean";
+
+/** Clear all 清空 (owner, 2026-12-09): removes every plant from the player's garden. No pop-up (the owner doesn't
+ *  want window.confirm): the first click asks "Sure?" on the button itself, a second click within 3 s clears. */
+function ClearAllButton() {
+  const count = useGarden((s) => s.plants.length);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const t = window.setTimeout(() => setAsking(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [asking]);
+  const click = () => {
+    if (!asking) { setAsking(true); return; }
+    const g = useGarden.getState();
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], day: g.day });
+    setAsking(false);
+  };
+  return (
+    <button type="button" className={asking ? "pl-clear-all asking" : "pl-clear-all"} disabled={!count} onClick={click}
+      title="Remove every plant from the garden 清除花园里所有的植物">
+      {asking ? "Sure?" : "Clear all"}
+    </button>
+  );
+}
 const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
@@ -342,6 +366,7 @@ export function Botanical() {
               {{ plant: "Plant", select: "Select", clean: "Clean" }[t]}
             </button>
           ))}
+          <ClearAllButton />
         </nav>
         <nav className="pl-tools right">
           {sides.map((s) => (

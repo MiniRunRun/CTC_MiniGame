@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden: Clear all button; seed shaders compiled ahead of time
+
+- **Clear all (owner: "clear the garden, and add a button that clears all plants"):**
+  - At the foot of the left tools (Plant / Select / Clean) there is now "Clear all". The first click turns it into
+    "Sure?" (red) for 3 s, and a second click removes every plant and species. The garden day is kept.
+  - No window.confirm (the owner doesn't want pop-ups). The button is disabled when the garden is empty.
+  - The owner's garden lives in their own browser's localStorage, which I don't write, so the owner clears it with
+    this button.
+  - Checked in my own tab (storage writes blocked): 15 plants → first click "Sure?", plants still 15 → reverts
+    after 3 s → two clicks → 0 plants, button disabled.
+- **Pre-compiled shaders (owner: "yes, pre-compile"):** GardenView `SeedWarmup` keeps the seed in hand mounted at
+  four ages on a layer the camera never draws, and runs `compileAsync` when the seed is picked.
+  - It has to stay mounted: three.js frees a program once no material uses it. The first version unmounted after
+    compiling, and the first stroke recompiled everything.
+  - Shaders compiled during a first stroke, counted with a linkProgram/shaderSource hook (dev server, where
+    StrictMode adds some extra compiles):
+    - flower 9: 0 (it compiled 15 when picked);
+    - flower 11: 4, down from 8.
+  - Frame timings couldn't be measured cleanly, since the test tab kept being throttled while the owner used the pane.
+
 ## 2026-12-09 — Smoother sowing in the garden
 
 - Owner: fix sowing stutter. Measured in my own tab with a React Profiler on each plant (since removed), using the
