@@ -1,121 +1,69 @@
 /* Player site (src/play/) look, after the owner's sketches (GARDEN_UX.md §8):
-   white world · light-grey rounded panels · glossy white "pill" buttons with a soft drop shadow · black Helvetica ·
-   a green glow for what is picked. The shared builder controls (sliders, option buttons, colors, folds) are
+   since 2026-12-08 the flat look of the owner's Figma (NewlyFormed 482:160): white page, #f6f6f6 shapes,
+   #d9d9d9 for what is picked, black medium labels, no shadows. The shared builder controls (sliders, option buttons, colors, folds) are
    restyled here for this light page, scoped under .pl-app so the owner tools keep their dark look. */
 
 .pl-app {
-  --ink: #111;
-  --ink-2: #555;
-  --ink-3: #999;
-  --panel: #f3f3f3;
-  --well: #e7e7e7;
-  --line: #e0e0e0;
-  --glow: #36ff6b;
-  --glow-ink: #14a64a;
-  --pill: linear-gradient(#ffffff, #ececec);
-  --pill-shadow: 0 3px 8px rgba(0, 0, 0, 0.22), inset 0 1px 0 #fff;
+  --ink: #000;
+  --ink-2: #444;
+  --ink-3: #8a8a8a;
+  --surface: #f6f6f6;  /* every shape in the design */
+  --picked: #d9d9d9;   /* what is chosen, secondary buttons, slider tracks */
+  --hover: #ececec;
+  --panel: var(--surface);
+  --well: var(--surface);
+  --line: #e4e4e4;
+  --glow: var(--picked);
+  --glow-ink: var(--ink);
+  --pill: var(--surface);
+  --pill-shadow: none;
   position: fixed; inset: 0; background: #fff; color: var(--ink);
-  font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: 13px;
+  font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: 13px;
   -webkit-font-smoothing: antialiased;
 }
 .pl-app * { scrollbar-width: thin; scrollbar-color: #cfcfcf transparent; }
 .pl-screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
 .pl-screen.garden { grid-template-rows: 1fr auto; }
 .pl-stage { position: relative; min-height: 0; }
-.pl-app h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-.pl-app h3 { margin: 6px 0 0; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-.pl-app h3 em { font-style: normal; color: var(--glow-ink); }
+.pl-app h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.pl-app h3 { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink); }
+.pl-app h3 em { font-style: normal; color: var(--ink-3); }
 
 /* ── Title ── */
 .pl-title-screen { position: absolute; inset: 0; width: 100%; border: 0; background: #fff; cursor: pointer; display: grid; place-content: center; text-align: center; color: var(--ink); font: inherit; }
 .pl-title-screen h1 { font-size: clamp(64px, 14vw, 180px); line-height: 0.95; margin: 0 0 24px; font-weight: 500; letter-spacing: -0.02em; }
 .pl-title-screen span { font-size: 14px; color: var(--ink-3); }
 
-/* ── Pills (the sketch's glossy buttons) ── */
-.pl-top { position: relative; z-index: 3; /* above the 3D view, so the pills' shadows aren't cut */ display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
-.pl-title { flex: 1; text-align: center; font-size: 15px; font-weight: 500; }
-/* Glossy pill, rebuilt from the owner's reference picture (2026-12-08):
-   - body: white, a little greyer in the middle and brightest at the bottom (light bouncing back up);
-   - a thin mid-grey outline;
-   - a bright gloss band over the top half, inset from the ends, with a soft grey line under its lower edge;
-   - a big, soft drop shadow, heaviest below.
-   The gloss is a ::before layer kept under the label (isolation + z-index -1). Used by .pl-pill, .pl-arrow, .pl-help. */
+/* ── Flat look, after the owner's Figma (NewlyFormed 482:160), applied to the whole player site:
+   white page, #f6f6f6 shapes, #d9d9d9 for what is picked, black 16 px medium labels, no shadows, no gloss.
+   Interaction keeps only the tuned #motion springs: hover swells a little and goes a shade darker,
+   press squishes. ── */
+.pl-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
+.pl-title { flex: 1; text-align: center; font-size: 16px; font-weight: 500; }
 .pl-pill, .pl-arrow, .pl-help {
-  position: relative; isolation: isolate;
-  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 10px 24px; border-radius: 999px;
-  border: 0.5px solid #7d7d7d; /* hairline, like the picture (reads as 1 px on normal screens) */
-  background: linear-gradient(180deg, #f3f3f3 0%, #ececec 46%, #f1f1f1 62%, #fafafa 82%, #ffffff 100%);
-  box-shadow:
-    inset 0 -3px 5px rgba(255, 255, 255, 0.95),
-    inset 0 1px 2px rgba(0, 0, 0, 0.06),
-    0 8px 12px -3px rgba(0, 0, 0, 0.34),
-    0 14px 30px rgba(0, 0, 0, 0.2),
-    0 0 14px rgba(0, 0, 0, 0.09);
+  position: relative; font: inherit; font-size: 16px; font-weight: 500; line-height: 1.14; color: var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-height: 42px; padding: 0 28px; border: 0; border-radius: 37px; background: var(--surface); box-shadow: none;
+  transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
-.pl-pill::before, .pl-arrow::before, .pl-help::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: 10%; right: 10%; top: 13%; height: 34%;
-  border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%; /* round top ends following the pill, a flat lower edge */
-  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, #f7f7f7 100%);
-  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(255, 255, 255, 0.9);
-}
-/* Liquid-glass interaction (no outer glow):
-   - a soft light spot follows the pointer across the button (::after, at --mx/--my set by PlayApp);
-   - the gloss band leans a little toward the pointer;
-   - hover lifts and swells slightly on a springy curve, the shadow grows;
-   - press squishes like jelly (wider, flatter) and springs back on release. */
-.pl-pill, .pl-arrow, .pl-help {
-  --mx: 50%; --my: 30%; --px: 0.5;
-  transition: box-shadow var(--m-fade) ease, scale var(--m-spring) var(--m-ease), background var(--m-fade);
-}
-.pl-pill::before, .pl-arrow::before, .pl-help::before { transition: translate var(--m-fade) ease-out, opacity var(--m-fade); }
-.pl-pill::after, .pl-arrow::after, .pl-help::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background:
-    radial-gradient(circle var(--m-spot) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.37)) 45%, transparent 75%),
-    radial-gradient(circle calc(var(--m-spot) * 1.5) at var(--mx) var(--my), transparent 55%, rgba(170, 190, 210, 0.12) 100%);
-  opacity: 0; transition: opacity var(--m-fade);
-}
-.pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover {
-  scale: var(--m-pill-scale);
-  box-shadow:
-    inset 0 -3px 6px rgba(255, 255, 255, 1),
-    inset 0 1px 2px rgba(0, 0, 0, 0.05),
-    0 var(--m-lift) calc(var(--m-lift) * 1.33) -4px rgba(0, 0, 0, 0.3),
-    0 calc(var(--m-lift) * 1.67) calc(var(--m-lift) * 3.33) rgba(0, 0, 0, 0.18),
-    0 0 16px rgba(0, 0, 0, 0.08);
-}
-.pl-pill:hover::after, .pl-arrow:hover::after, .pl-help:hover::after { opacity: 1; }
-.pl-pill:hover::before, .pl-arrow:hover::before, .pl-help:hover::before { translate: calc((var(--px) - 0.5) * var(--m-lean) * 125%) 0; }
-/* Pressed: squish (wider and flatter), shadow tucks in; springs back on release via the scale curve above. */
-.pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active {
-  scale: var(--m-press-x) var(--m-press-y);
-  transition: box-shadow var(--m-press), scale var(--m-press) ease-out;
-  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
-}
-.pl-pill.quiet::after { display: none; }
-.pl-pill.quiet:hover { scale: 1; box-shadow: none; color: var(--ink); }
-@media (prefers-reduced-motion: reduce) {
-  .pl-pill, .pl-arrow, .pl-help { transition: box-shadow 0.2s; }
-  .pl-pill:hover, .pl-arrow:hover, .pl-help:hover, .pl-pill:active, .pl-arrow:active, .pl-help:active { scale: none; }
-}
+.pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover { scale: var(--m-pill-scale); background-color: var(--hover); }
+.pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }
 .pl-pill:disabled { opacity: 0.4; cursor: default; }
-.pl-pill.on { cursor: default; }
-.pl-pill.go { font-weight: 600; }
-.pl-pill.quiet { background: none; border-color: transparent; box-shadow: none; color: var(--ink-3); }
-.pl-pill.quiet::before { display: none; }
-.pl-pill.save { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; }
+.pl-pill.on { cursor: default; background: var(--picked); }
+.pl-pill.go { background: var(--picked); }
+.pl-pill.quiet { background: none; color: var(--ink-3); }
+.pl-pill.quiet:hover { scale: 1; background: none; color: var(--ink); }
+.pl-pill.save { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; min-width: 209px; }
 .pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
-  flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: 14px; font-weight: 500; padding: 9px 18px;
-  border: 0; border-radius: 999px; background: var(--pill); box-shadow: var(--pill-shadow); outline: none;
+  flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: 16px; font-weight: 500; height: 42px; padding: 0 18px;
+  border: 0; border-radius: 37px; background: var(--surface); outline: none; color: var(--ink);
 }
-.pl-name:focus { box-shadow: 0 0 0 2px var(--glow), var(--pill-shadow); }
-.pl-name::placeholder { color: var(--ink-3); }
+.pl-name:focus { box-shadow: inset 0 0 0 1.5px var(--picked); }
+.pl-name::placeholder { color: var(--ink); }
 
 /* ── Construct row ── */
-.pl-arrow { position: absolute; top: 45%; width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 14px; }
-.pl-arrow::before, .pl-help::before { left: 18%; right: 18%; top: 9%; height: 40%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%; }
+.pl-arrow { position: absolute; top: 45%; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; }
 .pl-arrow:disabled { opacity: 0; pointer-events: none; }
 .pl-arrow.left { left: 24px; }
 .pl-arrow.right { right: 24px; }
@@ -123,164 +71,146 @@
 .pl-count { font-size: 12px; color: var(--ink-3); min-width: 40px; font-variant-numeric: tabular-nums; }
 .pl-templates { left: 50%; bottom: 72px; transform: translateX(-50%); width: min(560px, 90%); }
 
-/* ── Chips (part tabs, plants, species) ── */
+/* ── Chips (part tabs, plants, species): flat, picked = #d9d9d9 ── */
 .pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl-chip, .pl-chip > button {
-  font: inherit; font-size: 12px; color: var(--ink); background: #fff; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); background: #fff; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; box-shadow: none;
+  transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
+.pl-float .pl-chip, .pl-side .pl-chip { background: #fff; }
 span.pl-chip { padding: 0; overflow: hidden; }
-span.pl-chip > button { box-shadow: none; border-radius: 0; }
+span.pl-chip > button { border-radius: 0; background: none; }
 span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
-.pl-chip.on { box-shadow: 0 0 0 2px var(--glow), 0 0 12px rgba(54, 255, 107, 0.45); }
-.pl-chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
+.pl-chip:hover:not(.on) { background-color: var(--hover); }
+.pl-chip.on { background: var(--picked); }
+.pl-chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
 .pl-chips.tabs { margin: 2px 0 6px; }
 
 /* ── Recipe tiles ── */
-.pl-recipes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 222px; overflow-y: auto; padding: 6px; }
-.pl-recipe { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 10px; color: var(--ink-2); text-align: center; min-width: 0; }
-.pl-recipe img, .pl-recipe i { display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); transition: box-shadow 0.15s; }
+.pl-recipes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 222px; overflow-y: auto; padding: 2px; }
+.pl-recipe { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11px; color: var(--ink); text-align: center; min-width: 0; }
+.pl-recipe img, .pl-recipe i { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
+.pl-recipe:hover img, .pl-recipe:hover i { scale: var(--m-small-scale); }
 .pl-recipe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── Panels ── */
-.pl-float { position: absolute; z-index: 2; background: var(--panel); border-radius: 24px; padding: 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07); display: grid; gap: 10px; align-content: start; }
-.pl-side { position: absolute; top: 8px; bottom: 72px; width: 300px; overflow-y: auto; background: var(--panel); border-radius: 30px; padding: 18px 18px 24px; display: grid; gap: 10px; align-content: start; }
+/* ── Panels: #f6f6f6, 15 px corners, no shadow ── */
+.pl-float { position: absolute; z-index: 2; background: var(--surface); border-radius: 15px; padding: 18px; box-shadow: none; display: grid; gap: 10px; align-content: start; }
+.pl-side { position: absolute; top: 8px; bottom: 72px; width: 300px; overflow-y: auto; background: var(--surface); border-radius: 15px; padding: 18px 18px 24px; display: grid; gap: 10px; align-content: start; }
 .pl-side > .pl-pill { justify-self: start; }
 .pl-side.left { left: 24px; }
 .pl-side.right { right: 24px; }
 .pl-group { display: grid; gap: 8px; }
 
 /* ── Botanical Garden ── */
-.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--panel); padding: 12px 28px 14px; font-size: 15px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--surface); border-radius: 15px; padding: 12px 28px 14px; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
 .pl-header > span:last-child { text-align: right; }
 /* The sketch's striped title: a heavy monospace cut by thin horizontal white lines. */
 .pl-header b {
   font-family: "Courier New", ui-monospace, Menlo, monospace; font-weight: 900; font-size: 30px; line-height: 0.95; letter-spacing: 0.06em; text-align: center;
-  color: transparent; background: repeating-linear-gradient(180deg, #111 0 2.4px, transparent 2.4px 4px); -webkit-background-clip: text; background-clip: text;
+  color: transparent; background: repeating-linear-gradient(180deg, #000 0 2.4px, transparent 2.4px 4px); -webkit-background-clip: text; background-clip: text;
 }
 .pl-weather { position: absolute; top: 16px; right: 24px; z-index: 3; }
-.pl-dial { position: relative; width: 92px; height: 92px; padding: 4px; border-radius: 50%; border: 0; background: var(--panel); cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+.pl-dial { position: relative; width: 92px; height: 92px; padding: 4px; border-radius: 50%; border: 0; background: var(--surface); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.pl-dial:hover { scale: var(--m-tile-scale); background-color: var(--hover); }
+.pl-dial.on { background: var(--picked); }
 .pl-dial svg { display: block; width: 100%; height: 100%; }
 .pl-dial circle { transition: stroke-dasharray 0.3s; }
-.pl-dial-label { position: absolute; inset: 0; display: grid; place-content: center; font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.pl-dial.on { box-shadow: 0 0 0 2px var(--glow), 0 4px 14px rgba(0, 0, 0, 0.08); }
-.pl-weather .pl-float { right: 104px; top: 0; width: 260px; } /* opens to the left of the dial, clear of the right-hand panels */
+.pl-dial-label { position: absolute; inset: 0; display: grid; place-content: center; font-size: 10px; font-weight: 500; color: var(--ink); }
+.pl-weather .pl-float { right: 104px; top: 0; width: 260px; }
 
-/* Tool columns: grey tiles stacked like the sketch */
+/* Tool columns: #f6f6f6 tiles with the design's big round corners */
 .pl-tools { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 2; }
 .pl-tools.right { left: auto; right: 24px; }
-.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 16px; background: var(--panel); font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer; transition: background 0.15s, box-shadow 0.15s; }
-.pl-tools button.on { background: var(--pill); box-shadow: 0 0 0 2px var(--glow), 0 0 16px rgba(54, 255, 107, 0.45), var(--pill-shadow); }
+.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 22px; background: var(--surface); font: inherit; font-size: 16px; font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.pl-tools button:hover:not(.on) { background-color: var(--hover); scale: var(--m-tile-scale); }
+.pl-tools button.on { background: var(--picked); }
 .pl-tool-panel { left: 112px; top: 50%; transform: translateY(-50%); width: 260px; max-height: 70%; overflow-y: auto; }
 .pl-side-panel { right: 112px; top: 50%; transform: translateY(-50%); width: 300px; max-height: 76%; overflow-y: auto; }
+.pl-chip:active, .pl-tools button:active, .pl-dial:active, .pl-app .ghost:active, .pl-app .pattern-picker button:active {
+  scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out;
+}
 
-/* ── Timeline (the sketch's grey bar with ticks) ── */
-.pl-timeline { display: flex; align-items: center; gap: 16px; padding: 10px 24px 18px; }
-.pl-track { position: relative; flex: 1; height: 46px; background: #f0f0f0; }
-.pl-tick { position: absolute; top: 9px; bottom: 9px; width: 1px; background: #333; pointer-events: none; }
+/* ── Timeline: the design's grey bar (15 px corners) with black ticks; the knob is a thin black line ── */
+.pl-timeline { display: flex; align-items: center; gap: 16px; padding: 10px 20px 13px 12px; }
+.pl-track { position: relative; flex: 1; height: 65px; background: var(--surface); border-radius: 15px; }
+.pl-tick { position: absolute; top: 17px; bottom: 17px; width: 1.5px; border-radius: 1px; background: #000; pointer-events: none; }
 .pl-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: none; cursor: ew-resize; }
 .pl-track input::-webkit-slider-runnable-track { height: 100%; background: none; }
 .pl-track input::-moz-range-track { height: 100%; background: none; }
-.pl-track input::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 46px; border-radius: 3px; background: var(--glow); box-shadow: 0 0 12px var(--glow); }
-.pl-track input::-moz-range-thumb { width: 6px; height: 46px; border: 0; border-radius: 3px; background: var(--glow); box-shadow: 0 0 12px var(--glow); }
-.pl-timeline .pl-chip { flex: none; font-variant-numeric: tabular-nums; }
-.pl-day { font-size: 12px; color: var(--ink-3); min-width: 150px; font-variant-numeric: tabular-nums; }
+.pl-track input::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 65px; border-radius: 2px; background: #000; box-shadow: none; }
+.pl-track input::-moz-range-thumb { width: 4px; height: 65px; border: 0; border-radius: 2px; background: #000; box-shadow: none; }
+.pl-timeline .pl-chip { flex: none; font-variant-numeric: tabular-nums; background: var(--surface); }
+.pl-timeline .pl-chip.on { background: var(--picked); }
+.pl-day { font-size: 12px; font-weight: 500; color: var(--ink); min-width: 150px; font-variant-numeric: tabular-nums; }
 
 /* ── Tips ── */
-.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--ink); color: #fff; padding: 12px 14px 12px 18px; border-radius: 18px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: 15px; font-size: 13px; line-height: 1.5; box-shadow: none; }
 .pl-screen.garden .pl-tip { top: 128px; }
-.pl-tip button { flex: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; background: var(--pill); }
-.pl-help { position: fixed; right: 16px; bottom: 84px; z-index: 6; width: 32px; height: 32px; padding: 0; border-radius: 50%; color: var(--ink-2); font-weight: 600; }
+.pl-tip button { flex: none; border: 0; border-radius: 11px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; background: var(--picked); color: var(--ink); }
+.pl-help { position: fixed; right: 16px; bottom: 96px; z-index: 6; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
 
-/* ── The shared builder controls, light ── */
+/* ── The shared builder controls, flat ── */
 .pl-app .pl-editor { display: grid; gap: 12px; }
-.pl-app .hint { font-size: 11px; line-height: 1.45; color: var(--ink-3); }
+.pl-app .hint { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
 .pl-app .ctl { gap: 6px 10px; }
-.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: 12px; font-weight: 500; }
+.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
 .pl-app .ctl-value { color: var(--ink-3); font-size: 11px; min-width: 52px; }
 .pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 400; }
 
-/* Slider: thin grey line, glossy white knob */
-.pl-app .ctl input[type="range"] { -webkit-appearance: none; appearance: none; height: 18px; background: none; cursor: pointer; }
-.pl-app .ctl input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: #cfcfcf; }
-.pl-app .ctl input[type="range"]::-moz-range-track { height: 2px; border-radius: 1px; background: #cfcfcf; }
-.pl-app .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: var(--pill); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
-.pl-app .ctl input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--pill); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+/* Slider (the design's Advanced sliders): a 10 px #d9d9d9 track, a thin black line for the knob */
+.pl-app .ctl input[type="range"] { -webkit-appearance: none; appearance: none; height: 10px; margin: 4px 0; background: var(--picked); border-radius: 9px; cursor: pointer; }
+.pl-app .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
+.pl-app .ctl input[type="range"]::-moz-range-track { height: 10px; background: none; }
+.pl-app .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5px; height: 10px; margin-top: 0; border-radius: 1px; background: #000; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
+.pl-app .ctl input[type="range"]::-moz-range-thumb { width: 1.5px; height: 10px; border: 0; border-radius: 1px; background: #000; box-shadow: none; }
+.pl-app .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 2 1.4; }
 
-/* Option buttons: a grey well, the chosen one a raised white pill */
-.pl-app .choice { background: var(--well); border-radius: 12px; padding: 3px; gap: 2px; }
-.pl-app .choice button { color: var(--ink-2); background: none; border: 0; border-radius: 9px; padding: 6px 4px; font-size: 11px; line-height: 1.25; }
-.pl-app .choice button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.5); }
-.pl-app .choice button.on { color: var(--ink); background: var(--pill); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
-.pl-app .ghost { color: var(--ink); background: var(--pill); border: 0; border-radius: 999px; padding: 5px 12px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
-.pl-app .ghost.active { color: var(--glow-ink); }
+/* Option buttons: flat on the panel, the chosen one #d9d9d9 (like the design's Parts / Structure grids) */
+.pl-app .choice { background: none; border-radius: 9px; padding: 0; gap: 4px; }
+.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 7px 4px; font-size: 12px; font-weight: 500; line-height: 1.25; box-shadow: none; }
+.pl-app .choice button:hover { background: var(--hover); }
+.pl-app .choice button.on { color: var(--ink); background: var(--picked); box-shadow: none; }
+/* Secondary buttons: the design's Randomizer (#d9d9d9, 11 px corners) */
+.pl-app .ghost { color: var(--ink); background: var(--picked); border: 0; border-radius: 11px; padding: 5px 12px; font-weight: 500; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
+.pl-app .ghost:hover { scale: var(--m-small-scale); }
+.pl-app .ghost.active { background: #c6c6c6; }
 
 /* Colors and ramps */
-.pl-app .ctl input[type="color"] { height: 26px; border: 0; border-radius: 999px; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); cursor: pointer; }
+.pl-app .ctl input[type="color"] { height: 26px; border: 0; border-radius: 9px; overflow: hidden; box-shadow: none; cursor: pointer; }
 .pl-app .ctl input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .pl-app .ctl input[type="color"]::-webkit-color-swatch { border: 0; }
-.pl-app .ramp-preview { height: 12px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.pl-app .ramp-preview { height: 10px; border: 0; border-radius: 9px; box-shadow: none; }
 
-/* Groups and folds: space instead of dark rules */
+/* Groups and folds: space instead of rules */
 .pl-app .subgroup { border-top: 1px solid var(--line); padding-top: 12px; }
 .pl-app .category { border-color: var(--line); }
 .pl-app .category summary { color: var(--ink); }
 .pl-app .more { border-top: 1px solid var(--line); }
-.pl-app .more summary { color: var(--ink-2); font-size: 11px; font-weight: 500; padding-top: 8px; }
-.pl-app .more summary .dim { color: var(--glow-ink); }
+.pl-app .more summary { color: var(--ink); font-size: 12px; font-weight: 500; padding-top: 8px; }
+.pl-app .more summary .dim { color: var(--ink-3); }
 .pl-app .presets { gap: 6px; }
-.pl-app .presets .ctl-label { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.pl-app .presets .ctl-label { font-size: 12px; color: var(--ink-3); }
 
 /* Pickers, pads, cards */
-.pl-app .pattern-picker select, .pl-app .text-input, .pl-app .save-row input { background: #fff; color: var(--ink); border: 0; border-radius: 999px; padding: 6px 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
-.pl-app .pattern-current { border: 0; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
-.pl-app .pattern-grid { background: #fff; border: 0; border-radius: 14px; }
-.pl-app .pattern-tile { color: var(--ink-2); }
+.pl-app .pattern-picker select, .pl-app .text-input, .pl-app .save-row input { background: #fff; color: var(--ink); border: 0; border-radius: 9px; padding: 6px 12px; box-shadow: none; }
+.pl-app .pattern-current { border: 0; border-radius: 9px; background: #fff; box-shadow: none; }
+.pl-app .pattern-grid { background: #fff; border: 0; border-radius: 13px; }
+.pl-app .pattern-tile { color: var(--ink); }
 .pl-app .pattern-tile:hover { border-color: var(--line); }
-.pl-app .pattern-tile.on { border-color: var(--glow); background: #effff3; }
+.pl-app .pattern-tile.on { border-color: var(--picked); background: var(--picked); }
 .pl-app .pattern-img { background: #eee; border-radius: 6px; }
 .pl-app .pattern-group-title { color: var(--ink-3); }
-.pl-app .drawpad canvas { background: #fff; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
-.pl-app .type-card { background: #fff; border: 0; border-radius: 14px; }
+.pl-app .drawpad canvas { background: #fff; border: 0; border-radius: 13px; box-shadow: none; }
+.pl-app .type-card { background: #fff; border: 0; border-radius: 13px; }
 .pl-app .image-thumb, .pl-app .mark-pad { border-color: var(--line); }
 .pl-app .glitch-stage { color: var(--ink-2); border-color: var(--line); }
 /* Long option lists (Color By, Style …): four per row instead of squeezing them all into one */
 .pl-app .choice:is([data-n="7"], [data-n="8"], [data-n="9"], [data-n="10"], [data-n="11"], [data-n="12"], [data-n="13"], [data-n="14"], [data-n="15"], [data-n="16"]) button { flex: 1 1 22%; }
-.pl-app .pattern-picker button { color: var(--ink); background: var(--pill); border: 0; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: pointer; }
-.pl-app .pattern-picker button.on { box-shadow: 0 0 0 1.5px var(--glow), 0 1px 4px rgba(0, 0, 0, 0.18); }
-
-/* Liquid-glass hover for the small controls (same feel as the pills, no outer glow):
-   swell and lift on a springy curve, a light spot follows the pointer (--mx/--my from PlayApp),
-   press squishes like jelly. Green stays only for what is picked (.on). */
-.pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button {
-  --mx: 50%; --my: 30%;
-  transition: box-shadow var(--m-fade) ease, scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
-}
-.pl-chip:hover, .pl-tools button:hover, .pl-dial:hover, .pl-app .ghost:hover, .pl-app .pattern-picker button:hover {
-  scale: var(--m-small-scale);
-  background-image: radial-gradient(circle calc(var(--m-spot) * 0.77) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.32)) 50%, transparent 80%);
-}
-.pl-chip:hover:not(.on), .pl-app .ghost:hover, .pl-app .pattern-picker button:hover:not(.on) {
-  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), 0 6px 10px -3px rgba(0, 0, 0, 0.25), 0 10px 22px rgba(0, 0, 0, 0.12);
-}
-.pl-tools button:hover:not(.on) {
-  background-color: #f8f8f8;
-  box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 1), 0 10px 14px -4px rgba(0, 0, 0, 0.22), 0 16px 32px rgba(0, 0, 0, 0.12);
-}
-.pl-tools button:hover { scale: var(--m-tile-scale); }
-.pl-dial:hover { scale: var(--m-tile-scale); }
-.pl-dial:hover:not(.on) { box-shadow: 0 10px 14px -4px rgba(0, 0, 0, 0.2), 0 16px 32px rgba(0, 0, 0, 0.12); }
-span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: none; }
-.pl-recipe:hover img, .pl-recipe:hover i { scale: calc(var(--m-small-scale) + 0.01); box-shadow: 0 8px 12px -4px rgba(0, 0, 0, 0.3), 0 12px 24px rgba(0, 0, 0, 0.14); }
-.pl-chip:active, .pl-app .ghost:active, .pl-app .pattern-picker button:active, .pl-recipe:active img, .pl-recipe:active i {
-  scale: calc(var(--m-press-x) + 0.01) var(--m-press-y); transition: box-shadow var(--m-press), scale var(--m-press) ease-out;
-}
-.pl-tools button:active, .pl-dial:active { scale: calc(var(--m-press-x) - 0.01) calc(var(--m-press-y) + 0.02); transition: box-shadow var(--m-press), scale var(--m-press) ease-out; }
-.pl-app .ctl input[type="range"]::-webkit-slider-thumb { transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
-.pl-app .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 1.2; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3); }
-.pl-app .ctl input[type="range"]:active::-webkit-slider-thumb { scale: 1.3 1.1; }
+.pl-app .pattern-picker button { color: var(--ink); background: #fff; border: 0; border-radius: 9px; box-shadow: none; cursor: pointer; transition: scale var(--m-spring) var(--m-ease); }
+.pl-app .pattern-picker button.on { background: var(--picked); }
 @media (prefers-reduced-motion: reduce) {
-  .pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button { transition: box-shadow 0.2s; scale: none !important; }
+  .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button { transition: background-color 0.2s; scale: none !important; }
 }
 
 /* ─── Flower editor, after the owner's Figma "NewlyFormed" (node 482:160, a 1728 × 1117 MacBook frame) ───
@@ -321,14 +251,14 @@ span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: n
 .ed-navpill button { border: 0; background: none; font-size: 16px; font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
 .ed-menu { width: 55px; height: 44px; border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
 .ed-menu img { display: block; }
-.ed-menu-list { position: absolute; right: 0; top: 52px; display: grid; min-width: 180px; padding: 6px; border-radius: 18px; background: var(--ed-bg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.ed-menu-list { position: absolute; right: 0; top: 52px; display: grid; min-width: 180px; padding: 6px; border-radius: 15px; background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--ed-on); }
 .ed-menu-list button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 12px; font-size: 14px; }
 .ed-menu-list button:hover { background: var(--ed-on); }
 
 /* Side panels */
 .ed-panel { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: stretch; }
 .ed-panel.left { left: 29px; top: 197px; bottom: 128px; width: 377px; }
-.ed-panel.right { right: 57px; top: 187px; bottom: 110px; width: 280px; } /* design: 164 px; widened so the color / material editors fit */
+.ed-panel.right { right: 57px; top: 187px; bottom: 110px; width: 164px; }
 .ed-head { background: var(--ed-bg); border-radius: var(--ed-r); height: 57px; display: grid; justify-items: center; padding-top: 12px; box-sizing: border-box; font-size: 16px; font-weight: 500; }
 .ed-rand { align-self: center; margin: -21px 0 -2px; position: relative; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: 11px; background: var(--ed-on); font-size: 16px; font-weight: 500; }
 .ed-sec { display: flex; flex-direction: column; margin-top: 6px; min-height: 0; }
@@ -348,7 +278,8 @@ span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: n
 
 /* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
 .ed-adv { gap: 14px; }
-.ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 70px 1fr; align-items: center; column-gap: 16px; }
+.ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 86px 1fr; align-items: center; column-gap: 12px; }
+.ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: 1.14; }
 .ed .ed-adv .ctl > .ctl-label { font-size: 13px; font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
 .ed .ed-adv .ctl > .ctl-value { display: none; }
 .ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: 9px; }
@@ -356,7 +287,10 @@ span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: n
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5px; height: 10px; margin-top: 0; border-radius: 1px; background: #000; box-shadow: none; scale: 1; }
 .ed .ed-adv .ctl input[type="range"]::-moz-range-thumb { width: 1.5px; height: 10px; border: 0; border-radius: 1px; background: #000; }
 .ed .ed-adv .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 1 1.4; }
-.ed-style .pl-recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ed-style .pl-recipes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ed-panel.right .ed-body { padding: 10px 10px; }
+.ed-panel.right .ed-rand { width: 107px; }
+.ed-style .choice button { flex: 1 1 45% !important; }
 
 /* Timeline: a full-width grey bar of ticks, black up to today, the current mark and % above it */
 .ed-timeline { position: absolute; left: 12px; right: 20px; bottom: 13px; height: 65px; z-index: 2; }

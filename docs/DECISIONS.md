@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site follows the owner's Figma flat look (replaces glossy pills and glass)
+
+**Choice:** The whole player site (`src/play/play.css`) uses the visual language of the owner's Figma frame NewlyFormed 482:160:
+- a white page and #f6f6f6 shapes;
+- #d9d9d9 for whatever is picked, for secondary buttons (Randomizer) and for slider tracks;
+- black 16 px medium labels;
+- 37 px pill corners and 13–15 px panel corners;
+- **no shadows or gloss anywhere.**
+
+The flower editor matches the frame strictly, including the 164 px Styling column. Hover keeps only the tuned #motion springs (a slight swell plus a shade darker) and a press squish. The pointer light spot is gone. Green is no longer used for "picked".
+**Why:** The owner asked for the design to be followed strictly, with every button's shadow removed and the untouched screens brought into the same visual language.
+**Alternatives considered:** Keep the glossy pills outside the editor (rejected: two visual languages).
+
 ## 2026-12-08 — Reference looks are Layer Styles first; Aura is both
 
 **Choice:** Aura 光晕 is a Style 风格 in Layers A / B and on every flower part (`scene/auraMaterial.ts`). The screen effect version (`scene/auraFx.ts`) stays too. Future looks from the owner's references start as a Layer Style.
@@ -25,7 +38,7 @@ Template:
 **Why:** Pointer-following light and spring feel can't be judged in Figma, and numbers tuned there would have to be redone in code anyway. Tuning the real controls gives exactly what players see. Figma stays for screen flow, Rive for animated assets.
 **Alternatives considered:** Figma Smart Animate / ProtoPie prototypes (no handoff, no pointer light); localStorage-only overrides (wouldn't reach the live site); Copy-JSON only (Copy is kept as a fallback).
 
-## 2026-12-08 — Button hover is liquid glass, not an outer glow
+## 2026-12-08 — Button hover is liquid glass, not an outer glow (superseded the same day by the flat Figma look)
 
 **Choice:** Hovered pill buttons swell, lift, and get a light spot that follows the pointer; pressing squishes them like jelly. There is no outer glow ring.
 **Why:** The owner asked for no outer glow and a liquid-glass style. Green stays for what is *picked* (flower parts, selected tools), not for hover.

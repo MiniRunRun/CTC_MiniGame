@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-08 — Whole player site in the Figma flat look, editor strictly to the design
+
+- `src/play/play.css`: all glossy pills, gloss bands, light spots and shadows removed. Pills, chips, tool tiles,
+  dial, panels, tips, timeline and the shared controls (sliders, option buttons, ghost buttons, color inputs) now use
+  #f6f6f6 / #d9d9d9 / black. Sliders everywhere are the design's 10 px grey track with a thin black knob.
+- Editor: the Styling column is 164 px as in the frame (recipes 2 per row, option buttons 2 per row). Advanced
+  sliders sit beside their labels.
+- Checked Construct, Garden and the editor at 1728×1117 in my own tab: no element in `.pl-app` has a box-shadow.
+- Left over: `useGlassPointer` in PlayApp still sets `--mx/--my`, which nothing reads now, and the #motion page's
+  "光" (spot) sliders no longer affect anything.
+
 ## 2026-12-08 — Flower editor follows the owner's Figma (NewlyFormed 482:160)
 
 - `src/play/Construct.tsx` `FlowerEditor` rebuilt to the Figma frame: full-screen white canvas; top-left XYZ axis tile
