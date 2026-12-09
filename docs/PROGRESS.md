@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Editor column joined by liquid necks; entrance chains down it
+
+- Owner: the panels are separate, which makes the recording hard to imitate; join them, then use its animation.
+- Necks: each block hangs a neck down to the next (Plant Form → Parts → Structure → Advanced, and the Styling head to
+  its body). It's pinched in the middle with concave sides, like the recording's liquid bridge. Necks are the upper
+  block's ::after (replacing the old straight connector), so they can grow while the block below is being born.
+  - In Gloss the necks are back (they were hidden). Each panel column casts one shared drop-shadow (filter) and the
+    pieces keep only their inner light, so the joined column reads as one shape.
+  - Glass still hides the necks.
+- Entrance: Plant Form is born as a drop and stretches into a pill. Its neck grows down, and Parts is born at the
+  neck's end: drop → pill → opens down. Then Structure, then Advanced.
+  - Each block starts 0.75 × its time after the one above (`--m-enter`, default 0.55 s).
+  - Titles show once their pill forms, and content fades in at the end.
+- Checked in my own tab with the animation slowed and paused: the necks join the column with one shadow. At set
+  times, Parts is a drop under Plant Form's neck, then a pill opening down while Structure starts below it.
+
 ## 2026-12-09 — Hover a part: the others fade (no glow)
 
 - Owner: no green glow; hovering a part should fade the other parts so it stands out, easing in and out.
