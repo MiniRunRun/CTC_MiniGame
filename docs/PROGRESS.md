@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-09 — Tighter Parts / Structure sections
+
+- The owner said the padding was too big. Section tabs are 30 px (were 40), section bodies have 5 px padding (were 13),
+  the Parts / Structure buttons have 5 px gaps (were 13) and are 34 px tall.
+
 ## 2026-12-08 — Text centered in its block
 
 - The owner asked for the text to be centered (居中). Text in pills, heads, tabs, Parts / Structure buttons, option

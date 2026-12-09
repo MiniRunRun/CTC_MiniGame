@@ -371,3 +371,10 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-chip, .pl-chip > button { padding: 0 var(--half); min-height: 32px; justify-content: center; }
 .pl-tools button { text-align: center; padding: 0 var(--half); }
 .pl-tip { padding: var(--half) var(--half) var(--half) var(--inset); }
+/* Tighter sections (owner, 2026-12-09: "padding 太大了"): a lower tab, a thin body padding and small gaps between
+   the Parts / Structure buttons. */
+.ed { --tight: 5px; }
+.ed-tab { height: 30px; }
+.ed-body { padding: var(--tight); }
+.ed-grid { gap: var(--tight); }
+.ed-grid button { height: 34px; }
