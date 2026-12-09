@@ -282,3 +282,91 @@ span.pl-chip > button:hover { scale: none; background-image: none; box-shadow: n
 @media (prefers-reduced-motion: reduce) {
   .pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button { transition: box-shadow 0.2s; scale: none !important; }
 }
+
+/* ─── Flower editor, after the owner's Figma "NewlyFormed" (node 482:160, a 1728 × 1117 MacBook frame) ───
+   Light grey #f6f6f6 shapes on white, #d9d9d9 for what is picked, black 16 px medium labels, 12 px notes.
+   The panels' "Union" outline (a centered tab joined to the body by concave corners) is drawn with CSS so the
+   content can grow; the axis arrows, menu lines and timeline ticks are the design's own SVGs (src/play/figma/). */
+.pl-screen.ed { position: fixed; inset: 0; display: block; }
+.ed { --ed-bg: #f6f6f6; --ed-on: #d9d9d9; --ed-r: 13px; }
+.ed .ed-canvas { position: absolute !important; inset: 0; }
+.ed button { font: inherit; color: var(--ink); cursor: pointer; }
+
+/* Top-left tiles */
+.ed-tiles { position: absolute; left: 32px; top: 34px; display: flex; gap: 89px; z-index: 2; }
+.ed-tile { position: relative; width: 131px; height: 134px; border-radius: 37px; background: var(--ed-bg); }
+.ed-axes img { position: absolute; left: 64.6px; top: calc(74.3px - 7.36px); transform-origin: 0 50%; pointer-events: none; }
+.ed-axes .y { transform: rotate(-90deg); }
+.ed-axes .x { transform: rotate(-20.18deg); }
+.ed-axes .z { transform: rotate(180deg); }
+.ed-data { display: grid; align-content: center; gap: 7px; padding: 0 20px; box-sizing: border-box; font-size: 12px; }
+.ed-data b { font-size: 16px; font-weight: 500; margin-bottom: 2px; }
+.ed-need { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 6px; }
+.ed-need i { font-style: normal; font-size: 11px; }
+.ed-need > span { height: 6px; border-radius: 9px; background: var(--ed-on); overflow: hidden; }
+.ed-need em { display: block; height: 100%; background: var(--ink); }
+
+/* Name (top center) and Save (bottom center) pills */
+.ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: 42px; box-sizing: border-box;
+  border: 0; border-radius: 37px; background: var(--ed-bg); font: inherit; font-size: 16px; font-weight: 500; color: #000; text-align: center; }
+.ed-name { top: 56px; outline: none; }
+.ed-name::placeholder { color: #000; }
+.ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
+.ed-save { bottom: 110px; }
+.ed-save:hover, .ed-rand:hover, .ed-navpill button:hover, .ed-menu:hover { background-color: #ececec; }
+
+/* Navigation (top right) */
+.ed-nav { position: absolute; right: 42px; top: 39px; z-index: 4; display: flex; gap: 16px; }
+.ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: 44px; border-radius: 37px; background: var(--ed-bg); }
+.ed-navpill button { border: 0; background: none; font-size: 16px; font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
+.ed-menu { width: 55px; height: 44px; border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
+.ed-menu img { display: block; }
+.ed-menu-list { position: absolute; right: 0; top: 52px; display: grid; min-width: 180px; padding: 6px; border-radius: 18px; background: var(--ed-bg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.ed-menu-list button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 12px; font-size: 14px; }
+.ed-menu-list button:hover { background: var(--ed-on); }
+
+/* Side panels */
+.ed-panel { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: stretch; }
+.ed-panel.left { left: 29px; top: 197px; bottom: 128px; width: 377px; }
+.ed-panel.right { right: 57px; top: 187px; bottom: 110px; width: 280px; } /* design: 164 px; widened so the color / material editors fit */
+.ed-head { background: var(--ed-bg); border-radius: var(--ed-r); height: 57px; display: grid; justify-items: center; padding-top: 12px; box-sizing: border-box; font-size: 16px; font-weight: 500; }
+.ed-rand { align-self: center; margin: -21px 0 -2px; position: relative; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: 11px; background: var(--ed-on); font-size: 16px; font-weight: 500; }
+.ed-sec { display: flex; flex-direction: column; margin-top: 6px; min-height: 0; }
+.ed-sec.grow { flex: 1; }
+.ed-tab { position: relative; align-self: center; width: 165px; height: 30px; display: grid; place-items: center; background: var(--ed-bg); border-radius: var(--ed-r) var(--ed-r) 0 0; font-size: 16px; font-weight: 500; }
+/* concave corners where the tab meets the body */
+.ed-tab::before, .ed-tab::after { content: ""; position: absolute; bottom: 0; width: var(--ed-r); height: var(--ed-r); }
+.ed-tab::before { left: calc(-1 * var(--ed-r)); background: radial-gradient(circle at 0 0, transparent calc(var(--ed-r) - 0.5px), var(--ed-bg) var(--ed-r)); }
+.ed-tab::after { right: calc(-1 * var(--ed-r)); background: radial-gradient(circle at 100% 0, transparent calc(var(--ed-r) - 0.5px), var(--ed-bg) var(--ed-r)); }
+.ed-body { background: var(--ed-bg); border-radius: var(--ed-r); padding: 10px 14px; min-height: 0; }
+.ed-sec.grow .ed-body { flex: 1; overflow-y: auto; }
+.ed-panel.right .ed-body { flex: 1; overflow-y: auto; margin-top: 0; display: grid; gap: 10px; align-content: start; }
+.ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
+.ed-grid button { height: 51px; border: 0; border-radius: 9px; background: none; font-size: 16px; font-weight: 500; transition: background-color 0.15s; }
+.ed-grid button:hover { background: #ececec; }
+.ed-grid button.on { background: var(--ed-on); }
+
+/* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
+.ed-adv { gap: 14px; }
+.ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 70px 1fr; align-items: center; column-gap: 16px; }
+.ed .ed-adv .ctl > .ctl-label { font-size: 13px; font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
+.ed .ed-adv .ctl > .ctl-value { display: none; }
+.ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: 9px; }
+.ed .ed-adv .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
+.ed .ed-adv .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5px; height: 10px; margin-top: 0; border-radius: 1px; background: #000; box-shadow: none; scale: 1; }
+.ed .ed-adv .ctl input[type="range"]::-moz-range-thumb { width: 1.5px; height: 10px; border: 0; border-radius: 1px; background: #000; }
+.ed .ed-adv .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 1 1.4; }
+.ed-style .pl-recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Timeline: a full-width grey bar of ticks, black up to today, the current mark and % above it */
+.ed-timeline { position: absolute; left: 12px; right: 20px; bottom: 13px; height: 65px; z-index: 2; }
+.ed-bar { position: absolute; inset: 0; border-radius: 15px; background: var(--ed-bg); }
+.ed-ticks { position: absolute; left: 26px; right: 26px; top: 17px; height: 31px; display: flex; justify-content: space-between; pointer-events: none; }
+.ed-tick { position: absolute; left: 0; top: 0; display: block; width: 30.8px; max-width: none; height: 1.5px; transform: rotate(90deg); transform-origin: 0 0; translate: 0.75px 0; }
+.ed-tw { position: relative; width: 0; height: 100%; }
+.ed-bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.ed-now { position: absolute; bottom: 100%; height: 31px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; font-size: 12px; font-weight: 500; line-height: 1.14; color: #000; }
+.ed-now .ed-tick { position: absolute; left: 0; top: 0; }
+.ed-now span { padding-left: 10px; margin-top: -1px; white-space: nowrap; }
+.ed-now.end span { position: absolute; right: 0; padding: 0 10px 0 0; text-align: right; }
+.pl-app:has(.ed) > .pl-help { display: none; } /* the editor's nav pill has its own "?" */

@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Flower editor follows the owner's Figma (NewlyFormed 482:160)
+
+- `src/play/Construct.tsx` `FlowerEditor` rebuilt to the Figma frame: full-screen white canvas; top-left XYZ axis tile
+  and plant data tile (family + sun / water / wind bars from `needsOf`); "Name your Flower" pill; top-right nav pill
+  (← Construct, 🌱 Garden, ? tips) + ☰ menu; left "Plant Form" (Randomizer, Parts grid Whole/Leaves/Petals/Stem/
+  Huaxin/Hualei, Structure grid, Advanced = the picked part's shape sliders in the design's grey-track style);
+  right "Styling" (Randomizer = random recipe, recipes, part color/material); "Save Your Preset"; bottom tick
+  timeline (black up to today, % + day label).
+- Styles in `src/play/play.css` under "Flower editor" (`.ed-*`). The panel "Union" outline is CSS (tab + concave
+  corners) so content can grow; axis arrows, menu lines and ticks are the design's SVGs in `src/play/figma/`.
+- Right panel is 280 px instead of the design's 164 px so the color/material editors fit. Sepals ("Hualei") and
+  fruit: fruit is not in the Parts grid (design has 6 cells).
+- Verified at 1728×1117 in my own tab; tsc + build pass.
+- Open: nav pill icons are placeholders (design says "icons of navigation" TBD); the plant data tile is a first pass.
+
 ## 2026-12-08 — Aura 光晕 as a Layer Style (plus the screen effect)
 
 **Done:** The owner pointed out that Aura belongs in Layers, not only in the after-effects (they had said so before), and asked to keep the screen effect as well.

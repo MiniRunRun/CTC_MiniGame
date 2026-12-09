@@ -1,9 +1,8 @@
 // Construct 造花 (player site, docs/GARDEN_UX.md §8): the row of the player's flowers, and the editor for one flower.
 //   Row:    three flowers (previous · current · next), ◀ ▶, "+ 新花" from a family template, timeline = the middle
 //           flower's life (sowing → death), "去种花 →" to the Botanical Garden.
-//   Editor: hover a part → it glows, click → selected (PartPickContext in scene/Plant.tsx). Left Form 形态, right
-//           Styling 风格 (Lab recipes + the part's color / material editors). Name on top, Save at the bottom,
-//           timeline = this flower's life.
+//   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
+//           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
@@ -11,14 +10,21 @@ import { ContactShadows, OrbitControls } from "@react-three/drei";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
-import { CLASSES } from "../plant/taxonomy";
+import { CLASSES, classify, needsOf } from "../plant/taxonomy";
 import { cycleDays, timingOf } from "../plant/growth";
 import { randomizeInFamily } from "../plant/randomize";
 import { usePlant } from "../state/store";
-import { ArchitectureControls, PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
+import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
+import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
+import axisX from "./figma/axis-x.svg";
+import axisY from "./figma/axis-y.svg";
+import axisZ from "./figma/axis-z.svg";
+import menuLine from "./figma/menu-line.svg";
+import tickPast from "./figma/tick-past.svg";
+import tickFuture from "./figma/tick-future.svg";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -147,12 +153,122 @@ function RecipeChips({ target }: { target: Pick }) {
   );
 }
 
+// ─── Editor (Figma "NewlyFormed" 482:160) ─────────────────────────────────────────────────────────────────
+// Top: XYZ tile, plant data tile (family + sun / water / wind), "Name your Flower", navigation + menu.
+// Left "Plant Form": Randomizer, Parts (Whole · Leaves · Petals / Stem · Huaxin 花心 · Hualei 花蕾), Structure,
+// Advanced (the picked part's shape sliders). Right "Styling": Randomizer (a random recipe), recipes, the part's
+// color and material. Bottom: "Save Your Preset", and a tick timeline of the flower's life.
+
+const GRID_PARTS: { value: Pick; label: string }[] = [
+  { value: "whole", label: "Whole" },
+  { value: "leaves", label: "Leaves" },
+  { value: "petals", label: "Petals" },
+  { value: "stem", label: "Stem" },
+  { value: "center", label: "Huaxin" },
+  { value: "sepals", label: "Hualei" },
+];
+const STRUCTURES = [
+  { value: "single", label: "Single" },
+  { value: "branched", label: "Branches" },
+  { value: "spike", label: "Spike" },
+  { value: "cluster", label: "Cluster" },
+  { value: "none", label: "None" },
+  { value: "tree", label: "Tree" },
+] as const;
+
+/** XYZ tile: the three axis arrows from the design (blue up, green right, pink left). */
+function AxisTile() {
+  return (
+    <div className="ed-tile ed-axes" aria-label="XYZ">
+      <img src={axisY} alt="" className="y" />
+      <img src={axisX} alt="" className="x" />
+      <img src={axisZ} alt="" className="z" />
+    </div>
+  );
+}
+
+/** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
+function DataTile({ spec }: { spec: PlantSpec }) {
+  const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
+  const needs = useMemo(() => needsOf(spec, matches), [spec, matches]);
+  const rows: [string, number][] = [["☀", needs.sun[1]], ["💧", needs.water[1]], ["🌬", needs.wind]];
+  return (
+    <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
+      <b>{matches[0].cls.zh}</b>
+      {rows.map(([icon, v]) => (
+        <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
+      ))}
+    </div>
+  );
+}
+
+/** Navigation pill + menu (☰). */
+function EditorNav({ back }: { back: () => void }) {
+  const [open, setOpen] = useState(false);
+  const toGarden = () => {
+    if (window.confirm("不保存，去花园？ Go to the garden without saving?")) usePlay.setState({ editing: null, screen: "garden" });
+  };
+  return (
+    <div className="ed-nav">
+      <div className="ed-navpill">
+        <button type="button" title="Construct 造花" onClick={back}>←</button>
+        <button type="button" title="Garden 去种花" onClick={toGarden}>🌱</button>
+        <button type="button" title="Tips 提示" onClick={() => usePlay.setState({ seen: {} })}>?</button>
+      </div>
+      <button type="button" className="ed-menu" aria-label="Menu" onClick={() => setOpen(!open)}>
+        <img src={menuLine} alt="" /><img src={menuLine} alt="" /><img src={menuLine} alt="" />
+      </button>
+      {open && (
+        <div className="ed-menu-list" onClick={() => setOpen(false)}>
+          <button type="button" onClick={back}>← Construct 造花</button>
+          <button type="button" onClick={toGarden}>Garden 去种花</button>
+          <button type="button" onClick={() => usePlay.setState({ seen: {} })}>Tips 重看提示</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A panel section with a centered tab on top, joined to the body (the design's "Union" shape). */
+function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`ed-sec ${className}`}>
+      <span className="ed-tab">{title}</span>
+      <div className="ed-body">{children}</div>
+    </section>
+  );
+}
+
+/** Bottom timeline: ticks across the flower's life, black up to today; drag or click to scrub. */
+function TickTimeline({ life, day, onDay }: { life: number; day: number | null; onDay: (d: number | null) => void }) {
+  const ticks = 24;
+  const d = day ?? life;
+  const f = life > 0 ? Math.min(1, d / life) : 1;
+  const cur = Math.round(f * (ticks - 1));
+  return (
+    <div className="ed-timeline">
+      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(26px + ${cur / (ticks - 1)} * (100% - 52px))` }}>
+        <img src={tickPast} alt="" className="ed-tick" />
+        <span>{Math.round(f * 100)}%<br />{day === null ? `${Math.round(life)} Days` : `Day ${Math.round(d)}`}</span>
+      </div>
+      <div className="ed-bar">
+        <div className="ed-ticks">
+          {Array.from({ length: ticks }, (_, i) => <span key={i} className="ed-tw"><img src={i <= cur ? tickPast : tickFuture} alt="" className="ed-tick" /></span>)}
+        </div>
+        <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={d} aria-label="Life 一生"
+          onChange={(e) => { const v = Number(e.target.value); onDay(v >= Math.ceil(life) ? null : v); }} />
+      </div>
+    </div>
+  );
+}
+
 export function FlowerEditor() {
   const editing = usePlay((s) => s.flowers.find((f) => f.id === s.editing));
   const [name, setName] = useState(editing?.name ?? "");
   const [hover, setHover] = useState<PartName | null>(null);
   const [sel, setSel] = useState<Pick>("whole");
   const spec = usePlant((s) => s.spec);
+  const mode = spec.architecture.mode;
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
   const day = spec.growth.on ? spec.growth.day : null;
   const setDay = (d: number | null) => usePlant.getState().update("growth", d === null ? { on: false } : { on: true, day: d, underground: false });
@@ -160,47 +276,67 @@ export function FlowerEditor() {
   const back = () => {
     if (window.confirm("不保存，回到造花？ Leave without saving?")) usePlay.setState({ editing: null, screen: "construct" });
   };
+  const randomStyle = () => {
+    const all = [...STARTERS, ...useLab.getState().recipes];
+    applyRecipe(all[Math.floor(Math.random() * all.length)], sel);
+  };
   const height = spec.parts.stem.shape.length;
   return (
-    <div className="pl-screen">
-      <div className="pl-top">
-        <button type="button" className="pl-pill" onClick={back}>← Construct</button>
-        <input className="pl-name" value={name} placeholder="Name your plant 给它起个名字" onChange={(e) => setName(e.target.value)} />
-        <button type="button" className="pl-pill" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>🎲 随机</button>
-      </div>
-      <div className="pl-stage">
-        <Canvas camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} shadows dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
-          <color attach="background" args={["#ffffff"]} />
-          <StudioLights />
-          <PartPickContext.Provider value={pick}>
-            <Plant />
-          </PartPickContext.Provider>
-          <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={3} blur={2.5} far={2} />
-          <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
-        </Canvas>
-        <aside className="pl-side left">
-          <span className="pl-pill on">Form 形态</span>
-          <h3>部件 Part</h3>
-          <div className="pl-chips tabs">
-            {PART_TABS.map((t) => (
-              <button key={t.value} type="button" className={sel === t.value ? "pl-chip on" : "pl-chip"} onClick={() => setSel(t.value)} onMouseEnter={() => t.value !== "whole" && setHover(t.value)} onMouseLeave={() => setHover(null)}>
-                {t.label}
-              </button>
+    <div className="pl-screen ed">
+      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} shadows dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
+        <color attach="background" args={["#ffffff"]} />
+        <StudioLights />
+        <PartPickContext.Provider value={pick}>
+          <Plant />
+        </PartPickContext.Provider>
+        <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={3} blur={2.5} far={2} />
+        <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
+      </Canvas>
+
+      <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
+      <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
+      <EditorNav back={back} />
+
+      <aside className="ed-panel left">
+        <div className="ed-head">Plant Form</div>
+        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>Randomizer</button>
+        <Sec title="Parts">
+          <div className="ed-grid">
+            {GRID_PARTS.map((t) => (
+              <button key={t.value} type="button" className={sel === t.value ? "on" : ""} onClick={() => setSel(t.value)}
+                onMouseEnter={() => t.value !== "whole" && setHover(t.value)} onMouseLeave={() => setHover(null)}>{t.label}</button>
             ))}
           </div>
-          <h3>{sel === "whole" ? "整株结构 Structure" : `${PART_TABS.find((t) => t.value === sel)?.label} 的形状 Shape`}</h3>
-          <div className="pl-editor">{sel === "whole" ? <ArchitectureControls /> : <PartForm part={sel} />}</div>
-        </aside>
-        <aside className="pl-side right">
-          <span className="pl-pill on">Styling 风格</span>
+        </Sec>
+        <Sec title="Structure">
+          <div className="ed-grid">
+            {STRUCTURES.map((t) => (
+              <button key={t.value} type="button" className={mode === t.value ? "on" : ""} onClick={() => usePlant.getState().update("architecture", { mode: t.value })}>{t.label}</button>
+            ))}
+          </div>
+        </Sec>
+        <Sec title="Advanced" className="grow">
+          <div className="pl-editor ed-adv">
+            {sel !== "whole" ? <PartForm part={sel} /> : mode === "spike" || mode === "cluster" ? (
+              <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => usePlant.getState().update("architecture", { flowers })} />
+            ) : <p className="hint">Pick a part to shape it. 选一个部件来调形状。</p>}
+          </div>
+        </Sec>
+      </aside>
+
+      <aside className="ed-panel right">
+        <div className="ed-head">Styling</div>
+        <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
+        <div className="ed-body ed-style">
           <RecipeChips target={sel} />
-          <h3>{sel === "whole" ? "细调 Fine-tune" : `${PART_TABS.find((t) => t.value === sel)?.label} 的颜色与材质`}</h3>
-          <div className="pl-editor">{sel === "whole" ? <p className="hint">选一个部件（在花上点，或左边的标签）来细调颜色和材质。</p> : <PartStyle part={sel} />}</div>
-        </aside>
-        <button type="button" className="pl-pill save" onClick={() => usePlay.getState().saveEditing(name)}>Save the plant 保存</button>
-        <Tip id="edit" text="鼠标悬停在花上，部件会发光；点一下选中它。左边改形状，右边改颜色和材质。起个名字，然后保存。" />
-      </div>
-      <LifeTimeline life={life} day={day} onDay={setDay} />
+          <h3>{sel === "whole" ? "Fine-tune 细调" : `${PART_TABS.find((t) => t.value === sel)?.label} · Color & material`}</h3>
+          <div className="pl-editor">{sel === "whole" ? <p className="hint">Pick a part (on the flower or in Parts) to fine-tune its color and material. 选一个部件来细调。</p> : <PartStyle part={sel} />}</div>
+        </div>
+      </aside>
+
+      <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
+      <Tip id="edit" text="鼠标悬停在花上，部件会发光；点一下选中它。左边改形状，右边改颜色和材质。起个名字，然后保存。" />
+      <TickTimeline life={life} day={day} onDay={setDay} />
     </div>
   );
 }
