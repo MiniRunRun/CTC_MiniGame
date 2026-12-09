@@ -132,6 +132,9 @@ export interface BuildSpec {
   flower: boolean; // fused petals: melt the whole flower (petals + stalks + center ball) into one shape
   stalk: number; // flower fusion: stalk length from the center to each petal, 0 – 0.3 m
   stalkWidth: number; // flower fusion: stalk radius at the center, 0.002 – 0.04 m
+  /** Garden only, never saved: the most triangles a Pieces part may have; past it each primitive gets fewer
+   *  segments (plant/build.ts template levels). */
+  budget?: number;
 }
 
 export type BuildPreset = "abstract" | "blocks" | "cubes";

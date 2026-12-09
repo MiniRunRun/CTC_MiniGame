@@ -29,7 +29,7 @@ if (uNmTime > 0.0) {
 
 // End of the vertex shader: a ramp Color flows from base to tip (only when the part uses a ramp).
 const VERT_FLOW = /* glsl */ `
-#if defined(USE_COLOR) && defined(GLSL_PART_COLOR)
+#if defined(USE_COLOR) && defined(GLSL_PART_COLOR) && !defined(PC_PIECE_PIXEL)
   if (uNmTime > 0.0) {
     float nmFacing = abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz)));
     float nmRaw = partRaw(aAlong, aPiece, normalize(objectNormal), position, nmFacing) - uNmTime * 0.12;
@@ -41,6 +41,7 @@ const VERT_FLOW = /* glsl */ `
 `;
 
 const FRAG_HEAD = /* glsl */ `
+#define NM_FLOW
 uniform float uNmTime, uNmSize, uNmRamp;
 varying float vNmAlong;
 varying vec3 vNmP;

@@ -159,19 +159,21 @@ function placePieces(source: THREE.BufferGeometry, input: BuildInput, span: numb
 // ---------------------------------------------------------------------------------------------------------------
 // Step 4a: primitives
 
-/** Unit primitive (fits −0.5…0.5, length along X), normals ready; cached per primitive and detail. */
+/** Unit primitive (fits −0.5…0.5, length along X), normals ready; cached per primitive, detail and level.
+ *  Level 0 is the full look; 1 and 2 have fewer segments, for parts with very many pieces (see buildPart). */
 const templates = new Map<string, THREE.BufferGeometry>();
-function template(p: Primitive, fine: boolean): THREE.BufferGeometry {
-  const key = `${p}-${fine}`;
+function template(p: Primitive, fine: boolean, level = 0): THREE.BufferGeometry {
+  const key = `${p}-${fine}-${level}`;
   let g = templates.get(key);
   if (g) return g;
+  const L = Math.min(2, Math.max(0, level));
   switch (p) {
-    case "cube": g = new THREE.BoxGeometry(1, 1, 1, fine ? 8 : 1, fine ? 8 : 1, fine ? 8 : 1); break;
-    case "sphere": g = new THREE.SphereGeometry(1, 20, 14); break;
+    case "cube": { const n = fine && L === 0 ? 8 : 1; g = new THREE.BoxGeometry(1, 1, 1, n, n, n); break; }
+    case "sphere": g = new THREE.SphereGeometry(1, [20, 10, 6][L], [14, 7, 4][L]); break;
     case "gem": g = new THREE.IcosahedronGeometry(1, 0); break; // faceted, low-poly look
-    case "cone": g = new THREE.ConeGeometry(1, 2, 20).rotateZ(-Math.PI / 2); break; // tip points outward (+X)
-    case "torus": g = new THREE.TorusGeometry(1, 0.35, 12, 28).rotateX(Math.PI / 2); break; // lies flat
-    case "capsule": g = new THREE.CapsuleGeometry(0.5, 1, 6, 14).rotateZ(-Math.PI / 2); break; // long axis outward
+    case "cone": g = new THREE.ConeGeometry(1, 2, [20, 10, 6][L]).rotateZ(-Math.PI / 2); break; // tip points outward (+X)
+    case "torus": g = new THREE.TorusGeometry(1, 0.35, [12, 6, 4][L], [28, 14, 8][L]).rotateX(Math.PI / 2); break; // lies flat
+    case "capsule": g = new THREE.CapsuleGeometry(0.5, 1, [6, 3, 2][L], [14, 8, 6][L]).rotateZ(-Math.PI / 2); break; // long axis outward
   }
   g.computeBoundingBox();
   const b = g.boundingBox!;
@@ -438,7 +440,14 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
   const { lo, span } = alongRange(source, along);
   const pieces = placePieces(source, input, span);
   if (input.spec.mode === "fused") return fusePieces(pieces, input.spec, along, lo, span);
-  const tpl = template(input.spec.primitive, input.fine);
+  // Garden triangle budget (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md E): a round fruit built from count 14
+  // spheres is ~1 000 spheres of ~670 triangles, 708 000 triangles a plant, most of the garden's GPU time. Past the
+  // budget, step down to primitives with fewer segments; each piece is small, so they look the same in the garden.
+  let level = 0;
+  let tpl = template(input.spec.primitive, input.fine, 0);
+  const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute("position").count) / 3;
+  const budget = input.spec.budget;
+  if (budget) while (level < 2 && pieces.length * tris(tpl) > budget) tpl = template(input.spec.primitive, input.fine, ++level);
   if (input.instanced) return writePiecesInstanced(pieces, tpl, input.axis, lo, span);
   return writePieces(pieces, tpl, along, lo, span);
 }

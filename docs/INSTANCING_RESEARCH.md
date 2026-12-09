@@ -134,6 +134,10 @@ instancing is mostly in the data layout, not in new shaders.
 - **B is done** (d5f1914): one kind per flower and shared part geometry. At day 1950, geometry went from
   736 MB to 162 MB.
 - **A is done**: Pieces stems and roots are drawn as instances. 162 MB → 106 MB.
+- **E, part of it, is done**: a garden triangle budget for Pieces parts, and Color by Piece per pixel. Flower 6's
+  fruit went from 708k to 49k triangles a plant, and the frame from 59 ms to 30 ms.
+- Measured: draw calls cost the CPU about 6–18 ms of a 30–64 ms frame; the rest is GPU work. So C is worth doing
+  only after the GPU side is lighter.
 - C and D are open.
 
 ## 4. Suggested order

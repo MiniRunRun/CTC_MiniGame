@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-09 — Where the garden's frame time goes, and the two biggest GPU costs removed
+
+- Owner asked for step C (fewer draw calls). I measured first. Rendering with the GPU forced to finish (`readPixels`)
+  at the old garden's day 1950: 64 ms a frame, but only 18 ms of it is the CPU issuing ~2,200 draw calls. The rest
+  is the GPU drawing 97 M triangles.
+- 73% of those triangles came from one flower: flower 6's fruit, built as Pieces count 14 spheres. On a round fruit
+  that is ~1,060 spheres of ~670 triangles, 708,000 triangles a plant.
+- Fix 1, garden triangle budget:
+  - plant/build.ts `template` has 3 levels of primitive segments.
+  - In the garden, each Pieces part gets `build.budget` = 40,000 triangles (GardenView `capParts`), and it steps
+    down a level while over it.
+  - Not saved, and the Builder is unchanged.
+- Fix 2, Color by Piece per pixel (scene/partColor.ts):
+  - The ramp spot inside a piece is linear, so the fragment shader works it out from a varying.
+  - Cubes no longer need 8×8×8 subdivision (`fine` is off).
+  - Natural Motion's color flow follows it per pixel too.
+- Measured on the owner's new garden plus 18 flower-6 plants sown in my tab (nothing saved), day 680, old → new:
+  - Triangles: 115.7 M → 27.8 M; largest part: 708,240 → 49,032.
+  - Frame: 59 ms → 30 ms; CPU part: 8 → 6 ms.
+  - Close-up: the fruit keeps its look; its small spheres are simpler.
+- Draw calls are now a small share of the frame, so step C would gain little until the GPU side is lighter.
+
 ## 2026-12-09 — Pieces stems drawn as instances of one primitive (instancing research step A)
 
 - A stem or roots built as Pieces used to merge a copy of the primitive per piece into one big mesh, per plant, and

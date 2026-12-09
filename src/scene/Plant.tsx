@@ -192,8 +192,9 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   leafPose: LeafPose;
 }) {
   const ps = spec.parts[def.part];
-  // Cubes need finer faces only when each piece shows its own gradient (Color by Piece).
-  const fine = ps.color.by === "piece";
+  // Cubes used to need finer faces when each piece shows its own gradient (Color by Piece); that gradient is now
+  // worked out per pixel (partColor.ts), so plain cubes are enough.
+  const fine = false;
   // Parts drawn once per plant (stem, roots) built as Pieces: one shared primitive drawn per piece (pieceInstances.ts).
   // Not while parts can be picked (Builder): picking hits the mesh's triangles, which an instanced piece doesn't have.
   const pickable = useContext(PartPickContext) !== null;

@@ -80,12 +80,19 @@ function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   cappedParts.set(parts, out);
   return out;
 }
+/** Most triangles one Pieces part may have in the garden. */
+const GARDEN_PIECE_TRIS = 40_000;
 function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   let out = parts;
   for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {
     if (ps.build.mode === "fused" && ps.build.detail > GARDEN_DETAIL) {
       if (out === parts) out = { ...parts };
       (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, detail: GARDEN_DETAIL } };
+    }
+    // Pieces: a triangle budget per part, so a part of ~1 000 small spheres uses simpler spheres (plant/build.ts).
+    if (ps.build.mode === "pieces") {
+      if (out === parts) out = { ...parts };
+      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, budget: GARDEN_PIECE_TRIS } };
     }
   }
   return out;
