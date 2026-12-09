@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-09 — Smoother sowing in the garden
+
+- Owner: fix sowing stutter. Measured in my own tab with a React Profiler on each plant (since removed), using the
+  owner's flowers.
+- **Every stroke re-rendered every plant already there:** each dab made a new plant list, so the whole garden
+  re-rendered, 1–2 ms a plant (84 plants: 58 re-renders, 44 ms a dab; ~100 ms at the owner's 189).
+  `GardenPlantView` is now `memo`, so only new or changed plants render (0 re-renders a dab).
+- **All seeds of a dab were built in the same frame:** a plant takes 13–36 ms to build, and a dab sows several.
+  New plants now wait in a queue and one is built per frame (two when a long line waits, e.g. loading a garden).
+- **Fused parts were melted at the Builder's detail:** the garden caps Fused detail at 26 (garden plants are small),
+  since cost grows with detail³. Flower 2 (Fused petals, detail 40): 26–36 ms → 13–21 ms a plant.
+- **Result:** a stroke of flower 2 in a garden of 84 plants has a median frame of 8.8 ms and a worst of 42 ms.
+- **Still there:** the first stroke of a flower kind not yet in the garden has a few slow frames (170–280 ms) while
+  its shaders compile. They happen once per kind.
+
 ## 2026-12-09 — Time panel: Speed is a slider
 
 - Owner: make Speed a slider.

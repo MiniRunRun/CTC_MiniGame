@@ -6,7 +6,7 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
@@ -47,7 +47,44 @@ function BreezeDecay() {
 }
 
 /** One sown plant: the kind's spec on this plant's own day (stepped, so it rebuilds ~60 times over its life). */
-function GardenPlantView({ p }: { p: GardenPlant }) {
+// Smooth sowing (owner, 2026-12-09: "sowing stutters"):
+// 1. A Fused part is melted on a 3D grid, and its cost grows with detail³. A plant with the owner's Fused petals
+//    (detail 40) took 26–36 ms to build, 13–21 ms at 26. Garden plants are small on screen, so the garden melts on a
+//    grid of at most GARDEN_DETAIL.
+// 2. New plants aren't all built in the frame they're sown (a dab sows several): each waits in BUILD_QUEUE, and one
+//    is let in per frame (two while a long line is waiting, e.g. a garden loading).
+const GARDEN_DETAIL = 26;
+const BUILD_QUEUE: (() => void)[] = [];
+function BuildQueue() {
+  useFrame(() => {
+    for (let n = BUILD_QUEUE.length > 20 ? 2 : 1; n > 0 && BUILD_QUEUE.length; n--) BUILD_QUEUE.shift()!();
+  });
+  return null;
+}
+function useBuildTurn() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const go = () => setReady(true);
+    BUILD_QUEUE.push(go);
+    return () => { const i = BUILD_QUEUE.indexOf(go); if (i >= 0) BUILD_QUEUE.splice(i, 1); };
+  }, []);
+  return ready;
+}
+function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
+  let out = parts;
+  for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {
+    if (ps.build.mode === "fused" && ps.build.detail > GARDEN_DETAIL) {
+      if (out === parts) out = { ...parts };
+      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, detail: GARDEN_DETAIL } };
+    }
+  }
+  return out;
+}
+
+// 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
+//    the garden (84 plants: 44 ms per dab).
+const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
+  const ready = useBuildTurn();
   const kind = useGarden((s) => s.kinds[p.kind]);
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
@@ -57,14 +94,16 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: (env.wind / 100) * 0.9 }), [kind, env.wind]);
+  const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,
+      parts,
       plantAnimation,
       // speed = seconds for the whole life, so a scattering flower blows away in ~3 s of garden time.
       growth: { ...kind.growth, on: true, auto: false, timing, day, speed: info.cycle / Math.max(0.1, speed), underground: false },
     }),
-    [kind, plantAnimation, timing, info.cycle, day, speed],
+    [kind, parts, plantAnimation, timing, info.cycle, day, speed],
   );
   // Its own animation clock, from its id: a start somewhere in the first ~minute and a pace of 0.85–1.15×, so
   // neighbours never sway in step.
@@ -115,7 +154,7 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
           scale={p.scale}
         >
           <PlantClockContext.Provider value={clock}>
-            <PlantView spec={spec} />
+            {ready && <PlantView spec={spec} />}
           </PlantClockContext.Provider>
         </group>
       </group>
@@ -125,7 +164,7 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
       </mesh>
     </group>
   );
-}
+});
 
 /**
  * Real-time sun (player garden, owner 2026-12-08): the sun follows the player's local clock. A simple day arc:
@@ -159,6 +198,7 @@ function Plants() {
   const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
   return (
     <>
+      <BuildQueue />
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}
