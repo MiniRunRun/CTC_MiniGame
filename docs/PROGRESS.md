@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Gloss becomes clear thick glass with soft highlights
+
+- Owner, with a reference sheet of glass buttons, fields, switch and tabs: "the highlights are too unnatural, more
+  blur". Gloss buttons and panels are now one clear-glass material (play.css "Gloss = clear thick glass"):
+  - See-through, slightly grey body over a blurred backdrop (backdrop-filter): 10px on buttons, 16px on panels.
+  - Only soft highlights. A blurred top-left sheen: on buttons the ::before is now a blur(5px) ellipse, not the hard
+    band; on panels a wide radial glow. A faint warm glow at the lower right.
+  - A thick glass edge: a soft grey edge line (rgba .2, not the old dark stroke), a bright bevel, a milky band, a
+    white glow along the inside bottom, and a faint shade under the top.
+  - A big soft shadow below.
+- Checked in my own tab: Construct pills and the editor panels read as glass slabs, as in the reference.
+
 ## 2026-12-09 — Gloss panels look like the buttons
 
 - Owner: the panels should have "the same effect as the buttons". The frosted-glass panels from the previous entry

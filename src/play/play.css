@@ -603,12 +603,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip,
   .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on)::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: 10%; right: 10%; top: 13%; height: 34%;
-  border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%;
-  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, #f7f7f7 100%);
-  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(255, 255, 255, 0.9);
+  left: 7%; right: 28%; top: 4%; height: 40%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  filter: blur(5px); /* a soft sheen, not a hard band (owner: "too unnatural, more blur") */
 }
-.pl-app.gloss :is(.pl-arrow, .pl-help, .ed-menu)::before { left: 18%; right: 18%; top: 9%; height: 40%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%; }
+.pl-app.gloss :is(.pl-arrow, .pl-help, .ed-menu)::before { left: 14%; right: 30%; top: 6%; height: 42%; }
 /* the menu's three bars stay above the band */
 .pl-app.gloss .ed-menu > * { position: relative; z-index: 1; }
 /* pressed: the shadow tucks in */
@@ -632,8 +632,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: var(--glass-rim), var(--glass-lift); }
 .pl-app.glass .pl-screen.garden.dark ~ .pl-look { --surface: rgba(28, 34, 52, 0.38); --picked: rgba(255, 255, 255, 0.26); --ink-soft: #f4f6fb; --ink-off: rgba(244, 246, 251, 0.62); }
 .pl-app.gloss :is(.pl-look, .ed-menu-look) button.on { position: relative; isolation: isolate; border: 0; border-radius: 999px; background: var(--gloss-body); color: var(--ink); box-shadow: var(--gloss-shadow-sm); }
-.pl-app.gloss :is(.pl-look, .ed-menu-look) button.on::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: 10%; right: 10%; top: 13%; height: 34%;
-  border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%; background: linear-gradient(180deg, #fff 0%, #fff 60%, #f7f7f7 100%); }
+.pl-app.gloss :is(.pl-look, .ed-menu-look) button.on::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: 7%; right: 28%; top: 4%; height: 40%;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.9); filter: blur(5px); }
 
 /* Gloss hover light (owner, 2026-12-09: "add the earlier hover lighting interaction back"), as on the first glossy
    pills (0f301fa): a soft light spot follows the pointer across the hovered button (::after at --mx / --my, set by
@@ -692,3 +692,51 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss :is(.ed-body, .ed-tile, .pl-tools, .pl-brush, .pl-plants-body, .ed-menu-list, .pl-float, .pl-side, .ed-navpill, .pl-look)
   button:not(.on, .pl-chip, .pl-pill, .ed-rand, .ed-save, .pl-arrow, .pl-help, .pl-global) { background: transparent; }
 .pl-app.gloss :is(.ed-sec, .ed-panel.right .ed-body)::before { display: none; }
+
+/* Gloss = clear thick glass (owner, 2026-12-09, with a reference sheet of glass buttons, fields, switch and tabs:
+   "the highlights are too unnatural, more blur"). Buttons and panels are the same material:
+   - a see-through white body over a blurred backdrop (backdrop-filter), lighter at the top;
+   - soft highlights only: a blurred sheen at the top left (buttons: the blurred ::before; panels: a wide radial
+     glow) and a faint warm glow in the lower right, like light coming through thick glass;
+   - a thick glass edge: a bright inner rim, a brighter top edge, a white glow along the inside bottom, and a very
+     faint grey edge line (much lighter than the old black stroke);
+   - a big soft shadow under it.
+   These override the earlier glossy-pill values (same variables), so every Gloss rule above picks them up. */
+.pl-app.gloss {
+  --surface: rgba(244, 246, 248, 0.55);
+  --ed-bg: rgba(244, 246, 248, 0.55);
+  --gloss-body:
+    radial-gradient(90% 75% at 22% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(55% 80% at 100% 100%, rgba(255, 224, 192, 0.3), rgba(255, 224, 192, 0) 70%),
+    linear-gradient(180deg, rgba(240, 243, 247, 0.62), rgba(222, 227, 234, 0.5));
+  /* the glass edge, outside in: a soft grey edge line, a bright bevel, a thicker milky band, then a white glow
+     along the inside bottom (light caught in the thickness) and a faint shade under the top edge */
+  --gloss-rim: 0 0 0 1px rgba(80, 92, 108, 0.2), inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), inset 0 0 0 4px rgba(255, 255, 255, 0.3),
+    inset 0 2px 2px rgba(255, 255, 255, 1), inset 0 -6px 10px -4px rgba(255, 255, 255, 0.95), inset 0 6px 10px -8px rgba(60, 70, 85, 0.18);
+  --gloss-shadow: var(--gloss-rim), 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 28px -8px rgba(0, 0, 0, 0.2);
+  --gloss-shadow-sm: var(--gloss-rim), 0 1px 2px rgba(0, 0, 0, 0.05), 0 7px 16px -6px rgba(0, 0, 0, 0.18);
+  --gloss-panel-shadow: var(--gloss-rim), 0 2px 4px rgba(0, 0, 0, 0.04), 0 16px 34px -12px rgba(0, 0, 0, 0.16);
+}
+/* buttons: glass over what's behind them, the sheen kept inside the edge */
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip,
+  .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-global.on,
+  .pl-look button.on, .ed-menu-look button.on) {
+  overflow: clip;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+/* panels: the same glass, a wider softer sheen */
+.pl-app.gloss :where(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu-list, .ed-head, .ed-tab,
+  .ed-body, .ed-bar, .ed-drawer-body, .ed-drawer-tab, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-look, .ed-now span:not(.ed-tick)) {
+  background: var(--gloss-body);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+}
+.pl-app.gloss :where(.ed-body, .pl-side, .pl-float, .ed-drawer-body, .pl-plants-body) {
+  background:
+    radial-gradient(120% 220px at 20% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(70% 260px at 100% 100%, rgba(255, 224, 192, 0.26), rgba(255, 224, 192, 0) 70%),
+    linear-gradient(180deg, rgba(240, 243, 247, 0.62), rgba(222, 227, 234, 0.5));
+}
+/* the hover bead: lighter glass */
+.pl-app.gloss .hover-pill { background: var(--gloss-body); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 1px 1px #fff, 0 4px 12px -4px rgba(0, 0, 0, 0.16); }
