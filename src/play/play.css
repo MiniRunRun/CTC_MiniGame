@@ -51,7 +51,6 @@
     0 8px 12px -3px rgba(0, 0, 0, 0.34),
     0 14px 30px rgba(0, 0, 0, 0.2),
     0 0 14px rgba(0, 0, 0, 0.09);
-  transition: box-shadow 0.15s, transform 0.1s;
 }
 .pl-pill::before, .pl-arrow::before, .pl-help::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
@@ -60,23 +59,52 @@
   background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, #f7f7f7 100%);
   box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(255, 255, 255, 0.9);
 }
-.pl-pill:hover, .pl-arrow:hover, .pl-help:hover {
-  box-shadow:
-    0 0 0 2px var(--glow), 0 0 14px rgba(54, 255, 107, 0.5),
-    inset 0 -3px 5px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.06),
-    0 7px 10px -2px rgba(0, 0, 0, 0.28), 0 12px 26px rgba(0, 0, 0, 0.16);
+/* Liquid-glass interaction (no outer glow):
+   - a soft light spot follows the pointer across the button (::after, at --mx/--my set by PlayApp);
+   - the gloss band leans a little toward the pointer;
+   - hover lifts and swells slightly on a springy curve, the shadow grows;
+   - press squishes like jelly (wider, flatter) and springs back on release. */
+.pl-pill, .pl-arrow, .pl-help {
+  --mx: 50%; --my: 30%; --dx: 0px;
+  transition: box-shadow 0.35s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
 }
-/* Pressed: sinks a little, the shadow tightens. */
+.pl-pill::before, .pl-arrow::before, .pl-help::before { transition: translate 0.35s ease-out, opacity 0.3s; }
+.pl-pill::after, .pl-arrow::after, .pl-help::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(circle 60px at var(--mx) var(--my), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.35) 45%, transparent 75%),
+    radial-gradient(circle 90px at var(--mx) var(--my), transparent 55%, rgba(170, 190, 210, 0.12) 100%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover {
+  scale: 1.04;
+  box-shadow:
+    inset 0 -3px 6px rgba(255, 255, 255, 1),
+    inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    0 12px 16px -4px rgba(0, 0, 0, 0.3),
+    0 20px 40px rgba(0, 0, 0, 0.18),
+    0 0 16px rgba(0, 0, 0, 0.08);
+}
+.pl-pill:hover::after, .pl-arrow:hover::after, .pl-help:hover::after { opacity: 1; }
+.pl-pill:hover::before, .pl-arrow:hover::before, .pl-help:hover::before { translate: var(--dx) 0; }
+/* Pressed: squish (wider and flatter), shadow tucks in; springs back on release via the scale curve above. */
 .pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active {
-  transform: translateY(1px);
-  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 3px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
+  scale: 1.06 0.92;
+  transition: box-shadow 0.12s, scale 0.12s ease-out;
+  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+.pl-pill.quiet::after { display: none; }
+.pl-pill.quiet:hover { scale: 1; box-shadow: none; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .pl-pill, .pl-arrow, .pl-help { transition: box-shadow 0.2s; }
+  .pl-pill:hover, .pl-arrow:hover, .pl-help:hover, .pl-pill:active, .pl-arrow:active, .pl-help:active { scale: none; }
 }
 .pl-pill:disabled { opacity: 0.4; cursor: default; }
 .pl-pill.on { cursor: default; }
 .pl-pill.go { font-weight: 600; }
 .pl-pill.quiet { background: none; border-color: transparent; box-shadow: none; color: var(--ink-3); }
 .pl-pill.quiet::before { display: none; }
-.pl-pill.save { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); }
+.pl-pill.save { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; }
 .pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
   flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: 14px; font-weight: 500; padding: 9px 18px;
@@ -225,4 +253,3 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .choice:is([data-n="7"], [data-n="8"], [data-n="9"], [data-n="10"], [data-n="11"], [data-n="12"], [data-n="13"], [data-n="14"], [data-n="15"], [data-n="16"]) button { flex: 1 1 22%; }
 .pl-app .pattern-picker button { color: var(--ink); background: var(--pill); border: 0; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: pointer; }
 .pl-app .pattern-picker button.on { box-shadow: 0 0 0 1.5px var(--glow), 0 1px 4px rgba(0, 0, 0, 0.18); }
-.pl-pill.save:active:not(:disabled) { transform: translate(-50%, 1px); }

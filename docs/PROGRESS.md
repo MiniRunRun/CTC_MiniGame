@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: liquid-glass hover on the pills
+
+**Done:** The owner asked for no outer glow on hover and a liquid-glass feel instead. Pills, ◀ ▶ arrows and "?" (`src/play/play.css`, "Liquid-glass interaction") now:
+- **Hover:** swell slightly (scale 1.04) on a springy curve and lift (bigger shadow). A soft light spot (`::after`) follows the pointer, and the gloss band leans toward it. No green ring.
+- **Press:** squish like jelly (wider, flatter), then spring back on release.
+- **Pointer tracking:** `useGlassPointer` in `PlayApp.tsx` sets `--mx/--my/--dx` on the hovered button (one document listener).
+- **Reduced motion:** scaling is off when the system asks for less motion.
+- `.pl-pill.save` now centres with `translate` instead of `transform`, so `scale` can combine with it.
+
+Checked in a background tab: hover scale 1.04, light spot on, no green; type check and build pass.
+**Not finished / known issues:** Chips, tool tiles, the weather dial and recipe tiles still use the green glow on hover. There is no real background refraction (the buttons sit on white, so a blur would show nothing).
+**Next:** Apply the same interaction to the other controls if the owner likes it.
+
 ## 2026-12-08 — Player site: glossy pill rebuilt from the owner's picture
 
 **Done:** The owner sent a picture of a glossy white pill button and asked for an exact CSS copy. `.pl-pill`, the ◀ ▶ arrows and "?" in `src/play/play.css` are now built like the picture:

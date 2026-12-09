@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Button hover is liquid glass, not an outer glow
+
+**Choice:** Hovered pill buttons swell, lift, and get a light spot that follows the pointer; pressing squishes them like jelly. There is no outer glow ring.
+**Why:** The owner asked for no outer glow and a liquid-glass style. Green stays for what is *picked* (flower parts, selected tools), not for hover.
+**Alternatives considered:** The green glow ring (the previous version); real backdrop blur/refraction (no visible effect on the white page).
+
 ## 2026-12-08 — The title page shows on every visit
 
 **Choice:** The player site always opens on the "Cyber Garden" title; returning players skip only the tips.
