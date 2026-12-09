@@ -32,17 +32,50 @@
 .pl-title-screen span { font-size: 14px; color: var(--ink-3); }
 
 /* ── Pills (the sketch's glossy buttons) ── */
-.pl-top { display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
+.pl-top { position: relative; z-index: 3; /* above the 3D view, so the pills' shadows aren't cut */ display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
 .pl-title { flex: 1; text-align: center; font-size: 15px; font-weight: 500; }
-.pl-pill {
-  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 9px 20px; border-radius: 999px; border: 0;
-  background: var(--pill); box-shadow: var(--pill-shadow); transition: box-shadow 0.15s;
+/* Glossy pill, rebuilt from the owner's reference picture (2026-12-08):
+   - body: white, a little greyer in the middle and brightest at the bottom (light bouncing back up);
+   - a thin mid-grey outline;
+   - a bright gloss band over the top half, inset from the ends, with a soft grey line under its lower edge;
+   - a big, soft drop shadow, heaviest below.
+   The gloss is a ::before layer kept under the label (isolation + z-index -1). Used by .pl-pill, .pl-arrow, .pl-help. */
+.pl-pill, .pl-arrow, .pl-help {
+  position: relative; isolation: isolate;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; padding: 10px 24px; border-radius: 999px;
+  border: 0.5px solid #7d7d7d; /* hairline, like the picture (reads as 1 px on normal screens) */
+  background: linear-gradient(180deg, #f3f3f3 0%, #ececec 46%, #f1f1f1 62%, #fafafa 82%, #ffffff 100%);
+  box-shadow:
+    inset 0 -3px 5px rgba(255, 255, 255, 0.95),
+    inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 12px -3px rgba(0, 0, 0, 0.34),
+    0 14px 30px rgba(0, 0, 0, 0.2),
+    0 0 14px rgba(0, 0, 0, 0.09);
+  transition: box-shadow 0.15s, transform 0.1s;
 }
-.pl-pill:hover { box-shadow: 0 0 0 2px var(--glow), var(--pill-shadow); }
-.pl-pill:disabled { opacity: 0.4; cursor: default; box-shadow: var(--pill-shadow); }
-.pl-pill.on { cursor: default; box-shadow: var(--pill-shadow); }
+.pl-pill::before, .pl-arrow::before, .pl-help::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 10%; right: 10%; top: 13%; height: 34%;
+  border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%; /* round top ends following the pill, a flat lower edge */
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, #f7f7f7 100%);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(255, 255, 255, 0.9);
+}
+.pl-pill:hover, .pl-arrow:hover, .pl-help:hover {
+  box-shadow:
+    0 0 0 2px var(--glow), 0 0 14px rgba(54, 255, 107, 0.5),
+    inset 0 -3px 5px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    0 7px 10px -2px rgba(0, 0, 0, 0.28), 0 12px 26px rgba(0, 0, 0, 0.16);
+}
+/* Pressed: sinks a little, the shadow tightens. */
+.pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 3px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+.pl-pill:disabled { opacity: 0.4; cursor: default; }
+.pl-pill.on { cursor: default; }
 .pl-pill.go { font-weight: 600; }
-.pl-pill.quiet { background: none; box-shadow: none; color: var(--ink-3); }
+.pl-pill.quiet { background: none; border-color: transparent; box-shadow: none; color: var(--ink-3); }
+.pl-pill.quiet::before { display: none; }
 .pl-pill.save { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); }
 .pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
@@ -53,7 +86,8 @@
 .pl-name::placeholder { color: var(--ink-3); }
 
 /* ── Construct row ── */
-.pl-arrow { position: absolute; top: 45%; width: 44px; height: 44px; border-radius: 50%; font-size: 14px; border: 0; cursor: pointer; color: var(--ink); background: var(--pill); box-shadow: var(--pill-shadow); }
+.pl-arrow { position: absolute; top: 45%; width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 14px; }
+.pl-arrow::before, .pl-help::before { left: 18%; right: 18%; top: 9%; height: 40%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%; }
 .pl-arrow:disabled { opacity: 0; pointer-events: none; }
 .pl-arrow.left { left: 24px; }
 .pl-arrow.right { right: 24px; }
@@ -131,7 +165,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--ink); color: #fff; padding: 12px 14px 12px 18px; border-radius: 18px; font-size: 13px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
 .pl-screen.garden .pl-tip { top: 128px; }
 .pl-tip button { flex: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; background: var(--pill); }
-.pl-help { position: fixed; right: 16px; bottom: 84px; z-index: 6; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--pill); box-shadow: var(--pill-shadow); cursor: pointer; color: var(--ink-2); font: inherit; font-weight: 600; }
+.pl-help { position: fixed; right: 16px; bottom: 84px; z-index: 6; width: 32px; height: 32px; padding: 0; border-radius: 50%; color: var(--ink-2); font-weight: 600; }
 
 /* ── The shared builder controls, light ── */
 .pl-app .pl-editor { display: grid; gap: 12px; }
@@ -191,3 +225,4 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .choice:is([data-n="7"], [data-n="8"], [data-n="9"], [data-n="10"], [data-n="11"], [data-n="12"], [data-n="13"], [data-n="14"], [data-n="15"], [data-n="16"]) button { flex: 1 1 22%; }
 .pl-app .pattern-picker button { color: var(--ink); background: var(--pill); border: 0; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); cursor: pointer; }
 .pl-app .pattern-picker button.on { box-shadow: 0 0 0 1.5px var(--glow), 0 1px 4px rgba(0, 0, 0, 0.18); }
+.pl-pill.save:active:not(:disabled) { transform: translate(-50%, 1px); }

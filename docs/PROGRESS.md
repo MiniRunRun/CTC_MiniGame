@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: glossy pill rebuilt from the owner's picture
+
+**Done:** The owner sent a picture of a glossy white pill button and asked for an exact CSS copy. `.pl-pill`, the ◀ ▶ arrows and "?" in `src/play/play.css` are now built like the picture:
+- **Body:** white, greyer in the middle and brightest at the bottom.
+- **Outline:** a hairline grey (0.5 px).
+- **Gloss band:** a `::before` layer over the top third, inset 10 % from the ends, round at the top and flat underneath with a faint grey line. It stays under the label (`isolation` + `z-index: -1`).
+- **Shadow:** a big soft drop shadow, heaviest below.
+- **States:** green glow on hover; pressed sinks 1 px.
+
+The top bar now sits above the 3D view so the pills' shadows aren't cut off.
+
+**Checked:** Compared a 5× test pill with the picture in a background tab, then the real-size Construct screen. No console errors, and `npm run build` passes.
+
+**Next:** Owner feedback. The same pill could be used for the tool tiles and chips if wanted.
+
 ## 2026-12-08 — Player site: panel look after the owner's sketches
 
 **Done:** The owner asked to tune the panels' look first. Rewrote `src/play/play.css` as one light design system, scoped to `.pl-app` so the owner tools keep their dark look:
