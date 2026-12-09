@@ -23,12 +23,13 @@ import { STARTERS, useLab, type Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { AxisTile, ViewBridge } from "./AxisTile";
-import { usePlantThumbs } from "./Thumbs";
+import { TileSpin, usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
 import PUSHED_PRESETS from "./presets.json";
 import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
+import { createPortal } from "react-dom";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -579,6 +580,11 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
   const [picked, setPicked] = useState<string | null>(null);
   const list = useClassList();
   const { thumb, baker } = usePlantThumbs(list);
+  // Hover (owner, 2026-12-09): a bubble with the flower's name pops up under the tile, and the flower turns slowly.
+  // Both live outside the zoomed UI, placed at the tile's on-screen rectangle; scrolling the row or closing the
+  // drawer lets go.
+  const [hover, setHover] = useState<{ item: ClassItem; rect: DOMRect; live?: boolean } | null>(null);
+  useEffect(() => { if (!open) setHover(null); }, [open]);
   const pick = (f: ClassItem) => {
     setPicked(f.key);
     usePlant.setState((st) => ({ spec: { ...f.spec, growth: st.spec.growth } }));
@@ -588,11 +594,14 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
   return (
     <div className={open ? "ed-drawer open" : "ed-drawer"}>
       <div className="ed-drawer-body" aria-hidden={!open}>
-        <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
+        <div className="ed-class-row" onScroll={() => setHover(null)}
+          onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
           {list.map((f, k) => {
             const url = thumb(f.key);
             return (
-              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}
+              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={[picked === f.key ? "on" : "", hover?.live && hover.item.key === f.key ? "live" : ""].join(" ").trim()} aria-label={f.name} onClick={() => pick(f)}
+                onPointerEnter={(e) => url && setHover({ item: f, rect: e.currentTarget.getBoundingClientRect() })}
+                onPointerLeave={() => setHover((h) => (h?.item.key === f.key ? null : h))}
                 style={{ "--k": k } as React.CSSProperties}>
                 {url ? <img src={url} alt={f.name} ref={revealWhenLoaded} /> : <i />}
               </button>
@@ -602,6 +611,13 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
       </div>
       <button type="button" className="ed-drawer-tab" aria-expanded={open} onClick={onToggle}>Classification</button>
       {baker}
+      {hover && <TileSpin key={hover.item.key} spec={hover.item.spec} rect={hover.rect}
+        onReady={() => setHover((h) => (h && h.item.key === hover.item.key ? { ...h, live: true } : h))} />}
+      {hover && createPortal(
+        <div key={hover.item.key} className="ed-tile-name" role="tooltip"
+          style={{ left: hover.rect.left + hover.rect.width / 2, top: hover.rect.bottom + 8 }}>{hover.item.name}</div>,
+        document.body,
+      )}
     </div>
   );
 }

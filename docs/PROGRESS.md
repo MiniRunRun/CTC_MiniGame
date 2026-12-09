@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — Classification: name bubble and slow turn on hover
+
+- Owner: hovering a flower should pop up a bubble with its name, and the flower itself should turn slowly.
+- **Name bubble:** the browser's own tooltip (`title`, the grey "3" box) is replaced by a white pill under the tile
+  with the flower's name. It pops in with a light ease-out.
+- **Live view:** `TileSpin` (Thumbs.tsx) puts a live view of the plant over the tile, framed exactly like the baked
+  thumbnail (shared `fitCamera`).
+  - Once it has settled (12 frames), it swaps in for the picture at the same angle, so there is no jump.
+  - Then it turns slowly about the stem, one turn in 9 s.
+- **Placement:** both the bubble and the live view are portalled to `<body>` at the tile's on-screen rectangle, so
+  the row's overflow and the editor's zoom don't clip or scale them.
+- **Letting go:** leaving the tile, scrolling the row or closing the drawer removes them; the picture comes back at
+  once.
+- Checked in my own tab with synthetic hover events: the bubble reads "3", the live view becomes ready and hides the
+  picture, two frames 1.5 s apart show the flower turned, and leaving restores everything.
+- The owner clicked in the test tab while it was in front, so I drove the hover with events in the background.
+
 ## 2026-12-09 — Timeline: the past in dark grey
 
 - Owner: the past part should be dark grey, not black.

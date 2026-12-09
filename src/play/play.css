@@ -867,3 +867,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-menu-labs a { flex: 1; text-align: center; padding: 6px 4px; border-radius: var(--r); font-size: 11px; color: var(--ink-soft); text-decoration: none; }
 .ed-menu-labs a:hover { background: var(--ed-on); color: var(--ink); }
 .pl-labs-float { position: fixed; z-index: 6; right: calc(var(--m) * 2 + var(--block)); bottom: calc(var(--above-bar) + var(--block) + 6px); }
+
+/* Classification hover (Construct.tsx / Thumbs.tsx): the turning flower over the tile and the name bubble under it.
+   Both sit on <body>, outside the zoomed editor UI. */
+.ed-tile-spin { position: fixed; z-index: 60; pointer-events: none; opacity: 0; }
+.ed-tile-spin.ready { opacity: 1; }
+.ed-drawer .ed-class-row button.live img.ready { visibility: hidden; } /* the live view replaces the picture: an instant, seamless swap (same framing, same angle) */
+.ed-tile-name { position: fixed; z-index: 61; translate: -50% 0; pointer-events: none; white-space: nowrap;
+  padding: 5px 11px; border-radius: 999px; background: #fff; color: #000; font: 500 12px/1.2 system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); animation: ed-bubble 0.28s cubic-bezier(0.25, 0.4, 0.4, 1) both; }
+@keyframes ed-bubble { from { opacity: 0; transform: translateY(-4px) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .ed-tile-name { animation: none; } }

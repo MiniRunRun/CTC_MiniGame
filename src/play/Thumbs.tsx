@@ -1,6 +1,6 @@
 // Plant thumbnails for the editor's Classification: each preset is rendered once in a small hidden canvas and kept
 // as a picture (data URL) for the visit, so the list costs one WebGL context however long it gets.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -12,26 +12,28 @@ const cache = new Map<string, string>(); // key → data URL
 const SIZE = 168; // px, 2× the 84 px tile
 const FRAMES = 12; // let materials and textures settle before the snapshot
 
-/** Renders the plant, fits the camera to its bounds (3/4 view from slightly above), waits for materials to settle,
- *  then hands back the picture. */
+/** Points the camera at the plant's bounds: a 3/4 view from slightly above. */
+function fitCamera(camera: THREE.Camera, obj: THREE.Object3D) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const cam = camera as THREE.PerspectiveCamera;
+  const r = Math.max(size.y, Math.hypot(size.x, size.z)) * 0.5 || 0.5;
+  const dist = (r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.1;
+  const dir = new THREE.Vector3(0.45, 0.3, 0.84).normalize();
+  cam.position.copy(center).addScaledVector(dir, dist);
+  cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
+  cam.lookAt(center);
+}
+
+/** Renders the plant, fits the camera to its bounds, waits for materials to settle, then hands back the picture. */
 function Shot({ spec, onShot }: { spec: PlantSpec; onShot: (url: string) => void }) {
   const { camera, gl } = useThree();
   const group = useRef<THREE.Group>(null);
   const n = useRef(0);
   useFrame(() => {
     n.current += 1;
-    if (n.current === 3 && group.current) {
-      const box = new THREE.Box3().setFromObject(group.current);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
-      const cam = camera as THREE.PerspectiveCamera;
-      const r = Math.max(size.y, Math.hypot(size.x, size.z)) * 0.5 || 0.5;
-      const dist = (r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.1;
-      const dir = new THREE.Vector3(0.45, 0.3, 0.84).normalize();
-      cam.position.copy(center).addScaledVector(dir, dist);
-      cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
-      cam.lookAt(center);
-    }
+    if (n.current === 3 && group.current) fitCamera(camera, group.current);
     if (n.current === FRAMES) onShot(gl.domElement.toDataURL("image/png"));
   });
   return <group ref={group}><PlantView spec={spec} /></group>;
@@ -53,4 +55,39 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
     document.body,
   ) : null;
   return { thumb: (key: string) => cache.get(key), baker };
+}
+
+/** Hovering a Classification tile (owner, 2026-12-09: "the flower itself slowly turns"): a live view of the plant laid
+ *  exactly over the tile's picture, framed the same way, turning slowly about its stem (one turn in SPIN_TURN s). Once
+ *  it has settled it swaps in for the picture (same view, same angle), then starts turning. Portalled to <body> at the tile's
+ *  on-screen rectangle, outside the zoomed editor UI. */
+const SPIN_TURN = 9;
+function Turning({ onReady }: { onReady: () => void }) {
+  const { camera, scene } = useThree();
+  const n = useRef(0);
+  useFrame((_, dt) => {
+    const g = scene.getObjectByName("turning");
+    if (!g) return;
+    n.current += 1;
+    if (n.current === 3) fitCamera(camera, g);
+    if (n.current === FRAMES) onReady();
+    if (n.current > FRAMES) g.rotation.y += (Math.min(dt, 0.05) * Math.PI * 2) / SPIN_TURN;
+  });
+  return null;
+}
+export function TileSpin({ spec, rect, onReady }: { spec: PlantSpec; rect: DOMRect; onReady?: () => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(false), [spec]);
+  useEffect(() => { if (ready) onReady?.(); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(
+    <div className={ready ? "ed-tile-spin ready" : "ed-tile-spin"} aria-hidden
+      style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+      <Canvas gl={{ alpha: true }} camera={{ fov: 36 }}>
+        <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
+        <group name="turning"><PlantView spec={spec} /></group>
+        <Turning onReady={() => setReady(true)} />
+      </Canvas>
+    </div>,
+    document.body,
+  );
 }
