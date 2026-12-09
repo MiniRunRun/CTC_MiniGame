@@ -1,6 +1,7 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
 // on the next visit. Growth runs in real time (owner, 2026-12-08), so the days the player was away are added.
 import { useGarden } from "../garden/gardenStore";
+import type { PlantSpec } from "../plant/spec";
 
 const STORAGE = "ctc-player-garden-v1";
 const DAY_MS = 86_400_000;
@@ -15,7 +16,9 @@ export function startGardenSave() {
     const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
     if (s && Array.isArray(s.plants) && s.kinds) {
       const away = Math.max(0, (Date.now() - (s.savedAt ?? Date.now())) / DAY_MS);
-      useGarden.getState().restore({ kinds: s.kinds, kindMeta: s.kindMeta ?? {}, plants: s.plants, day: (s.day ?? 0) + away, env: s.env ?? useGarden.getState().env });
+      // every plant in the player's garden blows away (飘散), also the ones sown before that default (owner, 2026-12-09)
+      const kinds = Object.fromEntries(Object.entries(s.kinds as Record<string, PlantSpec>).map(([k, v]) => [k, { ...v, growth: { ...v.growth, death: "scatter" as const } }]));
+      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants: s.plants, day: (s.day ?? 0) + away, env: s.env ?? useGarden.getState().env });
     }
   } catch {
     // broken save: keep the empty garden

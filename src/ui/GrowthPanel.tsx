@@ -151,7 +151,7 @@ export function GrowthControls() {
           />
           <Choice
             label="Death 死亡方式"
-            value={g.death ?? "wither"}
+            value={g.death ?? "scatter"}
             options={[
               { value: "wither", label: "Wither 枯萎" },
               { value: "scatter", label: "Scatter 飘散" },

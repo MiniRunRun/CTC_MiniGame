@@ -179,7 +179,7 @@ export type DeathStyle = "wither" | "scatter";
  * `blowDays` = how many days one flower takes to blow away (Plant.tsx makes it ~3 s of Play); default 45 % of the
  * decline.
  */
-export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "wither", blowDays?: number): Grower {
+export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "scatter", blowDays?: number): Grower {
   if (death !== "scatter") return growerAt(t, day, stemLength);
   const blowFor = Math.max(0.2, blowDays ?? t.decline * 0.45);
   // When a flower lets go: at its own fade day, and at the latest when the plant dies (upper flowers a little later).

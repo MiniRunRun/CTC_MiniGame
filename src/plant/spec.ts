@@ -764,7 +764,7 @@ export interface GrowthSpec {
   timing: GrowthTiming; // used when auto = false
   speed: number; // Play: seconds for the whole life (sowing → death), whatever the cycle length
   underground: boolean; // see-through ground, so the seed and roots show
-  death?: DeathStyle; // how it dies (growth.ts); missing in older saves = "wither"
+  death?: DeathStyle; // how it dies (growth.ts); missing in older saves = "scatter" (the default since 2026-12-09)
   habit?: FlowerHabit; // flowering habit (habit.ts); missing = the plant class's own
 }
 
@@ -1003,7 +1003,7 @@ export const DEFAULT_SPEC: PlantSpec = {
     timing: { germinate: 9, vegetative: 41, internode: 6, leaf: 10, bud: 6, open: 0.5, bloom: 1, flowering: 25, fruit: 20, life: 95, decline: 20 },
     speed: 20,
     underground: true,
-    death: "wither",
+    death: "scatter", // owner, 2026-12-09: plants blow away (飘散) by default
   },
   // Simple default (owner, 2026-12-08): just the flower on white — white world, no ground, no photo finish.
   // Ground, grass, Photo Look and Cinema light are all one click away in Scene 场景.

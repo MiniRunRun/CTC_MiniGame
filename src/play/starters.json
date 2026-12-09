@@ -1715,7 +1715,7 @@
         },
         "speed": 20,
         "underground": true,
-        "death": "wither"
+        "death": "scatter"
       },
       "scene": {
         "background": "#ffffff",
@@ -3433,7 +3433,7 @@
         },
         "speed": 20,
         "underground": true,
-        "death": "wither"
+        "death": "scatter"
       },
       "scene": {
         "background": "#ffffff",
@@ -5146,7 +5146,7 @@
         },
         "speed": 20,
         "underground": true,
-        "death": "wither"
+        "death": "scatter"
       },
       "scene": {
         "background": "#ffffff",

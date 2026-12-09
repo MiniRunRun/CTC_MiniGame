@@ -831,3 +831,8 @@ All corners use `--r: 13px`, the same as the 13 px gap. Exceptions are circles a
 
 The Construct editor's look is the player site's look. Its tokens live on `.pl-app`, and every screen uses the shared
 `TickTimeline` and the XYZ tile. Tool groups read like the editor's Parts grid: light-grey labels, picked in #d9d9d9.
+
+## 2026-12-09 — Scatter is the default death
+
+Plants die by scatter (飘散, petals blow away, then the plant dissolves) unless set otherwise. On the player site it is
+always scatter.

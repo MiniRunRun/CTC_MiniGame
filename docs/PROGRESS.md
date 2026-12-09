@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-09 — Plants die by scatter (飘散) by default
+
+- New default death style: `scatter`. It is set in `DEFAULT_SPEC.growth.death`, in `makeGrower`'s default, in the
+  Growth panel's fallback and for missing values in older saves.
+- `src/play/starters.json`: the three starters' "wither" changed to "scatter".
+- Player site: players can't choose how a plant dies, so every flower scatters. `playStore` sets it when flowers load
+  and when starters are created; `gardenSave` sets it on the garden's species when the garden is restored. Flowers
+  saved earlier with "wither" scatter too.
+- The Builder and Lab can still pick Wither in the Growth panel. Their saved presets keep whatever they had.
+- Not watched on screen: tsc and build pass.
+
 ## 2026-12-09 — Garden header and Global tile in the editor's look
 
 - Header: one 40 px #f6f6f6 block with the date, "Botanical Garden" and the time, all in the one text size. The

@@ -24,7 +24,10 @@ interface Saved {
 
 const newId = () => `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 /** A flower is stored finished (growth off); the editor and the garden switch growth on themselves. */
-const clean = (spec: PlantSpec): PlantSpec => ({ ...spec, growth: { ...spec.growth, on: false, day: 0 } });
+const clean = (spec: PlantSpec): PlantSpec => ({ ...spec, growth: { ...spec.growth, on: false, day: 0, death: "scatter" } });
+/** Players don't choose how a plant dies: on the player site every flower blows away (飘散, owner 2026-12-09),
+ *  also the ones saved before, which carry "wither". */
+const scatter = (f: Flower): Flower => ({ ...f, spec: { ...f.spec, growth: { ...f.spec.growth, death: "scatter" } } });
 
 /** First visit: the owner's default flowers (starters.json, set from the Builder's "My presets"), so the
  *  Construct row isn't empty. If that file is empty, one example per family: asteraceae, orchidaceae, liliaceae. */
@@ -40,7 +43,7 @@ function starters(): Flower[] {
 function load(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
-    if (s && Array.isArray(s.flowers)) return { flowers: s.flowers, seen: s.seen ?? {}, visited: !!s.visited };
+    if (s && Array.isArray(s.flowers)) return { flowers: (s.flowers as Flower[]).map(scatter), seen: s.seen ?? {}, visited: !!s.visited };
   } catch {
     // broken save: start fresh
   }
