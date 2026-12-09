@@ -233,8 +233,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-axes.active .ax-label { opacity: 1; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
-.ed-need { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: var(--m); }
-.ed-need i { font-style: normal; font-size: var(--fs); }
+.ed-need { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: var(--m); }
+.ed-need i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
 .ed-need > span { height: 6px; border-radius: var(--r); background: var(--ed-on); overflow: hidden; }
 .ed-need em { display: block; height: 100%; background: var(--ink); }
 
@@ -337,7 +337,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .choice button { min-height: 32px; }
 .ed-style-scroll { padding: var(--half) var(--half) calc(var(--m) * 4); }
 .ed-name, .ed-save { text-align: center; padding: 0 var(--inset); }
-.ed-data { padding: 0 var(--inset); }
+.ed-data { padding: 0 14px; }
 .ed-navpill { justify-content: space-between; padding: 0 var(--half); box-sizing: border-box; }
 .pl-pill, .pl-arrow { justify-content: center; padding: 0 var(--inset); }
 .pl-arrow, .pl-help { justify-content: center; padding: 0; }
@@ -661,3 +661,27 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover:not(:disabled):not(:active) {
   box-shadow: inset 0 -3px 6px #fff, inset 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 14px -4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.18), 0 0 16px rgba(0, 0, 0, 0.08);
 }
+
+/* Gloss panels are glass (owner, 2026-12-09: "every grey-background UI gets the glass feel"): the glossy pills stay,
+   and every grey panel behind them becomes the Glass look's frosted panel (same fill, blur, rims, liquid bend).
+   :where keeps these panel rules weak, so the glossy pills' own rules always win. */
+.pl-app.gloss {
+  --surface: rgba(236, 240, 246, 0.5);
+  --ed-bg: rgba(236, 240, 246, 0.5);
+  --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  --glass-lift: 0 1px 2px rgba(20, 30, 50, 0.06), 0 10px 30px rgba(20, 30, 50, 0.1);
+}
+.pl-app.gloss :where(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu-list, .ed-head, .ed-tab,
+  .ed-body, .ed-bar, .ed-drawer-body, .ed-drawer-tab, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-look, .ed-now span:not(.ed-tick)) {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: var(--glass-rim), var(--glass-lift);
+}
+.pl-app.gloss :where(.ed-body, .pl-brush, .pl-header, .pl-tools, .pl-track, .pl-plants-body, .ed-tile, .pl-float, .pl-side) {
+  backdrop-filter: url(#pl-liquid) blur(18px) saturate(1.7);
+}
+/* inside a glass panel, plain buttons are clear (no second layer of glass); glossy ones keep their body */
+.pl-app.gloss :is(.ed-body, .ed-tile, .pl-tools, .pl-brush, .pl-plants-body, .ed-menu-list, .pl-float, .pl-side, .ed-navpill, .pl-look)
+  button:not(.on, .pl-chip, .pl-pill, .ed-rand, .ed-save, .pl-arrow, .pl-help, .pl-global) { background-color: transparent; }
+.pl-app.gloss :is(.ed-sec, .ed-panel.right .ed-body)::before { display: none; }

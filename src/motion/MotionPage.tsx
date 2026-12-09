@@ -56,7 +56,7 @@ function Samples({ look }: { look: Look }) {
   const [val, setVal] = useState(0.4);
   return (
     <div className={look === "flat" ? "pl-app mo-stage" : `pl-app mo-stage ${look}`}>
-      {look === "glass" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
+      {look !== "flat" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       <section>
         <h3>胶囊 Pills</h3>
         <div className="mo-row">

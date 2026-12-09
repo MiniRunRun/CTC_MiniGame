@@ -141,7 +141,7 @@ export default function PlayApp() {
   const look = useLook();
   return (
     <div className={look === "flat" ? "pl-app" : `pl-app ${look}`} ref={root}>
-      {look === "glass" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
+      {look !== "flat" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       {screen === "title" && <Title />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

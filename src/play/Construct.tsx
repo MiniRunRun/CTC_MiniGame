@@ -157,7 +157,7 @@ const STRUCTURES = [
 function DataTile({ spec }: { spec: PlantSpec }) {
   const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
   const needs = useMemo(() => needsOf(spec, matches), [spec, matches]);
-  const rows: [string, number][] = [["☀", needs.sun[1]], ["💧", needs.water[1]], ["🌬", needs.wind]];
+  const rows: [string, number][] = [["Sun", needs.sun[1]], ["Water", needs.water[1]], ["Wind", needs.wind]];
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
       <b>{matches[0].cls.en}</b>

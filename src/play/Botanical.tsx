@@ -50,7 +50,7 @@ function Weather() {
       <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
         title="Global control: sun, irrigation, wind" aria-expanded={open}>
         <b>Global</b>
-        {([["☀", env.sun], ["💧", env.water], ["🌬", env.wind]] as const).map(([icon, v]) => (
+        {([["Sun", env.sun], ["Water", env.water], ["Wind", env.wind]] as const).map(([icon, v]) => (
           <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
         ))}
       </button>

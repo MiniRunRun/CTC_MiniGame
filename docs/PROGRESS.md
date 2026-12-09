@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-09 — Need bars labelled in words; Gloss panels are glass
+
+- The editor's plant data tile and the garden's Global tile label their bars "Sun / Water / Wind" in 12px words
+  instead of the ☀ 💧 🌬 icons. Tile side padding is 14px so the bars keep ~56px.
+- Gloss look: every grey panel is now the Glass look's frosted panel: translucent cool fill, blur and saturation,
+  light rims, a soft lift, and the liquid bend on big panels. The glossy pills stay on top.
+  - The panel rules use :where, so the pills' rules always win.
+  - Plain buttons inside panels are clear, and the tab fillers are hidden.
+- Checked in my own tab (editor, Gloss): frosted panels with glossy picked items, and the words fit. The garden
+  wasn't reached in that tab (a leave-unsaved confirm blocked it); it uses the same rules.
+
 ## 2026-12-09 — Gloss: hover light back, no dark outline
 
 - Gloss look only:
