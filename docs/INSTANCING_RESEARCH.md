@@ -143,7 +143,9 @@ instancing is mostly in the data layout, not in new shaders.
 - D is open. Measured 2026-12-09: the owner's garden has only Smooth stems. Their tube is ~17 % of a plant's
   growth update (0.35 of ~2.1 ms); most of the rest is React re-rendering the plant (see PROGRESS.md).
 - Growth without re-rendering is done (PlantDriver, Plant.tsx): a plant update went from 2.1 to 0.26 ms, so the
-  stem tube is now its biggest share. D is still open.
+  stem tube is now its biggest share.
+- **D is done** for Smooth stems in the garden (scene/stemRings.ts): a shared template plus a per-plant ring texture.
+  Stem memory is 5× smaller, and a time-lapse frame went from ~9.7 to ~7 ms. Pieces / Fused stems are still built.
 
 ## 4. Suggested order
 

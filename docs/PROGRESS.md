@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-09 — D: garden stems drawn in the shader
+
+- **Done:** owner: "Yes, do D". In the garden, a Smooth stem is no longer built as a mesh each time its plant grows.
+  - plant/layout.ts keeps the stem tubes as recipes (`StemTube`: curve, radii, rings, sides, tip pinch).
+    `stemGeometry` is built only when something reads it (Builder, Construct, Pieces / Fused stems).
+    `disposeLayout` frees it without building it.
+  - scene/stemRings.ts:
+    - one shared template per list of tube sizes (main stem 64×10, pedicels 8×6, …);
+    - per plant, a small float texture with every ring's center, radius and frame;
+    - a vertex patch that places each corner as TubeGeometry + taperedTube did, and works out aAlong / aAcross
+      the way build.ts measures them.
+  - Plant.tsx uses it for the stem inside the garden (FastContext), Smooth mode only. While growing, the driver
+    only rewrites the rings; a new tube (a flower's pedicel appearing) re-renders through React. SeedWarmup plants
+    get drivers, so these shaders are compiled ahead.
+- **Checked in my tab** (owner's garden):
+  - Same corners: the 4 kinds × 3 ages (up to 11 tubes) match the built stem to ~1e-7 in position, normal, aAlong
+    and aAcross. Day 150 looks the same.
+  - Speed, time-lapse day 40 → 130 at speed 20, old → new:
+    - frame (JS + render) 9.7 → ~7 ms on average, median 10.3 → 6.2–6.7 ms;
+    - the same 90 days now take ~400 frames instead of ~235, so the time-lapse runs smoother.
+  - Memory: stems of the 84 plants alive at day 150 go from 3.0 MB to 0.57 MB (3 templates + the ring textures).
+    GPU geometries 211 → 131.
+  - Day jumps leave geometry / texture counts flat. Construct (old path) works. No console errors.
+
 ## 2026-12-09 — Plants grow without re-rendering
 
 - **Done:** the owner picked "make the whole growth update cheaper" over D. In the garden, a plant's growth no

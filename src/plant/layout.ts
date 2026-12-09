@@ -34,8 +34,33 @@ export interface Placement {
   seed?: number;
 }
 
+/**
+ * One stem tube (main stem, pedicel, branch, limb, twig) as a recipe: its center line, radius base → tip, how many
+ * rings and sides, and how pointed the tip is. The garden draws the tubes in the shader from these (scene/stemRings.ts)
+ * without building them; `stemGeometry` builds them only when something reads it.
+ */
+export interface StemTube {
+  curve: THREE.Curve<THREE.Vector3>;
+  r0: number;
+  r1: number;
+  segments: number;
+  radial: number;
+  pinch: number;
+}
+const tube = (curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number, segments = 64, radial = 10, pinch = 0): StemTube => ({ curve, r0, r1, segments, radial, pinch });
+
+/** Built stems, per layout (so freeing a layout never builds its stem just to free it). */
+const BUILT = new WeakMap<PlantLayout, { stem: THREE.BufferGeometry | null }>();
+/** Frees a layout's stem (if it was ever built) and roots. Safe to call more than once. */
+export function disposeLayout(layout: PlantLayout) {
+  BUILT.get(layout)?.stem?.dispose();
+  layout.rootGeometry?.dispose();
+}
+
 export interface PlantLayout {
-  stemGeometry: THREE.BufferGeometry;
+  /** All stem tubes merged into one geometry: built the first time it is read. */
+  readonly stemGeometry: THREE.BufferGeometry;
+  stemTubes: StemTube[];
   flowers: Placement[];
   buds: Placement[];
   leaves: Placement[];
@@ -139,7 +164,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const thick = g ? g.thickness : 1;
   // A growing stem ends in a pointed tip (the shoot apex), not a cut tube; it fills out as the stem finishes.
   const pinch = g ? THREE.MathUtils.clamp((1 - g.stemLength) * 4, 0, 1) : 0;
-  const tubes: THREE.BufferGeometry[] = [taperedTube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick, 64, 10, pinch)];
+  const tubes: StemTube[] = [tube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick, 64, 10, pinch)];
   // Per-organ variation while growing (no two organs alike, VegetationGeneratorThreeJS / Codrops "Still"): each organ
   // gets a stable seed → a few days earlier or later, ±10% size, a slight brightness shift. The finished plant
   // (no grower) stays exactly as designed.
@@ -176,7 +201,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   const pedicel = (from: THREE.Vector3, dir: THREE.Vector3, length: number): THREE.Vector3 => {
     const end = from.clone().addScaledVector(dir, length);
     const mid = from.clone().addScaledVector(dir, length * 0.5).addScaledVector(UP, length * 0.08);
-    tubes.push(taperedTube(new THREE.QuadraticBezierCurve3(from.clone(), mid, end), pedicelRadius, pedicelRadius * 0.8, 8, 6));
+    tubes.push(tube(new THREE.QuadraticBezierCurve3(from.clone(), mid, end), pedicelRadius, pedicelRadius * 0.8, 8, 6));
     return end;
   };
 
@@ -224,7 +249,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       }
       const branch = new THREE.CatmullRomCurve3(pts);
       const r0 = stemRadius(stem, t) * 0.7;
-      tubes.push(taperedTube(branch, r0, r0 * 0.55, 32, 8));
+      tubes.push(tube(branch, r0, r0 * 0.55, 32, 8));
       const fl = flowerAt((i + 1) / (n + 1));
       if (fl.size > 0) {
         flowers.push({
@@ -260,7 +285,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       const len = L * (0.5 - 0.2 * ((t - 0.5) / 0.42)) * gb;
       const limb = curved(p, d, len, 0.3);
       const r0 = stemRadius(stem, t) * 0.6 * (g ? 0.4 + 0.6 * gb : 1);
-      tubes.push(taperedTube(limb, r0, r0 * 0.45, 32, 8, g ? 1 - gb : 0));
+      tubes.push(tube(limb, r0, r0 * 0.45, 32, 8, g ? 1 - gb : 0));
       limbs.push(limb);
       // Each limb grows on its own clock (VegetationGeneratorThreeJS hierarchy): its leaves appear as its tip passes.
       const born = g ? g.bornAt(t) : 0;
@@ -273,7 +298,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
         const q = limb.getPointAt(0.6);
         const td = sideDirection(limb.getTangentAt(0.6).normalize(), side * 1.6 + i, (10 + 25 * tg) * DEG);
         const twig = curved(q, td, len * 0.55 * tg, 0.25);
-        tubes.push(taperedTube(twig, r0 * 0.5, r0 * 0.2, 16, 6, g ? 1 - tg : 0));
+        tubes.push(tube(twig, r0 * 0.5, r0 * 0.2, 16, 6, g ? 1 - tg : 0));
         limbs.push(twig);
         limbClock.push({ born: born + span * 0.6, span: span * 0.6 });
         twigTips.push({ p: twig.getPointAt(1), d: twig.getTangentAt(1).normalize() });
@@ -390,10 +415,23 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   }
   // Owner, 2026-12-09: plants have no roots anywhere (growRoots stays for reference, not drawn).
   const rootGeometry: THREE.BufferGeometry | null = ROOTS && g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
-  const done = () => {
-    const stemGeometry = mergeGeometries(tubes);
-    tubes.forEach((t) => t.dispose());
-    return { stemGeometry, flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry, stemWither: g ? g.wither : 0, dissolve: g?.dissolve ?? 0, growing: !!g };
+  const done = (): PlantLayout => {
+    const built: { stem: THREE.BufferGeometry | null } = { stem: null };
+    const layout: PlantLayout = {
+      get stemGeometry() {
+        if (!built.stem) {
+          const parts = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch));
+          built.stem = mergeGeometries(parts);
+          parts.forEach((t) => t.dispose());
+        }
+        return built.stem;
+      },
+      stemTubes: tubes,
+      flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry,
+      stemWither: g ? g.wither : 0, dissolve: g?.dissolve ?? 0, growing: !!g,
+    };
+    BUILT.set(layout, built);
+    return layout;
   };
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
     // Rosette 莲座: every leaf at the base; Crown 顶生叶冠: every leaf at the top of the stem (palms). Both spiral out

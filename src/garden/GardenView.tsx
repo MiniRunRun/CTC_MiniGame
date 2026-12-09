@@ -127,6 +127,8 @@ function SeedWarmup() {
       growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
     }));
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // drivers, so they are drawn the garden's way (stems in the shader, Plant.tsx) and those shaders get compiled
+  const drivers = useMemo<PlantDriver[]>(() => specs.map((sp) => ({ day: sp.growth.day })), [specs]);
   const group = useRef<THREE.Group>(null);
   // never drawn: every piece on the warm layer, also pieces that mount a little later
   const hide = () => group.current?.traverse((o) => o.layers.set(WARM_LAYER));
@@ -147,7 +149,7 @@ function SeedWarmup() {
   return (
     <group ref={group} position={[0, -20, 0]}>
       <BatchContext.Provider value={batcher}>
-        {specs.map((sp, i) => <PlantView key={i} spec={sp} />)}
+        {specs.map((sp, i) => <PlantView key={i} spec={sp} driver={drivers[i]} />)}
         <BatchRunner batcher={batcher} />
       </BatchContext.Provider>
     </group>

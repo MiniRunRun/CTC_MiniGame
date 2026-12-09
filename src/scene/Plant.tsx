@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRedu
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { usePlant } from "../state/store";
-import { layoutPlant, type PlantLayout } from "../plant/layout";
+import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
@@ -16,6 +16,7 @@ import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMat
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
 import { applyPieceInstancing } from "./pieceInstances";
+import { applyStemRings, disposeStemRings, makeStemRings, releaseTemplate, retainTemplate, templateFor, tubeBounds, tubesKey, writeStemRings } from "./stemRings";
 import { BatchContext, type BatchSlice } from "./gardenBatch";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
@@ -355,9 +356,23 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
       setTimeout(() => { if (shared.refs === 0) dropShared(def.id, shared); }, 1000);
     };
   }, [shared, def.id]);
+  // Stem drawn in the shader (garden, Smooth stems; scene/stemRings.ts): a shared template, the rings in a texture.
+  const ringStem = useContext(FastContext) !== null && def.id === "stem" && ps.build.mode === "smooth";
+  const ringKey = ringStem ? tubesKey(layout.stemTubes) : "";
+  const tpl = useMemo(() => (ringStem ? templateFor(layout.stemTubes) : null), [ringStem, ringKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!tpl) return;
+    retainTemplate(tpl);
+    return () => releaseTemplate(tpl);
+  }, [tpl]);
+  const rings = useMemo(() => (ringStem ? makeStemRings() : null), [ringStem]);
+  useEffect(() => () => { if (rings) disposeStemRings(rings); }, [rings]);
+  useLayoutEffect(() => { if (rings) writeStemRings(rings, layout.stemTubes); }, [rings, layout]);
+  const stemColor = spec.parts.stem.shape.color;
+  const ringGeos = useMemo(() => (tpl ? [{ geometry: tpl.geometry, color: stemColor, own: false, live: true }] : null), [tpl, stemColor]);
   const geos = useMemo(
-    () => (shared ? shared.pieces.map(({ geometry, color }) => ({ geometry: wrapGeometry(geometry), color, own: true, live: false, wrapped: true })) : build()),
-    [shared, ...(shared ? [] : [...inputs, ps.build, fine, instanced])], // eslint-disable-line react-hooks/exhaustive-deps
+    () => ringGeos ?? (shared ? shared.pieces.map(({ geometry, color }) => ({ geometry: wrapGeometry(geometry), color, own: true, live: false, wrapped: true })) : build()),
+    [ringGeos, shared, ...(shared ? [] : [...inputs, ps.build, fine, instanced])], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useEffect(() => () => geos.forEach((g) => { if (g.geometry.userData.sharedFrom) disposeWrapper(g.geometry); else if (g.own) g.geometry.dispose(); }), [geos]);
 
@@ -385,9 +400,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
         const vertexColors = geometry.hasAttribute("color");
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const bounds = geometry.userData.stemRings ? tubeBounds(layout.stemTubes) : geometry.boundingSphere!;
         const pm = buildPartMaterials(
           ps.material,
-          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds: geometry.boundingSphere!, haloGeometry: def.halo ? geometry : undefined },
+          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, haloGeometry: def.halo ? geometry : undefined },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,
@@ -396,6 +412,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
           def.pose ? { length: size, half: poseHalf, across: geometry.hasAttribute("aAcross") } : undefined,
         );
         if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
+        if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
             if (!m) continue;
@@ -419,7 +436,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const ownMats = useMemo(
     () => (sharedM ? null : buildMats(geos)),
     // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
-    [sharedM, geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
+    [sharedM, geosKey, rings, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const mats = sharedM ? sharedM.mats : ownMats!;
   useDisposeOnChange(useMemo(() => (ownMats ?? []).flatMap((m) => m.disposables), [ownMats]));
@@ -466,7 +483,11 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
     const live = !list && cur.length > 0 && cur.every((g) => g.live);
     if (def.inputs(spec, L).some((x, i) => !Object.is(x, inputs[i]) && !(live && x === L))) return false;
     if (!list) {
-      if (live) {
+      if (rings) {
+        // stem in the shader: only the rings change, unless the tube sizes did (a new flower's pedicel, …)
+        if (tubesKey(L.stemTubes) !== ringKey) return false;
+        writeStemRings(rings, L.stemTubes);
+      } else if (live) {
         const next = build(L);
         if (next.length !== cur.length || liveKey(next) !== liveKey(cur) || meshes.current.length < next.length) {
           next.forEach((g) => { if (g.own) g.geometry.dispose(); });
@@ -520,8 +541,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
       <group name={def.id} {...events} {...tag}>
         {geos.map((g, i) => (
           <group key={i}>
-            <mesh ref={(m) => { meshes.current[i] = m; }} geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
-            {mats[i].mix && <mesh ref={(m) => { mixes.current[i] = m; }} geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
+            <mesh ref={(m) => { meshes.current[i] = m; }} geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow frustumCulled={!g.geometry.userData.stemRings} />
+            {mats[i].mix && <mesh ref={(m) => { mixes.current[i] = m; }} geometry={g.geometry} material={mats[i].mix!} renderOrder={1} frustumCulled={!g.geometry.userData.stemRings} />}
           </group>
         ))}
       </group>
@@ -604,8 +625,7 @@ export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDri
       for (const u of fast) if (!u.current(layout, assembly)) ok = false;
       if (!ok) rerender();
       // the parts draw the new stem / roots now (or after that re-render): free the old ones
-      was.stemGeometry.dispose();
-      was.rootGeometry?.dispose();
+      disposeLayout(was);
     };
     return () => { driver.apply = undefined; };
   }, [driver, fast]);
@@ -613,12 +633,12 @@ export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDri
   // new one is on screen (freeing one twice does nothing).
   useLayoutEffect(() => {
     const s = st.current;
-    for (const l of s.stale) if (l !== s.layout) { l.stemGeometry.dispose(); l.rootGeometry?.dispose(); }
+    for (const l of s.stale) if (l !== s.layout) disposeLayout(l);
     s.stale = [];
   });
   // the newest layout may be one React never saw: free its stem / roots too when the plant goes
-  useEffect(() => () => { const l = st.current.layout; l?.stemGeometry.dispose(); l?.rootGeometry?.dispose(); }, []);
-  useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
+  useEffect(() => () => { const l = st.current.layout; if (l) disposeLayout(l); }, []);
+  useDisposeOnChange(useMemo(() => [{ dispose: () => disposeLayout(layout) }], [layout]));
 
   // What acts on the whole plant (animation.ts): the stem's sway and glitch, which every other part follows so it
   // stays attached, and the whole-plant glitch (spec.plantAnimation).
