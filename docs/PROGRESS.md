@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Time panel: Speed is a slider
+
+- Owner: make Speed a slider.
+- The four Speed buttons are now one slider (Botanical.tsx `TimePanel`). It runs on a log scale from real time
+  (far left, exact) to 1 month/s, so each step multiplies the speed by the same amount.
+- The value reads as Real time, N min/s, N hour/s, N day/s, N week/s or N month/s.
+- Checked in my own tab, at 0 / 30 / 60 / 85 / 100% of the slider: Real time, 1.4 min/s, 2 hour/s, 3.3 day/s,
+  1 month/s (the right end read "4 week/s" from float rounding at first; fixed).
+
 ## 2026-12-09 — Garden: Time panel replaces Filter; sowing stagger back on
 
 - Owner: "everything comes up one after another" was right. What they meant was that the player chooses when the

@@ -263,24 +263,27 @@ function LightPanel() {
 /** Time 时间 (owner, 2026-12-09: "the user chooses when the timeline plays and adjusts its speed"; it took Filter's
  *  place on the right): Play / Pause and how fast garden time runs while playing, from real time up to a month a
  *  second. The timeline itself never starts by itself. */
-const SPEEDS = [
-  { value: "real", label: "Real time", v: REAL_SPEED },
-  { value: "1", label: "1 day/s", v: 1 },
-  { value: "7", label: "1 week/s", v: 7 },
-  { value: "30", label: "1 month/s", v: 30 },
-];
+// Speed slider (owner, 2026-12-09: "make speed a slider"): log scale from real time to a month a second, so
+// each step of the slider multiplies the speed by the same amount. The far left snaps to exactly real time.
+const LOG_MIN = Math.log10(REAL_SPEED), LOG_MAX = Math.log10(30);
+const speedText = (v: number) => {
+  if (v <= REAL_SPEED * 1.001) return "Real time";
+  const perSec = [[30, "month"], [7, "week"], [1, "day"], [1 / 24, "hour"], [1 / 1440, "min"]] as const;
+  for (const [d, unit] of perSec) if (v >= d * 0.999) return `${+(v / d).toFixed(v / d < 10 ? 1 : 0)} ${unit}/s`;
+  return `${+(v * 86_400).toFixed(1)} s/s`;
+};
 function TimePanel() {
   const playing = useGarden((s) => s.playing);
   const speed = useGarden((s) => s.speed);
   const { setPlaying, setSpeed } = useGarden.getState();
-  const cur = SPEEDS.reduce((a, b) => (Math.abs(Math.log(b.v / speed)) < Math.abs(Math.log(a.v / speed)) ? b : a));
+  const pos = Math.min(LOG_MAX, Math.max(LOG_MIN, Math.log10(speed)));
   return (
     <div className="pl-editor">
       <h2>Time</h2>
       <Choice label="Timeline" value={playing ? "play" : "pause"} onChange={(v) => setPlaying(v === "play")}
         options={[{ value: "pause", label: "❚❚ Pause" }, { value: "play", label: "▶ Play" }]} />
-      <Choice label="Speed" value={cur.value} onChange={(v) => setSpeed(SPEEDS.find((x) => x.value === v)!.v)}
-        options={SPEEDS.map(({ value, label }) => ({ value, label }))} />
+      <Slider label="Speed" value={pos} min={LOG_MIN} max={LOG_MAX} step={(LOG_MAX - LOG_MIN) / 200}
+        format={(p) => speedText(10 ** p)} onChange={(p) => setSpeed(p <= LOG_MIN + 1e-6 ? REAL_SPEED : 10 ** p)} />
     </div>
   );
 }
