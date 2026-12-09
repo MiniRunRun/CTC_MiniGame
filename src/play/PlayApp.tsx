@@ -89,7 +89,7 @@ function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
 
 // Flat hover: in a group of choices, one white pill slides to the hovered button (play.css "Flat hover"). The pill is a
 // plain DOM node appended to the group; React never touches it (it only inserts and removes its own children).
-const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list";
+const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools";
 function useHoverPill() {
   useEffect(() => {
     let group: HTMLElement | null = null;

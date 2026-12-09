@@ -7,7 +7,8 @@
 //           Scene 场景 · Light 光影 · Filter 滤镜 (skeleton: Light works, Scene / Filter are placeholders)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { useEffect, useMemo, useState } from "react";
-import { GizmoHelper, GizmoViewport } from "@react-three/drei";
+import { AxisTile, ViewBridge } from "./AxisTile";
+import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
 import { isAlive, kindInfo, needsInfo, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
@@ -226,16 +227,7 @@ function GardenTimeline() {
   const day = useGarden((s) => s.day);
   const end = useGarden((s) => Math.max(120, Math.ceil((s.day * 1.5) / 30) * 30));
   const { setDay, setPlaying } = useGarden.getState();
-  return (
-    <div className="pl-timeline">
-      <span className="pl-chip on">Day {Math.floor(day)}</span>
-      <div className="pl-track">
-        {Array.from({ length: 13 }, (_, i) => <span key={i} className="pl-tick" style={{ left: `${(i / 12) * 100}%` }} />)}
-        <input type="range" min={0} max={end} step={0.25} value={day} onChange={(e) => setDay(Number(e.target.value))} onPointerUp={() => setPlaying(true)} onKeyUp={() => setPlaying(true)} />
-      </div>
-      <span className="pl-day">Drag to skip growth · 0 – {end} days</span>
-    </div>
-  );
+  return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} onRelease={() => setPlaying(true)} />;
 }
 
 export function Botanical() {
@@ -264,10 +256,9 @@ export function Botanical() {
     <div className="pl-screen garden">
       <div className="pl-stage">
         <GardenView realSun>
-          <GizmoHelper alignment="top-left" margin={[64, 64]}>
-            <GizmoViewport axisColors={["#e5487a", "#5fd35f", "#4a6cf0"]} labelColor="#111" />
-          </GizmoHelper>
+          <ViewBridge />
         </GardenView>
+        <div className="pl-axes"><AxisTile /></div>
         <Clock />
         <Weather />
         <nav className="pl-tools">

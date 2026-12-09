@@ -30,18 +30,13 @@ function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
 }
 const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spec)).timing);
 
-/** Bottom timeline: drag through one plant's life; "成株" = the finished plant. */
+/** One plant's life on the shared tick timeline: the finished plant (null) at the far right. */
 export function LifeTimeline({ life, day, onDay }: { life: number; day: number | null; onDay: (d: number | null) => void }) {
-  const marks = 12;
+  const d = day ?? life;
+  const f = life > 0 ? Math.min(1, d / life) : 1;
   return (
-    <div className="pl-timeline">
-      <button type="button" className={day === null ? "pl-chip on" : "pl-chip"} onClick={() => onDay(null)}>Full</button>
-      <div className="pl-track">
-        {Array.from({ length: marks + 1 }, (_, i) => <span key={i} className="pl-tick" style={{ left: `${(i / marks) * 100}%` }} />)}
-        <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={day ?? Math.ceil(life * 0.45)} onChange={(e) => onDay(Number(e.target.value))} />
-      </div>
-      <span className="pl-day">{day === null ? "Drag through its life" : `Day ${Math.round(day)} / ${Math.round(life)}`}</span>
-    </div>
+    <TickTimeline value={d} max={Math.ceil(life)} step={0.5} label={<>{Math.round(f * 100)}%<br />{`${Math.round(life)} Days`}</>}
+      onChange={(v) => onDay(v >= Math.ceil(life) ? null : v)} />
   );
 }
 
@@ -210,23 +205,26 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
 }
 
 /** Bottom timeline: ticks across the flower's life, black up to today; drag or click to scrub. */
-function TickTimeline({ life, day, onDay }: { life: number; day: number | null; onDay: (d: number | null) => void }) {
+/** The timeline on every player screen (editor, flower list, garden): a full-width grey bar of ticks, black up to
+ *  now, with the current mark and its label above it. */
+export function TickTimeline({ value, max, step, label, onChange, onRelease }: {
+  value: number; max: number; step: number; label: React.ReactNode; onChange: (v: number) => void; onRelease?: () => void;
+}) {
   const ticks = 23;
-  const d = day ?? life;
-  const f = life > 0 ? Math.min(1, d / life) : 1;
+  const f = max > 0 ? Math.min(1, Math.max(0, value / max)) : 1;
   const cur = Math.round(f * (ticks - 1));
   return (
     <div className="ed-timeline">
       <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(24px + ${cur / (ticks - 1)} * (100% - 48px))` }}>
         <span className="ed-tick past" />
-        <span>{Math.round(f * 100)}%<br />{`${Math.round(life)} Days`}</span>
+        <span>{label}</span>
       </div>
       <div className="ed-bar">
         <div className="ed-ticks">
           {Array.from({ length: ticks }, (_, i) => <span key={i} className={i <= cur ? "ed-tick past" : "ed-tick"} />)}
         </div>
-        <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={d} aria-label="Life"
-          onChange={(e) => { const v = Number(e.target.value); onDay(v >= Math.ceil(life) ? null : v); }} />
+        <input type="range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label="Timeline"
+          onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onRelease} onKeyUp={onRelease} />
       </div>
     </div>
   );
@@ -364,7 +362,7 @@ export function FlowerEditor() {
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
       <Tip id="edit" text="Hover the flower: a part glows. Click to pick it. Shape it on the left, style it on the right. Name it, then save." />
-      <TickTimeline life={life} day={day} onDay={setDay} />
+      <LifeTimeline life={life} day={day} onDay={setDay} />
       </div>
     </div>
   );

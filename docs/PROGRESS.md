@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-09 — The editor's look on every player screen
+
+- The editor's design tokens (`--m` 13, `--block` 40, `--tile`, `--bar`, `--now`, `--ed-bg`, `--ed-on`, `--ink-off`,
+  `--ink-soft`, `--edge`, `--sh`) now live on `.pl-app`, so every screen uses them.
+- Timeline: `TickTimeline` (Construct.tsx) is shared. The editor, the flower list (`LifeTimeline`) and the garden
+  (`GardenTimeline`) all draw the same full-width grey bar, black ticks up to now, and the current mark with its label
+  above. The list's old "Full" chip is gone: dragging to the end shows the finished plant. In the garden the label
+  sits on a grey block, because the sky can be dark.
+- Flower list: 13 px edges and gaps, 40 px round arrows. Actions and help sit on one line above the timeline.
+- Garden:
+  - The colored drei gizmo is replaced by the editor's XYZ tile (grey dots, drag to orbit), wired to the garden camera
+    via `ViewBridge`.
+  - The tool columns are one grey block each, with light-grey labels; the picked tool is #d9d9d9 with dark text, and
+    the sliding white hover pill works there too.
+  - Panels are padded like the editor's and their titles centered.
+  - Header, weather dial, tip and back button sit on the 13 px margins.
+- Checked in my own tab: list and garden screenshots. The editor layout measures exactly as before.
+
 ## 2026-12-09 — Styling panel as wide as the nav
 
 - The right panel uses `--col-r` (364 design px), so it lines up with the nav above it (1351–1715). The recipes are now

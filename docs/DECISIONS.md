@@ -826,3 +826,8 @@ on the Construct page (flower list and editor).
 ## 2026-12-09 — One corner radius on the player site
 
 All corners use `--r: 13px`, the same as the 13 px gap. Exceptions are circles and hairline ticks and knobs.
+
+## 2026-12-09 — One look across the player site
+
+The Construct editor's look is the player site's look. Its tokens live on `.pl-app`, and every screen uses the shared
+`TickTimeline` and the XYZ tile. Tool groups read like the editor's Parts grid: light-grey labels, picked in #d9d9d9.
