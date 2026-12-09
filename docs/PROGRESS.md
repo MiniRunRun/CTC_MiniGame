@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Wider sowing stagger
+
+- The owner asked for a wider spread: each dab now starts up to 12 % of the life cycle later, and each seed adds up to
+  another 12 % (was 5 % + 5 %).
+- Tested in a background #digital tab with storage writes disabled: three dabs on a 127-day Asteraceae started on
+  days 13–25, 3–17 and 14–27, so up to about 24 days apart.
+- Lesson: the owner clicks in whichever tab is in front. A fronted test tab got navigated to the player garden
+  mid-test. Its storage turned out unharmed (the owner's own tab rewrote the same garden). From now on, test tabs stay
+  in the background, scripts check `location.hash` first, and storage writes are disabled in them.
+
 ## 2026-12-09 — Staggered sowing
 
 - `gardenStore.sow`: each dab starts a little later as a whole, by up to 5 % of the plant's life cycle. Each seed in it

@@ -175,10 +175,11 @@ export const useGarden = create<GardenState>((set, get) => ({
       }
       const gap = spacingOf(s.seed);
       // Staggered start (owner, 2026-12-09): sowing patch after patch shouldn't make everything come up at once.
-      // Each dab starts a little later as a whole (up to 5 % of the plant's life cycle), and each seed in it adds
-      // its own small delay (up to another 5 %), so patches come up one after another and ragged inside.
+      // Each dab starts later as a whole (up to 12 % of the plant's life cycle), and each seed in it adds its own
+      // delay (up to another 12 %; the owner had the first 5 % + 5 % widened so it still shows in bloom), so patches
+      // come up one after another and ragged inside.
       const cycle = kindInfo(s.seed, s.env).cycle;
-      const dab = s.day + Math.random() * cycle * 0.05;
+      const dab = s.day + Math.random() * cycle * 0.12;
       const added: GardenPlant[] = [];
       const room = (x: number, z: number) =>
         living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * 0.8);
@@ -189,7 +190,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         if (Math.hypot(x, z) > GROUND_RADIUS - 0.2 || !room(x, z)) continue;
-        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.05 };
+        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12 };
         added.push(p);
         living.push(p);
       }
