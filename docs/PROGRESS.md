@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline doesn't start playing by itself
+
+- Owner: the timeline shouldn't start playing by default.
+- The garden store starts paused (`playing: false`).
+- **Digital Garden:** waits for its Play 播放 button.
+- **Player garden (Botanical.tsx):**
+  - It no longer switches playing on when it opens, and moving the timeline no longer resumes it. The timeline
+    stays where it's put.
+  - Leaving the garden leaves it paused.
+  - Time away still counts when the garden is loaded again (gardenSave.ts).
+- Checked in my own tab:
+  - Digital Garden opened with the button reading "Play 播放".
+  - Player garden: Day 1860 → arrow step → 1870 and still 1870 2.5 s later.
+
 ## 2026-12-09 — Garden sowing: everything comes up at the same time by default
 
 - Owner: by default, everything is planted at the same time.

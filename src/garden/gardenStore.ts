@@ -147,7 +147,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   selected: [],
   plants: [],
   day: 0,
-  playing: true,
+  playing: false, // the timeline waits for Play (owner, 2026-12-09: it shouldn't start playing by itself)
   speed: 10,
   afterJump: "stay",
   env: ENV_DEFAULT,

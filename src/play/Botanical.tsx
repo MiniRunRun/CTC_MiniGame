@@ -262,12 +262,13 @@ function LightPanel() {
 
 type Side = "species" | "scene" | "light" | "filter";
 
-/** Bottom timeline: the garden's days. Real time keeps it moving; drag to skip ahead or go back. */
+/** Bottom timeline: the garden's days; drag or scroll to skip ahead or go back. It stays where it is put: no
+ *  playing on by itself (owner, 2026-12-09). */
 function GardenTimeline() {
   const day = useGarden((s) => s.day);
   const end = useGarden((s) => timelineEnd(s, 120));
-  const { setDay, setPlaying } = useGarden.getState();
-  return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} onRelease={() => setPlaying(true)} />;
+  const { setDay } = useGarden.getState();
+  return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} />;
 }
 
 export function Botanical() {
@@ -276,14 +277,15 @@ export function Botanical() {
   const [tool, setTool] = useState<Tool | null>("plant");
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
-  // Real-time growth while this screen is open; the Digital Garden's own speed comes back on leaving.
+  // The timeline doesn't start playing by itself (owner, 2026-12-09): the garden opens paused at its day. Its speed
+  // is real time, for whenever it does play; the Digital Garden's own speed comes back on leaving.
   useEffect(() => {
     startGardenSave();
     const g = useGarden.getState();
     const before = g.speed;
     g.setSpeed(REAL_SPEED);
-    g.setPlaying(true);
-    return () => useGarden.getState().setSpeed(before);
+    g.setPlaying(false);
+    return () => { useGarden.getState().setSpeed(before); useGarden.getState().setPlaying(false); };
   }, []);
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
