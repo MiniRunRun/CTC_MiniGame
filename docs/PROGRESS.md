@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-09 — Styling panel as wide as the nav
+
+- The right panel uses `--col-r` (364 design px), so it lines up with the nav above it (1351–1715). The recipes are now
+  a three-column grid of squares filling that width, instead of one column of 84 px tiles.
+- Measured and screenshotted in my own tab.
+
 ## 2026-12-09 — Editor in three columns; Classification drawer only in the middle
 
 - Per the owner's sketch, the editor is three columns:

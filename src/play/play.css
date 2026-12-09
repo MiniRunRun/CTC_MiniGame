@@ -278,7 +278,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed { --sh: var(--r); }
 .ed-panel { position: absolute; z-index: 2; top: var(--panel-top); bottom: var(--panel-bot); display: flex; flex-direction: column; align-items: stretch; }
 .ed-panel.left { left: var(--m); width: var(--col-l); }
-.ed-panel.right { right: var(--m); width: 165px; }
+.ed-panel.right { right: var(--m); width: var(--col-r); } /* as wide as the nav above it */
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
 .ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }
@@ -298,8 +298,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-grid button { height: var(--block); border: 0; border-radius: var(--r); background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
 .ed-grid button.on { background: var(--ed-on); }
 /* Styling: one column of big recipe squares */
-.ed-recipes { display: grid; justify-items: center; gap: var(--m); }
-.ed-recipes .pl-recipe { width: 84px; }
+.ed-recipes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
+.ed-recipes .pl-recipe { width: 100%; }
 .ed-recipes .pl-recipe span { display: none; }
 .ed-recipes .pl-recipe img, .ed-recipes .pl-recipe i { border-radius: var(--r); }
 
