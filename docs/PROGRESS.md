@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Classification plants: blurred wash → real picture
+
+- Owner, with a heavily blurred colour-wash reference: the Classification plants should first show like that, then
+  animate to the real picture.
+- Each tile picture starts as a soft wash of its own colours and eases to the real picture.
+  - The wash is the picture blurred 11px, enlarged ×2.6 so its colours fill the tile, and richer (saturate 3.2,
+    contrast 1.35). A plain blur of a thin plant on white is nearly white.
+  - The ease is 1.2 s on the slow-in, slow-out curve, tile after tile, 70 ms apart, left to right.
+- It plays when the drawer opens and when a picture first arrives (marked ready after load and one painted frame).
+  Pulling the drawer up washes the tiles out again quickly. Before a picture is baked, the tile shows a drifting
+  pastel wash.
+- Only the editor drawer; the garden's plant row is unchanged. Off under reduced motion.
+- Checked in my own tab by pausing the transitions: at the start the tiles are soft green and pink washes, mid-way
+  they're sharpening, and at the end all 17 are the real plants. The washes are lighter than the reference because
+  the plants are mostly green on white.
+
 ## 2026-12-09 — Delete asks in the page
 
 - Owner: yes, switch Delete on the Construct screen to the in-page prompt too.

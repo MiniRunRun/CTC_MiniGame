@@ -325,6 +325,14 @@ const CLASS_LIST: { key: string; name: string; spec: PlantSpec }[] = (() => {
   const list = own.length ? own : CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
   return list.map((f, i) => ({ key: `${i}:${f.name}`, name: f.name, spec: f.spec }));
 })();
+/** Marks a tile picture "ready" once it has loaded and been painted blurred, so the blur → real transition plays. */
+function revealWhenLoaded(el: HTMLImageElement | null) {
+  if (!el) return;
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("ready")));
+  if (el.complete && el.naturalWidth) go();
+  else el.addEventListener("load", go, { once: true });
+}
+
 function Classification({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const { thumb, baker } = usePlantThumbs(CLASS_LIST);
@@ -338,11 +346,12 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
     <div className={open ? "ed-drawer open" : "ed-drawer"}>
       <div className="ed-drawer-body" aria-hidden={!open}>
         <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
-          {CLASS_LIST.map((f) => {
+          {CLASS_LIST.map((f, k) => {
             const url = thumb(f.key);
             return (
-              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}>
-                {url ? <img src={url} alt={f.name} /> : <i />}
+              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}
+                style={{ "--k": k } as React.CSSProperties}>
+                {url ? <img src={url} alt={f.name} ref={revealWhenLoaded} /> : <i />}
               </button>
             );
           })}
