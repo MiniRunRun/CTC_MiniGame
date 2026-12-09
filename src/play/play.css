@@ -10,6 +10,7 @@
   --surface: #f6f6f6;  /* every shape in the design */
   --picked: #d9d9d9;   /* what is chosen, secondary buttons, slider tracks */
   --hover: #ececec;
+  --r: 13px; /* the one corner radius (owner, 2026-12-09): every block, button, pill, tile and field */
   --panel: var(--surface);
   --well: var(--surface);
   --line: #e4e4e4;
@@ -50,7 +51,7 @@
 .pl-pill, .pl-arrow, .pl-help {
   position: relative; font: inherit; font-size: var(--fs); font-weight: 500; line-height: 1.14; color: var(--ink); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  min-height: var(--block); padding: 0 26px; border: 0; border-radius: 37px; background: var(--surface); box-shadow: none;
+  min-height: var(--block); padding: 0 26px; border: 0; border-radius: var(--r); background: var(--surface); box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
 .pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover { scale: var(--m-pill-scale); }
@@ -64,7 +65,7 @@
 .pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
   flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: var(--fs); font-weight: 500; height: var(--block); padding: 0 18px;
-  border: 0; border-radius: 37px; background: var(--surface); outline: none; color: var(--ink);
+  border: 0; border-radius: var(--r); background: var(--surface); outline: none; color: var(--ink);
 }
 .pl-name:focus { box-shadow: inset 0 0 0 1.5px var(--picked); }
 .pl-name::placeholder { color: var(--ink); }
@@ -81,7 +82,7 @@
 /* ── Chips (part tabs, plants, species): flat, picked = #d9d9d9 ── */
 .pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl-chip, .pl-chip > button {
-  font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); background: #fff; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); background: #fff; border: 0; border-radius: var(--r); padding: 7px 12px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px; box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
@@ -96,20 +97,20 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* ── Recipe tiles ── */
 .pl-recipes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 222px; overflow-y: auto; padding: 2px; }
 .pl-recipe { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--fs); color: var(--ink); text-align: center; min-width: 0; }
-.pl-recipe img, .pl-recipe i { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
+.pl-recipe img, .pl-recipe i { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--r); object-fit: cover; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
 .pl-recipe:hover img, .pl-recipe:hover i { scale: var(--m-small-scale); }
 .pl-recipe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Panels: #f6f6f6, 15 px corners, no shadow ── */
-.pl-float { position: absolute; z-index: 2; background: var(--surface); border-radius: 15px; padding: 18px; box-shadow: none; display: grid; gap: 10px; align-content: start; }
-.pl-side { position: absolute; top: 8px; bottom: 72px; width: 300px; overflow-y: auto; background: var(--surface); border-radius: 15px; padding: 18px 18px 24px; display: grid; gap: 10px; align-content: start; }
+.pl-float { position: absolute; z-index: 2; background: var(--surface); border-radius: var(--r); padding: 18px; box-shadow: none; display: grid; gap: 10px; align-content: start; }
+.pl-side { position: absolute; top: 8px; bottom: 72px; width: 300px; overflow-y: auto; background: var(--surface); border-radius: var(--r); padding: 18px 18px 24px; display: grid; gap: 10px; align-content: start; }
 .pl-side > .pl-pill { justify-self: start; }
 .pl-side.left { left: 24px; }
 .pl-side.right { right: 24px; }
 .pl-group { display: grid; gap: 8px; }
 
 /* ── Botanical Garden ── */
-.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--surface); border-radius: 15px; padding: 12px 28px 14px; font-size: var(--fs); font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
+.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--surface); border-radius: var(--r); padding: 12px 28px 14px; font-size: var(--fs); font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
 .pl-header > span:last-child { text-align: right; }
 /* The sketch's striped title: a heavy monospace cut by thin horizontal white lines. */
 .pl-header b {
@@ -128,7 +129,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Tool columns: #f6f6f6 tiles with the design's big round corners */
 .pl-tools { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 2; }
 .pl-tools.right { left: auto; right: 24px; }
-.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 22px; background: var(--surface); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: var(--r); background: var(--surface); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .pl-tools button:hover:not(.on) { scale: var(--m-tile-scale); }
 .pl-tools button.on { background: var(--picked); }
 .pl-tool-panel { left: 112px; top: 50%; transform: translateY(-50%); width: 260px; max-height: 70%; overflow-y: auto; }
@@ -139,7 +140,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* ── Timeline: the design's grey bar (15 px corners) with black ticks; the knob is a thin black line ── */
 .pl-timeline { display: flex; align-items: center; gap: 16px; padding: 10px 20px 13px 12px; }
-.pl-track { position: relative; flex: 1; height: 65px; background: var(--surface); border-radius: 15px; }
+.pl-track { position: relative; flex: 1; height: 65px; background: var(--surface); border-radius: var(--r); }
 .pl-tick { position: absolute; top: 17px; bottom: 17px; width: 1.5px; border-radius: 1px; background: #000; pointer-events: none; }
 .pl-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: none; cursor: ew-resize; }
 .pl-track input::-webkit-slider-runnable-track { height: 100%; background: none; }
@@ -151,9 +152,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-day { font-size: var(--fs); font-weight: 500; color: var(--ink); min-width: 150px; font-variant-numeric: tabular-nums; }
 
 /* ── Tips ── */
-.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: 15px; font-size: var(--fs); line-height: 1.5; box-shadow: none; }
+.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: var(--r); font-size: var(--fs); line-height: 1.5; box-shadow: none; }
 .pl-screen.garden .pl-tip { top: 128px; }
-.pl-tip button { flex: none; border: 0; border-radius: 11px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--fs); font-weight: 500; background: var(--picked); color: var(--ink); }
+.pl-tip button { flex: none; border: 0; border-radius: var(--r); padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--fs); font-weight: 500; background: var(--picked); color: var(--ink); }
 .pl-help { position: fixed; right: 16px; bottom: 96px; z-index: 6; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
 
 /* ── The shared builder controls, flat ── */
@@ -165,7 +166,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 400; }
 
 /* Slider (the design's Advanced sliders): a 10 px #d9d9d9 track, a thin black line for the knob */
-.pl-app .ctl input[type="range"] { -webkit-appearance: none; appearance: none; height: 10px; margin: 4px 0; background: var(--picked); border-radius: 9px; cursor: pointer; }
+.pl-app .ctl input[type="range"] { -webkit-appearance: none; appearance: none; height: 10px; margin: 4px 0; background: var(--picked); border-radius: var(--r); cursor: pointer; }
 .pl-app .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
 .pl-app .ctl input[type="range"]::-moz-range-track { height: 10px; background: none; }
 .pl-app .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 10px; margin-top: 0; border-radius: 1px; background: #000; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
@@ -173,19 +174,19 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .ctl input[type="range"]:hover::-webkit-slider-thumb { scale: 1 1.4; } /* taller on hover, never thicker */
 
 /* Option buttons: flat on the panel, the chosen one #d9d9d9 (like the design's Parts / Structure grids) */
-.pl-app .choice { background: none; border-radius: 9px; padding: 0; gap: 4px; }
-.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: 1.25; box-shadow: none; }
+.pl-app .choice { background: none; border-radius: var(--r); padding: 0; gap: 4px; }
+.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: var(--r); padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: 1.25; box-shadow: none; }
 .pl-app .choice button.on { color: var(--ink); background: var(--picked); box-shadow: none; }
 /* Secondary buttons: the design's Randomizer (#d9d9d9, 11 px corners) */
-.pl-app .ghost { color: var(--ink); background: var(--picked); border: 0; border-radius: 11px; padding: 5px 12px; font-weight: 500; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
+.pl-app .ghost { color: var(--ink); background: var(--picked); border: 0; border-radius: var(--r); padding: 5px 12px; font-weight: 500; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
 .pl-app .ghost:hover { scale: var(--m-small-scale); }
 .pl-app .ghost.active { background: #c6c6c6; }
 
 /* Colors and ramps */
-.pl-app .ctl input[type="color"] { height: 26px; border: 0; border-radius: 9px; overflow: hidden; box-shadow: none; cursor: pointer; }
+.pl-app .ctl input[type="color"] { height: 26px; border: 0; border-radius: var(--r); overflow: hidden; box-shadow: none; cursor: pointer; }
 .pl-app .ctl input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .pl-app .ctl input[type="color"]::-webkit-color-swatch { border: 0; }
-.pl-app .ramp-preview { height: 10px; border: 0; border-radius: 9px; box-shadow: none; }
+.pl-app .ramp-preview { height: 10px; border: 0; border-radius: var(--r); box-shadow: none; }
 
 /* Groups and folds: space instead of rules */
 .pl-app .subgroup { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -198,21 +199,21 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .presets .ctl-label { font-size: var(--fs); color: var(--ink-3); }
 
 /* Pickers, pads, cards */
-.pl-app .pattern-picker select, .pl-app .text-input, .pl-app .save-row input { background: #fff; color: var(--ink); border: 0; border-radius: 9px; padding: 6px 12px; box-shadow: none; }
-.pl-app .pattern-current { border: 0; border-radius: 9px; background: #fff; box-shadow: none; }
-.pl-app .pattern-grid { background: #fff; border: 0; border-radius: 13px; }
+.pl-app .pattern-picker select, .pl-app .text-input, .pl-app .save-row input { background: #fff; color: var(--ink); border: 0; border-radius: var(--r); padding: 6px 12px; box-shadow: none; }
+.pl-app .pattern-current { border: 0; border-radius: var(--r); background: #fff; box-shadow: none; }
+.pl-app .pattern-grid { background: #fff; border: 0; border-radius: var(--r); }
 .pl-app .pattern-tile { color: var(--ink); }
 .pl-app .pattern-tile:hover { border-color: var(--line); }
 .pl-app .pattern-tile.on { border-color: var(--picked); background: var(--picked); }
-.pl-app .pattern-img { background: #eee; border-radius: 6px; }
+.pl-app .pattern-img { background: #eee; border-radius: var(--r); }
 .pl-app .pattern-group-title { color: var(--ink-3); }
-.pl-app .drawpad canvas { background: #fff; border: 0; border-radius: 13px; box-shadow: none; }
-.pl-app .type-card { background: #fff; border: 0; border-radius: 13px; }
+.pl-app .drawpad canvas { background: #fff; border: 0; border-radius: var(--r); box-shadow: none; }
+.pl-app .type-card { background: #fff; border: 0; border-radius: var(--r); }
 .pl-app .image-thumb, .pl-app .mark-pad { border-color: var(--line); }
 .pl-app .glitch-stage { color: var(--ink-2); border-color: var(--line); }
 /* Long option lists (Color By, Style …): four per row instead of squeezing them all into one */
 .pl-app .choice:is([data-n="7"], [data-n="8"], [data-n="9"], [data-n="10"], [data-n="11"], [data-n="12"], [data-n="13"], [data-n="14"], [data-n="15"], [data-n="16"]) button { flex: 1 1 22%; }
-.pl-app .pattern-picker button { color: var(--ink); background: #fff; border: 0; border-radius: 9px; box-shadow: none; cursor: pointer; transition: scale var(--m-spring) var(--m-ease); }
+.pl-app .pattern-picker button { color: var(--ink); background: #fff; border: 0; border-radius: var(--r); box-shadow: none; cursor: pointer; transition: scale var(--m-spring) var(--m-ease); }
 .pl-app .pattern-picker button.on { background: var(--picked); }
 @media (prefers-reduced-motion: reduce) {
   .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-recipe img, .pl-recipe i, .pl-app .ghost, .pl-app .pattern-picker button { transition: background-color 0.2s; scale: none !important; }
@@ -223,7 +224,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    The panels' "Union" outline (a centered tab joined to the body by concave corners) is drawn with CSS so the
    content can grow; the axis arrows, menu lines and timeline ticks are the design's own SVGs (src/play/figma/). */
 .pl-screen.ed { position: fixed; inset: 0; display: block; }
-.ed { --ed-bg: #f6f6f6; --ed-on: #d9d9d9; --ed-r: 13px; }
+.ed { --ed-bg: #f6f6f6; --ed-on: #d9d9d9; --ed-r: var(--r); }
 .ed .ed-canvas { position: absolute !important; inset: 0; }
 .ed button { font: inherit; color: var(--ink); cursor: pointer; }
 
@@ -237,7 +238,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Top-left tiles */
 .ed-tiles { position: absolute; left: var(--m); top: calc(var(--drawer) + var(--m)); display: flex; gap: var(--m); z-index: 2; }
-.ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: 37px; background: var(--ed-bg); }
+.ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: var(--r); background: var(--ed-bg); }
 /* XYZ view gizmo (AxisTile.tsx): grey dots at rest; pressed / orbiting, lines grow out to the dots and labels show */
 .ed-axes { cursor: grab; touch-action: none; user-select: none; }
 .ed-axes.active { cursor: grabbing; }
@@ -251,12 +252,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
 .ed-need { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: var(--m); }
 .ed-need i { font-style: normal; font-size: var(--fs); }
-.ed-need > span { height: 6px; border-radius: 9px; background: var(--ed-on); overflow: hidden; }
+.ed-need > span { height: 6px; border-radius: var(--r); background: var(--ed-on); overflow: hidden; }
 .ed-need em { display: block; height: 100%; background: var(--ink); }
 
 /* Name (top, on the top row's line) and Save (on the panels' bottom line) */
 .ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: var(--block); box-sizing: border-box;
-  border: 0; border-radius: 37px; background: var(--ed-bg); font: inherit; font-size: var(--fs); font-weight: 500; color: #000; text-align: center; }
+  border: 0; border-radius: var(--r); background: var(--ed-bg); font: inherit; font-size: var(--fs); font-weight: 500; color: #000; text-align: center; }
 .ed-name { top: var(--panel-top); outline: none; }
 .ed-name::placeholder { color: #000; }
 .ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
@@ -264,22 +265,22 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Navigation (top right) */
 .ed-nav { position: absolute; right: var(--m); top: calc(var(--drawer) + var(--m)); z-index: 4; display: flex; gap: var(--m); }
-.ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: 37px; background: var(--ed-bg); }
-.ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
-.ed-menu { width: 55px; height: var(--block); border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
+.ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: var(--r); background: var(--ed-bg); }
+.ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: var(--r); }
+.ed-menu { width: 55px; height: var(--block); border: 0; border-radius: var(--r); background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
 .ed-menu img { display: block; }
-.ed-menu-list { position: absolute; right: 0; top: calc(var(--block) + var(--m)); display: grid; min-width: 180px; padding: var(--m); border-radius: 15px; background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--ed-on); }
-.ed-menu-list button { border: 0; background: none; text-align: left; padding: var(--m) 12px; border-radius: 9px; font-size: var(--fs); }
+.ed-menu-list { position: absolute; right: 0; top: calc(var(--block) + var(--m)); display: grid; min-width: 180px; padding: var(--m); border-radius: var(--r); background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--ed-on); }
+.ed-menu-list button { border: 0; background: none; text-align: left; padding: var(--m) 12px; border-radius: var(--r); font-size: var(--fs); }
 .ed-menu-list button:hover { background: var(--ed-on); }
 
 /* Side panels: sections hang under each other on a narrow neck (one margin tall); each tab is ~3/4 of the panel wide
    with concave shoulders; Randomizer sits on the panel's bottom edge. */
-.ed { --sh: 16px; }
+.ed { --sh: var(--r); }
 .ed-panel { position: absolute; z-index: 2; top: var(--panel-top); bottom: var(--panel-bot); display: flex; flex-direction: column; align-items: stretch; }
 .ed-panel.left { left: var(--m); width: 378px; }
 .ed-panel.right { right: var(--m); width: 165px; }
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
-.ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: 11px; background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
+.ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }
 .ed-sec.grow { flex: 1; }
 /* the neck joining a section (or the Styling body) to the block above */
@@ -294,13 +295,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.right .ed-body { position: relative; flex: 1; overflow: visible; margin-top: var(--m); padding: 0; display: flex; flex-direction: column; }
 .ed-style-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--m) * 2) var(--m) calc(var(--m) * 4); display: grid; gap: calc(var(--m) * 2); align-content: start; }
 .ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
-.ed-grid button { height: var(--block); border: 0; border-radius: 9px; background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
+.ed-grid button { height: var(--block); border: 0; border-radius: var(--r); background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
 .ed-grid button.on { background: var(--ed-on); }
 /* Styling: one column of big recipe squares */
 .ed-recipes { display: grid; justify-items: center; gap: var(--m); }
 .ed-recipes .pl-recipe { width: 84px; }
 .ed-recipes .pl-recipe span { display: none; }
-.ed-recipes .pl-recipe img, .ed-recipes .pl-recipe i { border-radius: 13px; }
+.ed-recipes .pl-recipe img, .ed-recipes .pl-recipe i { border-radius: var(--r); }
 
 /* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
 .ed-adv { gap: calc(var(--m) * 2); }
@@ -308,7 +309,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: 1.14; }
 .ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
 .ed .ed-adv .ctl > .ctl-value { display: none; }
-.ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: 9px; }
+.ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: var(--r); }
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 10px; margin-top: 0; border-radius: 1px; background: #000; box-shadow: none; scale: 1; }
 .ed .ed-adv .ctl input[type="range"]::-moz-range-thumb { width: 2px; height: 10px; border: 0; border-radius: 1px; background: #000; }
@@ -317,7 +318,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Timeline: a full-width grey bar of ticks, black up to today, the current mark and % above it */
 .ed-timeline { position: absolute; left: var(--m); right: var(--m); bottom: var(--m); height: var(--bar); z-index: 2; }
-.ed-bar { position: absolute; inset: 0; border-radius: 15px; background: var(--ed-bg); }
+.ed-bar { position: absolute; inset: 0; border-radius: var(--r); background: var(--ed-bg); }
 .ed-ticks { position: absolute; left: 24px; right: 24px; top: 17px; height: 29px; display: flex; justify-content: space-between; pointer-events: none; }
 /* ticks: the design's 1.5 px round-capped lines, black up to today, #dadada after (CSS, so they stay sharp when zoomed) */
 .ed-tick { display: block; width: 1.5px; min-width: 1px; height: 100%; border-radius: 1px; background: #dadada; translate: -50% 0; }
@@ -335,7 +336,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .ctl { grid-template-columns: minmax(0, 1fr); }
 
 .ed-class-row { display: flex; gap: var(--m); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.ed-class-row button { flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.ed-class-row button { flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: var(--r); background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .ed-class-row button:hover { scale: var(--m-small-scale); }
 .ed-class-row button.on { background: var(--ed-on); }
 .ed-class-row img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -377,7 +378,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-tab { width: 62%; height: 36px; }
 .ed-tab { color: var(--ink-soft); }
 .ed-grid { gap: 6px 10px; padding: 3px; }
-.ed-grid button, .ed .ed-adv .choice button { color: var(--ink-off); font-weight: 600; border-radius: 12px; transition: color var(--m-fade), background-color var(--m-fade); }
+.ed-grid button, .ed .ed-adv .choice button { color: var(--ink-off); font-weight: 600; border-radius: var(--r); transition: color var(--m-fade), background-color var(--m-fade); }
 .ed-grid button:hover, .ed .ed-adv .choice button:hover { color: var(--ink-soft); background: none; }
 .ed-grid button.on, .ed .ed-adv .choice button.on { color: var(--ink-soft); background: var(--ed-on); }
 /* One inner edge for every panel body (owner, 2026-12-09): the small gap around the Parts buttons (8 px, left, right
@@ -423,11 +424,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    No glow, gloss or shadow; the press keeps its squish. The pill element is added by useHoverPill (PlayApp.tsx). */
 .hover-group { position: relative; }
 .hover-group > :not(.hover-pill) { position: relative; z-index: 1; }
-.hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 12px; background: #fff; pointer-events: none; opacity: 0;
+.hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r); background: #fff; pointer-events: none; opacity: 0;
   transition: translate var(--m-spring) var(--m-ease), width var(--m-spring) var(--m-ease), height var(--m-spring) var(--m-ease), opacity var(--m-fade); }
 .hover-pill.instant { transition: opacity var(--m-fade); }
 .hover-pill.show { opacity: 1; }
-.ed-navpill > .hover-pill, .pl-chips > .hover-pill { border-radius: 999px; }
+.ed-navpill > .hover-pill, .pl-chips > .hover-pill { border-radius: var(--r); }
 .pl-app :is(.pl-pill, .pl-arrow, .pl-help, .pl-tools button, .pl-dial, .pl-app .ghost, .ed-save, .ed-rand, .ed-menu, .ed-drawer-tab):hover:not(:disabled):not(.on) {
   background-color: #fff; box-shadow: inset 0 0 0 1px var(--line);
   transition: background-color var(--m-fade), box-shadow var(--m-fade), scale var(--m-spring) var(--m-ease);

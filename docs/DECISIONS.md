@@ -822,3 +822,7 @@ single controls. There is no glow, gloss or shadow. The owner rejected the point
 
 The owner asked to remove roots from plants everywhere (`ROOTS = false` in plant/layout.ts) and to drop all shadows
 on the Construct page (flower list and editor).
+
+## 2026-12-09 — One corner radius on the player site
+
+All corners use `--r: 13px`, the same as the 13 px gap. Exceptions are circles and hairline ticks and knobs.

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — One corner radius
+
+- `--r: 13px` (on `.pl-app`) is now the only corner radius on the player site. It replaces the 6 / 9 / 11 / 12 / 15 /
+  18 / 22 / 37 / 999 px values on pills, tiles, panels, buttons, chips, fields, recipes, thumbnails and the hover pill.
+  `--ed-r` and the concave shoulder size `--sh` use it too.
+- Kept as they are: true circles (arrows, help, dial, color dots), 1–2 px tick and knob lines, and the tab shapes that
+  are rounded on one side only by design.
+- Checked in my own tab: every visible element on the flower list and in the editor (Petals panel open) measures
+  13 px, apart from those exceptions.
+
 ## 2026-12-09 — No roots, no shadows in Construct
 
 - Roots are off everywhere: `ROOTS = false` in `plant/layout.ts` means the growing-state root geometry is never built.
