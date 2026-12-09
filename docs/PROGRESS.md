@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-09 — Scatter death: dry up first, then scatter
+
+- Owner: when it dies, it should first dry up, then scatter (先干枯再散落).
+- Scatter death (`makeGrower`, plant/growth.ts) used to skip drying: flowers blew away at their fullest and the
+  plant dissolved fresh. Now there are two phases:
+  1. **Drying (first half of the decline):** everything withers as in Wither death (browns, droops, each flower
+     wilts at its own fade day), on a decline half as long, so the plant is fully dry by the middle. Dry petals stay
+     on instead of dropping.
+  2. **Scattering:** each flower's dry petals blow away. A flower that faded early goes 25% of a decline after it
+     wilted; the rest go from the middle of the decline, upper ones a little later. Default 30% of the decline per
+     flower, or ~3 s of Play.
+- From just after the middle, the dry plant dissolves from the top down and is gone by the end of the decline.
+- The Growth panel hint now says so.
+- Checked with a script over the decline (Asteraceae timing, 20-day decline):
+  - Plant dryness 0 → 0.58 → 1.00 at 0 / 25 / 50%, droop 1.00 by 50%.
+  - A late flower was 0.68 → 1.00 dry before its petals blew (blow 0.17 at 25%, 1.00 by 50%).
+  - Dissolve 0 until 55%, then 0.21 / 0.71 / 1.00 at 70 / 85 / 100%.
+- Not looked at in the browser.
+
 ## 2026-12-09 — Randomize in three strengths: Mild / Medium / Wild
 
 - Owner: split it into three, one most conservative, one medium, one most destructive.

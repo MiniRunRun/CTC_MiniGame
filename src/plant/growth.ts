@@ -164,56 +164,47 @@ export interface Grower {
 
 const N = 48;
 
-/** How the plant dies: wither 枯萎 (dries brown and droops) or scatter 飘散 (petals blow away, then the plant
- *  draws back into the soil, like a time-lapse run backwards; Codrops "Still"). */
+/** How the plant dies: wither 枯萎 (dries brown and droops) or scatter 飘散 (dries first, then the dry petals blow
+ *  away and the plant dissolves; Codrops "Still"). */
 export type DeathStyle = "wither" | "scatter";
 
 /**
- * The plant on `day`. Scatter death (after Codrops "Still" / teamLab "Flowers and People": a flower falls apart at
- * its fullest): a flower never wilts — when its time is up (its own fade day, or the plant's death, whichever comes
- * first) its petals let go a few at a time and the plant's wind carries them off while they dissolve (assemble.ts,
- * dissolve.ts), over `blowDays`. Over the decline, from ~25% the rest of the plant — flower heads, sepals, leaves,
- * stem, roots — dissolves where it stands, from the top down (`dissolve` 0 → 1), instead of shrinking back. Nothing
- * dries brown or droops. Things that only happen once (cotyledons dropping, the seed emptying, old leaves yellowing)
- * stay.
- * `blowDays` = how many days one flower takes to blow away (Plant.tsx makes it ~3 s of Play); default 45 % of the
+ * The plant on `day`. Scatter death, owner 2026-12-09: "first dry up, then scatter" 先干枯再散落.
+ *   1. Drying: everything withers as in Wither death (browns, droops, a flower wilts at its own fade day), but the
+ *      dry petals stay on instead of dropping. This runs to the middle of the decline (`dryEnd`).
+ *   2. Scattering: a flower's dry petals let go a few at a time and the wind carries them off while they dissolve
+ *      (assemble.ts, dissolve.ts), over `blowDays`; a flower that faded early goes `dryFor` days after it wilted, the
+ *      rest from `dryEnd` (upper ones a little later). From just after `dryEnd` the rest of the plant, still dry,
+ *      dissolves where it stands from the top down (`dissolve` 0 → 1) and is gone by the end of the decline.
+ * Things that only happen once (cotyledons dropping, the seed emptying, old leaves yellowing) stay.
+ * `blowDays` = how many days one flower takes to blow away (Plant.tsx makes it ~3 s of Play); default 30 % of the
  * decline.
  */
 export function makeGrower(t: GrowthTiming, day: number, stemLength: number, death: DeathStyle = "scatter", blowDays?: number): Grower {
   if (death !== "scatter") return growerAt(t, day, stemLength);
-  const blowFor = Math.max(0.2, blowDays ?? t.decline * 0.45);
-  // When a flower lets go: at its own fade day, and at the latest when the plant dies (upper flowers a little later).
-  const blowOf = (rank: number, a: FlowerState) => {
-    const start = Math.min(a.fadeAt ?? Infinity, t.life + rank * t.decline * 0.05);
+  const dryEnd = t.life + t.decline * 0.5;
+  const dryFor = t.decline * 0.25;
+  const blowFor = Math.max(0.2, blowDays ?? t.decline * 0.3);
+  const blowOf = (rank: number, fadeAt?: number) => {
+    const start = Math.min((fadeAt ?? Infinity) + dryFor, dryEnd + rank * t.decline * 0.04);
     return Math.min(1, Math.max(0, (day - start) / blowFor));
   };
-  // At its fullest until it goes: no wilting, no dropping.
-  const full = (a: FlowerState, rank: number): FlowerState => ({ ...a, petals: 1, wither: 0, blow: blowOf(rank, a) });
-  if (day <= t.life) {
-    const g = growerAt(t, day, stemLength);
-    return { ...g, flower: (rank, delay) => full(g.flower(rank, delay), rank) };
+  // dry petals stay on the flower (petals 1) until they blow away
+  const keep = (a: FlowerState, rank: number): FlowerState => ({ ...a, petals: 1, blow: blowOf(rank, a.fadeAt) });
+  // drying runs on a decline half as long, so the plant is fully dry by `dryEnd`
+  const tDry = { ...t, decline: t.decline * 0.5 };
+  if (day <= dryEnd) {
+    const g = growerAt(tDry, day, stemLength);
+    return { ...g, flower: (rank, delay) => keep(g.flower(rank, delay), rank) };
   }
-  const d = Math.min(1, (day - t.life) / Math.max(0.1, t.decline));
-  const real = growerAt(t, t.life, stemLength); // the plant at the start of the decline: it stays like that
-  const g = real;
+  const dry = growerAt(tDry, dryEnd, stemLength); // the plant dried out: it stays like that while it scatters
   const now = growerAt(t, day, stemLength); // only for each flower's fade day
+  const rest = Math.max(0.1, t.life + t.decline - dryEnd);
   return {
-    ...g,
-    dissolve: smooth(Math.min(1, Math.max(0, (d - 0.25) / 0.75))),
+    ...dry,
+    dissolve: smooth(Math.min(1, Math.max(0, (day - dryEnd - rest * 0.15) / (rest * 0.85)))),
     day, // circumnutation phase keeps running
-    hook: 0,
-    seed: real.seed,
-    cotyledons: real.cotyledons,
-    wither: 0,
-    droop: 0,
-    leaf: (born) => ({ ...g.leaf(born), wither: real.leaf(born).wither }),
-    flower: (rank, delay) => {
-      const a = real.flower(rank, delay), b = g.flower(rank, delay);
-      const blow = blowOf(rank, { ...a, fadeAt: now.flower(rank, delay).fadeAt });
-      return { size: b.size, open: Math.max(b.open, a.open), petals: 1, wither: 0, blow };
-    },
-    fruit: (rank, delay) => ({ ...g.fruit(rank, delay), wither: 0 }),
-    bud: (rank, delay) => ({ ...g.bud(rank, delay), wither: 0 }),
+    flower: (rank, delay) => ({ ...dry.flower(rank, delay), petals: 1, blow: blowOf(rank, now.flower(rank, delay).fadeAt) }),
   };
 }
 
