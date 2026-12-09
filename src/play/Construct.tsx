@@ -6,7 +6,7 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
 import PartFocus from "../scene/PartFocus";
@@ -55,7 +55,7 @@ function StudioLights() {
  *  middle (PIVOT), up to ±70°. It follows the drag; a fling coasts and slows down. */
 type SpinState = { angle: number; tilt: number; vel: number; vtilt: number; drag: boolean; x: number; y: number; t: number };
 const PIVOT = 0.45, TILT_MAX = 1.22;
-function Spin({ spin, children }: { spin: React.RefObject<SpinState>; children: React.ReactNode }) {
+function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinState>; active?: boolean; children: React.ReactNode }) {
   const tip = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     const st = spin.current;
@@ -66,8 +66,8 @@ function Spin({ spin, children }: { spin: React.RefObject<SpinState>; children: 
       st.vel *= k;
       st.vtilt *= k;
     }
-    if (tip.current) tip.current.rotation.x = st.tilt;
-    if (turn.current) turn.current.rotation.y = st.angle;
+    if (tip.current) tip.current.rotation.x = active ? st.tilt : 0;
+    if (turn.current) turn.current.rotation.y = active ? st.angle : 0;
   });
   return (
     <group position={[0, PIVOT, 0]} ref={tip}>
@@ -77,6 +77,41 @@ function Spin({ spin, children }: { spin: React.RefObject<SpinState>; children: 
     </group>
   );
 }
+/** The flower row's sliding position (see ConstructRow). */
+type RowView = { v: number; from: number; to: number; t: number };
+const ROW_TIME = 0.7, ROW_GAP = 1.25;
+/** Offset from the middle, the short way round a row of n (n ≥ 3 wraps). */
+const relOf = (d: number, n: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
+/** cubic-bezier(0.55, 0, 0.45, 1), the owner's slow-in / slow-out curve, solved for x by bisection. */
+function easeRow(x: number) {
+  const b = (t: number, a: number, c: number) => 3 * a * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + t ** 3;
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (b(m, 0.55, 0.45) < x) lo = m; else hi = m; }
+  const t = (lo + hi) / 2;
+  return b(t, 0, 1);
+}
+function RowDriver({ view }: { view: React.RefObject<RowView> }) {
+  useFrame((_, dt) => {
+    const r = view.current;
+    if (r.t >= 1) return;
+    r.t = Math.min(1, r.t + Math.min(dt, 0.05) / ROW_TIME);
+    r.v = r.from + (r.to - r.from) * easeRow(r.t);
+  }, -1);
+  return null;
+}
+function RowItem({ i, n, view, onClick, children }: { i: number; n: number; view: React.RefObject<RowView>; onClick: (e: ThreeEvent<MouseEvent>) => void; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const o = g.current;
+    if (!o) return;
+    const d = n >= 3 ? relOf(i - view.current.v, n) : i - view.current.v;
+    o.position.x = d * ROW_GAP;
+    o.scale.setScalar(1 - 0.3 * Math.min(1, Math.abs(d))); // the middle one full size, the neighbours 70%
+    o.visible = Math.abs(d) < 2;
+  });
+  return <group ref={g} onClick={onClick}>{children}</group>;
+}
+
 /** The fixed camera looks at the flowers' middle height (it used to be the orbit target). */
 function LookAt({ y }: { y: number }) {
   const camera = useThree((st) => st.camera);
@@ -100,11 +135,23 @@ export function ConstructRow() {
   // dragging turns only the middle flower in place, any direction (Spin); the side ones and the camera stay put.
   const n = flowers.length;
   const wrap = (i: number) => (i + n) % n;
-  const slots: { f: (typeof flowers)[number]; x: number; i: number }[] = [];
-  for (const [off, x] of [[-1, -1.25], [0, 0], [1, 1.25]] as const) {
-    const raw = current + off;
-    const i = n >= 3 ? wrap(raw) : raw;
-    if (flowers[i]) slots.push({ f: flowers[i], x, i });
+  // Switching slides the row (owner, 2026-12-09: "the scroll animation eases in and out like before"): `view` is the
+  // row's position in flower units, eased from where it is to the new flower over ROW_TIME on the owner's
+  // slow-in / slow-out curve, the short way round. Flowers within two places of the old or the new middle are drawn;
+  // RowItem places and sizes each one from `view` every frame.
+  const view = useRef<RowView>({ v: current, from: current, to: current, t: 1 });
+  const [prev, setPrev] = useState(current);
+  useEffect(() => {
+    const r = view.current;
+    const d = n >= 3 ? relOf(current - r.v, n) : current - r.v;
+    Object.assign(r, { from: r.v, to: r.v + d, t: 0 });
+    const timer = setTimeout(() => setPrev(current), ROW_TIME * 1000 + 50);
+    return () => clearTimeout(timer);
+  }, [current, n]);
+  const drawn = new Set<number>();
+  for (const c of [prev, current]) for (let off = -2; off <= 2; off++) {
+    const i = n >= 3 ? wrap(c + off) : c + off;
+    if (flowers[i]) drawn.add(i);
   }
   const spin = useRef<SpinState>({ angle: 0, tilt: 0, vel: 0, vtilt: 0, drag: false, x: 0, y: 0, t: 0 });
   useEffect(() => { Object.assign(spin.current, { angle: 0, tilt: 0, vel: 0, vtilt: 0 }); }, [current]);
@@ -156,12 +203,16 @@ export function ConstructRow() {
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <color attach="background" args={["#ffffff"]} />
           <StudioLights />
-          {slots.map(({ f, x, i }) => (
-            <group key={f.id} position={[x, 0, 0]} scale={i === current ? 1 : 0.7}
-              onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
-              {i === current ? <Spin spin={spin}><PlantView spec={grownTo(f.spec, day)} /></Spin> : <PlantView spec={f.spec} />}
-            </group>
-          ))}
+          <RowDriver view={view} />
+          {[...drawn].map((i) => {
+            const f = flowers[i];
+            return (
+              <RowItem key={f.id} i={i} n={n} view={view}
+                onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
+                <Spin spin={spin} active={i === current}><PlantView spec={i === current ? grownTo(f.spec, day) : f.spec} /></Spin>
+              </RowItem>
+            );
+          })}
           <LookAt y={0.45} />
         </Canvas>
         <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>

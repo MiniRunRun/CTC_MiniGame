@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Construct: the row slides with ease-in-out
+
+- Owner: switching by scroll should animate with the same ease-in-out as before.
+- Switching flowers (scroll, arrows or clicking a neighbour) now slides the row instead of jumping.
+  - `view` is the row's position in flower units, eased to the new flower over 0.7 s on cubic-bezier(0.55, 0, 0.45,
+    1) (the owner's slow-in / slow-out), the short way round.
+  - `RowItem` places each flower at offset × 1.25 and scales it 100% in the middle → 70% one place out. So the old
+    middle shrinks as it moves aside and the new one grows as it comes in; flowers further out slide off-screen.
+  - Flowers within two places of the old or new middle are drawn. Spin stays on the flower in the middle only.
+- Checked in my own tab with real scrolls: a frame 0.3 s in shows 2 shrinking to the left and 3 growing in from the
+  right; at the end 2 / 3 sits in the middle with 1 and 3 beside it.
+
 ## 2026-12-09 — Construct: scroll switches flowers
 
 - Owner: use scrolling to go to the previous or next flower.
