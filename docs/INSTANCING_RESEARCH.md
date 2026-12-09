@@ -129,6 +129,13 @@ instancing is mostly in the data layout, not in new shaders.
 - **Distance:** a cheaper look for far-away plants (level of detail), or not drawing plants outside the view, which
   BatchedMesh would do per copy.
 
+## Status (2026-12-09)
+
+- **B is done** (d5f1914): one kind per flower and shared part geometry. At day 1950, geometry went from
+  736 MB to 162 MB.
+- **A is done**: Pieces stems and roots are drawn as instances. 162 MB → 106 MB.
+- C and D are open.
+
 ## 4. Suggested order
 
 1. **B with the kind dedupe** (small, safe): fewer kinds, shared petal/leaf geometry and materials. It also speeds up

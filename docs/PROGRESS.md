@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-09 — Pieces stems drawn as instances of one primitive (instancing research step A)
+
+- A stem or roots built as Pieces used to merge a copy of the primitive per piece into one big mesh, per plant, and
+  rebuild it as the plant grew.
+- Now it is an `InstancedBufferGeometry`:
+  - The cached primitive is shared, and each piece is one record (matrix, color, ramp start).
+  - New file scene/pieceInstances.ts adds a shader patch, run after every other patch. It rebuilds each corner's
+    position, normal, aAlong, aPiece and aAcross on the GPU, so the looks, motion, wither and dissolve layers
+    work unchanged.
+- Only for parts drawn once per plant (stem, roots), because petals and leaves are already shared since step B.
+- Not used in part-picking mode (Builder), because clicking hits a mesh's real triangles.
+- Measured on the owner's garden at day 1950, same view:
+  - Geometry on the GPU: 162 MB → 106 MB (it was 736 MB before step B).
+  - The image looks the same side by side, with no console errors.
+  - 72 stems are drawn from 5,260 piece records over 2 shared primitives.
+  - Growing while playing: memory stays flat.
+  - Jumping days back and forth three times leaves the buffer count and bytes exactly the same, so no leak.
+- Left for later: draw calls are still ~2,200 per frame (step C), and stems are still rebuilt on the CPU as they
+  grow (step D).
+
 ## 2026-12-09 — Plants of one flower share their geometry (instancing research step B)
 
 - Saved the version before this work as git tag `save-2026-12-09-before-instancing` (owner asked to keep it).

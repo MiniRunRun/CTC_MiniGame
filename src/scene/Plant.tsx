@@ -15,6 +15,7 @@ import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
+import { applyPieceInstancing } from "./pieceInstances";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
@@ -193,6 +194,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const ps = spec.parts[def.part];
   // Cubes need finer faces only when each piece shows its own gradient (Color by Piece).
   const fine = ps.color.by === "piece";
+  // Parts drawn once per plant (stem, roots) built as Pieces: one shared primitive drawn per piece (pieceInstances.ts).
+  // Not while parts can be picked (Builder): picking hits the mesh's triangles, which an instanced piece doesn't have.
+  const pickable = useContext(PartPickContext) !== null;
+  const instanced = !def.place(spec).list && !pickable;
 
   // Geometries. Form → Build = Pieces / Fused rebuilds each one (plant/build.ts); every geometry also gets
   // "aAlong" (base → tip) for Material → Color. `own` = ours to free later. `live` = made from the layout's stem /
@@ -207,7 +212,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
       if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed, live };
       // A growing stem / roots are melted again every frame: keep that quick with a coarser grid.
       const build = live && layout.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
-      const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine });
+      const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine, instanced });
       if (!src.borrowed) geometry.dispose();
       return { geometry: ensureAlong(out, def.axis), color, own: true, live };
     });
@@ -227,9 +232,9 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   }, [shared, def.id]);
   const geos = useMemo(
     () => (shared ? shared.pieces.map(({ geometry, color }) => ({ geometry: wrapGeometry(geometry), color, own: true, live: false, wrapped: true })) : build()),
-    [shared, ...(shared ? [] : [...inputs, ps.build, fine])], // eslint-disable-line react-hooks/exhaustive-deps
+    [shared, ...(shared ? [] : [...inputs, ps.build, fine, instanced])], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  useEffect(() => () => geos.forEach((g) => { if ("wrapped" in g) disposeWrapper(g.geometry); else if (g.own) g.geometry.dispose(); }), [geos]);
+  useEffect(() => () => geos.forEach((g) => { if (g.geometry.userData.sharedFrom) disposeWrapper(g.geometry); else if (g.own) g.geometry.dispose(); }), [geos]);
 
   // Growing State: every part can dissolve (scatter death, dissolve.ts).
   const growing = spec.growth.on;
@@ -245,7 +250,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
   // Leaf pose: the shader needs the leaf's length and widest half (margins roll / ripple against it).
   const poseHalf = def.pose ? leafMaxHalf(spec.parts.leaves.shape) : 0;
-  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => g.geometry.hasAttribute("color")).join()}` : geos), [geos]);
+  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => `${g.geometry.hasAttribute("color")}${!!g.geometry.userData.pieceInstanced}`).join()}` : geos), [geos]);
   const mats = useMemo(
     () =>
       geos.map(({ geometry, color }) => {
@@ -262,6 +267,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
           growing,
           def.pose ? { length: size, half: poseHalf, across: geometry.hasAttribute("aAcross") } : undefined,
         );
+        if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
             if (!m) continue;

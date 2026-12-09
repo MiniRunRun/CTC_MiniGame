@@ -30,6 +30,9 @@ export interface BuildInput {
   axis: BuildAxis;
   /** Finer faces on cubes, so a gradient across one piece shows (Material → Color = Piece). */
   fine: boolean;
+  /** Pieces only: one shared primitive drawn once per piece (InstancedBufferGeometry) instead of a merged copy per
+   *  piece. Needs the material patch in scene/pieceInstances.ts. */
+  instanced?: boolean;
 }
 
 /** Small deterministic random numbers, so the same settings always give the same pieces. */
@@ -256,6 +259,55 @@ function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THRE
   return out;
 }
 
+/**
+ * Pieces as instances (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md A): the primitive is stored once (the cached
+ * template) and each piece is one record: its matrix (three rows), its color, its ramp start and gradient direction,
+ * and the part's along / across ranges. scene/pieceInstances.ts rebuilds per corner on the GPU what writePieces
+ * writes on the CPU (position, normal, aAlong, aPiece, aAcross), so a stem of ~700 pieces is ~60 KB instead of
+ * ~25 MB, and growing only rewrites those records.
+ */
+function writePiecesInstanced(pieces: Piece[], tpl: THREE.BufferGeometry, axis: BuildAxis, lo: number, span: number): THREE.InstancedBufferGeometry {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute("position", tpl.getAttribute("position"));
+  g.setAttribute("normal", tpl.getAttribute("normal"));
+  if (tpl.index) g.setIndex(tpl.index);
+  const N = pieces.length;
+  const r0 = new Float32Array(N * 4), r1 = new Float32Array(N * 4), r2 = new Float32Array(N * 4);
+  const col = new Float32Array(N * 3), pc = new Float32Array(N * 4), rg = new Float32Array(N * 4), ax = new Float32Array(N);
+  const m = new THREE.Matrix4(), box = new THREE.Box3(), c = new THREE.Vector3();
+  pieces.forEach((p, i) => {
+    m.compose(p.center, p.quat, p.dims);
+    const e = m.elements;
+    r0.set([e[0], e[4], e[8], e[12]], i * 4);
+    r1.set([e[1], e[5], e[9], e[13]], i * 4);
+    r2.set([e[2], e[6], e[10], e[14]], i * 4);
+    p.color.toArray(col, i * 3);
+    pc.set([p.start, p.dir.x, p.dir.y, p.dir.z], i * 4);
+    for (let k = 0; k < 8; k++) box.expandByPoint(c.set(k & 1 ? 0.5 : -0.5, k & 2 ? 0.5 : -0.5, k & 4 ? 0.5 : -0.5).applyMatrix4(m));
+  });
+  // across for blades (axis x) runs over the part's width (z); the pieces' boxes stand in for their corners
+  const zlo = box.isEmpty() ? 0 : box.min.z, zspan = box.isEmpty() ? 1 : box.max.z - box.min.z || 1e-3;
+  for (let i = 0; i < N; i++) {
+    rg.set([lo, span, zlo, zspan], i * 4);
+    ax[i] = axis === "x" ? 0 : axis === "y" ? 1 : 2;
+  }
+  const inst = (a: Float32Array, n: number) => new THREE.InstancedBufferAttribute(a, n);
+  g.setAttribute("iM0", inst(r0, 4));
+  g.setAttribute("iM1", inst(r1, 4));
+  g.setAttribute("iM2", inst(r2, 4));
+  g.setAttribute("color", inst(col, 3));
+  g.setAttribute("iPiece", inst(pc, 4));
+  g.setAttribute("iRange", inst(rg, 4));
+  g.setAttribute("iAxis", inst(ax, 1));
+  g.instanceCount = N;
+  if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3());
+  g.boundingBox = box;
+  g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  // sharedFrom: the template's buffers are not this geometry's to free (scene/Plant.tsx disposeWrapper)
+  g.userData = { pieceInstanced: true, sharedFrom: tpl };
+  return g;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Step 4b: fused — the pieces as ellipsoids, melted
 
@@ -348,6 +400,7 @@ function alongRange(g: THREE.BufferGeometry, along: (p: THREE.Vector3) => number
  * rebuilt parts write their own; for the rest (stem, bud, center, receptacle) it's measured along `axis`.
  */
 export function ensureAlong(g: THREE.BufferGeometry, axis: BuildAxis): THREE.BufferGeometry {
+  if (g.userData.pieceInstanced) return g; // worked out per corner in the shader (scene/pieceInstances.ts)
   ensureAcross(g, axis);
   if (g.getAttribute("aAlong")) return g;
   const along = alongFn(axis);
@@ -385,5 +438,7 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
   const { lo, span } = alongRange(source, along);
   const pieces = placePieces(source, input, span);
   if (input.spec.mode === "fused") return fusePieces(pieces, input.spec, along, lo, span);
-  return writePieces(pieces, template(input.spec.primitive, input.fine), along, lo, span);
+  const tpl = template(input.spec.primitive, input.fine);
+  if (input.instanced) return writePiecesInstanced(pieces, tpl, input.axis, lo, span);
+  return writePieces(pieces, tpl, along, lo, span);
 }
