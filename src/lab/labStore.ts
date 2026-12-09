@@ -7,6 +7,7 @@ import { AURA_DEFAULT, type AuraSpec, DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEF
 import { usePlant } from "../state/store";
 import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
+import { randomRamp } from "../plant/randomRamp";
 
 export interface LabLayer {
   color: ColorSpec;
@@ -165,7 +166,7 @@ interface LabState {
   /** One-click black-and-white print: dark base with a crisp white surface pattern, black tray, Mono effect. */
   monoPrint: () => void;
   swap: () => void;
-  randomize: (what: "all" | "mask" | "styles") => void;
+  randomize: (what: "all" | "mask" | "styles" | "colors") => void;
   save: (name: string) => void;
   load: (i: number) => void;
   /** Start from a built-in starter (STARTERS[i]); also sets the View back to plain. */
@@ -290,6 +291,11 @@ export const useLab = create<LabState>((set, get) => ({
         invert: Math.random() < 0.5,
       };
       if (what === "mask") return { mix: { ...s.mix, ...mask } };
+      if (what === "colors") {
+        // new palettes for A and B, nothing else; a layer on its own colors ("part") switches to Along so they show
+        const recolor = (c: ColorSpec): ColorSpec => ({ ...c, by: c.by === "part" ? "along" : c.by, ramp: randomRamp(Math.max(2, c.ramp.length)) });
+        return { a: { ...s.a, color: recolor(s.a.color) }, mix: { ...s.mix, color: recolor(s.mix.color) } };
+      }
       const a = randomLayer(s.a);
       const b = randomLayer({ color: s.mix.color, material: s.mix.material });
       if (what === "styles") return { a, mix: { ...s.mix, color: b.color, material: b.material } };

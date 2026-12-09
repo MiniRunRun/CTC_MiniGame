@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-09 — Material Lab: randomize color
+
+- Owner: allow randomizing color in the Material Lab.
+- `randomRamp(n)` (new src/plant/randomRamp.ts) builds n colors that belong together:
+  - one random base hue, the others by a random scheme (close neighbours, opposite, or thirds);
+  - saturation varied a little;
+  - lightness running dark → light (or the reverse) along the ramp, so it reads as a gradient.
+- **Random row:** the Lab's top "Random 随机" row has a new "Colors 颜色" button. It gives layers A and B new
+  palettes and changes nothing else. A layer on its own colors ("Part") switches to "Along" so the new colors show.
+- **Each layer's Color:** next to the ramp presets there is "Random 随机" (Lab only), a new palette with the same
+  number of colors for that layer.
+- Checked in my own tab:
+  - The ramp button gave two different 5-color palettes in a row.
+  - "Colors 颜色" turned both layers from own colors into new gradients, and the specimens showed them.
+
 ## 2026-12-09 — Garden dock can grow higher
 
 - Owner, picking "let it grow higher" for the bottom-right panels.

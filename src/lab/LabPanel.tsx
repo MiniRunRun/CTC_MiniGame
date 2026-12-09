@@ -214,6 +214,7 @@ function Toolbar() {
         <button type="button" className="ghost" onClick={() => randomize("all")}>🎲 All 全部</button>
         <button type="button" className="ghost" onClick={() => randomize("styles")}>Styles 风格</button>
         <button type="button" className="ghost" onClick={() => randomize("mask")}>Mask 遮罩</button>
+        <button type="button" className="ghost" title="New color palettes for A and B; nothing else changes" onClick={() => randomize("colors")}>Colors 颜色</button>
       </div>
       <div className="presets">
         <button type="button" className="ghost" onClick={swap}>⇅ Swap A↔B 交换</button>

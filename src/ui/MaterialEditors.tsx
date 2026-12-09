@@ -2,6 +2,7 @@
 // Color 颜色 (ramp + what drives it) and Material Style 风格 with every style's own settings.
 // They only take a value and a setter, so they don't care which store the value lives in.
 import { AuraEditor } from "./AuraEditor";
+import { randomRamp } from "../plant/randomRamp";
 import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
@@ -159,6 +160,11 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
                 {name}
               </button>
             ))}
+            {lab && (
+              <button type="button" className="ghost" title="A new random palette, same number of colors" onClick={() => set({ ramp: randomRamp(c.ramp.length) })}>
+                Random 随机
+              </button>
+            )}
           </div>
           <More id="color" note={changed((c.repeat !== 1 ? 1 : 0) + (c.by === "piece" && c.spread > 0 ? 1 : 0))}>
             <div className="presets">
