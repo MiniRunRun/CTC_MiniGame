@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-08 — Aura 光晕 as a Layer Style (plus the screen effect)
+
+**Done:** The owner pointed out that Aura belongs in Layers, not only in the after-effects (they had said so before), and asked to keep the screen effect as well.
+- **New material:** `MaterialType` gains `"aura"`, built by `scene/auraMaterial.ts`.
+  - Glow body: facing / light → edge → body → core.
+  - Patches: liquid noise bent by Melt, leaning to the lit side, above Amount. Flat color bands inside each patch, from palette 2 to 4.
+  - Dark strokes along the noise's mid line, then grain.
+  - An additive halo shell (like Dream's) so the glow spills past the outline.
+- **Wiring:** `partMaterial.ts` builds it, and its halo where the part allows one. The Style choice in `MaterialEditors.tsx` and the Lab's random styles (`labStore` STYLES) include it.
+- **Settings:** `MaterialSpec.aura` reuses `AuraSpec`, plus `scale` / `light` (material only). `AuraEditor` has a `surface` mode: Halo instead of Spread, Light and Scale instead of Background.
+- **Tuning:** three passes against the reference. Too much pink core → toned down. Patches covering everything → higher threshold. All patches one color → bands inside each patch.
+
+**Checked in a background Lab tab** (A = Aura, B hidden, black tray): red bodies with a halo, sage / beige / lavender patches, dark strokes. No console errors. Build passes.
+
+**Mistake:** while testing I reloaded the owner's own tab while they were using the Builder, which may have lost unsaved Builder changes. From now on I test only in my own background tab.
+
+**Not finished / known issues:**
+- The halo shell has a visible outer edge on thin blades.
+- Flow needs Animation → Pattern, like the other shader styles.
+- Not tried yet on a Builder flower part.
+
+**Next:** Owner tuning; maybe an "Aura" Lab starter (black tray).
+
 ## 2026-12-08 — Aura 光晕 screen effect (owner's red-head reference)
 
 **Done:** The owner sent a reference: a red glowing head on black with hard-edged cool patches inside, and asked how to make it in the Lab. Then they asked for it to be built.

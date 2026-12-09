@@ -1,4 +1,4 @@
-// Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra / frost / heat) + its Color into three.js materials.
+// Turns one part's MaterialSpec (natural / pearl / dream / glitch / hydra / frost / heat / aura) + its Color into three.js materials.
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import * as THREE from "three";
 import { GLASS_IOR_DEFAULT, PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
@@ -24,6 +24,7 @@ import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
 import { makeFrostMaterial } from "./frostMaterial";
 import { makeHeatMaterial } from "./heatMaterial";
+import { makeAuraMaterial } from "./auraMaterial";
 import { applyNaturalMotion } from "./naturalMotion";
 import { patchShader, patternTime } from "./shaderPatch";
 
@@ -186,6 +187,13 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     if (m.dream.halo > 0 && o.haloGeometry) {
       halo = makeDreamMaterial(m.dream, { ...info, halo: true, center: geometryCenter(o.haloGeometry) });
     }
+    return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
+  }
+
+  if (m.type === "aura") {
+    const info = { size: o.size, doubleSide: o.doubleSide };
+    const material = makeAuraMaterial(m.aura, info);
+    const halo = (m.aura?.glow ?? 0.6) > 0 && o.haloGeometry ? makeAuraMaterial(m.aura, { ...info, halo: true, center: geometryCenter(o.haloGeometry) }) : null;
     return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
   }
 

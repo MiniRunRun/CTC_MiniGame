@@ -204,7 +204,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  */
 /** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
-export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1" | "airbrush";
+export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "aura" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1" | "airbrush";
 
 /** Settings shared by the drawn looks (scene/look.ts). */
 export interface LookSpec {
@@ -416,6 +416,7 @@ export interface MaterialSpec {
   pearl: PearlSpec; // used when type = "pearl"
   dream: DreamSpec; // used when type = "dream"
   glitch: GlitchSpec; // used when type = "glitch"
+  aura?: AuraSpec; // used when type = "aura" (Aura 光晕, scene/auraMaterial.ts); missing = AURA_DEFAULT
   heat?: HeatSpec; // used when type = "heat" (Heat 热感, scene/heatMaterial.ts); missing = HEAT_DEFAULT
   frost?: FrostSpec; // used when type = "frost" (Frosted Dream 磨砂梦幻, scene/frostMaterial.ts); missing = FROST_DEFAULT
   hydra?: GlitchFxSpec; // used when type = "hydra" (Hydra 故障纹理, scene/hydraMaterial.ts); missing = HYDRA_MATERIAL_DEFAULT
@@ -594,6 +595,9 @@ export interface AuraSpec {
   opacity: number; // 0 – 1 how solid the patches are
   flow: number; // 0 – 1 patches drift and change shape over time
   grain: number; // 0 – 1
+  // Material only (Style Aura 光晕, scene/auraMaterial.ts); the screen effect ignores them. glow = halo shell size there.
+  scale?: number; // 0.5 – 8 patch size (bigger = smaller patches); missing = 2.5
+  light?: number; // 0 (glow = facing you) – 1 (glow = lit side); missing = 0.35
 }
 export const AURA_DEFAULT: AuraSpec = {
   glow: 0.6, strength: 1.1, glowRamp: ["#6a0a1c", "#e3213f", "#ff5c9e"], background: "#0b0b0b",

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Reference looks are Layer Styles first; Aura is both
+
+**Choice:** Aura 光晕 is a Style 风格 in Layers A / B and on every flower part (`scene/auraMaterial.ts`). The screen effect version (`scene/auraFx.ts`) stays too. Future looks from the owner's references start as a Layer Style.
+**Why:** The owner has said several times that new looks belong in Layers, not only in the after-effects (后期). A Style can be layered, masked with Mix and sent to parts. A material can't paint the background, so the glow past the outline is a halo shell (like Dream's), added on top.
+**Alternatives considered:** Screen effect only (the first Aura, rejected by the owner).
+
 ## 2026-12-08 — UI motion is tuned in the browser (#motion), saved to motion.json
 
 **Choice:** Button motion numbers are CSS variables, saved in `src/play/motion.json` and tuned on the owner-only `#motion` page beside the real controls. In dev, Save writes the file.

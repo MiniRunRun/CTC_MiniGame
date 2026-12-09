@@ -180,7 +180,7 @@ interface LabState {
   reset: () => void;
 }
 
-const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"];
+const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "aura", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"];
 const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
 const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];

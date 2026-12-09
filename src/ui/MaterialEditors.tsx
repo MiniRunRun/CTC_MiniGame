@@ -1,6 +1,7 @@
 // Material editors (材质编辑), shared by the Garden panel (one per part) and the Lab (A and B layers):
 // Color 颜色 (ramp + what drives it) and Material Style 风格 with every style's own settings.
 // They only take a value and a setter, so they don't care which store the value lives in.
+import { AuraEditor } from "./AuraEditor";
 import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
@@ -12,7 +13,7 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { AURA_DEFAULT, AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
 import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
@@ -214,6 +215,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "hydra", label: "Hydra 故障纹理" },
           { value: "frost", label: "Frost 磨砂梦幻" },
           { value: "heat", label: "Heat 热感" },
+          { value: "aura", label: "Aura 光晕" },
           { value: "halftone", label: "Halftone 网点" },
           { value: "dither", label: "Dither 抖动" },
           { value: "paint", label: "Paint 绘画" },
@@ -270,6 +272,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
       {m.type === "dream" && <DreamControls d={m.dream} set={setDream} halo={halo} />}
       {m.type === "glitch" && <GlitchControls g={m.glitch} set={setGlitch} />}
       {m.type === "heat" && <HeatControls h={{ ...HEAT_DEFAULT, ...m.heat }} set={(patch) => set({ heat: { ...HEAT_DEFAULT, ...latest().heat, ...patch } })} />}
+      {m.type === "aura" && <AuraEditor surface a={{ ...AURA_DEFAULT, ...m.aura }} set={(patch) => set({ aura: { ...AURA_DEFAULT, ...latest().aura, ...patch } })} />}
       {m.type === "frost" && <FrostControls f={{ ...FROST_DEFAULT, ...m.frost }} set={(patch) => set({ frost: { ...FROST_DEFAULT, ...latest().frost, ...patch } })} />}
       {m.type === "hydra" && (
         <GlitchFxEditor surface g={m.hydra ?? HYDRA_MATERIAL_DEFAULT} set={(patch) => set({ hydra: { ...(latest().hydra ?? HYDRA_MATERIAL_DEFAULT), ...patch } })} />
