@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Text centered in its block
+
+- The owner asked for the text to be centered (居中). Text in pills, heads, tabs, Parts / Structure buttons, option
+  buttons, chips, tool tiles and the Classification title is now centered both ways. The padding stays: 26 px at the sides of pills, heads and tabs,
+  13 px for buttons inside panels. Advanced slider labels stay on the left, beside their tracks.
+
 ## 2026-12-08 — Text placed in its color block like the reference
 
 - The owner meant how the text sits in its color block. As in the reference, text is now left-aligned and vertically

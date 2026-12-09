@@ -348,26 +348,26 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-thumb-baker { position: fixed; left: -9999px; top: 0; width: 168px; height: 168px; pointer-events: none; }
 
 /* ── Text in its color block, after the owner's reference (2026-12-08) ──
-   Text sits left in its block, vertically centered, inset by --inset (26 px: the reference's inset, about twice the
-   text size) from the block's left edge. Inside panels the buttons are a half-inset from the panel edge and carry
-   the other half themselves, so button text lines up with the panel's own title on the same 26 px line. */
+   Text sits in the middle of its block, both ways (owner: 居中). Blocks keep the reference's padding: --inset
+   (26 px, about twice the text size) at the sides of pills, heads and tabs, --half (13 px) for buttons inside
+   panels. Slider labels in Advanced stay on the left, beside their tracks. */
 .pl-app { --inset: 26px; --half: 13px; }
-.ed-head, .ed-tab { place-items: center start; padding: 0 var(--inset); }
+.ed-head, .ed-tab { place-items: center; padding: 0 var(--inset); text-align: center; }
 .ed-tab { width: 74%; }
 .ed-body { padding: var(--half); }
 .ed-sec.grow .ed-body { padding: var(--half) var(--inset) calc(var(--m) * 4); }
-.ed-grid button, .pl-app .choice button { text-align: left; padding: 0 var(--half); }
+.ed-grid button, .pl-app .choice button { text-align: center; padding: 0 var(--half); }
 .pl-app .choice button { min-height: 32px; }
 .ed-style-scroll { padding: var(--half) var(--half) calc(var(--m) * 4); }
-.ed-name, .ed-save { text-align: left; padding: 0 var(--inset); }
+.ed-name, .ed-save { text-align: center; padding: 0 var(--inset); }
 .ed-class { padding: 0 var(--half) var(--half); grid-template-rows: var(--block) 1fr; gap: 0; }
-.ed-class > span { justify-self: start; align-self: center; padding-left: var(--half); }
+.ed-class > span { justify-self: center; align-self: center; }
 .ed-data { padding: 0 var(--inset); }
 .ed-navpill { justify-content: space-between; padding: 0 var(--half); box-sizing: border-box; }
-.pl-pill, .pl-arrow { justify-content: flex-start; padding: 0 var(--inset); }
+.pl-pill, .pl-arrow { justify-content: center; padding: 0 var(--inset); }
 .pl-arrow, .pl-help { justify-content: center; padding: 0; }
-.pl-name { text-align: left; padding: 0 var(--inset); }
+.pl-name { text-align: center; padding: 0 var(--inset); }
 .pl-float, .pl-side { padding: var(--inset); gap: var(--half); }
-.pl-chip, .pl-chip > button { padding: 0 var(--half); min-height: 32px; }
-.pl-tools button { text-align: left; padding: 0 var(--half); }
+.pl-chip, .pl-chip > button { padding: 0 var(--half); min-height: 32px; justify-content: center; }
+.pl-tools button { text-align: center; padding: 0 var(--half); }
 .pl-tip { padding: var(--half) var(--half) var(--half) var(--inset); }
