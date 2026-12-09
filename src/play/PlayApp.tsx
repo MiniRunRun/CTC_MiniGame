@@ -23,12 +23,13 @@ function Help() {
   );
 }
 
-// Liquid-glass buttons: tell the hovered pill where the pointer is, so its light spot (::after)
+// Liquid-glass buttons: tell the hovered button (pills and the small controls) where the pointer is, so its light spot (::after)
 // follows it and its gloss band leans toward it (see play.css "Liquid-glass interaction").
+const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button";
 function useGlassPointer() {
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
-      const el = (e.target as Element | null)?.closest?.(".pl-pill, .pl-arrow, .pl-help") as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest?.(GLASS) as HTMLElement | null;
       if (!el) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;

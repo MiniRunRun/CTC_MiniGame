@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: liquid-glass hover on every control
+
+**Done:** The owner said yes to the same liquid-glass hover everywhere. The green hover glow is gone from:
+- chips, the tool tiles (Plant/Select/Clean, Species/Scene/Light/Filter) and the weather dial;
+- the editor's small buttons (`.ghost`, pattern picker).
+
+These now swell and lift on hover, show a light spot that follows the pointer, and squish when pressed. Recipe tiles swell and lift. Slider knobs grow on hover. `useGlassPointer` in `PlayApp.tsx` covers these controls too. The recipe grid got 6 px padding so swollen tiles aren't clipped.
+
+Green stays only for what is picked (`.on` chips and tools, the dial while open, the selected flower part, the timeline thumb). Checked in a background tab at 1280×800: the dial and tool tiles scale and show the spot, with no green on hover. Build passes.
+**Not finished / known issues:** The editor screen's chips and recipe tiles were not hovered in the browser (same rules, not seen).
+**Next:** Owner feedback on the feel.
+
 ## 2026-12-08 — Player site: liquid-glass hover on the pills
 
 **Done:** The owner asked for no outer glow on hover and a liquid-glass feel instead. Pills, ◀ ▶ arrows and "?" (`src/play/play.css`, "Liquid-glass interaction") now:
