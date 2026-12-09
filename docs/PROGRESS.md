@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-09 — Material Lab: flower preview and one-click random colors
+
+- Owner: random all parts needs a preview, and a global control to randomize the colors in one click instead of one
+  part at a time.
+- **Flower preview:** the Lab (LabView.tsx) has a live preview of the flower in the bottom-right corner, turning
+  slowly. It is framed to fit and re-framed after every change, and can be folded away.
+  - Send, Send to all parts, 🎲 Random all parts and the new button show their result there right away.
+  - It is `PlantPreview` in play/Thumbs.tsx, which shares the thumbnails' camera fit with more margin for parts
+    swinging round.
+- **🎨 Random colors 一键随机颜色:** next to "Random all parts". Every part of the flower and its Mix layer gets a
+  new random palette (`randomRamp`); materials and everything else stay.
+  - A part on its own colors switches to "Along" so the new colors show.
+  - Undo 撤销 puts them all back, and the footer note says "Every part got new colors".
+- Checked in my own tab:
+  - The preview canvas is there and shows the whole flower.
+  - Random colors recolored it with no errors, and Random all parts updated it too.
+  - A first version clipped the flower head as it turned; fixed with more margin.
+
 ## 2026-12-09 — Scatter death: dry up first, then scatter
 
 - Owner: when it dies, it should first dry up, then scatter (先干枯再散落).

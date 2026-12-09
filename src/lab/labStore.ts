@@ -178,6 +178,8 @@ interface LabState {
   sendToAll: () => void;
   /** Every part of the flower gets its own random texture: style, colors, pattern, layer B and mask (one Undo). */
   randomizeParts: () => void;
+  /** Every part of the flower (and its Mix layer) gets a new random color palette; nothing else changes. */
+  randomizePartColors: () => void;
   /** Put back what the part had before the last Send. */
   undoSend: () => void;
   /** Start from what a flower part has now. */
@@ -334,6 +336,18 @@ export const useLab = create<LabState>((set, get) => ({
       setPart(part, "mix", { ...cur.mix, ...randomMask(), on: Math.random() < 0.6, color: b.color, material: b.material });
     }
     set({ lastSent: { what: "random", prev } });
+  },
+  randomizePartColors: () => {
+    // owner, 2026-12-09: one click for the colors of the whole flower, instead of one part at a time
+    const prev = snapshot(PART_NAMES);
+    const setPart = usePlant.getState().setPart;
+    const recolor = (c: ColorSpec): ColorSpec => ({ ...c, by: c.by === "part" ? "along" : c.by, ramp: randomRamp(Math.max(2, c.ramp.length)) });
+    for (const part of PART_NAMES) {
+      const cur = usePlant.getState().spec.parts[part];
+      setPart(part, "color", recolor(cur.color));
+      setPart(part, "mix", { ...cur.mix, color: recolor(cur.mix.color) });
+    }
+    set({ lastSent: { what: "colors", prev } });
   },
   undoSend: () => {
     const l = get().lastSent;

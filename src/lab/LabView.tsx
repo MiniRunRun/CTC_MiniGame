@@ -2,7 +2,7 @@
 // turning, with the View 预览 settings (spin, background) floating over it. Each specimen runs the same material pipeline as a flower part (partMaterial.ts buildPartMaterials:
 // material A + Mix layer B + Dream halo), so what you see here is what the flower gets.
 import { ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -16,6 +16,8 @@ import type { AnimKind, PlantMotion } from "../scene/animation";
 import { useLab } from "./labStore";
 import Effects from "../scene/Effects";
 import { ColorPicker, Slider } from "../ui/controls";
+import { PlantPreview } from "../play/Thumbs";
+import { usePlant } from "../state/store";
 
 interface Specimen {
   name: string;
@@ -133,6 +135,22 @@ export default function LabView() {
         <OrbitControls target={[0, 0, 0]} minDistance={0.3} maxDistance={4} enablePan={false} />
       </Canvas>
       <ViewControls />
+      <FlowerPreview />
+    </div>
+  );
+}
+
+/** The flower the Lab sends to (owner, 2026-12-09): a small live preview in the corner, so Send, Random all parts and
+ *  Random colors show their result right here. It can be folded away. */
+function FlowerPreview() {
+  const spec = usePlant((st) => st.spec);
+  const [open, setOpen] = useState(true);
+  return (
+    <div className={open ? "lab-preview open" : "lab-preview"}>
+      <button type="button" className="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? "Flower preview 花的预览 ▾" : "Flower preview 花的预览 ▸"}
+      </button>
+      {open && <div className="lab-preview-view"><PlantPreview spec={spec} /></div>}
     </div>
   );
 }

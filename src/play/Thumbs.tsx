@@ -13,13 +13,13 @@ const SIZE = 168; // px, 2× the 84 px tile
 const FRAMES = 12; // let materials and textures settle before the snapshot
 
 /** Points the camera at the plant's bounds: a 3/4 view from slightly above. */
-function fitCamera(camera: THREE.Camera, obj: THREE.Object3D) {
+function fitCamera(camera: THREE.Camera, obj: THREE.Object3D, margin = 1.1) {
   const box = new THREE.Box3().setFromObject(obj);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const cam = camera as THREE.PerspectiveCamera;
   const r = Math.max(size.y, Math.hypot(size.x, size.z)) * 0.5 || 0.5;
-  const dist = (r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.1;
+  const dist = (r / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * margin;
   const dir = new THREE.Vector3(0.45, 0.3, 0.84).normalize();
   cam.position.copy(center).addScaledVector(dir, dist);
   cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
@@ -89,5 +89,30 @@ export function TileSpin({ spec, rect, onReady }: { spec: PlantSpec; rect: DOMRe
       </Canvas>
     </div>,
     document.body,
+  );
+}
+
+/** A live view of a plant that turns slowly, framed to fit it (re-framed whenever the plant changes). Used by the
+ *  Material Lab's flower preview (owner, 2026-12-09: "show me a preview when randomizing all parts"). */
+function Refit({ spec }: { spec: PlantSpec }) {
+  const { camera, scene } = useThree();
+  const n = useRef(0);
+  useEffect(() => { n.current = 0; }, [spec]);
+  useFrame((_, dt) => {
+    const g = scene.getObjectByName("preview");
+    if (!g) return;
+    n.current += 1;
+    if (n.current === 3) { const r = g.rotation.y; g.rotation.y = 0; fitCamera(camera, g, 1.45); g.rotation.y = r; } // room for parts swinging round as it turns
+    g.rotation.y += (Math.min(dt, 0.05) * Math.PI * 2) / 14;
+  });
+  return null;
+}
+export function PlantPreview({ spec }: { spec: PlantSpec }) {
+  return (
+    <Canvas gl={{ alpha: true }} camera={{ fov: 36 }} dpr={[1, 2]}>
+      <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
+      <group name="preview"><PlantView spec={spec} /></group>
+      <Refit spec={spec} />
+    </Canvas>
   );
 }

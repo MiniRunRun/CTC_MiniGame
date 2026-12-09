@@ -284,6 +284,7 @@ function RecipesSection() {
 function sentNote(what: string) {
   if (what === "all") return "Sent to all parts 已用到所有部位";
   if (what === "random") return "Every part got a random texture 所有部位已随机";
+  if (what === "colors") return "Every part got new colors 所有部位已换颜色";
   const part = what.replace("one:", "") as PartName;
   return `Sent to ${PART_LABEL[part] ?? part} 已发送`;
 }
@@ -318,10 +319,11 @@ function UseFooter() {
       <div className="presets">
         <button type="button" className="ghost" title="Color + Material + Mix + Motion → every part of the flower" onClick={lab.sendToAll}>Send to all parts 用到所有部位 →</button>
         <button type="button" className="ghost" title="Every part of the flower gets its own random texture (the experiment here is not changed)" onClick={lab.randomizeParts}>🎲 Random all parts 所有部位随机</button>
+        <button type="button" className="ghost" title="Every part of the flower gets a new random color palette in one click; materials and the rest stay" onClick={lab.randomizePartColors}>🎨 Random colors 一键随机颜色</button>
       </div>
       {lab.lastSent && (
         <div className="presets">
-          <span className="hint">{sentNote(lab.lastSent.what)} · see it in the Garden tab</span>
+          <span className="hint">{sentNote(lab.lastSent.what)} · see it in the flower preview</span>
           <button type="button" className="ghost" onClick={lab.undoSend}>Undo 撤销</button>
         </div>
       )}
