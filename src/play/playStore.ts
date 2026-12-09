@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { PlantSpec } from "../plant/spec";
 import { CLASSES } from "../plant/taxonomy";
 import { usePlant } from "../state/store";
+import STARTERS from "./starters.json";
 
 export type Screen = "title" | "construct" | "edit" | "garden";
 
@@ -25,8 +26,11 @@ const newId = () => `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e4
 /** A flower is stored finished (growth off); the editor and the garden switch growth on themselves. */
 const clean = (spec: PlantSpec): PlantSpec => ({ ...spec, growth: { ...spec.growth, on: false, day: 0 } });
 
-/** First visit: three example flowers, so the Construct row isn't empty. */
+/** First visit: the owner's default flowers (starters.json, set from the Builder's "My presets"), so the
+ *  Construct row isn't empty. If that file is empty, one example per family: asteraceae, orchidaceae, liliaceae. */
 function starters(): Flower[] {
+  const own = (STARTERS as { name: string; spec: PlantSpec }[]).map((f, i) => ({ id: newId() + "s" + i, name: f.name, spec: clean(f.spec) }));
+  if (own.length) return own;
   return ["asteraceae", "orchidaceae", "liliaceae"].flatMap((id) => {
     const c = CLASSES.find((x) => x.id === id);
     return c ? [{ id: newId() + id, name: c.zh.replace(/科$/, "") + "花", spec: clean(c.preset) }] : [];

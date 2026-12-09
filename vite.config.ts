@@ -6,33 +6,47 @@ import react from "@vitejs/plugin-react";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Dev only: the #motion page POSTs its tuned values here and they are written to src/play/motion.json.
-// configureServer runs only under `vite` (dev), so the built site has no such endpoint.
-function motionSave(): Plugin {
-  const file = fileURLToPath(new URL("./src/play/motion.json", import.meta.url));
+// Dev only: owner pages POST here and the body is written into a file under src/play/, so the saved
+// values become the site's real settings once committed. configureServer runs only under `vite` (dev),
+// so the built site has no such endpoints.
+//   /__motion   — the #motion page's tuned numbers  → src/play/motion.json
+//   /__starters — Builder "My presets" → the player's first Construct flowers → src/play/starters.json
+const isFlowerList = (d: unknown) =>
+  Array.isArray(d) && d.every((f) => f && typeof f.name === "string" && f.spec && typeof f.spec === "object");
+const isNumbers = (d: unknown) =>
+  !!d && typeof d === "object" && Object.values(d as object).every((v) => typeof v === "number" && Number.isFinite(v));
+
+function devSave(): Plugin {
+  const routes: Record<string, { file: string; ok: (d: unknown) => boolean }> = {
+    "/__motion": { file: "./src/play/motion.json", ok: isNumbers },
+    "/__starters": { file: "./src/play/starters.json", ok: isFlowerList },
+  };
   return {
-    name: "motion-save",
+    name: "dev-save",
     configureServer(server) {
-      server.middlewares.use("/__motion", (req, res) => {
-        if (req.method !== "POST") { res.statusCode = 405; res.end(); return; }
-        let body = "";
-        req.on("data", (c) => (body += c));
-        req.on("end", () => {
-          try {
-            const data = JSON.parse(body) as Record<string, unknown>;
-            if (!Object.values(data).every((v) => typeof v === "number" && Number.isFinite(v))) throw new Error("numbers only");
-            writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
-            res.end("ok");
-          } catch (e) { res.statusCode = 400; res.end(String(e)); }
+      for (const [route, { file, ok }] of Object.entries(routes)) {
+        const path = fileURLToPath(new URL(file, import.meta.url));
+        server.middlewares.use(route, (req, res) => {
+          if (req.method !== "POST") { res.statusCode = 405; res.end(); return; }
+          let body = "";
+          req.on("data", (c) => (body += c));
+          req.on("end", () => {
+            try {
+              const data: unknown = JSON.parse(body);
+              if (!ok(data)) throw new Error("unexpected shape");
+              writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
+              res.end("ok");
+            } catch (e) { res.statusCode = 400; res.end(String(e)); }
+          });
         });
-      });
+      }
     },
   };
 }
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), motionSave()],
+  plugins: [react(), devSave()],
   // Pre-bundle these up front. Otherwise Vite discovers them mid-session and the dev page can load
   // two copies of React ("Invalid hook call"). If that happens anyway: stop the dev server,
   // delete node_modules/.vite, start again.

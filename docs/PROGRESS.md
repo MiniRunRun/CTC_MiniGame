@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-08 — Construct starts with the owner's presets 1, 2, 3
+
+**Done:** The owner asked for their Builder presets "1", "2" and "3" to be the Construct defaults.
+- **The flowers:** they now live in `src/play/starters.json` (copied from this browser's `ctc-presets-v1`, no images inside). `playStore.starters()` uses them for a new player and falls back to the old one-per-family flowers if the file is empty.
+- **Builder button:** under My presets, a dev-only "→ Player defaults 设为玩家默认花" writes the current saved presets to `starters.json`, so the owner can change the defaults again.
+- **Dev save:** the `vite.config.ts` endpoint is now `devSave` with two routes: `/__motion` (numbers only) and `/__starters` (a list of `{name, spec}`).
+
+**Checked in a background tab:** I backed up the owner's `ctc-player-v1`, removed it and reloaded. Construct showed 1 / 2 / 3 with the flowers drawn and no console errors. Then I restored the backup and checked it was byte-identical (菊花, 兰花, 百合花, 菊 4). Build passes.
+
+**Not finished / known issues:**
+- Defaults apply only to players with no saved flowers. Anyone (the owner included) who already has a Construct row keeps theirs.
+- The flower names are "1", "2", "3", exactly as saved.
+- `starters.json` is about 140 KB, bundled into the site.
+
+**Next:** Give the flowers real names if the owner wants; maybe a "reset to defaults" for players.
+
 ## 2026-12-08 — #motion page: tune the player buttons' motion live
 
 **Done:** The owner asked how to design UI motion. The answer: Figma for screen flow, Rive for animated assets, and fine-tuning of micro-interactions in the browser. They then asked for a tuning page.

@@ -36,6 +36,19 @@ export function LevelBar({ label, v, color }: { label: string; v: number; color:
   );
 }
 
+/** Dev only: write these presets to src/play/starters.json (vite.config.ts), the flowers a new player starts with
+ *  in Construct. Commit the file to put them live. */
+function StartersButton({ list }: { list: { name: string; spec: unknown }[] }) {
+  const [msg, setMsg] = useState("");
+  const send = async () => {
+    try {
+      const r = await fetch("/__starters", { method: "POST", body: JSON.stringify(list.map((p) => ({ name: p.name, spec: p.spec }))) });
+      setMsg(r.ok ? "✓" : `✗ ${r.status}`);
+    } catch { setMsg("✗"); }
+  };
+  return <button type="button" className="ghost" title="Write these to src/play/starters.json: the flowers a new player starts with in Construct" onClick={send}>→ Player defaults 设为玩家默认花 {msg}</button>;
+}
+
 /** My presets 我的预设: save the current plant by name; saved ones load here and are seeds in the Digital Garden. */
 function SavedPresets() {
   const { list, save, remove } = usePresets();
@@ -62,6 +75,7 @@ function SavedPresets() {
             </span>
           ))}
           <button type="button" className="ghost" onClick={() => exportPresets(list)}>Export JSON 导出</button>
+          {import.meta.env.DEV && <StartersButton list={list} />}
         </div>
       )}
     </div>
