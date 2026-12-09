@@ -470,8 +470,8 @@ export function TickTimeline({ value, max, step, label, onChange, onRelease, mar
     return () => ro.disconnect();
   }, []);
   // Owner, 2026-12-09: every line the same thickness, the same spacing. The gap and the line width are whole device
-  // pixels (about 24 and 1.5 bar px), and the ruler's shift is snapped so each tick starts on a whole device pixel.
-  const GAP = Math.max(4, Math.round(24 * px.k)) / px.k;
+  // pixels (about 48 and 1.5 bar px), and the ruler's shift is snapped so each tick starts on a whole device pixel.
+  const GAP = Math.max(4, Math.round(48 * px.k)) / px.k; // owner: fewer ticks, all light grey
   const LINE = Math.max(1, Math.round(1.5 * px.k)) / px.k;
   const count = Math.max(2, Math.round((w * 2) / GAP) + 1);
   const span = (count - 1) * GAP; // ruler length in the bar's own px, a whole number of gaps (about twice the bar)
@@ -527,7 +527,7 @@ export function TickTimeline({ value, max, step, label, onChange, onRelease, mar
         }}>
         <div className="ed-ruler" style={{ width: span, ["--line" as string]: `${LINE}px`, transform: `translateX(${snap(mid - f * span)}px)` }}>
           {Array.from({ length: count }, (_, i) => (
-            <span key={i} className={i / (count - 1) <= f + 1e-6 ? "ed-tick past" : "ed-tick"} style={{ left: i * GAP }} />
+            <span key={i} className="ed-tick" style={{ left: i * GAP }} />
           ))}
           {named.map((m) => (
             <span key={m.at} className={m === named.find((x) => x.at === stage?.at) ? "ed-mark on" : "ed-mark"}

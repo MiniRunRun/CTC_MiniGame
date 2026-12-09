@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline: all ticks light grey, half as many
+
+- Owner: make them all light grey, and fewer of them.
+- Ruler ticks are all #dadada; the black "past" colouring is gone. The needle stays black.
+- The gap is now about 48 bar px instead of 24, so there are half as many ticks. It is still whole device pixels.
+- Not re-checked in the browser: two values changed in code already checked below.
+
 ## 2026-12-09 — Timeline: every line the same thickness and spacing
 
 - Owner: keep the grey lines the same thickness and evenly spaced.
