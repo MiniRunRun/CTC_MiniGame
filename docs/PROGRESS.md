@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-09 — All text medium, never bold
+
+- The owner asked for medium, not bold. Every text on the player site is now weight 500 (`.pl-app *` rule). Only the garden's striped
+  title keeps its heavy cut. Measured in the editor: all 177 visible texts are 500.
+
 ## 2026-12-09 — One 8 px inner edge in every panel block
 
 - The small gap around the Parts buttons (8 px left, right and top, `--edge`) is now the inner edge of every panel

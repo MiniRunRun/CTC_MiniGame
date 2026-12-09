@@ -397,3 +397,5 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-style-scroll { padding: var(--edge) var(--edge) calc(var(--m) * 4); }
 .ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { padding-left: var(--edge); }
 .ed .ed-adv .ctl > .ctl-label { padding-left: var(--edge); }
+/* Text weight (owner, 2026-12-09): all text is medium (500), never bold. Only the garden's striped title keeps its heavy cut. */
+.pl-app *:not(.pl-header b) { font-weight: 500 !important; }
