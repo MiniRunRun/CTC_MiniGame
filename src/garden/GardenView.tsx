@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
-import { PlantView } from "../scene/Plant";
+import { PlantClockContext, PlantView } from "../scene/Plant";
 import PhotoPost from "../scene/PhotoPost";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
@@ -37,6 +37,12 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
     }),
     [kind, plantAnimation, timing, info.cycle, day, speed],
   );
+  // Its own animation clock, from its id: a start somewhere in the first ~minute and a pace of 0.85–1.15×, so
+  // neighbours never sway in step.
+  const clock = useMemo(() => {
+    const h = (k: number) => Math.abs(Math.sin(p.id * 12.9898 + k * 78.233) * 43758.5453) % 1;
+    return { offset: h(1) * 60, rate: 0.85 + h(2) * 0.3 };
+  }, [p.id]);
   // Select tool (player garden): a click picks this plant; the picked one gets a ring at its foot.
   const selecting = useGarden((s) => s.brush.mode === "select");
   const picked = useGarden((s) => s.selected === p.id);
@@ -47,7 +53,9 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
       scale={p.scale}
       onClick={selecting ? (e) => { e.stopPropagation(); useGarden.getState().select(p.id); } : undefined}
     >
-      <PlantView spec={spec} />
+      <PlantClockContext.Provider value={clock}>
+        <PlantView spec={spec} />
+      </PlantClockContext.Provider>
       {picked && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={10}>
           <ringGeometry args={[0.16, 0.19, 48]} />

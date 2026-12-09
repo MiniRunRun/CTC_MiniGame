@@ -38,6 +38,10 @@ export interface PartPick {
 }
 export const PartPickContext = createContext<PartPick | null>(null);
 
+/** This plant's own animation clock: its time = shared time × rate + offset. A garden full of plants on one clock
+ *  sways in perfect step, which looks wrong (owner, 2026-12-09), so each garden plant gets its own (GardenView). */
+export const PlantClockContext = createContext<{ offset: number; rate: number }>({ offset: 0, rate: 1 });
+
 /** The glow laid over a hovered / selected part: same geometry and copies, drawn on top (it does not follow
  * shader motion such as wind, so it can sit a little off a swaying part). */
 const GLOW = {
@@ -205,9 +209,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
 
   // Animation clocks (see animation.ts), pattern / mask flow, screen size: partMaterial.ts tickMaterials.
+  const clock = useContext(PlantClockContext);
   useFrame((state) => {
     state.gl.getDrawingBufferSize(bufferSize);
-    tickMaterials(mats, state.clock.elapsedTime, bufferSize);
+    tickMaterials(mats, state.clock.elapsedTime * clock.rate + clock.offset, bufferSize);
   });
 
   // Meshes drawn once (stem, roots) dry up with the whole plant.

@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden plants sway out of step
+
+- Every plant's materials ran on the one shared clock, so a whole garden swayed in perfect step, which looked eerie.
+- New `PlantClockContext` (scene/Plant.tsx): a plant's animation time is shared time × rate + offset. In the garden
+  (`GardenPlantView`) each plant takes, from its id, an offset of 0–60 s and a pace of 0.85–1.15×. This covers wind,
+  sway, pulse, glitch and pattern flow. The builder and editor keep the default (offset 0, rate 1).
+- tsc and build pass. Plants were sown in #digital, but the motion wasn't watched on screen: the tab was in the
+  background, where animation doesn't run.
+
 ## 2026-12-09 — Older garden plants spread out; no hover enlarging
 
 - The owner felt growth and dissolving were in step again. Their saved garden showed why: 45 of 51 plants were sown
