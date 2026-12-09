@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Research: the garden Control System spec
+
+- **Done:** checked the owner's "Digital Garden — Control System" spec against the engine; written up in
+  docs/CONTROL_SYSTEM_RESEARCH.md.
+  - Verdict: good direction (the environment shapes plants instead of killing them) and it fits today's engine.
+  - Changes recommended before building:
+    - Build the event log first: history, timeline scrubbing and undo all depend on how environment changes are
+      stored.
+    - The environment acts only through per-plant numbers (layout / assembly, stem rings, the batch's per-plant
+      row), never by rebuilding part meshes. So "leaf thickness" and "petal volume" become leaf turgor and petal
+      cup.
+    - The owner decides how far "no death" goes.
+  - Recommended design: an event log plus pure-function growth; each organ takes its shape from the environment
+    on its birth day; a 64×64 environment field for the brushes; a wind-field texture for sway.
+- **Next:** owner answers the 4 open questions in §7, then step 1 (event log, plant seeds, no environment death).
+
 ## 2026-12-09 — D: garden stems drawn in the shader
 
 - **Done:** owner: "Yes, do D". In the garden, a Smooth stem is no longer built as a mesh each time its plant grows.
