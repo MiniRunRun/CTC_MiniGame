@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-09 — Slider knobs all the same thickness
+
+- Every slider knob on the player site is now a 2 px black line (was 1.5 px, which rendered unevenly when zoomed).
+  Hover makes it taller only, never thicker: the shared rule used to make it 2× wider.
+
 ## 2026-12-09 — Shape preview pad in the flat look
 
 - `ui/DrawPad.tsx`: inside the player site (`.pl-app`), the shape preview draws a #d9d9d9 silhouette with no
