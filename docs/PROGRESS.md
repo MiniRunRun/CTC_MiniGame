@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-09 — Scatter death: yellow while the petals blow, then wither, then dissolve
+
+- Owner: the dying steps are yellowing while the petals blow away, then withering, then dissolving.
+- New order in `makeGrower` (growth.ts):
+  1. From the end of life the plant starts to yellow, and at the same time the petals blow away. Each flower goes
+     at its own fade day, or at the end of life (upper ones a little later).
+  2. The plant withers (browns and droops) until it is fully dry at 70% into the decline.
+  3. From there it dissolves from the top down, gone at the end.
+- Before, it dried completely first and only then scattered.
+- Checked with a script (Asteraceae timing, life 120, decline 20; % = how far into the decline):
+
+  | Into decline | Yellowing | Petals blown | Droop | Dissolve |
+  |---|---|---|---|---|
+  | 0% | 0 | 0.17 | – | – |
+  | 25% | 0.37 | 1.00 (gone) | 0 | 0 |
+  | 50% | 0.84 | – | 0.51 | 0 |
+  | 70% | 1.00 | – | 1.00 | 0 |
+  | 85% | – | – | – | 0.5 |
+  | 100% | – | – | – | 1 |
+
+- Builder's Growing State hint updated. Not yet watched in the browser.
+
 ## 2026-12-09 — Garden: Clear all button; seed shaders compiled ahead of time
 
 - **Clear all (owner: "clear the garden, and add a button that clears all plants"):**

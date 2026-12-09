@@ -158,7 +158,7 @@ export function GrowthControls() {
             ]}
             onChange={(death) => update("growth", { death })}
           />
-          {g.death === "scatter" && <p className="hint">It dries up first, then the dry petals blow away on the wind and the plant dissolves.</p>}
+          {g.death === "scatter" && <p className="hint">It yellows while its petals blow away on the wind, then withers, then dissolves.</p>}
         </>
       )}
       <details className="category">
