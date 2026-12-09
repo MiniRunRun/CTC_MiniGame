@@ -881,3 +881,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 :where(.ed-tile-name) { background: var(--surface); } /* zero specificity, so the Glass / Gloss looks above win */
 @keyframes ed-bubble { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .ed-tile-name { animation: none; } }
+
+/* Garden: every panel opens bottom right, where the brush panel sits (owner, 2026-12-09). The dock stacks the side
+   panel over the tool's panel, right-aligned, and stops below the right-hand tool column; a tall panel scrolls. */
+.pl-dock { position: absolute; z-index: 3; right: var(--m); bottom: calc(var(--above-bar) + var(--block) + var(--m));
+  top: calc(50% + 88px + var(--m)); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end;
+  gap: var(--m); pointer-events: none; }
+.pl-dock > * { pointer-events: auto; min-height: 0; flex: 0 1 auto; }
+.pl-dock > .pl-brush { position: static; flex: none; }
+.pl-dock > .pl-tool-panel, .pl-dock > .pl-side-panel { position: static; left: auto; right: auto; top: auto; transform: none; max-height: none; overflow-y: auto; }
+.pl-dock > .pl-tool-panel { width: 300px; box-sizing: border-box; flex: none; }
+.pl-dock > .pl-side-panel { width: 300px; box-sizing: border-box; }

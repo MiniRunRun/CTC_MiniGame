@@ -311,21 +311,25 @@ export function Botanical() {
             </button>
           ))}
         </nav>
-        {tool === "select" && <Inspector />}
-        {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
         <nav className="pl-tools right">
           {sides.map((s) => (
             <button key={s.id} type="button" className={side === s.id ? "on" : ""} onClick={() => setSide(side === s.id ? null : s.id)}>{s.label}</button>
           ))}
         </nav>
-        {side && (
-          <div className="pl-float pl-side-panel">
-            {side === "species" && <SpeciesPanel />}
-            {side === "light" && <LightPanel />}
-            {side === "scene" && <h2>Scene</h2>}
-            {side === "filter" && <h2>Filter</h2>}
-          </div>
-        )}
+        {/* Every panel the garden opens sits bottom right, where the brush panel is (owner, 2026-12-09): the side
+            panel (Species / Scene / Light / Filter) stacked over the tool's panel (brush or Select). */}
+        <div className="pl-dock">
+          {side && (
+            <div className="pl-float pl-side-panel">
+              {side === "species" && <SpeciesPanel />}
+              {side === "light" && <LightPanel />}
+              {side === "scene" && <h2>Scene</h2>}
+              {side === "filter" && <h2>Filter</h2>}
+            </div>
+          )}
+          {tool === "select" && <Inspector />}
+          {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
+        </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <Tip id="garden" text="Plant: pick one of your flowers and drag on the ground to sow. Right-drag to turn, scroll to zoom. The timeline skips growth." />

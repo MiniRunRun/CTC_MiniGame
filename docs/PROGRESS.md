@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden: every panel opens bottom right
+
+- Owner: panels opened in the garden should not appear beside the buttons, but bottom right like the brush panel.
+- Botanical.tsx has a `.pl-dock` at the brush panel's spot: right edge, bottom just above the help row.
+  - The side panel (Species / Scene / Light / Filter) stacks over the tool's panel (brush or Select), right-aligned.
+  - The dock stops below the right-hand tool column, so it never covers it; a taller panel scrolls inside.
+- Checked in my own tab (1000 × 997):
+  - Species sat at 600–715 over the brush (728–855).
+  - Light over Select both end at the right edge (987).
+  - The right column (411–587) is untouched.
+  - In this window Species and Light scroll slightly (154 / 191 px of content in 116 / 173 px).
+
 ## 2026-12-09 — Garden Select: paint to pick, picked plants glow green
 
 - Owner: Select is painted with the brush over what you want to pick, and the picked plants give off the same
