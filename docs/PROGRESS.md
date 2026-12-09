@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Staggered sowing
+
+- `gardenStore.sow`: each dab starts a little later as a whole, by up to 5 % of the plant's life cycle. Each seed in it
+  adds its own delay of up to another 5 %. Patches sown one after another therefore come up in waves and ragged inside,
+  not all at once.
+- A seed whose start is still ahead is hidden (as before for not-yet-sown plants). It still keeps its spot (spacing
+  check) and can be erased.
+- Not tested in a browser, to avoid sowing into the owner's saved garden. tsc and build pass.
+
 ## 2026-12-09 — Plants die by scatter (飘散) by default
 
 - New default death style: `scatter`. It is set in `DEFAULT_SPEC.growth.death`, in `makeGrower`'s default, in the

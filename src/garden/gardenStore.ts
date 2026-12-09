@@ -162,7 +162,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
     set((s) => {
-      const living = s.plants.filter((p) => isAlive(s, p, s.day));
+      // standing now, or sown with a delay and still to come up (see "Staggered start" below)
+      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
       if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
       let kindMeta = s.kindMeta;
@@ -173,6 +174,11 @@ export const useGarden = create<GardenState>((set, get) => ({
         kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
       }
       const gap = spacingOf(s.seed);
+      // Staggered start (owner, 2026-12-09): sowing patch after patch shouldn't make everything come up at once.
+      // Each dab starts a little later as a whole (up to 5 % of the plant's life cycle), and each seed in it adds
+      // its own small delay (up to another 5 %), so patches come up one after another and ragged inside.
+      const cycle = kindInfo(s.seed, s.env).cycle;
+      const dab = s.day + Math.random() * cycle * 0.05;
       const added: GardenPlant[] = [];
       const room = (x: number, z: number) =>
         living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * 0.8);
@@ -183,7 +189,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         if (Math.hypot(x, z) > GROUND_RADIUS - 0.2 || !room(x, z)) continue;
-        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: s.day };
+        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.05 };
         added.push(p);
         living.push(p);
       }
@@ -191,9 +197,9 @@ export const useGarden = create<GardenState>((set, get) => ({
     }),
   erase: (cx, cz) =>
     set((s) => {
-      // Only what is standing now; plants of other times are left alone.
+      // Only what is standing now or still to come up from this sowing; plants of other times are left alone.
       const r2 = s.brush.radius ** 2;
-      const plants = s.plants.filter((p) => !isAlive(s, p, s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
+      const plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
       return plants.length === s.plants.length ? s : { plants };
     }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: null }),
