@@ -311,6 +311,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* ticks: the design's 1.5 px round-capped lines, black up to now, #dadada after (CSS, so they stay sharp when zoomed) */
 .ed-tick { display: block; width: 1.5px; min-width: 1px; height: 100%; border-radius: 1px; background: #dadada; translate: -50% 0; }
 .ed-tick.past { background: #000; }
+.ed-ruler .ed-tick.was { background: #8c8c8c; } /* the ruler's past: dark grey, not black (owner, 2026-12-09) */
 .ed-ruler .ed-tick { position: absolute; top: 8px; height: 16px; width: var(--line, 1.5px); min-width: 0; translate: none; } /* left edge on whole px (snapped in JS), no -50% shift, so all lines are equally thick */
 .ed-mark { position: absolute; top: calc(var(--bar) * 2 - 20px); translate: -50% 0; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink-off, #aaa);
   opacity: 0; transition: opacity 0.25s var(--ease-dial), color 0.2s; }

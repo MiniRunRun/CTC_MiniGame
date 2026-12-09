@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline: the past in dark grey
+
+- Owner: the past part should be dark grey, not black.
+- Ruler ticks up to the needle are now #8c8c8c; the rest stay #dadada.
+- Not re-checked in the browser: one colour and a class name changed.
+
 ## 2026-12-09 — Timeline: all ticks light grey, half as many
 
 - Owner: make them all light grey, and fewer of them.
