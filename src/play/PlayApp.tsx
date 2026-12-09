@@ -28,7 +28,7 @@ function Help() {
 
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
 // (play.css "Hover light").
-const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button";
+const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button";
 export function useGlassPointer() {
   useEffect(() => {
     const onMove = (e: PointerEvent) => {

@@ -589,7 +589,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip,
   .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-global.on) {
   position: relative; isolation: isolate;
-  border: 0.5px solid #7d7d7d; border-radius: 999px;
+  border: 0; border-radius: 999px;
   background: var(--gloss-body); color: var(--ink);
   box-shadow: var(--gloss-shadow);
   transition: box-shadow var(--m-press) ease-out, background-color var(--m-fade);
@@ -616,7 +616,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
 }
 /* hover inside groups: a lighter glossy bead */
-.pl-app.gloss .hover-pill { border-radius: 999px; background: var(--gloss-body); box-shadow: inset 0 -2px 4px #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.12); }
+.pl-app.gloss .hover-pill { border-radius: 999px; background: var(--gloss-body); box-shadow: inset 0 -2px 4px #fff, 0 3px 8px rgba(0, 0, 0, 0.14); }
 /* picked buttons in groups use ink, not the faint grey */
 .pl-app.gloss :is(.ed-grid, .pl-tools, .choice) button.on { color: var(--ink); }
 
@@ -631,6 +631,33 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.glass .pl-look { background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
   -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: var(--glass-rim), var(--glass-lift); }
 .pl-app.glass .pl-screen.garden.dark ~ .pl-look { --surface: rgba(28, 34, 52, 0.38); --picked: rgba(255, 255, 255, 0.26); --ink-soft: #f4f6fb; --ink-off: rgba(244, 246, 251, 0.62); }
-.pl-app.gloss :is(.pl-look, .ed-menu-look) button.on { position: relative; isolation: isolate; border: 0.5px solid #7d7d7d; border-radius: 999px; background: var(--gloss-body); color: var(--ink); box-shadow: var(--gloss-shadow-sm); }
+.pl-app.gloss :is(.pl-look, .ed-menu-look) button.on { position: relative; isolation: isolate; border: 0; border-radius: 999px; background: var(--gloss-body); color: var(--ink); box-shadow: var(--gloss-shadow-sm); }
 .pl-app.gloss :is(.pl-look, .ed-menu-look) button.on::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: 10%; right: 10%; top: 13%; height: 34%;
   border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%; background: linear-gradient(180deg, #fff 0%, #fff 60%, #f7f7f7 100%); }
+
+/* Gloss hover light (owner, 2026-12-09: "add the earlier hover lighting interaction back"), as on the first glossy
+   pills (0f301fa): a soft light spot follows the pointer across the hovered button (::after at --mx / --my, set by
+   useGlassPointer), with a faint cool rim at its edge, and the gloss band leans a little toward the pointer. Size and
+   strength come from #motion (--m-spot, --m-spot-a, --m-lean). No enlarging. */
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button, .choice button, .pl-tools button,
+  .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button) {
+  position: relative; isolation: isolate; --mx: 50%; --my: 30%; --px: 0.5;
+}
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button, .choice button, .pl-tools button,
+  .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button)::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 999px;
+  background:
+    radial-gradient(circle var(--m-spot) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.37)) 45%, transparent 75%),
+    radial-gradient(circle calc(var(--m-spot) * 1.5) at var(--mx) var(--my), transparent 55%, rgba(170, 190, 210, 0.16) 100%);
+  opacity: 0; transition: opacity var(--m-fade);
+}
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button, .choice button, .pl-tools button,
+  .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button):hover:not(:disabled)::after { opacity: 1; }
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button.on, .choice button.on, .pl-tools button.on,
+  .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on)::before { transition: translate var(--m-fade) ease-out; }
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button.on, .choice button.on, .pl-tools button.on,
+  .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on):hover::before { translate: calc((var(--px) - 0.5) * var(--m-lean) * 125%) 0; }
+/* hovered: the shadow grows a little, as if lit from closer */
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover:not(:disabled):not(:active) {
+  box-shadow: inset 0 -3px 6px #fff, inset 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 14px -4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.18), 0 0 16px rgba(0, 0, 0, 0.08);
+}

@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Gloss: hover light back, no dark outline
+
+- Gloss look only:
+  - The first glossy pills' hover light is back. A soft white spot follows the pointer across the hovered button,
+    with a faint cool rim at its edge (::after at --mx/--my from useGlassPointer; size and strength from #motion).
+  - The gloss band leans toward the pointer, and the shadow grows a little.
+  - Every glossy button gets it, plus all buttons in groups and the look switch.
+  - No enlarging.
+  - The dark hairline outline is gone (pills and the hover bead).
+- Checked in my own tab with a real hover: the spot follows the pointer (opacity 1, --mx moving) and the border is
+  0 px. On a white pill the spot is subtle.
+
 ## 2026-12-09 — Look switch on every screen
 
 - Owner: "I need this mode to be switchable". A Flat / Glass / Gloss switch (`play/LookSwitch.tsx`) now sits left of
