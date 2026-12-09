@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-09 — Clear-glass Gloss undone
+
+- The owner asked to undo the "clear thick glass" version of Gloss (4c79a6c). It was reverted (4b4c35d). Gloss is
+  back to glossy pills and panels in the buttons' glossy material, with the gloss band, hover light and no dark
+  outline.
+
 ## 2026-12-09 — Gloss panels look like the buttons
 
 - Owner: the panels should have "the same effect as the buttons". The frosted-glass panels from the previous entry
