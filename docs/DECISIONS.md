@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden bed is an 8 × 8 m square with a 150-plant cap
+**Choice:** the garden floor and the sowing area are a square, 4 m from the centre to each side (was a 5 m circle);
+sowing stops at 150 plants (standing plus seeds still to come up), and the brush panel shows "Plants n / 150" and
+"Garden full". Replaces the 2026-12-08 "no cap".
+**Why:** owner: a bounded bed keeps memory down. Memory follows the plant count, not the area (the 5 m circle could
+hold ~4,000 plants at the smallest spacing), so the cap is what bounds it; the square sets the bed's shape.
+**Alternatives considered:** only a square (barely helps memory); only a cap on the round bed.
+
 ## 2026-12-08 — Player site type and spacing follow the owner's reference: 14 px text, 40 px blocks, 13 px gaps
 
 **Choice:** The player site uses one text size (14 px), black text only, 40 px blocks and a 13 px margin and gap (`--m` in the editor). The owner confirmed 13 px over the earlier 0.5 rem (8 px).

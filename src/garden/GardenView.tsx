@@ -17,7 +17,7 @@ import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
-import { GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -391,7 +391,7 @@ function Bed() {
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
-        <circleGeometry args={[GROUND_RADIUS, 96]} />
+        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView, { useRealSun } from "../garden/GardenView";
-import { isAlive, kindInfo, lapsePace, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -138,6 +138,8 @@ const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
   const setBrush = useGarden((s) => s.setBrush);
+  // the plant cap (gardenStore MAX_PLANTS) counts plants standing now and seeds still to come up, like sow does
+  const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
   const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
   const dots = sow ? Array.from({ length: brush.density }, (_, i) => {
     const a = i * 2.39996, d = r * 0.75 * Math.sqrt((i + 0.5) / brush.density); // golden-angle spread
@@ -165,6 +167,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
         {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
+        {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
     </div>
   );

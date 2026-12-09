@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Square bed and a plant cap
+
+- **Done:** owner: "给一个方形plane 设定一个范围这样也可以减少memory". Their choice: a square bed plus a cap.
+  - gardenStore `GROUND_HALF = 4` (an 8 × 8 m bed). Sowing keeps 0.2 m inside each side.
+  - `GROUND_RADIUS` is now centre to corner (5.66 m), for the lights, shadows and motes.
+  - `MAX_PLANTS = 150`.
+  - The floor in GardenView is a plane.
+  - The brush panel (play/Botanical.tsx) shows "Plants n / 150", and "Garden full" when the garden is full.
+- **Checked in my tab:** the owner's 115 plants are all inside the square. A burst of sowing stops at 150, and the
+  new seeds all land within ±3.8 m. No errors.
+- **Not finished / known issues:** a saved garden with more than 150 plants keeps them; only new sowing stops.
+
 ## 2026-12-09 — Garden batching: one draw per kind × part × layer (research C)
 
 - Owner: "Yes, do C". In the garden, a plant's petals, leaves, sepals, fruit … no longer draw as their own small

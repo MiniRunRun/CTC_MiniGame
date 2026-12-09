@@ -43,9 +43,9 @@ export interface GardenLight {
   env: number; // 0 – 2, Environment 环境光: × the room light from all around (1 = default)
 }
 
-/** No cap (owner, 2026-12-08: "花园里的植物也不限"). Each plant is a whole Flower Builder plant, so many plants get
- * slow: GARDEN_UX.md §8.5 lists the performance work (instancing per species, LOD, cached growth). */
-export const MAX_PLANTS = Infinity;
+/** Plant cap (owner, 2026-12-09: a square bed with a limit, to keep memory bounded; was no cap since 2026-12-08).
+ * Counts plants standing now and seeds still to come up; sowing stops when the garden is full. */
+export const MAX_PLANTS = 150;
 
 /** Who a sown kind (= a species in the player garden) came from: its name and the player's flower id, if any. */
 export interface KindMeta {
@@ -234,7 +234,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         const r = s.brush.radius * Math.sqrt(Math.random());
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
-        if (Math.hypot(x, z) > GROUND_RADIUS - 0.2 || !room(x, z)) continue;
+        if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room(x, z)) continue;
         const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12, staggered: true };
         added.push(p);
         living.push(p);
@@ -348,4 +348,7 @@ function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<
   return [...plants].sort((a, b) => endOf(st, b) - endOf(st, a)).slice(0, KEEP);
 }
 
-export const GROUND_RADIUS = 5;
+/** The bed is a square, GROUND_HALF from the centre to each side (owner, 2026-12-09: 8 × 8 m; was a 5 m circle). */
+export const GROUND_HALF = 4;
+/** Centre to corner: how far the lights, shadows and motes have to reach. */
+export const GROUND_RADIUS = GROUND_HALF * Math.SQRT2;
