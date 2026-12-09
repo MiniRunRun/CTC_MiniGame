@@ -126,6 +126,20 @@ export function ConstructRow() {
     st.y = e.clientY;
     st.t = now;
   };
+  // Scroll to switch (owner, 2026-12-09): wheel or trackpad, down / right = next flower, up / left = previous. The
+  // amounts add up until one step's worth (STEP), then a short pause, so one trackpad swipe moves one flower.
+  const wheel = useRef({ sum: 0, until: 0 });
+  const onWheel = (e: React.WheelEvent) => {
+    if (n < 2 || (e.target as HTMLElement).closest(".pl-float")) return; // the species picker scrolls itself
+    const w = wheel.current, now = performance.now();
+    if (now < w.until) return;
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    w.sum += e.deltaMode === 1 ? d * 30 : d;
+    if (Math.abs(w.sum) < 60) return;
+    setCurrent(wrap(current + Math.sign(w.sum)));
+    w.sum = 0;
+    w.until = now + 450;
+  };
   const onUp = () => {
     const st = spin.current;
     if (performance.now() - st.t > 80) { st.vel = 0; st.vtilt = 0; } // held still before letting go: no fling
@@ -138,7 +152,7 @@ export function ConstructRow() {
         <span className="pl-title">{mid ? mid.name : "No flowers yet"}</span>
         <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
-      <div className="pl-stage">
+      <div className="pl-stage" onWheel={onWheel}>
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <color attach="background" args={["#ffffff"]} />
           <StudioLights />

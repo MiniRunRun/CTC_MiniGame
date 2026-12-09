@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Construct: scroll switches flowers
+
+- Owner: use scrolling to go to the previous or next flower.
+- Mouse wheel or trackpad on the Construct stage: down / right goes to the next flower, up / left to the previous,
+  wrapping like the arrows.
+  - Amounts add up to one step (60px; line-mode wheels × 30), then there's a 450 ms pause, so one swipe or one
+    burst of wheel ticks moves one flower.
+  - Ignored over the "+ New flower" species picker.
+- Checked in my own tab with real scrolls of 3 ticks each: 1 / 3 → down → 2 / 3 → up → 1 / 3 → up → 3 / 3.
+
 ## 2026-12-09 — Construct: the middle flower also tips up and down
 
 - Owner: turn in place, but also up / down / left / right.
