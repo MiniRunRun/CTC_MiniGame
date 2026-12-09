@@ -230,6 +230,17 @@ export const useGarden = create<GardenState>((set, get) => ({
 }));
 
 /** Day when a plant's decline is over (it stops being drawn); before cut is known, from its life in this garden. */
+/**
+ * Right end of a garden timeline: the last plant's end of life, at least `min` days, and at least today. It must
+ * never grow with the day itself: that was a feedback loop (end = day × 1.5, drag to the end, end grows again…)
+ * that ran the garden day up to 8 × 10¹⁴ (fixed 2026-12-09).
+ */
+export function timelineEnd(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">, min: number): number {
+  let end = Math.max(min, s.day);
+  for (const p of s.plants) if (s.kinds[p.kind]) end = Math.max(end, endOf(s, p));
+  return Math.ceil(end / 10) * 10;
+}
+
 function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = kindInfo(s.kinds[p.kind], s.env).timing;
   return p.sowDay + (p.cut ?? t.life) + t.decline;

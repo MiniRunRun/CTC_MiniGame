@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Fix: runaway garden day ("Day 808620299887870")
+
+- Cause: the garden timeline's right end grew with the day itself (player garden: day × 1.5; owner garden: day × 1.25).
+  Dragging to the end set the day to the end, which moved the end further out. Within one drag this compounded until
+  the day reached about 8 × 10¹⁴.
+- Fix: `timelineEnd(s, min)` in gardenStore. The end is now the last plant's end of life, at least `min` (120 player /
+  365 owner) and at least today, and never a multiple of the day. Both timelines use it.
+- Repair: `gardenSave` puts an absurd saved day (not finite, or more than 100 years) back to one day after the latest
+  sowing. The owner's saved garden is already repaired (day 1.1, 45 plants), since their open tab reloaded and saved.
+- Checked in a background tab with writes disabled: the label reads "Day 1", and after five drags to the far right
+  the end stays at 500.
+
 ## 2026-12-09 — Garden opens with no tool picked
 
 - On entering the Botanical Garden no tool is picked and no panel is shown. The brush is in "look" mode, so a drag only

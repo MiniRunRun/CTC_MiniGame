@@ -18,7 +18,11 @@ export function startGardenSave() {
       const away = Math.max(0, (Date.now() - (s.savedAt ?? Date.now())) / DAY_MS);
       // every plant in the player's garden blows away (飘散), also the ones sown before that default (owner, 2026-12-09)
       const kinds = Object.fromEntries(Object.entries(s.kinds as Record<string, PlantSpec>).map(([k, v]) => [k, { ...v, growth: { ...v.growth, death: "scatter" as const } }]));
-      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants: s.plants, day: (s.day ?? 0) + away, env: s.env ?? useGarden.getState().env });
+      // Repair a garden day that ran away (timeline feedback loop, before 2026-12-09): put it back just after the
+      // latest sowing, so the plants are there again.
+      let day = (s.day ?? 0) + away;
+      if (!Number.isFinite(day) || day > 36_500) day = Math.max(0, ...(s.plants as { sowDay: number }[]).map((p) => p.sowDay)) + 1;
+      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants: s.plants, day, env: s.env ?? useGarden.getState().env });
     }
   } catch {
     // broken save: keep the empty garden

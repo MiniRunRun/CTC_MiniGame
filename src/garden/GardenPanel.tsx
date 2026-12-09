@@ -14,7 +14,7 @@ import { CLASSES, CLASS_BY_ID, classify, type ClassId } from "../plant/taxonomy"
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { shapesOf, type ArchitectureMode, type PartName, type PartsSpec, type PlantSpec } from "../plant/spec";
 import { useShallow } from "zustand/react/shallow";
-import { isAlive, kindInfo, MAX_PLANTS, useGarden, type BrushMode } from "./gardenStore";
+import { isAlive, kindInfo, MAX_PLANTS, timelineEnd, useGarden, type BrushMode } from "./gardenStore";
 
 function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
@@ -235,16 +235,7 @@ function Census() {
 
 /** Slider end: a year, or far enough to see every sown plant to its end (and a bit past today). */
 function useTimelineEnd(): number {
-  return useGarden((s) => {
-    let end = Math.max(365, s.day * 1.25);
-    for (const p of s.plants) {
-      const k = s.kinds[p.kind];
-      if (!k) continue;
-      const t = kindInfo(k, s.env).timing;
-      end = Math.max(end, p.sowDay + (p.cut ?? t.life) + t.decline);
-    }
-    return Math.ceil(end / 10) * 10;
-  });
+  return useGarden((s) => timelineEnd(s, 365));
 }
 
 function TimeControls() {

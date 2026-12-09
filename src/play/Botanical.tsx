@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { isAlive, kindInfo, needsInfo, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -218,7 +218,7 @@ type Side = "species" | "scene" | "light" | "filter";
 /** Bottom timeline: the garden's days. Real time keeps it moving; drag to skip ahead or go back. */
 function GardenTimeline() {
   const day = useGarden((s) => s.day);
-  const end = useGarden((s) => Math.max(120, Math.ceil((s.day * 1.5) / 30) * 30));
+  const end = useGarden((s) => timelineEnd(s, 120));
   const { setDay, setPlaying } = useGarden.getState();
   return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} onRelease={() => setPlaying(true)} />;
 }
