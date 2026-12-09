@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Editor sections enter one after another
+
+- Owner (with a screen recording): panels should appear first Parts, then Structure, then Advanced.
+- When the editor opens, the left column's three sections rise into place in that order. Each fades in, moves up
+  18px and comes into focus (blur 6px → 0) over 0.5 s on an ease-out curve with no overshoot, 0.12 s apart
+  (`--m-enter`, `--m-enter-gap`). Off under reduced motion.
+- I couldn't watch the recording: macOS blocks reading the screenshot tool's temp folder, and there's no ffmpeg
+  here. The motion is from the description only.
+- Checked in my own tab: the animations run with delays 0 / 120 / 240 ms and 500 ms each.
+
 ## 2026-12-09 — Curve graph on #motion for the hover slide
 
 - Owner: a graph on the motion tool to design the animation curve.
