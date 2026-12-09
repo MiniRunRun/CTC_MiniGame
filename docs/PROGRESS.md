@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-09 — Randomize: everything that can be random is
+
+- Owner (with a screenshot of Build 构成 Smooth / Pieces / Fused): everything random, choices included; whatever
+  can be randomized should be.
+- `randomizeWild` (used by the player editor's Form Randomizer and the Builder's 🎲 Randomize) now also randomizes:
+  - **Build:** each part's Build (Smooth / Pieces / Fused) and every Build setting (primitive, count, scale, width,
+    thickness, variation, tilt, align, blend, detail, whole-flower fusion with its stalks).
+  - **Leaves:** the leaf pose (arch, droop, tip, side, fold, twist, roll, wave, waves, asymmetry, vary) and how
+    eaten the leaves get when dying.
+  - **Hand-drawn shapes:** "drawn" is now one of the random choices for leaf, petal, sepal and bud shapes. Each gets
+    a fresh random outline (a smooth bulge with a few ripples).
+  - **Growth behaviour:** the flowering habit (petal order, stagger, cup, hook, twist, turn, hold, reflex, drop) and
+    the way of dying (wither / scatter).
+- Colors, materials, animation and scene stay; Styling has its own Randomizer.
+- **Speed:** a part with many copies (lots of leaves or petals) gets fewer pieces and no Fused, and fused detail is
+  32–48, so a click stays quick. A first version could take ~6 s on one click.
+- Checked in my own tab:
+  - Build modes came out mixed per part (e.g. P P F F S P).
+  - 25 clicks in front: median 0.2 s, 90% under 0.55 s, slowest 1.35 s; no errors.
+
 ## 2026-12-09 — Builder: bold Randomize too
 
 - Owner: the Builder should get the bold form Randomize too.

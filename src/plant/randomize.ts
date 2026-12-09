@@ -3,7 +3,10 @@
 // bend, spread…) and the flower count, keep the family's kind-of-shape choices (leaf shape, arrangement, center
 // type, architecture…), then check with classify(): the result must still be closest to that family, or it is
 // thrown away and tried again with less jitter. Colors, materials, animation, scene and growth stay as they are.
-import { shapesOf, type PlantSpec, type PartName } from "./spec";
+import { shapesOf, type BuildSpec, type PlantSpec, type PartName } from "./spec";
+import { sampleProfile } from "./profile";
+import type { LeafPose } from "./leafPose";
+import type { FlowerHabit } from "./habit";
 import { classify, type ClassId } from "./taxonomy";
 import { CLASSES } from "./taxonomy";
 
@@ -74,13 +77,62 @@ export function randomizeInFamily(spec: PlantSpec, family: ClassId = familyOf(sp
 // setting of every part and the architecture is drawn fresh from its whole range (the ranges in spec.ts), not
 // jittered around a family. Kind-of-shape choices (stem / leaf / petal / sepal / bud / fruit shape, arrangement,
 // center type, symmetry, stacking, architecture) are random too; hand-drawn shapes are left out (they need a drawing).
-// Colors, materials, animation, scene and growth stay as they are.
+// Owner, 2026-12-09 (later): "everything random, choices included: whatever can be randomized is". So also each
+// part's Build (Smooth / Pieces / Fused with all its settings), the leaf pose and damage, random hand-drawn outlines
+// (a "drawn" shape gets a fresh random drawing), and the flowering habit and way of dying. Colors, materials,
+// animation and the scene stay: Styling has its own Randomizer.
 const u = (a: number, b: number) => a + Math.random() * (b - a);
 /** Skewed toward the low end (k > 1), so huge counts are possible but rarer. */
 const lowish = (a: number, b: number, k = 1.8) => a + Math.random() ** k * (b - a);
 const int = (a: number, b: number) => Math.floor(u(a, b + 1));
 const one = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const chance = (p: number) => Math.random() < p;
+
+/** A random hand-drawn outline: zero at base and tip, a smooth bulge with a few random ripples. */
+function randomProfile(max = 0.5): number[] {
+  const peak = u(0.25, 0.75), p = u(0.4, 1.4), w = u(0.12, max);
+  const ripples = Array.from({ length: int(0, 3) }, () => ({ f: u(2, 12), a: u(0.05, 0.35), ph: u(0, 6.28) }));
+  return sampleProfile((v) => {
+    const env = v <= peak ? (v / peak) ** p : ((1 - v) / (1 - peak)) ** p;
+    const rip = ripples.reduce((acc, r) => acc + r.a * Math.sin(v * r.f * Math.PI + r.ph), 0);
+    return Math.max(0, Math.min(0.8, w * env * (1 + rip)));
+  });
+}
+/** Any one shape choice, the hand-drawn one included (with a fresh random drawing). */
+const shapeOf = <T extends string>(xs: readonly T[]) => one([...xs, "drawn" as T]);
+/** `many` = how many copies of the part the plant has (leaves, petals…): pieces on many copies get fewer, smaller
+ *  counts and fused is rarer, so a click stays quick to build. */
+function randomBuild(cur: BuildSpec, part: PartName, many = 1): BuildSpec {
+  const heavy = many > 12;
+  const mode = heavy ? one(["smooth", "smooth", "pieces"] as const) : one(["smooth", "smooth", "pieces", "pieces", "fused"] as const);
+  const maxCount = part === "stem" ? 60 : Math.max(2, Math.round(240 / Math.max(1, many)));
+  return {
+    ...cur,
+    mode,
+    primitive: one(["cube", "sphere", "gem", "cone", "torus", "capsule"] as const),
+    count: chance(0.2) ? 1 : Math.round(lowish(2, Math.min(40, maxCount), 2)),
+    scale: u(0.3, 1.4),
+    width: u(0.1, 1.6),
+    thickness: u(0.05, 1.4),
+    variation: u(0, 1),
+    tilt: u(0, 1),
+    align: chance(0.75) ? "follow" : "grid",
+    blend: u(0, 1),
+    detail: Math.round(u(32, 48)), // kept low so the fused mesh stays quick to build
+    flower: part === "petals" && mode === "fused" && chance(0.5),
+    stalk: u(0, 0.3),
+    stalkWidth: u(0.002, 0.04),
+  };
+}
+const randomPose = (): LeafPose => ({
+  arch: u(-1, 1), droop: u(-1, 1), tip: u(-1, 1), side: u(-1, 1), fold: u(0, 1), twist: u(-1, 1), roll: u(-1, 1),
+  wave: lowish(0, 1), waves: int(1, 8), asym: u(0, 1), vary: u(0, 1),
+});
+const randomHabit = (): FlowerHabit => ({
+  order: one(["together", "outer", "inner", "spiral", "random"] as const),
+  stagger: u(0, 1), cup: u(0, 2), hook: u(0, 2), twist: u(0, 1), turn: chance(0.2) ? 180 : u(0, 90),
+  cupHold: u(0, 1), reflex: u(0, 3), drop: u(0, 1),
+});
 
 export function randomizeWild(spec: PlantSpec): PlantSpec {
   const p = spec.parts;
@@ -98,7 +150,10 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
   };
   const leaves = {
     ...p.leaves.shape,
-    shape: one(["heart", "oval", "slender", "serrated", "succulent", "compound"] as const),
+    shape: shapeOf(["heart", "oval", "slender", "serrated", "succulent", "compound"] as const),
+    drawn: randomProfile(0.5),
+    pose: randomPose(),
+    damage: u(0, 1),
     count: chance(0.1) ? 0 : Math.round(lowish(2, 60)),
     size: u(0.04, 0.3),
     arrangement: one(["alternate", "opposite", "whorled", "rosette", "crown"] as const),
@@ -106,7 +161,8 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
   };
   const petals = {
     ...p.petals.shape,
-    shape: one(["round", "pointed", "wavy"] as const),
+    shape: shapeOf(["round", "pointed", "wavy"] as const),
+    drawn: randomProfile(0.6),
     count: flowerless ? 0 : chance(0.08) ? 1 : int(3, 24),
     layers: Math.round(lowish(1, 6, 2.2)),
     size: u(0.05, 0.4),
@@ -126,8 +182,10 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
   const sepals = {
     ...p.sepals.shape,
     count: flowerless ? 0 : int(0, 10),
-    shape: one(["pointed", "round", "narrow"] as const),
-    budShape: one(["round", "oval", "pointed"] as const),
+    shape: shapeOf(["pointed", "round", "narrow"] as const),
+    budShape: shapeOf(["round", "oval", "pointed"] as const),
+    drawnSepal: randomProfile(0.4),
+    drawnBud: randomProfile(0.6),
     budCount: flowerless ? 0 : int(0, 8),
   };
   const fruit = {
@@ -140,17 +198,21 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
     hang: u(0, 1),
     husk: chance(0.6) ? 0 : u(0.1, 1),
   };
+  const flowers = int(3, 30);
+  // flower heads on the plant, for how heavy a build is
+  const blooms = mode === "spike" || mode === "cluster" ? flowers : mode === "branched" || mode === "tree" ? stem.branches + 1 : 1;
   return {
     ...spec,
     parts: {
       ...p,
-      stem: { ...p.stem, shape: stem },
-      leaves: { ...p.leaves, shape: leaves },
-      petals: { ...p.petals, shape: petals },
-      center: { ...p.center, shape: center },
-      sepals: { ...p.sepals, shape: sepals },
-      fruit: { ...p.fruit, shape: fruit },
+      stem: { ...p.stem, shape: stem, build: randomBuild(p.stem.build, "stem", mode === "tree" ? 8 : stem.branches) },
+      leaves: { ...p.leaves, shape: leaves, build: randomBuild(p.leaves.build, "leaves", leaves.count) },
+      petals: { ...p.petals, shape: petals, build: randomBuild(p.petals.build, "petals", petals.count * petals.layers * blooms) },
+      center: { ...p.center, shape: center, build: randomBuild(p.center.build, "center", blooms) },
+      sepals: { ...p.sepals, shape: sepals, build: randomBuild(p.sepals.build, "sepals", (sepals.count + sepals.budCount) * blooms) },
+      fruit: { ...p.fruit, shape: fruit, build: randomBuild(p.fruit.build, "fruit", fruit.count) },
     },
-    architecture: { ...spec.architecture, mode, flowers: int(3, 30) },
+    architecture: { ...spec.architecture, mode, flowers },
+    growth: { ...spec.growth, habit: randomHabit(), death: one(["wither", "scatter"] as const) },
   };
 }
