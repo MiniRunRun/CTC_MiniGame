@@ -59,8 +59,8 @@ interface GardenState {
   seedId?: string;
   kinds: Record<string, PlantSpec>;
   kindMeta: Record<string, KindMeta>;
-  /** Player garden: the plant picked with the Select tool. */
-  selected: number | null;
+  /** Player garden: the plants picked with the Select tool (painted over with its brush). */
+  selected: number[];
   plants: GardenPlant[];
   day: number;
   playing: boolean;
@@ -75,8 +75,11 @@ interface GardenState {
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
   setKindMeta: (kind: string, meta: KindMeta) => void;
-  select: (id: number | null) => void;
-  removePlant: (id: number) => void;
+  /** Set the selection (ids). */
+  select: (ids: number[]) => void;
+  /** Select tool's brush: add every plant standing within the brush radius of (cx, cz). */
+  selectAt: (cx: number, cz: number) => void;
+  removePlants: (ids: number[]) => void;
   /** Put back a saved garden (player site, play/gardenSave.ts). */
   restore: (saved: Pick<GardenState, "kinds" | "kindMeta" | "plants" | "day" | "env">) => void;
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
@@ -140,7 +143,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   seedName: START.zh,
   kinds: {},
   kindMeta: {},
-  selected: null,
+  selected: [],
   plants: [],
   day: 0,
   playing: true,
@@ -153,13 +156,19 @@ export const useGarden = create<GardenState>((set, get) => ({
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
   editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
   setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),
-  select: (id) => set({ selected: id }),
-  removePlant: (id) => set((s) => ({ plants: s.plants.filter((p) => p.id !== id), selected: s.selected === id ? null : s.selected })),
+  select: (ids) => set({ selected: ids }),
+  selectAt: (cx, cz) =>
+    set((s) => {
+      const r2 = s.brush.radius ** 2;
+      const add = s.plants.filter((p) => isAlive(s, p, s.day) && (p.x - cx) ** 2 + (p.z - cz) ** 2 <= r2 && !s.selected.includes(p.id)).map((p) => p.id);
+      return add.length ? { selected: [...s.selected, ...add] } : s;
+    }),
+  removePlants: (ids) => set((s) => ({ plants: s.plants.filter((p) => !ids.includes(p.id)), selected: s.selected.filter((id) => !ids.includes(id)) })),
   restore: (saved) => {
     // New ids must not clash with the restored ones.
     nextId = Math.max(nextId, ...saved.plants.map((p) => p.id + 1), ...Object.keys(saved.kinds).map((k) => Number(k.slice(1)) + 1).filter(Number.isFinite));
     lastSeed = null;
-    set({ ...saved, selected: null });
+    set({ ...saved, selected: [] });
   },
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
@@ -205,7 +214,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       const plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
       return plants.length === s.plants.length ? s : { plants };
     }),
-  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: null }),
+  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),

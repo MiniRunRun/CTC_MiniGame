@@ -144,25 +144,30 @@ function BrushPanel({ sow }: { sow: boolean }) {
   );
 }
 
-/** Select 选择: the picked plant — its species, family, age, life here, why it suffers; delete. */
+/** Select 选择: paint over plants with the brush to pick them (Shift adds to the picking). One plant: its species,
+ *  family, age, life here; more: how many. Remove takes them all out. */
 function Inspector() {
-  const id = useGarden((s) => s.selected);
-  const p = useGarden((s) => s.plants.find((x) => x.id === s.selected));
+  const ids = useGarden((s) => s.selected);
+  const p = useGarden((s) => (s.selected.length === 1 ? s.plants.find((x) => x.id === s.selected[0]) : undefined));
   const kind = useGarden((s) => (p ? s.kinds[p.kind] : undefined));
   const meta = useGarden((s) => (p ? s.kindMeta[p.kind] : undefined));
   const env = useGarden((s) => s.env);
   const day = useGarden((s) => s.day);
-  if (id === null || !p || !kind) return <div className="pl-float pl-tool-panel"><h2>Select</h2></div>;
+  if (!ids.length) return <div className="pl-float pl-tool-panel"><h2>Select</h2></div>;
+  const actions = (
+    <div className="pl-chips">
+      <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePlants(ids)}>Remove</button>
+      <button type="button" className="pl-chip" onClick={() => useGarden.getState().select([])}>✕</button>
+    </div>
+  );
+  if (!p || !kind) return <div className="pl-float pl-tool-panel pl-editor"><h2>{ids.length} plants</h2>{actions}</div>;
   const info = kindInfo(kind, env);
   const fam = CLASS_BY_ID[needsInfo(kind).classId];
   return (
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>{meta?.name ?? "Plant"}</h2>
       <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days ({Math.round(info.fit.life * 100)}%)</p>
-      <div className="pl-chips">
-        <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePlant(p.id)}>Remove</button>
-        <button type="button" className="pl-chip" onClick={() => useGarden.getState().select(null)}>✕</button>
-      </div>
+      {actions}
     </div>
   );
 }
@@ -280,7 +285,7 @@ export function Botanical() {
   }, []);
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
-    if (tool !== "select") useGarden.getState().select(null);
+    if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [
     { id: "species" as const, label: "Species" },

@@ -72,9 +72,17 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
     const h = (k: number) => Math.abs(Math.sin(p.id * 12.9898 + k * 78.233) * 43758.5453) % 1;
     return { offset: h(1) * 60, rate: 0.85 + h(2) * 0.3 };
   }, [p.id]);
-  // Select tool (player garden): a click picks this plant; the picked one gets a ring at its foot.
-  const selecting = useGarden((s) => s.brush.mode === "select");
-  const picked = useGarden((s) => s.selected === p.id);
+  // Select tool (player garden): the brush paints the selection; a picked plant glows the brush's fluorescent green
+  // from its foot (owner, 2026-12-09), fading in and out.
+  const picked = useGarden((s) => s.selected.includes(p.id));
+  const halo = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame((_, dt) => {
+    const m = halo.current;
+    if (!m) return;
+    const to = picked ? GLOW_OPACITY : 0;
+    m.opacity += (to - m.opacity) * Math.min(1, dt * 8);
+    m.visible = m.opacity > 0.005;
+  });
   // Pointer breeze: the plant leans away from the passing pointer and springs back (see `breeze` below).
   const lean = useRef<THREE.Group>(null);
   const sway = useRef({ ax: 0, az: 0, vx: 0, vz: 0 });
@@ -105,19 +113,16 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
         <group
           rotation={[0, p.rot, 0]}
           scale={p.scale}
-          onClick={selecting ? (e) => { e.stopPropagation(); useGarden.getState().select(p.id); } : undefined}
         >
           <PlantClockContext.Provider value={clock}>
             <PlantView spec={spec} />
           </PlantClockContext.Provider>
         </group>
       </group>
-      {picked && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={10}>
-          <ringGeometry args={[0.16, 0.19, 48]} />
-          <meshBasicMaterial color="#3fd46a" transparent opacity={0.9} depthTest={false} />
-        </mesh>
-      )}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} renderOrder={9}>
+        <circleGeometry args={[0.42 * Math.max(0.6, p.scale), 48]} />
+        <meshBasicMaterial ref={halo} color={GLOW_GREEN} map={glowTexture()} transparent opacity={0} visible={false} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
@@ -184,6 +189,7 @@ function Bed() {
     const g = useGarden.getState();
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
+    else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
@@ -192,7 +198,8 @@ function Bed() {
       ring.current.visible = true;
     }
     const last = painting.current;
-    if (last && last.distanceTo(e.point) > brush.radius * 0.6) {
+    // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
+    if (last && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }
@@ -200,12 +207,14 @@ function Bed() {
   const down = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || brush.mode === "look") return;
     e.stopPropagation();
+    // a new selecting stroke starts a new selection; with Shift it adds to the current one
+    if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();
     dab(e.point);
   };
   // the brush: a fluorescent green glow, strong in the centre and fading out to the radius, no ring stroke (owner,
   // 2026-12-09); erasing keeps a red tint so the two modes stay apart
-  const ringColor = brush.mode === "erase" ? "#ff4a3a" : "#2bff5e";
+  const ringColor = brush.mode === "erase" ? "#ff4a3a" : GLOW_GREEN;
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
@@ -214,12 +223,13 @@ function Bed() {
       </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
-        <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : 0.9} toneMapped={false} depthTest={false} depthWrite={false} />
+        <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
       </mesh>
     </>
   );
 }
 
+const GLOW_GREEN = "#2bff5e", GLOW_OPACITY = 0.9; // the brush and the selection glow (owner, 2026-12-09)
 /** A white radial glow, full in the middle and fading out (a gaussian) to nothing at the edge; tinted by the material. */
 let glow: THREE.CanvasTexture | null = null;
 function glowTexture() {

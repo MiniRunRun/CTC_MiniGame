@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden Select: paint to pick, picked plants glow green
+
+- Owner: Select is painted with the brush over what you want to pick, and the picked plants give off the same
+  fluorescent green glow.
+- **Store:** gardenStore `selected` is now a list of ids, with new `selectAt(x, z)` and `removePlants(ids)`.
+- **Painting:**
+  - With the Select tool, dragging the brush adds every standing plant within its radius. It follows closely, a dab
+    every 0.15 radius.
+  - Each new stroke starts a new selection, and Shift adds to the current one.
+  - A click on empty ground clears.
+- **Glow:** each picked plant has the brush's glow (same texture, #2bff5e, 0.9) on the ground at its foot, sized to
+  the plant. It fades in and out, replacing the old thin ring. Clicking a single plant no longer selects it; the
+  brush does.
+- **Inspector:**
+  - One plant: its name, family, age and life, as before.
+  - More: "N plants".
+  - Remove takes them all out; ✕ clears.
+- Checked in my own tab with a real drag: 4 plants picked, each glowing green, panel "4 plants · Remove · ✕"; a
+  click on empty ground cleared it.
+
 ## 2026-12-09 — Garden brush glow: fluorescent green, fading out
 
 - Owner: a fluorescent green glow, green in the middle and fading out towards the edge.
