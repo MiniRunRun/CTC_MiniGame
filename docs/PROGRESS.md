@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-09 — Plants grow without re-rendering
+
+- **Done:** the owner picked "make the whole growth update cheaper" over D. In the garden, a plant's growth no
+  longer goes through React (scene/Plant.tsx `PlantDriver`).
+  - The scheduler calls `driver.apply(day)`. PlantView lays the plant out and assembles it for that day, then hands
+    the result to each part:
+    - batched parts write it into their batch slices;
+    - parts drawn by themselves (the fused-flower petals) rewrite their InstancedMeshes;
+    - the stem mesh gets the new geometry, and wither / dissolve are set as uniforms.
+  - A part that can't take it as it is answers false and the plant re-renders as before: a copy count changed, or
+    what its geometry is built from changed (e.g. cotyledons appearing).
+  - The Builder and Construct views have no driver and are unchanged.
+- **Measured in my tab** (owner's garden, 115 plants, time-lapse from day 40 at speed 20, 200 frames), before → after:
+  - One plant update: 2.1 → 0.26 ms.
+  - Plants grown per frame: 3.7 → 16.
+  - Plants waiting to grow: ~65 → ~18.
+  - Scheduler time per frame: 7.9 → 4.2 ms (under its 6 ms budget).
+  - Frame: 11.2 → 9.1 ms.
+  - Re-renders: 1 in 120 updates, all cotyledons appearing or going.
+- **Checked:**
+  - Grown to day 150 frame by frame vs. opened at day 150: the same plants.
+  - GPU geometry count stays flat over repeated time-lapses and day jumps. The first version leaked one stem when a
+    setting changed mid-growth; fixed.
+  - No console errors in the garden or in Construct.
+- **Next:** the stem tube is now the biggest share of an update (~0.35 of 0.26–0.6 ms); D would remove it.
+
 ## 2026-12-09 — D (stem growth in the shader): measured first, not built yet
 
 - Owner: "做 D，把茎的生长放到着色器里". I measured first, in my tab, on the owner's garden (115 plants, kinds

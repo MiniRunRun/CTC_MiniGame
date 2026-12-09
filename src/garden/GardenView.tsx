@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
-import { PlantClockContext, PlantView } from "../scene/Plant";
+import { PlantClockContext, PlantView, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
@@ -186,10 +186,11 @@ function GrowthScheduler() {
   });
   return null;
 }
-function useShownDay(p: GardenPlant, cycle: number): number {
-  const [day, setDay] = useState(() => Math.max(0, useGarden.getState().day - p.sowDay));
+/** The plant's driver (PlantDriver): the scheduler moves its day, and PlantView grows it without a re-render. */
+function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
+  const driver = useMemo<PlantDriver>(() => ({ day: Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useRef<Shown | null>(null);
-  entry.current ??= { sowDay: p.sowDay, cycle, day, set: setDay };
+  entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
   entry.current.cycle = cycle;
   entry.current.sowDay = p.sowDay;
   useEffect(() => {
@@ -197,7 +198,7 @@ function useShownDay(p: GardenPlant, cycle: number): number {
     SHOWN.add(e);
     return () => { SHOWN.delete(e); };
   }, []);
-  return day;
+  return driver;
 }
 
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
@@ -208,7 +209,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);
-  const day = useShownDay(p, info.cycle);
+  const driver = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: (env.wind / 100) * 0.9 }), [kind, env.wind]);
@@ -219,9 +220,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
       parts,
       plantAnimation,
       // speed = seconds for the whole life, so a scattering flower blows away in ~3 s of garden time.
-      growth: { ...kind.growth, on: true, auto: false, timing, day, speed: info.cycle / Math.max(0.1, speed), underground: false },
+      // the day itself comes from the driver
+      growth: { ...kind.growth, on: true, auto: false, timing, day: driver.day, speed: info.cycle / Math.max(0.1, speed), underground: false },
     }),
-    [kind, parts, plantAnimation, timing, info.cycle, day, speed],
+    [kind, parts, plantAnimation, timing, info.cycle, speed], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Its own animation clock, from its id: a start somewhere in the first ~minute and a pace of 0.85–1.15×, so
   // neighbours never sway in step.
@@ -272,7 +274,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
           scale={p.scale}
         >
           <PlantClockContext.Provider value={clock}>
-            {ready && <PlantView spec={spec} />}
+            {ready && <PlantView spec={spec} driver={driver} />}
           </PlantClockContext.Provider>
         </group>
       </group>

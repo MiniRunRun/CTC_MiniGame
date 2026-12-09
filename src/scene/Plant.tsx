@@ -4,7 +4,7 @@
 //   PART_MESHES    → the registry (parts.ts): every mesh runs the same pipeline in <PartMesh>
 //   <Instances>    → draws all copies of a mesh in one InstancedMesh (one draw call)
 // Each geometry is rebuilt only when its own settings change; materials only when theirs do.
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { usePlant } from "../state/store";
@@ -44,6 +44,22 @@ export const PartPickContext = createContext<PartPick | null>(null);
  *  sways in perfect step, which looks wrong (owner, 2026-12-09), so each garden plant gets its own (GardenView). */
 export const PlantClockContext = createContext<{ offset: number; rate: number }>({ offset: 0, rate: 1 });
 
+/**
+ * Growth without re-rendering (owner, 2026-12-09: "让整棵花的生长更新变便宜"). In the garden a plant grows a little
+ * almost every frame. Going through React for that re-rendered every part of the plant (~2 ms a plant, most of it
+ * React itself), so only ~4 plants could grow per frame. Now the garden hands PlantView a driver: `apply(day)` lays
+ * the plant out for that day and gives the new layout to each part, which writes it straight into what it draws
+ * (its batch slices, its stem mesh, a few uniforms). A part that can't (a copy count or geometry shape changed, the
+ * fused-flower rig, …) answers false and the plant re-renders through React as before.
+ */
+export interface PlantDriver {
+  day: number;
+  /** Set by PlantView while it is mounted. */
+  apply?: (day: number) => void;
+}
+type FastUpdate = (layout: PlantLayout, assembly: Assembly) => boolean;
+const FastContext = createContext<Set<{ current: FastUpdate }> | null>(null);
+
 /** Free GPU memory for geometries/materials we no longer show. */
 function useDisposeOnChange(items: { dispose: () => void }[]) {
   useEffect(() => () => items.forEach((x) => x.dispose()), [items]);
@@ -51,8 +67,31 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
 
 const tintColor = new THREE.Color();
 
+/** Per-copy data of one list (assemble.ts), as Instances and the batches take it. */
+interface CopyData { matrices: THREE.Matrix4[]; anchors: THREE.Vector3[]; wither: number[]; unfold: number[]; bloom: number[]; tint: number[]; gone: number[] }
+type CopyUpdate = (d: CopyData) => boolean;
+
+/** Writes the copies' matrices and states into an InstancedMesh (its count must already match). */
+function writeCopies(mesh: THREE.InstancedMesh, geometry: THREE.BufferGeometry, { matrices, anchors, wither, unfold, bloom, tint, gone }: CopyData) {
+  matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+  mesh.instanceMatrix.needsUpdate = true;
+  // Per-copy anchor attribute (each geometry is drawn with one list of copies, so it can live on the geometry).
+  const a = new Float32Array(anchors.length * 3);
+  anchors.forEach((p, i) => p.toArray(a, i * 3));
+  geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
+  geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
+  geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
+  geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
+  geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
+  // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
+  if (tint.some((v) => v !== 0) || mesh.instanceColor) {
+    tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
+    mesh.instanceColor!.needsUpdate = true;
+  }
+}
+
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
-function Instances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0 }: {
+function Instances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, updates }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
@@ -64,28 +103,29 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
   gone: number[]; // Scatter death: seed + how dissolved each blown petal is (dissolve.ts)
   castShadow?: boolean;
   renderOrder?: number; // higher = drawn later (used for the see-through halo shell)
+  /** The part's copy writers, so it can update them without a re-render (PlantDriver). */
+  updates?: Set<{ current: CopyUpdate }>;
 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-    mesh.instanceMatrix.needsUpdate = true;
-    // Per-copy anchor attribute (each geometry is drawn with one list of copies, so it can live on the geometry).
-    const a = new Float32Array(anchors.length * 3);
-    anchors.forEach((p, i) => p.toArray(a, i * 3));
-    geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
-    geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
-    geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
-    geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
-    geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
-    // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
-    if (tint.some((v) => v !== 0) || mesh.instanceColor) {
-      tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
-      mesh.instanceColor!.needsUpdate = true;
-    }
+    writeCopies(mesh, geometry, { matrices, anchors, wither, unfold, bloom, tint, gone });
     // geometry/material are constructor args: changing them makes a new mesh that needs its matrices again.
   }, [matrices, anchors, wither, unfold, bloom, tint, gone, geometry, material]);
+  // without a re-render: only while the copy count stays (it is fixed when the mesh is made)
+  const update = useRef<CopyUpdate>(() => false);
+  update.current = (d) => {
+    const mesh = ref.current;
+    if (d.matrices.length !== matrices.length) return false;
+    if (mesh) writeCopies(mesh, geometry, d);
+    return true;
+  };
+  useLayoutEffect(() => {
+    if (!updates) return;
+    updates.add(update);
+    return () => { updates.delete(update); };
+  }, [updates]);
   if (matrices.length === 0) return null;
   return (
     <instancedMesh
@@ -106,7 +146,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
  * the garden, which draws every plant's copies of the same geometry and material at once. Renders only a marker
  * group, whose world matrix tells the garden where this plant is.
  */
-function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve }: {
+function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve, slices }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
@@ -120,6 +160,9 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   renderOrder?: number;
   clock: { rate: number; offset: number };
   dissolve: number;
+  /** The part's slices, so it can update them without a re-render (PlantDriver). */
+  slices?: Set<BatchSlice>;
+  updates?: unknown;
 }) {
   const batcher = useContext(BatchContext)!;
   const marker = useRef<THREE.Group>(null);
@@ -129,6 +172,7 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
     const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve });
     Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone });
     batcher.set(s);
+    slices?.add(s);
   }, [batcher, base, material, castShadow, renderOrder, matrices, anchors, wither, unfold, bloom, tint, gone]); // eslint-disable-line react-hooks/exhaustive-deps
   // clock and dissolve are read every frame, so changing them needs no rewrite of the copies
   useLayoutEffect(() => {
@@ -136,12 +180,12 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
     slice.current.clock = clock;
     slice.current.dissolve = dissolve;
   }, [clock, dissolve]);
-  useEffect(() => () => { if (slice.current) batcher.remove(slice.current); }, [batcher]);
+  useEffect(() => () => { if (slice.current) { batcher.remove(slice.current); slices?.delete(slice.current); } }, [batcher, slices]);
   return <group ref={marker} />;
 }
 
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, gone, batch }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, gone, batch, updates }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
@@ -152,9 +196,10 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
   tint: number[];
   gone: number[];
   /** In the garden: hand the copies to the garden batches, with this plant's clock and dissolve. */
-  batch?: { clock: { rate: number; offset: number }; dissolve: number };
+  batch?: { clock: { rate: number; offset: number }; dissolve: number; slices: Set<BatchSlice> };
+  updates?: Set<{ current: CopyUpdate }>;
 }) {
-  const w = { anchors, wither, unfold, bloom, tint, gone };
+  const w = { anchors, wither, unfold, bloom, tint, gone, updates };
   if (batch)
     return (
       <>
@@ -255,6 +300,11 @@ function dropMats(id: string, e: SharedMats) {
   e.mats.forEach((m) => m.disposables.forEach((d) => d.dispose()));
 }
 
+/** What the materials of live geometry (stem, roots) depend on: how many, vertex colors, instanced pieces. */
+function liveKey(geos: { geometry: THREE.BufferGeometry }[]) {
+  return `live:${geos.length}:${geos.map((g) => `${g.geometry.hasAttribute("color")}${!!g.geometry.userData.pieceInstanced}`).join()}`;
+}
+
 /** One registry entry: source geometry → build → materials → instances. */
 function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   def: PartMeshDef;
@@ -280,13 +330,13 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const inputs = def.inputs(spec, layout);
   // Shared between plants unless the part follows this plant's own layout (stem, roots).
   const shareable = !inputs.some((x) => x === layout || (x !== null && x === layout.rootGeometry));
-  const build = () => {
-    const src = def.source(spec, layout);
+  const build = (L: PlantLayout = layout) => {
+    const src = def.source(spec, L);
     const live = !!src.borrowed;
     return src.pieces.map(({ geometry, color }) => {
       if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed, live };
       // A growing stem / roots are melted again every frame: keep that quick with a coarser grid.
-      const build = live && layout.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
+      const build = live && L.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
       const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine, instanced });
       if (!src.borrowed) geometry.dispose();
       return { geometry: ensureAlong(out, def.axis), color, own: true, live };
@@ -325,7 +375,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
   // Leaf pose: the shader needs the leaf's length and widest half (margins roll / ripple against it).
   const poseHalf = def.pose ? leafMaxHalf(spec.parts.leaves.shape) : 0;
-  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => `${g.geometry.hasAttribute("color")}${!!g.geometry.userData.pieceInstanced}`).join()}` : geos), [geos]);
+  const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? liveKey(geos) : geos), [geos]);
   // Garden batching: parts drawn as copies (list), shared geometry, not the fused-flower rig.
   const batcher = useContext(BatchContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
@@ -396,6 +446,64 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
 
+  // Growth without re-rendering (PlantDriver): the geometries now drawn by the once-drawn meshes (stem, roots) may be
+  // newer than `geos`; free them once React's own take over.
+  const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  const mixes = useRef<(THREE.Mesh | null)[]>([]);
+  const slices = useMemo(() => new Set<BatchSlice>(), []);
+  const copyUpdates = useMemo(() => new Set<{ current: CopyUpdate }>(), []);
+  const drawn = useRef(geos);
+  useLayoutEffect(() => {
+    if (drawn.current !== geos) drawn.current.forEach((g) => { if (g.own && !geos.includes(g)) g.geometry.dispose(); });
+    drawn.current = geos;
+  }, [geos]);
+  const fast = useContext(FastContext);
+  const update = useRef<FastUpdate>(() => false);
+  update.current = (L, A) => {
+
+    // what the geometry is built from must be the same (the layout itself only for the live stem / roots)
+    const cur = drawn.current;
+    const live = !list && cur.length > 0 && cur.every((g) => g.live);
+    if (def.inputs(spec, L).some((x, i) => !Object.is(x, inputs[i]) && !(live && x === L))) return false;
+    if (!list) {
+      if (live) {
+        const next = build(L);
+        if (next.length !== cur.length || liveKey(next) !== liveKey(cur) || meshes.current.length < next.length) {
+          next.forEach((g) => { if (g.own) g.geometry.dispose(); });
+          return false;
+        }
+        next.forEach((g, i) => {
+          if (meshes.current[i]) meshes.current[i]!.geometry = g.geometry;
+          if (mixes.current[i]) mixes.current[i]!.geometry = g.geometry;
+        });
+        cur.forEach((g) => { if (g.own) g.geometry.dispose(); });
+        drawn.current = next;
+      }
+      mats.forEach((m) => setWither([m.material, m.mix], L.stemWither));
+    } else {
+      const d: CopyData = { matrices: A[list], anchors: A.anchors[list], wither: A.wither[list], unfold: A.unfold[list], bloom: A.bloom[list], tint: A.tint[list], gone: A.gone[list] };
+      if (batched) {
+        if (slices.size === 0 && geos.length > 0) return false;
+        for (const s of slices) {
+          Object.assign(s, d, { dissolve: L.dissolve });
+          batcher!.set(s);
+        }
+      } else {
+        // drawn by the part itself (not batched): rewrite its instanced meshes while the copy counts stay
+        if (copyUpdates.size === 0 && geos.length > 0 && d.matrices.length > 0) return false;
+        for (const u of copyUpdates) if (!u.current(d)) return false;
+        if (rig) updateFusedRig(rig, A.fused, A.heads.length);
+      }
+    }
+    mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], L.dissolve, stemLen));
+    return true;
+  };
+  useLayoutEffect(() => {
+    if (!fast) return;
+    fast.add(update);
+    return () => { fast.delete(update); };
+  }, [fast]);
+
   // Part picking (player editor): report hover and clicks; hovering fades the other parts (scene/PartFocus.tsx, which finds this part's meshes by userData.pickPart).
   const pick = useContext(PartPickContext);
   const tag = pick ? { userData: { pickPart: def.part } } : {};
@@ -412,19 +520,19 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
       <group name={def.id} {...events} {...tag}>
         {geos.map((g, i) => (
           <group key={i}>
-            <mesh geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
-            {mats[i].mix && <mesh geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
+            <mesh ref={(m) => { meshes.current[i] = m; }} geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
+            {mats[i].mix && <mesh ref={(m) => { mixes.current[i] = m; }} geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
           </group>
         ))}
       </group>
     );
-  const batch = batched ? { clock, dissolve: layout.dissolve } : undefined;
+  const batch = batched ? { clock, dissolve: layout.dissolve, slices } : undefined;
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
     <group name={def.id} {...events} {...tag}>
       {geos.map((g, i) => (
         <group key={i}>
-          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch} />
+          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch} updates={copyUpdates} />
         </group>
       ))}
     </group>
@@ -438,7 +546,7 @@ export default function Plant() {
 }
 
 /** One plant drawn from its settings: used by the builder and, once per sown plant, by the Digital Garden. */
-export function PlantView({ spec }: { spec: PlantSpec }) {
+export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDriver }) {
   const p = spec.parts;
 
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
@@ -448,22 +556,68 @@ export function PlantView({ spec }: { spec: PlantSpec }) {
   const leafPose = useMemo(() => leafPoseOf(p.leaves.shape.pose, classId), [p.leaves.shape.pose, classId]);
   // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
   const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
-  const grower = useMemo(() => (gr.on ? makeGrower(timing, gr.day, p.stem.shape.length, gr.death, blowDays) : undefined), [gr.on, gr.day, timing, p.stem.shape.length, gr.death, blowDays]);
-
-  const layout = useMemo(
-    () => layoutPlant(shapesOf(spec), grower),
+  // The plant on a day: layout, then assembly. Kept apart so a change that doesn't move anything (petal look, …)
+  // doesn't lay the plant out again. With a driver (garden) the day comes from it, not from the settings.
+  const layoutOn = useMemo(
+    () => (day: number) => layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
-    [grower, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang],
+    [gr.on, timing, gr.death, blowDays, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  // Blown petals ride the plant's wind (only matters while they fly, so it's only read then).
-  const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
-  const windAmt = blowing ? (spec.plantAnimation.wind ?? WIND_DEFAULT.wind) : 0;
-  const windDir = blowing ? THREE.MathUtils.degToRad(spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir) : 0;
   const fusedFlower = flowerFused(spec);
-  const assembly = useMemo(
-    () => assemble(shapesOf(spec), layout, { amount: windAmt, dir: windDir }, { fusedFlower, habit }),
-    [layout, p.petals.shape, p.center.shape.size, p.sepals.shape.count, windAmt, windDir, fusedFlower, habit],
+  const windSpec = spec.plantAnimation.wind ?? WIND_DEFAULT.wind;
+  const windDirSpec = spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir;
+  const assembleOn = useMemo(
+    () => (layout: PlantLayout) => {
+      // Blown petals ride the plant's wind (only matters while they fly, so it's only read then).
+      const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
+      const wind = blowing ? { amount: windSpec, dir: THREE.MathUtils.degToRad(windDirSpec) } : { amount: 0, dir: 0 };
+      return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit });
+    },
+    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const day = driver ? driver.day : gr.day;
+  const st = useRef<{ layoutOn?: typeof layoutOn; assembleOn?: typeof assembleOn; day?: number; layout?: PlantLayout; assembly?: Assembly; laidFor?: PlantLayout; stale: PlantLayout[] }>({ stale: [] });
+  const cur = st.current;
+  if (!cur.layout || cur.layoutOn !== layoutOn || cur.day !== day) {
+    if (cur.layout) cur.stale.push(cur.layout);
+    Object.assign(cur, { layoutOn, day, layout: layoutOn(day) });
+  }
+  if (!cur.assembly || cur.assembleOn !== assembleOn || cur.laidFor !== cur.layout) Object.assign(cur, { assembleOn, laidFor: cur.layout, assembly: assembleOn(cur.layout!) });
+  const layout = cur.layout!;
+  const assembly = cur.assembly!;
+
+  // Growth without re-rendering (PlantDriver): lay out the new day and hand it to every part; re-render only if one
+  // of them can't take it as it is.
+  const fast = useMemo(() => new Set<{ current: FastUpdate }>(), []);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    if (!driver) return;
+    driver.apply = (d: number) => {
+      driver.day = d;
+      const s = st.current;
+      if (!s.layoutOn || !s.assembleOn || s.day === d) return;
+      const was = s.layout!;
+      const layout = s.layoutOn(d);
+      const assembly = s.assembleOn(layout);
+      Object.assign(s, { day: d, layout, assembly, laidFor: layout });
+      let ok = true;
+      for (const u of fast) if (!u.current(layout, assembly)) ok = false;
+      if (!ok) rerender();
+      // the parts draw the new stem / roots now (or after that re-render): free the old ones
+      was.stemGeometry.dispose();
+      was.rootGeometry?.dispose();
+    };
+    return () => { driver.apply = undefined; };
+  }, [driver, fast]);
+  // A layout replaced during a render (new settings) may be one only the driver drew: free its stem / roots once the
+  // new one is on screen (freeing one twice does nothing).
+  useLayoutEffect(() => {
+    const s = st.current;
+    for (const l of s.stale) if (l !== s.layout) { l.stemGeometry.dispose(); l.rootGeometry?.dispose(); }
+    s.stale = [];
+  });
+  // the newest layout may be one React never saw: free its stem / roots too when the plant goes
+  useEffect(() => () => { const l = st.current.layout; l?.stemGeometry.dispose(); l?.rootGeometry?.dispose(); }, []);
   useDisposeOnChange(useMemo(() => (layout.rootGeometry ? [layout.stemGeometry, layout.rootGeometry] : [layout.stemGeometry]), [layout]));
 
   // What acts on the whole plant (animation.ts): the stem's sway and glitch, which every other part follows so it
@@ -477,10 +631,12 @@ export function PlantView({ spec }: { spec: PlantSpec }) {
   );
 
   return (
-    <group>
-      {PART_MESHES.map((def) => (
-        <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
-      ))}
-    </group>
+    <FastContext.Provider value={driver ? fast : null}>
+      <group>
+        {PART_MESHES.map((def) => (
+          <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
+        ))}
+      </group>
+    </FastContext.Provider>
   );
 }
