@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Look switch on every screen
+
+- Owner: "I need this mode to be switchable". A Flat / Glass / Gloss switch (`play/LookSwitch.tsx`) now sits left of
+  the "?" on the Construct row and in the garden; in the editor it's in the ≡ menu.
+- The choice is saved in this browser (localStorage `ctc-look`), and open player tabs follow it.
+- Choosing a look drops any `?look=` from the address, so the saved choice takes over.
+- Checked in my own tab: the switch shows in the garden, picked look highlighted, clear of the brush panel and the
+  timeline. I didn't test clicking it there, because that tab blocks storage writes.
+
 ## 2026-12-09 — Gloss look: the glossy white pills are back, as a third look
 
 - The owner sent the glossy pill picture again and asked to switch to that earlier UI. New look "gloss" (look.ts,

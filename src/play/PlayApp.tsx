@@ -3,6 +3,7 @@
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
 import { LIQUID_SVG, useLook } from "./look";
+import { LookSwitch } from "./LookSwitch";
 import "./play.css";
 import "./motion";
 import { usePlay } from "./playStore";
@@ -90,7 +91,7 @@ function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
 
 // Flat hover: in a group of choices, one white pill slides to the hovered button (play.css "Flat hover"). The pill is a
 // plain DOM node appended to the group; React never touches it (it only inserts and removes its own children).
-const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools";
+const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools, .pl-look";
 function useHoverPill() {
   useEffect(() => {
     let group: HTMLElement | null = null;
@@ -146,6 +147,7 @@ export default function PlayApp() {
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}
       {screen !== "title" && <Help />}
+      {screen !== "title" && screen !== "edit" && <LookSwitch />}
     </div>
   );
 }

@@ -19,7 +19,19 @@ export function readLook(): Look {
   }
 }
 
+export const LOOKS: { value: Look; label: string }[] = [
+  { value: "flat", label: "Flat" },
+  { value: "glass", label: "Glass" },
+  { value: "gloss", label: "Gloss" },
+];
+
 export function saveLook(look: Look) {
+  // a ?look= in the address would win over the saved choice: drop it
+  const url = new URL(location.href);
+  if (url.searchParams.has("look")) {
+    url.searchParams.delete("look");
+    history.replaceState(history.state, "", url);
+  }
   try {
     localStorage.setItem(KEY, look);
   } catch {
