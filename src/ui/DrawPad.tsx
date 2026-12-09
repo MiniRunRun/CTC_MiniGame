@@ -32,10 +32,10 @@ export default function DrawPad({ width, color, onDraw }: DrawPadProps) {
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    // On the player site (inside .pl-app) the pad uses its flat look: a grey silhouette, dark grey outline and
-    // solid grey axis instead of the part color and a dashed line.
+    // On the player site (inside .pl-app) the pad uses its flat look: a grey silhouette without an outline and a
+    // solid grey axis, instead of the part color and a dashed line.
     const flat = !!canvas.closest(".pl-app");
-    const ink = flat ? "#333333" : color;
+    const ink = color;
 
     // Center line (the mirror axis) and base line.
     const axis = W / 2;
@@ -66,9 +66,11 @@ export default function DrawPad({ width, color, onDraw }: DrawPadProps) {
     ctx.fillStyle = flat ? "#d9d9d9" : color;
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (!flat) { // the flat look has no outline, just the grey silhouette
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     if (flat) { // the solid fill would hide the axis: draw it again on top
       ctx.strokeStyle = "#a6a6a6";
       ctx.beginPath();

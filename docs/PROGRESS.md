@@ -15,8 +15,8 @@ Template:
 
 ## 2026-12-09 — Shape preview pad in the flat look
 
-- `ui/DrawPad.tsx`: inside the player site (`.pl-app`), the shape preview draws a #d9d9d9 silhouette with a #333
-  outline. The center axis is a solid #a6a6a6 line drawn on top, and the player's strokes are #333. The owner tools keep the
+- `ui/DrawPad.tsx`: inside the player site (`.pl-app`), the shape preview draws a #d9d9d9 silhouette with no
+  outline (the owner had the #333 outline removed). The center axis is a solid #a6a6a6 line drawn on top, and the player's strokes are #333. The owner tools keep the
   part color and the dashed axis.
 
 ## 2026-12-09 — XYZ tile is a live view gizmo
