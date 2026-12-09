@@ -224,7 +224,9 @@ function GardenTimeline() {
 }
 
 export function Botanical() {
-  const [tool, setTool] = useState<Tool>("plant");
+  // Nothing picked on arrival (owner, 2026-12-09): no panel and no brush, the player just looks around. Clicking a
+  // tool picks it and opens its panel; clicking it again puts it down.
+  const [tool, setTool] = useState<Tool | null>(null);
   const [side, setSide] = useState<Side | null>(null);
   // Real-time growth while this screen is open; the Digital Garden's own speed comes back on leaving.
   useEffect(() => {
@@ -236,7 +238,7 @@ export function Botanical() {
     return () => useGarden.getState().setSpeed(before);
   }, []);
   useEffect(() => {
-    useGarden.getState().setBrush({ mode: TOOL_BRUSH[tool] });
+    useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
     if (tool !== "select") useGarden.getState().select(null);
   }, [tool]);
   const sides = useMemo(() => [
@@ -256,7 +258,7 @@ export function Botanical() {
         <Weather />
         <nav className="pl-tools">
           {(["plant", "select", "clean"] as const).map((t) => (
-            <button key={t} type="button" className={tool === t ? "on" : ""} onClick={() => setTool(t)}>
+            <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ plant: "Plant", select: "Select", clean: "Clean" }[t]}
             </button>
           ))}

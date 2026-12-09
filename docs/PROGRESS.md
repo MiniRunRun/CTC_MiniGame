@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden opens with no tool picked
+
+- On entering the Botanical Garden no tool is picked and no panel is shown. The brush is in "look" mode, so a drag only
+  turns the view. Clicking Plant / Select / Clean picks that tool and opens its panel; clicking it again puts it down
+  and hides the panel.
+- Checked in a background tab with storage writes disabled: no panel on arrival, the panel shows after one click on
+  Plant and hides after a second.
+
 ## 2026-12-09 — Wider sowing stagger
 
 - The owner asked for a wider spread: each dab now starts up to 12 % of the life cycle later, and each seed adds up to
