@@ -467,3 +467,25 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-global.on .ed-need > span { background: #fff; }
 .pl-weather .pl-float { right: 0; top: calc(var(--tile) + var(--m)); width: 260px; }
 .pl-screen.garden .pl-tip { top: calc(var(--m) * 2 + var(--block)); }
+
+/* Brush panel (Botanical.tsx BrushPanel): bottom right, above the help button. A white preview square (the brush
+   circle to scale, one dab's seeds as dots) beside two rows: label, reset, value, and a slider like the editor's. */
+.pl-brush { position: absolute; z-index: 3; right: var(--m); bottom: calc(var(--above-bar) + var(--block) + var(--m));
+  display: grid; grid-template-columns: auto 200px; gap: var(--m); padding: var(--m); background: var(--surface); border-radius: var(--r); }
+.pl-brush svg { display: block; background: #fff; border-radius: var(--r); }
+.pl-brush line { stroke: var(--picked); stroke-width: 1.5; }
+.pl-brush .ring { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; transition: r var(--m-fade); }
+.pl-brush .seed { fill: var(--ink-soft); }
+.pl-brush-rows { display: grid; align-content: center; gap: var(--m); }
+.pl-brush-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--edge) var(--edge); }
+.pl-brush-row output { min-width: 56px; height: 26px; display: grid; place-items: center end; padding: 0 var(--edge); box-sizing: border-box;
+  background: #fff; border-radius: var(--r); font-variant-numeric: tabular-nums; }
+.pl-brush-row button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r); background: none; color: var(--ink-soft); cursor: pointer; }
+.pl-brush-row button:disabled { color: var(--ink-off); cursor: default; }
+.pl-brush-row button:hover:not(:disabled) { background: #fff; }
+.pl-brush-row input { grid-column: 1 / -1; width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: var(--r); cursor: pointer; }
+.pl-brush-row input::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 10px; border-radius: 1px; background: #000; transition: scale var(--m-fade); }
+.pl-brush-row input::-moz-range-thumb { width: 2px; height: 10px; border: 0; border-radius: 1px; background: #000; }
+.pl-brush-row input:hover::-webkit-slider-thumb { scale: 1 1.4; }
+.pl-brush-row.off > span, .pl-brush-row.off output { color: var(--ink-off); }
+.pl-brush-row.off input { cursor: default; opacity: 0.5; }

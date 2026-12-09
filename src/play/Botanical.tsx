@@ -70,8 +70,6 @@ const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", cl
 function PlantPanel() {
   const flowers = usePlay((s) => s.flowers);
   const seedId = useGarden((s) => s.seedId);
-  const brush = useGarden((s) => s.brush);
-  const setBrush = useGarden((s) => s.setBrush);
   return (
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>Plant</h2>
@@ -86,20 +84,45 @@ function PlantPanel() {
           </span>
         ))}
       </div>
-      <Slider label="Brush" value={brush.radius} min={0.15} max={2} step={0.05} onChange={(radius) => setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
-      <Slider label="Seeds" value={brush.density} min={1} max={10} step={1} onChange={(density) => setBrush({ density })} />
       <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>+ New flower</button>
     </div>
   );
 }
 
-function CleanPanel() {
+/** Brush panel (bottom right, owner 2026-12-09, after a paint app's brush box): a preview of the brush (its circle to
+ *  scale, the seeds of one dab as dots) beside Size and Seeds, each with its value and a reset. Shown while a brush
+ *  tool (Plant, Clean) is picked; Clean has no seeds, so that row is greyed out. */
+const BRUSH_DEFAULT = { radius: 0.6, density: 3 };
+const R_MIN = 0.15, R_MAX = 2;
+function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
   const setBrush = useGarden((s) => s.setBrush);
+  const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
+  const dots = sow ? Array.from({ length: brush.density }, (_, i) => {
+    const a = i * 2.39996, d = r * 0.75 * Math.sqrt((i + 0.5) / brush.density); // golden-angle spread
+    return [48 + Math.cos(a) * d, 48 + Math.sin(a) * d];
+  }) : [];
+  const row = (label: string, value: number, min: number, max: number, step: number, text: string, key: "radius" | "density", off = false) => (
+    <div className={off ? "pl-brush-row off" : "pl-brush-row"}>
+      <span>{label}</span>
+      <button type="button" title="Reset" disabled={off || value === BRUSH_DEFAULT[key]} onClick={() => setBrush({ [key]: BRUSH_DEFAULT[key] })}>↺</button>
+      <output>{off ? "" : text}</output>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={off} aria-label={label}
+        onChange={(e) => setBrush({ [key]: Number(e.target.value) })} />
+    </div>
+  );
   return (
-    <div className="pl-float pl-tool-panel pl-editor">
-      <h2>Clean</h2>
-      <Slider label="Brush" value={brush.radius} min={0.15} max={2} step={0.05} onChange={(radius) => setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+    <div className="pl-brush">
+      <svg viewBox="0 0 96 96" width={96} height={96} aria-hidden="true">
+        <line x1={48} y1={48 - r - 6} x2={48} y2={48 + r + 6} />
+        <line x1={48 - r - 6} y1={48} x2={48 + r + 6} y2={48} />
+        <circle cx={48} cy={48} r={r} className="ring" />
+        {dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.5} className="seed" />)}
+      </svg>
+      <div className="pl-brush-rows">
+        {row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius")}
+        {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
+      </div>
     </div>
   );
 }
@@ -265,7 +288,7 @@ export function Botanical() {
         </nav>
         {tool === "plant" && <PlantPanel />}
         {tool === "select" && <Inspector />}
-        {tool === "clean" && <CleanPanel />}
+        {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
         <nav className="pl-tools right">
           {sides.map((s) => (
             <button key={s.id} type="button" className={side === s.id ? "on" : ""} onClick={() => setSide(side === s.id ? null : s.id)}>{s.label}</button>

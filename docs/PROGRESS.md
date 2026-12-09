@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Brush panel, bottom right of the garden
+
+- New `BrushPanel` (Botanical.tsx), after the owner's paint-app brush box, in the flat look. It sits bottom right,
+  above the help button.
+  - Left: a white preview square showing the brush circle to scale, a light crosshair, and one dab's seeds as dots.
+  - Right: Size (m) and Seeds rows, each with its label, a ↺ reset to the default (0.6 m, 3), a white value field and
+    an editor-style slider.
+- It shows while Plant or Clean is picked. Under Clean the Seeds row is greyed out, like the reference's disabled
+  Hardness.
+- The Brush / Seeds sliders moved out of the Plant panel, and the Clean panel is gone: the brush panel is all Clean
+  needs.
+- Checked in a background tab with writes disabled: no panel on arrival; under Plant it reads "0.60 m" and "3", shows 3
+  seed dots, and sits just above the help button. Screenshot taken.
+
 ## 2026-12-09 — Fix: runaway garden day ("Day 808620299887870")
 
 - Cause: the garden timeline's right end grew with the day itself (player garden: day × 1.5; owner garden: day × 1.25).
