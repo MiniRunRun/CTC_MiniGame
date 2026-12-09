@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
-import GardenView from "../garden/GardenView";
+import GardenView, { useRealSun } from "../garden/GardenView";
 import { isAlive, kindInfo, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -288,8 +288,10 @@ export function Botanical() {
     { id: "light" as const, label: "Light" },
     { id: "filter" as const, label: "Filter" },
   ], []);
+  // Dark sky (real local night): the glass look tints its panels dark with light text (play.css "Glass look").
+  const dark = (useRealSun(true)?.sky ?? 1) < 0.5;
   return (
-    <div className="pl-screen garden">
+    <div className={dark ? "pl-screen garden dark" : "pl-screen garden"}>
       <div className="pl-stage">
         <GardenView realSun>
           <ViewBridge />

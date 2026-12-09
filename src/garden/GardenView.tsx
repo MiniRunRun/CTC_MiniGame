@@ -138,7 +138,7 @@ export function sunAt(date: Date) {
   const dir = new THREE.Vector3(Math.cos(arc) * 6, Math.max(0.6, elev * 7), 2.5);
   return { dir, light: smooth(-0.05, 0.5, elev), sky: smooth(-0.15, 0.2, elev), low: 1 - smooth(0.1, 0.6, elev) };
 }
-function useRealSun(on: boolean) {
+export function useRealSun(on: boolean) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!on) return;

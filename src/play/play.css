@@ -515,12 +515,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    slow liquid wobble (#pl-liquid, an SVG displacement filter). Pressed / picked things are milkier glass; things
    inside a panel stay clear so the glass doesn't stack into grey. */
 .pl-app.glass {
-  --surface: rgba(255, 255, 255, 0.34);
-  --ed-bg: rgba(255, 255, 255, 0.34);
-  --picked: rgba(255, 255, 255, 0.72);
-  --ed-on: rgba(255, 255, 255, 0.72);
+  /* on a white page clear glass vanishes, so the day glass is a faintly cool frost with a firmer shadow */
+  --surface: rgba(236, 240, 246, 0.5);
+  --ed-bg: rgba(236, 240, 246, 0.5);
+  --picked: rgba(255, 255, 255, 0.92);
+  --ed-on: rgba(255, 255, 255, 0.92);
+  --ink-off: #9aa0aa;
   --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  --glass-lift: 0 8px 28px rgba(20, 30, 50, 0.12);
+  --glass-lift: 0 1px 2px rgba(20, 30, 50, 0.06), 0 10px 30px rgba(20, 30, 50, 0.1);
 }
 .pl-app.glass :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu, .ed-menu-list,
   .ed-head, .ed-tab, .ed-body, .ed-bar, .ed-drawer-body, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help,
@@ -544,3 +546,27 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* hover: a lit glass bead instead of the flat white */
 .pl-app.glass .hover-pill { background: rgba(255, 255, 255, 0.6); box-shadow: inset 1px 1px 0 #fff, 0 4px 14px rgba(20, 30, 50, 0.1); }
 .pl-app.glass .ctl input[type="range"], .pl-app.glass .pl-brush-row input { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 1px 2px rgba(20, 30, 50, 0.12); }
+/* Glass at night (real dark sky in the garden): smoky glass with light text, so labels stay readable. */
+.pl-app.glass .pl-screen.garden.dark {
+  --surface: rgba(28, 34, 52, 0.38);
+  --ed-bg: rgba(28, 34, 52, 0.38);
+  --picked: rgba(255, 255, 255, 0.26);
+  --ed-on: rgba(255, 255, 255, 0.26);
+  --ink: #f4f6fb; --ink-soft: #f4f6fb; --ink-off: rgba(244, 246, 251, 0.62);
+  --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glass-lift: 0 8px 28px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+}
+.pl-app.glass .pl-screen.garden.dark :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .pl-brush, .pl-plants-body,
+  .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help, .pl-global, .pl-chip, .ed-now span:not(.ed-tick)) {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.06));
+  color: var(--ink);
+}
+.pl-app.glass .pl-screen.garden.dark .hover-pill { background: rgba(255, 255, 255, 0.18); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45); }
+.pl-app.glass .pl-screen.garden.dark :is(.ctl input[type="range"], .pl-brush-row input) { background: rgba(255, 255, 255, 0.22); }
+.pl-app.glass .pl-screen.garden.dark .ed-tick { background: rgba(255, 255, 255, 0.28); }
+.pl-app.glass .pl-screen.garden.dark .ed-tick.past { background: #fff; }
+.pl-app.glass .pl-screen.garden.dark .pl-brush svg { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.pl-app.glass .pl-screen.garden.dark .pl-brush svg :is(circle, path, line) { stroke: rgba(255, 255, 255, 0.7); }
+.pl-app.glass .pl-screen.garden.dark .pl-brush svg circle[fill]:not([fill="none"]) { fill: #fff; }
+.pl-app.glass .pl-screen.garden.dark .pl-brush-row output { background: rgba(255, 255, 255, 0.14); color: var(--ink); }

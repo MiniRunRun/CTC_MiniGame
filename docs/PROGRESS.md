@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-09 — Glass look tuned for night and white pages
+
+- Night: when the real sky is dark, the garden screen gets `.dark` (Botanical, from `useRealSun`, now exported).
+  - The glass becomes a smoky dark tint with white text and dimmer rims.
+  - Past timeline ticks turn white; brush preview and number fields are dark glass.
+- Day / white pages (editor, Construct): clear glass vanished on white, so the day glass is now a faintly cool
+  frost (rgba(236,240,246,.5)) with a firmer two-step shadow. Picked items are near-white glass, and faint labels
+  are darker (#9aa0aa).
+- Checked with `?look=glass` in my own tab: garden at night (readable), brush panel, editor (panels visible, picked
+  items clear). Not checked: the garden in daytime.
+
 ## 2026-12-09 — Glass look to try (Flat / Glass switch)
 
 - New look "Glass" for the whole player site, beside the flat one (`play/look.ts`, play.css "Glass look").
