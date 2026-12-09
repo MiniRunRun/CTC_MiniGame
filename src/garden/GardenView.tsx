@@ -13,9 +13,38 @@ import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView } from "../scene/Plant";
 import PhotoPost from "../scene/PhotoPost";
+import Motes from "./Motes";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+
+/**
+ * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
+ * brushing through it. Where the pointer is on the floor (Bed) and how fast it moves; every plant within ~1 m leans
+ * away from it, more the faster it passes, and springs back with a little bounce. The gust fades out in ~0.5 s.
+ */
+const BREEZE_R = 0.9; // m
+const breeze = { x: 0, z: 0, vx: 0, vz: 0, gust: 0, on: false, t: 0 };
+function moveBreeze(x: number, z: number) {
+  const now = performance.now() / 1000;
+  const dt = Math.max(1 / 240, Math.min(0.2, now - breeze.t));
+  if (breeze.on) {
+    const vx = (x - breeze.x) / dt, vz = (z - breeze.z) / dt;
+    breeze.vx = breeze.vx * 0.6 + vx * 0.4;
+    breeze.vz = breeze.vz * 0.6 + vz * 0.4;
+    breeze.gust = Math.min(1.5, breeze.gust + Math.hypot(x - breeze.x, z - breeze.z) * 1.2);
+  }
+  breeze.x = x; breeze.z = z; breeze.t = now; breeze.on = true;
+}
+function BreezeDecay() {
+  useFrame((_, dt) => {
+    const f = Math.exp(-Math.min(dt, 0.1) / 0.25);
+    breeze.gust *= f;
+    breeze.vx *= f;
+    breeze.vz *= f;
+  });
+  return null;
+}
 
 /** One sown plant: the kind's spec on this plant's own day (stepped, so it rebuilds ~60 times over its life). */
 function GardenPlantView({ p }: { p: GardenPlant }) {
@@ -46,16 +75,43 @@ function GardenPlantView({ p }: { p: GardenPlant }) {
   // Select tool (player garden): a click picks this plant; the picked one gets a ring at its foot.
   const selecting = useGarden((s) => s.brush.mode === "select");
   const picked = useGarden((s) => s.selected === p.id);
+  // Pointer breeze: the plant leans away from the passing pointer and springs back (see `breeze` below).
+  const lean = useRef<THREE.Group>(null);
+  const sway = useRef({ ax: 0, az: 0, vx: 0, vz: 0 });
+  useFrame((_, dt) => {
+    const g = lean.current;
+    if (!g) return;
+    const st = sway.current;
+    const h = Math.min(dt, 0.05);
+    const dx = p.x - breeze.x, dz = p.z - breeze.z;
+    const d = Math.hypot(dx, dz) || 1e-3;
+    const near = breeze.on ? Math.exp(-((d / BREEZE_R) ** 2)) : 0;
+    // push away from the pointer, more while it moves, plus along its path
+    const push = near * (0.05 + Math.min(1, breeze.gust) * 0.3);
+    const tx = (dx / d) * push + breeze.vx * near * 0.06;
+    const tz = (dz / d) * push + breeze.vz * near * 0.06;
+    // spring toward the target lean (a little bouncy), stiffness varies a bit per plant
+    const k = 38 * clock.rate, damp = 5.5;
+    st.vx += ((tx - st.ax) * k - st.vx * damp) * h;
+    st.vz += ((tz - st.az) * k - st.vz * damp) * h;
+    st.ax += st.vx * h;
+    st.az += st.vz * h;
+    // lean toward +x = turn about z by −angle; toward +z = turn about x by +angle
+    g.rotation.set(Math.max(-0.45, Math.min(0.45, st.az)), 0, -Math.max(-0.45, Math.min(0.45, st.ax)));
+  });
   return (
-    <group
-      position={[p.x, 0, p.z]}
-      rotation={[0, p.rot, 0]}
-      scale={p.scale}
-      onClick={selecting ? (e) => { e.stopPropagation(); useGarden.getState().select(p.id); } : undefined}
-    >
-      <PlantClockContext.Provider value={clock}>
-        <PlantView spec={spec} />
-      </PlantClockContext.Provider>
+    <group position={[p.x, 0, p.z]}>
+      <group ref={lean}>
+        <group
+          rotation={[0, p.rot, 0]}
+          scale={p.scale}
+          onClick={selecting ? (e) => { e.stopPropagation(); useGarden.getState().select(p.id); } : undefined}
+        >
+          <PlantClockContext.Provider value={clock}>
+            <PlantView spec={spec} />
+          </PlantClockContext.Provider>
+        </group>
+      </group>
       {picked && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={10}>
           <ringGeometry args={[0.16, 0.19, 48]} />
@@ -130,6 +186,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
+    moveBreeze(e.point.x, e.point.z);
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       ring.current.visible = true;
@@ -149,7 +206,7 @@ function Bed() {
   const ringColor = brush.mode === "erase" ? "#e0503c" : "#4f8a5b";
   return (
     <>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => ring.current && (ring.current.visible = false)}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
         <circleGeometry args={[GROUND_RADIUS, 96]} />
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
@@ -210,6 +267,8 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
         </>
       )}
       <Bed />
+      <BreezeDecay />
+      <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
       {children}
       <Clock />

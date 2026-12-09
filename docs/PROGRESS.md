@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Pointer breeze and glowing motes in the garden
+
+- Pointer breeze (after digitalgarden.si): moving the pointer over the garden brushes through it. Bed tracks the
+  pointer on the floor and its speed. Every plant within ~1 m leans away from it, more the faster it passes and also
+  along its path, then springs back with a little bounce; the gust fades in ~0.5 s. The lean is a tilt group around
+  the plant's base in `GardenPlantView`, and the spring stiffness follows the plant's own clock rate. It works in the
+  player garden and the owner's #digital.
+- Motes (`garden/Motes.tsx`): two point clouds, all motion in the vertex shader.
+  - 650 tiny warm dust specks rise slowly from the floor to 3.2 m, swaying and fading in and out.
+  - 45 bigger fireflies loop around at 0.25–1.4 m and blink slowly. Each has a bright core and a wide soft halo.
+  - At night they glow (additive blending); in daylight they are faint warm specks (normal blending).
+- Checked in a tab with writes disabled (player garden at night). The fireflies glow warm among fine dust. After a
+  mouse sweep, the plants it passed lean away.
+
 ## 2026-12-09 — Garden plants sway out of step
 
 - Every plant's materials ran on the one shared clock, so a whole garden swayed in perfect step, which looked eerie.
