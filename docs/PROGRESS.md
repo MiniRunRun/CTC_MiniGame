@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden batching: one draw per kind × part × layer (research C)
+
+- Owner: "Yes, do C". In the garden, a plant's petals, leaves, sepals, fruit … no longer draw as their own small
+  InstancedMeshes. They hand their copies to the garden (`src/scene/gardenBatch.ts`), which draws every plant's
+  copies of the same shared geometry and material as one InstancedMesh.
+  - Plants of a kind now share one material per part (a ref-counted cache in Plant.tsx, like the shared geometry).
+  - What differs per plant (its matrix with the breeze lean, its clock rate/offset, its scatter-death dissolve) lives
+    in a small float texture, one row per plant; each copy carries its row (`src/scene/batchPatch.ts`). A shader
+    may read only 16 attributes, so wither/unfold/bloom/gone are packed in one attribute.
+  - Every material clock is "time × a constant", so the garden ticks shared materials once at time 1, and each
+    copy multiplies the constant by its own plant's time.
+  - Stems and roots (drawn per plant) and the fused-flower rig stay one mesh per plant. The Builder is unchanged.
+  - SeedWarmup gets its own batcher, so the batched shaders are compiled before the first sowing. A material can be
+    drawn by both batchers, so each batch sets its own plant texture right before it draws.
+- Measured on the owner's garden (82 plants, day 102), in my tab, old path vs new:
+  - Draw calls 1,326 → 346; CPU 8.3 → 2.4 ms; frame (CPU+GPU) 18.4 → 11.6 ms. Triangles unchanged (7.5 M).
+  - Time-lapse day 60 → 176: median JS+render per frame 22.9 → 12.1 ms.
+  - Looks: day 175 side by side, the same. No console or shader errors, also while sowing a new kind.
+- **Not finished / known issues:** the first try put the plant data in attributes and broke on "too many
+  attributes"; fixed with the texture. Dissolve and lean only checked in passing (time-lapse with blown petals).
+- **Next:** D (stem growth in the shader) is the last open item in docs/INSTANCING_RESEARCH.md.
+
 ## 2026-12-09 — Garden GPU work: what's left, and leaves at half mesh detail
 
 - Owner: "Cut GPU work first". Measured in my tab, on the owner's current garden (82 plants, day 102), with

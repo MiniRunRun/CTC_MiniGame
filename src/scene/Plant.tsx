@@ -16,6 +16,7 @@ import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMat
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
 import { applyPieceInstancing } from "./pieceInstances";
+import { BatchContext, type BatchSlice } from "./gardenBatch";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
@@ -100,8 +101,47 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
   );
 }
 
+/**
+ * Garden batching (scene/gardenBatch.ts): instead of drawing its own InstancedMesh, the part hands its copies to
+ * the garden, which draws every plant's copies of the same geometry and material at once. Renders only a marker
+ * group, whose world matrix tells the garden where this plant is.
+ */
+function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve }: {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  matrices: THREE.Matrix4[];
+  anchors: THREE.Vector3[];
+  wither: number[];
+  unfold: number[];
+  bloom: number[];
+  tint: number[];
+  gone: number[];
+  castShadow?: boolean;
+  renderOrder?: number;
+  clock: { rate: number; offset: number };
+  dissolve: number;
+}) {
+  const batcher = useContext(BatchContext)!;
+  const marker = useRef<THREE.Group>(null);
+  const slice = useRef<BatchSlice | null>(null);
+  const base = (geometry.userData.sharedFrom as THREE.BufferGeometry | undefined) ?? geometry;
+  useLayoutEffect(() => {
+    const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve });
+    Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone });
+    batcher.set(s);
+  }, [batcher, base, material, castShadow, renderOrder, matrices, anchors, wither, unfold, bloom, tint, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // clock and dissolve are read every frame, so changing them needs no rewrite of the copies
+  useLayoutEffect(() => {
+    if (!slice.current) return;
+    slice.current.clock = clock;
+    slice.current.dissolve = dissolve;
+  }, [clock, dissolve]);
+  useEffect(() => () => { if (slice.current) batcher.remove(slice.current); }, [batcher]);
+  return <group ref={marker} />;
+}
+
 /** A part drawn as instances, plus its Mix layer (material B, mix.ts) and its dream halo shell (a see-through enlarged copy) when it has one. */
-function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, gone }: {
+function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, gone, batch }: {
   geometry: THREE.BufferGeometry;
   mats: PartMaterials;
   matrices: THREE.Matrix4[];
@@ -111,8 +151,18 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
   bloom: number[];
   tint: number[];
   gone: number[];
+  /** In the garden: hand the copies to the garden batches, with this plant's clock and dissolve. */
+  batch?: { clock: { rate: number; offset: number }; dissolve: number };
 }) {
   const w = { anchors, wither, unfold, bloom, tint, gone };
+  if (batch)
+    return (
+      <>
+        <BatchedInstances geometry={geometry} material={mats.material} matrices={matrices} {...w} {...batch} />
+        {mats.mix && <BatchedInstances geometry={geometry} material={mats.mix} matrices={matrices} {...w} {...batch} castShadow={false} renderOrder={1} />}
+        {mats.halo && <BatchedInstances geometry={geometry} material={mats.halo} matrices={matrices} {...w} {...batch} castShadow={false} renderOrder={2} />}
+      </>
+    );
   return (
     <>
       <Instances geometry={geometry} material={mats.material} matrices={matrices} {...w} />
@@ -179,6 +229,30 @@ function disposeWrapper(g: THREE.BufferGeometry) {
   g.dispose();
   for (const [name, attr] of kept) g.setAttribute(name, attr);
   g.setIndex(index);
+}
+
+// Shared part materials (garden batching, gardenBatch.ts): plants of a kind draw their copies in one batch, which
+// needs one material. Kept per settings with a ref count, like the shared geometry.
+interface SharedMats { key: unknown[]; mats: PartMaterials[]; refs: number }
+const SHARED_MATS = new Map<string, SharedMats[]>();
+function sharedMats(id: string, key: unknown[], build: () => PartMaterials[]): SharedMats {
+  const list = SHARED_MATS.get(id) ?? [];
+  SHARED_MATS.set(id, list);
+  let e = list.find((x) => sameKey(x.key, key));
+  if (!e) {
+    e = { key, mats: build(), refs: 0 };
+    list.push(e);
+    const made = e;
+    setTimeout(() => { if (made.refs === 0) dropMats(id, made); }, 5000);
+  }
+  return e;
+}
+function dropMats(id: string, e: SharedMats) {
+  const list = SHARED_MATS.get(id);
+  const i = list?.indexOf(e) ?? -1;
+  if (i < 0) return;
+  list!.splice(i, 1);
+  e.mats.forEach((m) => m.disposables.forEach((d) => d.dispose()));
 }
 
 /** One registry entry: source geometry → build → materials → instances. */
@@ -252,9 +326,12 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   // Leaf pose: the shader needs the leaf's length and widest half (margins roll / ripple against it).
   const poseHalf = def.pose ? leafMaxHalf(spec.parts.leaves.shape) : 0;
   const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? `live:${geos.length}:${geos.map((g) => `${g.geometry.hasAttribute("color")}${!!g.geometry.userData.pieceInstanced}`).join()}` : geos), [geos]);
-  const mats = useMemo(
-    () =>
-      geos.map(({ geometry, color }) => {
+  // Garden batching: parts drawn as copies (list), shared geometry, not the fused-flower rig.
+  const batcher = useContext(BatchContext);
+  const batched = !!batcher && !!shared && !!list && !rigged;
+  const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
+  const buildMats = (pieces: { geometry: THREE.BufferGeometry; color: string }[]) =>
+      pieces.map(({ geometry, color }) => {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
         const vertexColors = geometry.hasAttribute("color");
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
@@ -276,15 +353,31 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
             if (m.userData.dsDepth) applyFusedRig(m.userData.dsDepth, rig); // the shadow follows the petals too
           }
         return pm;
-      }),
-    // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
-    [geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf],
+      });
+  const sharedM = useMemo(
+    () => (batched ? sharedMats(def.id, [shared, ps.material, ps.color, ps.mix, a, def.onStem, kind, size, animSize, plantKey, list, growing, poseHalf], () => buildMats(shared!.pieces)) : null),
+    [batched, shared, ps.material, ps.color, ps.mix, a, def, kind, size, animSize, plantKey, list, growing, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  useDisposeOnChange(useMemo(() => mats.flatMap((m) => m.disposables), [mats]));
+  useEffect(() => {
+    if (!sharedM) return;
+    sharedM.refs++;
+    return () => {
+      sharedM.refs--;
+      setTimeout(() => { if (sharedM.refs === 0) dropMats(def.id, sharedM); }, 1000);
+    };
+  }, [sharedM, def.id]);
+  const ownMats = useMemo(
+    () => (sharedM ? null : buildMats(geos)),
+    // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
+    [sharedM, geosKey, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const mats = sharedM ? sharedM.mats : ownMats!;
+  useDisposeOnChange(useMemo(() => (ownMats ?? []).flatMap((m) => m.disposables), [ownMats]));
 
   // Animation clocks (see animation.ts), pattern / mask flow, screen size: partMaterial.ts tickMaterials.
   const clock = useContext(PlantClockContext);
   useFrame((state) => {
+    if (batched) return; // the garden ticks shared materials once (gardenBatch.ts)
     state.gl.getDrawingBufferSize(bufferSize);
     tickMaterials(mats, state.clock.elapsedTime * clock.rate + clock.offset, bufferSize);
   });
@@ -325,12 +418,13 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
         ))}
       </group>
     );
+  const batch = batched ? { clock, dissolve: layout.dissolve } : undefined;
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
     <group name={def.id} {...events} {...tag}>
       {geos.map((g, i) => (
         <group key={i}>
-          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} />
+          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch} />
         </group>
       ))}
     </group>

@@ -12,6 +12,7 @@ import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-t
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView } from "../scene/Plant";
+import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
@@ -131,15 +132,24 @@ function SeedWarmup() {
   const hide = () => group.current?.traverse((o) => o.layers.set(WARM_LAYER));
   useLayoutEffect(hide);
   useFrame(hide);
+  // Its own garden batcher, so the batched shaders the garden will draw this seed with get compiled (they share the
+  // garden's materials). The batches appear on the next frame, so compile a moment after mounting.
+  const batcher = useMemo(() => new GardenBatcher(), []);
   useEffect(() => {
-    const g = group.current;
-    if (!g) return;
-    hide();
-    gl.compileAsync(g, camera, scene).catch(() => {});
+    const id = setTimeout(() => {
+      const g = group.current;
+      if (!g) return;
+      hide();
+      gl.compileAsync(g, camera, scene).catch(() => {});
+    }, 150);
+    return () => clearTimeout(id);
   }, [specs, gl, camera, scene]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group ref={group} position={[0, -20, 0]}>
-      {specs.map((sp, i) => <PlantView key={i} spec={sp} />)}
+      <BatchContext.Provider value={batcher}>
+        {specs.map((sp, i) => <PlantView key={i} spec={sp} />)}
+        <BatchRunner batcher={batcher} />
+      </BatchContext.Provider>
     </group>
   );
 }
@@ -301,17 +311,31 @@ export function useRealSun(on: boolean) {
 }
 const NIGHT = new THREE.Color("#0a0d18");
 
+// 5. Garden batching (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md C): every plant's petals, leaves, sepals …
+//    of one kind are drawn by one InstancedMesh per part and layer (scene/gardenBatch.ts), instead of a few small
+//    ones per plant: ~1 300 draw calls for 82 plants became one per kind × part × layer, plus each plant's stem.
+const batchBuffer = new THREE.Vector2();
+function BatchRunner({ batcher }: { batcher: GardenBatcher }) {
+  useFrame((state) => {
+    state.gl.getDrawingBufferSize(batchBuffer);
+    batcher.update(state.clock.elapsedTime, batchBuffer);
+  });
+  return <primitive object={batcher.group} />;
+}
+
 function Plants() {
   // Only the plants standing on the current day (the Time slider can move the day back and forth).
   const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
+  const batcher = useMemo(() => new GardenBatcher(), []);
   return (
-    <>
+    <BatchContext.Provider value={batcher}>
       <BuildQueue />
       <GrowthScheduler />
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}
-    </>
+      <BatchRunner batcher={batcher} />
+    </BatchContext.Provider>
   );
 }
 

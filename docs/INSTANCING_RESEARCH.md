@@ -138,7 +138,9 @@ instancing is mostly in the data layout, not in new shaders.
   fruit went from 708k to 49k triangles a plant, and the frame from 59 ms to 30 ms.
 - Measured: draw calls cost the CPU about 6–18 ms of a 30–64 ms frame; the rest is GPU work. So C is worth doing
   only after the GPU side is lighter.
-- C and D are open.
+- **C is done**: garden-wide batching (scene/gardenBatch.ts, scene/batchPatch.ts). Draw calls 1,326 → 346, CPU
+  8.3 → 2.4 ms, frame 18.4 → 11.6 ms on the owner's 82-plant garden.
+- D is open.
 
 ## 4. Suggested order
 
