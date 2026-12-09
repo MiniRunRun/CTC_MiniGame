@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-09 — One 8 px inner edge in every panel block
+
+- The small gap around the Parts buttons (8 px left, right and top, `--edge`) is now the inner edge of every panel
+  block: Parts, Structure, Advanced (slider labels included) and the Styling column. Measured: 8 / 8 / 8.
+
 ## 2026-12-09 — Section tabs and choice buttons after the owner's close-up
 
 - A section tab's title spreads its letters evenly across the tab ("P a r t s"); the tab is 62 % of the panel and 36 px tall.
