@@ -7,6 +7,7 @@ import ModeTabs from "../ui/ModeTabs";
 import { Slider, Choice } from "../ui/controls";
 import { SAVED, applyMotion, type Motion } from "../play/motion";
 import { useGlassPointer } from "../play/PlayApp";
+import { LIQUID_SVG, saveLook, useLook, type Look } from "../play/look";
 import "../play/play.css";
 import "./motion.css";
 
@@ -49,12 +50,13 @@ function Curve({ bounce }: { bounce: number }) {
   );
 }
 
-function Samples() {
+function Samples({ look }: { look: Look }) {
   const [chip, setChip] = useState(1);
   const [tool, setTool] = useState(0);
   const [val, setVal] = useState(0.4);
   return (
-    <div className="pl-app mo-stage">
+    <div className={look === "glass" ? "pl-app mo-stage glass" : "pl-app mo-stage"}>
+      {look === "glass" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       <section>
         <h3>胶囊 Pills</h3>
         <div className="mo-row">
@@ -120,6 +122,7 @@ export default function MotionPage() {
   const [m, setM] = useState<Motion>(SAVED);
   const [slow, setSlow] = useState<"1" | "3" | "6">("1");
   const [msg, setMsg] = useState("");
+  const look = useLook();
   useGlassPointer();
   // SAVED is in the deps: when motion.json changes (a save, or an edit by hand), its module re-applies the file
   // values, so put the page's own values back on top.
@@ -143,6 +146,8 @@ export default function MotionPage() {
         <ModeTabs />
         <div className="panel-head"><h1>Motion <span className="zh">动效</span></h1></div>
         <p className="mo-note">拖滑块，右边的真实按钮马上变。鼠标移上去、按住试手感。</p>
+        <Choice label="Look 外观（玩家页，存在这个浏览器）" value={look} onChange={(v: Look) => saveLook(v)}
+          options={[{ value: "flat", label: "Flat 平面" }, { value: "glass", label: "Glass 玻璃" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
         {GROUPS.map((g) => (
@@ -164,7 +169,7 @@ export default function MotionPage() {
         {!import.meta.env.DEV && <p className="mo-note">线上页面不能保存，只能预览和复制。</p>}
         {msg && <p className="mo-msg">{msg}</p>}
       </aside>
-      <main className="viewport mo-view"><Samples /></main>
+      <main className="viewport mo-view"><Samples look={look} /></main>
     </div>
   );
 }

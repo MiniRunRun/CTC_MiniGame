@@ -840,3 +840,9 @@ always scatter.
 ## 2026-12-09 — No hover enlarging on the player site
 
 Hover only lights a control up (white); nothing grows on hover. Pressing keeps its squish.
+
+## 2026-12-09 — Glass is a switchable look, not a replacement
+
+The owner asked to "try" liquid / Figma glass on the whole interface. It is added as a second look (Flat / Glass, on
+#motion or `?look=glass`), built only by overriding surface tokens and adding backdrop blur and rims, so the flat
+look stays untouched and either can win after the owner compares them.

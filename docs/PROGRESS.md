@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Glass look to try (Flat / Glass switch)
+
+- New look "Glass" for the whole player site, beside the flat one (`play/look.ts`, play.css "Glass look").
+  - Panels become frosted glass: a see-through white fill; what's behind is blurred and more saturated; a bright
+    top-left rim, a soft lower rim and a faint float shadow.
+  - In Chromium the big panels also bend what's behind with a slow liquid wobble (SVG displacement `#pl-liquid`).
+  - Picked items are milkier glass. Buttons inside a panel stay clear, so the glass never stacks.
+  - The hover pill is a lit glass bead.
+- Turn it on with "Look 外观" on #motion (saved in this browser; open player tabs follow at once), or for one visit
+  with `?look=glass` in the address. Flat stays the default.
+- Checked with `?look=glass` in my own tab: garden at night, Construct, brush panel. On the dark night sky the glass
+  reads grey and faint labels (Select, Your plants) lose contrast. Not checked yet: the editor, and the garden in
+  daytime.
+
 ## 2026-12-09 — Pointer breeze and glowing motes in the garden
 
 - Pointer breeze (after digitalgarden.si): moving the pointer over the garden brushes through it. Bed tracks the

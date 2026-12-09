@@ -2,6 +2,7 @@
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
+import { LIQUID_SVG, useLook } from "./look";
 import "./play.css";
 import "./motion";
 import { usePlay } from "./playStore";
@@ -136,8 +137,10 @@ export default function PlayApp() {
   useGlassPointer();
   useHoverPill();
   useEnglishOnly(root);
+  const look = useLook();
   return (
-    <div className="pl-app" ref={root}>
+    <div className={look === "glass" ? "pl-app glass" : "pl-app"} ref={root}>
+      {look === "glass" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       {screen === "title" && <Title />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}
