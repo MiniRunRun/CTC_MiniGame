@@ -697,13 +697,27 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   button:not(.on, .pl-chip, .pl-pill, .ed-rand, .ed-save, .pl-arrow, .pl-help, .pl-global) { background: transparent; }
 .pl-app.gloss :is(.ed-sec, .ed-panel.right .ed-body)::before { display: none; }
 
-/* Editor entrance (owner, 2026-12-09: "panels appear like the reference: first Parts, then Structure, then
-   Advanced"). When the editor opens, the left column's sections rise into place one after another: each fades in,
-   moves up 18px and comes into focus (blur 6px → 0), on an ease-out curve with no overshoot. Time and gap between
-   sections: --m-enter / --m-enter-gap (defaults 0.5 s, 0.12 s). */
-@keyframes ed-enter { from { opacity: 0; translate: 0 18px; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
-.ed-panel.left > .ed-sec { animation: ed-enter var(--m-enter, 0.5s) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.ed-panel.left > .ed-sec:nth-of-type(1) { animation-delay: 0s; }
-.ed-panel.left > .ed-sec:nth-of-type(2) { animation-delay: var(--m-enter-gap, 0.12s); }
-.ed-panel.left > .ed-sec:nth-of-type(3) { animation-delay: calc(var(--m-enter-gap, 0.12s) * 2); }
-@media (prefers-reduced-motion: reduce) { .ed-panel.left > .ed-sec { animation: none; } }
+/* Editor entrance: a liquid morph, after the owner's screen recording (2026-12-09; first Parts, then Structure, then
+   Advanced). In the recording a blob grows out of a small round drop: a circle, which stretches sideways into a pill,
+   and the pill opens into the full shape; then the text fades in. Here each left-column section does that from its
+   top centre (where its tab is):
+     0–18%   a round drop (40px) appears          18–50%  it stretches sideways into a full-width pill
+     50–100% the pill opens down to the whole section, its corners settling to the panel radius
+   The content fades in as the shape finishes. Each step eases out, with no overshoot. Time and gap between
+   sections: --m-enter / --m-enter-gap (defaults 0.7 s, 0.14 s). The clip only exists while it plays, so it never
+   cuts shadows afterwards. */
+@keyframes ed-morph {
+  0%   { clip-path: inset(0 calc(50% - 4px) calc(100% - 8px) calc(50% - 4px) round 20px); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  18%  { clip-path: inset(0 calc(50% - 20px) calc(100% - 40px) calc(50% - 20px) round 20px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  50%  { clip-path: inset(0 0 calc(100% - 40px) 0 round 20px); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+  100% { clip-path: inset(0 0 0 0 round var(--r)); opacity: 1; }
+}
+@keyframes ed-morph-content { from { opacity: 0; } to { opacity: 1; } }
+.ed-panel.left > .ed-sec { --enter-delay: 0s; animation: ed-morph var(--m-enter, 0.7s) var(--enter-delay) backwards; }
+.ed-panel.left > .ed-sec > .ed-body > * { animation: ed-morph-content 0.25s ease-out calc(var(--enter-delay) + var(--m-enter, 0.7s) * 0.75) backwards; }
+/* the tab's title shows once the drop has stretched into a pill (no clipped letters inside the drop) */
+@keyframes ed-morph-title { from { color: transparent; } to { color: var(--ink); } }
+.ed-panel.left > .ed-sec > .ed-tab { animation: ed-morph-title 0.2s ease-out calc(var(--enter-delay) + var(--m-enter, 0.7s) * 0.45) backwards; }
+.ed-panel.left > .ed-sec:nth-of-type(2) { --enter-delay: var(--m-enter-gap, 0.14s); }
+.ed-panel.left > .ed-sec:nth-of-type(3) { --enter-delay: calc(var(--m-enter-gap, 0.14s) * 2); }
+@media (prefers-reduced-motion: reduce) { .ed-panel.left > .ed-sec, .ed-panel.left > .ed-sec > .ed-tab, .ed-panel.left > .ed-sec > .ed-body > * { animation: none; } }

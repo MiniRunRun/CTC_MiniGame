@@ -13,15 +13,22 @@ Template:
 
 ---
 
-## 2026-12-09 — Editor sections enter one after another
+## 2026-12-09 — Editor sections enter as a liquid morph (Parts → Structure → Advanced)
 
-- Owner (with a screen recording): panels should appear first Parts, then Structure, then Advanced.
-- When the editor opens, the left column's three sections rise into place in that order. Each fades in, moves up
-  18px and comes into focus (blur 6px → 0) over 0.5 s on an ease-out curve with no overshoot, 0.12 s apart
-  (`--m-enter`, `--m-enter-gap`). Off under reduced motion.
-- I couldn't watch the recording: macOS blocks reading the screenshot tool's temp folder, and there's no ffmpeg
-  here. The motion is from the description only.
-- Checked in my own tab: the animations run with delays 0 / 120 / 240 ms and 500 ms each.
+- The owner wants the panels to appear in this order: Parts, then Structure, then Advanced. The first try (fade,
+  rise, unblur) was made without seeing the recording; macOS blocked reading it. The owner then copied it into the
+  project ("Screen Recording 2026-12-09 at 11.51.40.mov", untracked; not committed). I read it by playing it in a
+  browser tab: a blob is born as a small round drop, stretches sideways into a pill, then opens into the full shape,
+  and the text fades in last.
+- Each left-column section now does that from its top centre (play.css "Editor entrance"):
+  - 0–18%: a 40px drop appears; 18–50%: it stretches into a full-width pill; 50–100%: it opens down to the whole
+    section, corners settling to the panel radius;
+  - each step eases out with no overshoot;
+  - the tab title shows once the pill is formed, and the content fades in near the end;
+  - 0.7 s each, 0.14 s apart (`--m-enter`, `--m-enter-gap`). The clip exists only while it plays. Off under reduced
+    motion.
+- Checked in my own tab with the animation paused at set times: drop, then pill, then opening, in order, with no
+  clipped letters in the drop.
 
 ## 2026-12-09 — Curve graph on #motion for the hover slide
 
