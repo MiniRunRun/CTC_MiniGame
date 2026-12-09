@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-09 — Hand-over: ready to continue from another account
+
+- Owner: wants to share this project's conversation with another account and continue there; chose the most
+  suitable way. That is the repository itself, not the chat.
+- AGENTS.md: §6 now says to reply in Chinese and that the labs are linked from the player. New §7 "Working
+  agreements" covers: never-commit files, the background test-tab routine with saving blocked, the three looks,
+  motion taste, and no window.confirm. New §8 "Continuing from another account" gives three steps to pick up.
+- **State of the project now:**
+  - Player site: Title → Construct → flower editor → Botanical Garden.
+  - Looks: Flat / Glass / Gloss.
+  - Editor: joined left column with folding sections; hover a part fades the others; Classification shows the
+    owner's saved presets with a blur-and-turn reveal; in-page leave / delete prompts.
+  - Garden: per-plant clocks, breeze, motes.
+- **Open / next:**
+  - recipes.json is still empty: no Lab recipes are saved in this browser yet.
+  - Saving presets while the dev server runs writes presets.json / recipes.json, which still need a commit to go
+    live.
+  - Lab links are visible to players.
+  - Glass look hides the editor's liquid necks.
+
 ## 2026-12-09 — Save button visible, labs linked, presets pushed, Classification turns
 
 - Owner:

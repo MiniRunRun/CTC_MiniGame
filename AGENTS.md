@@ -94,10 +94,40 @@ These rules exist so the next agent can pick up without anyone explaining anythi
 
 ## 6. User preferences (known so far)
 
-- The user writes in both Chinese and English. Reply in the language they use.
+- The user writes in both Chinese and English. **Reply in Chinese** (that is what the owner has used throughout); code, comments and docs stay in English.
 - The user wants the repository to be fully self-explanatory to future agents (that is why this file exists).
 - The user likes **Blender-style node diagrams** for picturing plans and data flow. Use them when explaining structure to the user. **Do not** build a node editor into the game; players use a slider panel.
 - Everything in the flower builder must be **3D**.
 - **Looks from the owner's references go into the Lab's Layers (a Style 风格 / material) first**, so they can be layered, masked and sent to parts. A screen effect version is extra, never instead (the owner has repeated this; see DECISIONS 2026-12-08 Aura).
-- The public site is the **player site** (Title → Construct → Botanical Garden). The Builder, Lab and Digital Garden test page are the owner's tools, reached only by URL hash (`#builder`, `#lab`, `#digital`, `#motion`); players must never see them.
+- The public site is the **player site** (Title → Construct → Botanical Garden). The Builder, Lab, Digital Garden test page and Motion page are the owner's tools, reached by URL hash (`#builder`, `#lab`, `#digital`, `#motion`). Since 2026-12-09 the owner wants to move freely between them and the player, so the player links to them (see DECISIONS 2026-12-09 "Saved presets reach the player…").
 - The owner prefers to get a **working skeleton first**, then go deeper step by step.
+- The owner gives feedback in short rounds, often with a screenshot or a reference image; small visual changes are expected to be done, checked in the browser and pushed in the same turn.
+
+## 7. Working agreements with the owner (2026-12-09)
+
+Written down so a new agent, or the owner on another account, can continue without the old chat.
+
+- **Commit and push** every finished change (only the files you changed). Pushing to `main` deploys to GitHub Pages.
+- **Never commit:** `.claude/launch.json`; `src/play/motion.json` while the owner has uncommitted tuning in it (check
+  `git status` / `git diff` first); screen recordings or other media the owner drops into the project folder.
+- **Testing in the browser:** use your own tab, kept in the background (the owner clicks in a fronted tab). In it,
+  before anything else, block writes so the owner's saved data and files are never touched:
+  `Storage.prototype.setItem = function () {}`, `window.fetch = () => Promise.reject(new Error("blocked"))` (stops the
+  dev-only save endpoints), `window.confirm = () => true`. Front the tab only briefly for a screenshot; close it after.
+  Reading the owner's localStorage is fine; writing it is not.
+- **Look work:** new looks from references go into the Lab's Layers first (see §6). The player site has three
+  switchable looks, Flat / Glass / Gloss (`src/play/look.ts`); keep changes working in all three.
+- **Motion:** the owner likes slow-in / slow-out easing (`cubic-bezier(0.55, 0, 0.45, 1)`), no overshoot, no
+  hover enlarging; prefer one continuous timeline over chained steps.
+- **No window.confirm / alert on the player site:** embedded browsers (like the app's preview pane) never show them,
+  so ask inside the page instead (`.ed-ask`, `.pl-ask`).
+
+## 8. Continuing from another account or a new chat
+
+Everything needed is in this repository; no chat history is required.
+
+1. Open this folder (or clone the repo), run `npm install` and `npm run dev` (§3).
+2. Read this file, then the top of `docs/PROGRESS.md` (newest first: what was done, what's open, what's next) and
+   `docs/DECISIONS.md`.
+3. Start the new chat with: "Read AGENTS.md and the top of docs/PROGRESS.md, then continue."
+
