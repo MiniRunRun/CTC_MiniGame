@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-09 — Save button visible, labs linked, presets pushed, Classification turns
+
+- Owner:
+  - Where did the Save-your-plant button go?
+  - I must still be able to go freely in and out of my labs.
+  - All my saved flower presets and material presets should go straight to the player page.
+  - The Classification animation shouldn't zoom; it should turn by the same angle while it sharpens.
+- Save Your Preset: it was still there, but in Flat it was #f6f6f6 on white, so practically invisible. It is now an
+  ink pill with white text in Flat; it stays the glossy pill in Gloss.
+- Labs:
+  - All four (#builder, #lab, #digital, #motion) load with their tab bar.
+  - New `LabLinks` (LookSwitch.tsx): Builder · Lab · Digital · Motion, above the look switch on Construct and Garden,
+    and in the editor's ☰ menu.
+- Presets to the player (see DECISIONS):
+  - New dev routes /__presets and /__recipes write src/play/presets.json and recipes.json on every save or delete,
+    plus a one-time send of existing ones. Your 3 presets ("1", "2", "3") were written on the first load.
+  - Classification shows them (live list + file + classification.json, deduped). Thumbnails are keyed by a hash of
+    the spec, so a re-saved preset re-bakes.
+  - Styling shows built-in starters, then your Lab recipes (live + file). This browser has no saved Lab recipes yet,
+    so recipes.json is [].
+- Classification reveal: no scaling any more. Each picture starts blurred and turned −24°, then turns upright while
+  it sharpens, every tile by the same angle.
+- Checked in my own tab:
+  - The lab links are on Construct.
+  - Classification tiles are 1, 2, 3.
+  - Save is computed black with white text, and a screenshot shows the black pill.
+  - Tiles paused mid-reveal are blurred and turned.
+
 ## 2026-12-09 — Classification plants: blurred wash → real picture
 
 - Owner, with a heavily blurred colour-wash reference: the Classification plants should first show like that, then

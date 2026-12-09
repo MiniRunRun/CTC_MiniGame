@@ -3,6 +3,7 @@
 // recipes); "Export" downloads them as JSON so good ones can be built into the code later.
 import { create } from "zustand";
 import type { PlantSpec } from "../plant/spec";
+import PUSHED from "../play/presets.json";
 
 export interface SavedPreset {
   id: string;
@@ -26,6 +27,14 @@ function persist(list: SavedPreset[]) {
   } catch {
     // full or blocked: keep them for this visit only
   }
+  push(list);
+}
+/** Dev only (owner, 2026-12-09: "everything I save goes straight to the player page"): every save / delete also writes
+ *  the list to src/play/presets.json (vite.config.ts /__presets), which the player's Classification shows. Commit
+ *  the file to put them live. The built site has no such endpoint, so this does nothing there. */
+function push(list: SavedPreset[]) {
+  if (!import.meta.env.DEV) return;
+  fetch("/__presets", { method: "POST", body: JSON.stringify(list.map((p) => ({ name: p.name, spec: p.spec }))) }).catch(() => {});
 }
 
 interface PresetState {
@@ -35,8 +44,12 @@ interface PresetState {
   remove: (id: string) => void;
 }
 
+const first = load();
+// Presets saved before the auto-push existed: send them once if the file is still empty.
+if (first.length && (PUSHED as unknown[]).length === 0) push(first);
+
 export const usePresets = create<PresetState>((set, get) => ({
-  list: load(),
+  list: first,
   save: (name, spec) => {
     const clean: PlantSpec = { ...spec, growth: { ...spec.growth, on: false, day: 0 } };
     const others = get().list.filter((p) => p.name !== name);

@@ -1,6 +1,7 @@
 // Lab state (材质实验室, zustand): one experiment = base layer A (Color + Material) + a Mix (material B with its
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
+import PUSHED_RECIPES from "../play/recipes.json";
 import { create } from "zustand";
 import { AURA_DEFAULT, type AuraSpec, DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
@@ -38,6 +39,9 @@ const saveRecipes = (r: Recipe[]) => {
   } catch {
     // full (big images) or blocked: keep them for this visit only
   }
+  // Dev only (owner, 2026-12-09): every save / delete also writes the recipes to src/play/recipes.json
+  // (vite.config.ts /__recipes), which the player's Styling shows. Commit the file to put them live.
+  if (import.meta.env.DEV) fetch("/__recipes", { method: "POST", body: JSON.stringify(r) }).catch(() => {});
 };
 
 /** Starting experiment: natural petals split by cells into pearl. */
@@ -239,9 +243,13 @@ function randomTexture(l: LabLayer): LabLayer {
   };
 }
 
+const firstRecipes = loadRecipes();
+// Recipes saved before the auto-push existed: send them once if the file is still empty.
+if (import.meta.env.DEV && firstRecipes.length && (PUSHED_RECIPES as unknown[]).length === 0) saveRecipes(firstRecipes);
+
 export const useLab = create<LabState>((set, get) => ({
   ...start(),
-  recipes: loadRecipes(),
+  recipes: firstRecipes,
   lastSent: null,
   animation: STILL_ANIM,
   setAnimation: (patch) => set((s) => ({ animation: { ...s.animation, ...patch } })),

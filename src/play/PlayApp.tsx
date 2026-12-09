@@ -3,7 +3,7 @@
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
 import { LIQUID_SVG, useLook } from "./look";
-import { LookSwitch } from "./LookSwitch";
+import { LabLinks, LookSwitch } from "./LookSwitch";
 import "./play.css";
 import "./motion";
 import { usePlay } from "./playStore";
@@ -199,6 +199,7 @@ export default function PlayApp() {
       {screen === "garden" && <Botanical />}
       {screen !== "title" && <Help />}
       {screen !== "title" && screen !== "edit" && <LookSwitch />}
+      {screen !== "title" && screen !== "edit" && <LabLinks className="pl-labs pl-labs-float" />}
     </div>
   );
 }

@@ -12,8 +12,11 @@ import { fileURLToPath } from "node:url";
 //   /__motion   — the #motion page's tuned numbers  → src/play/motion.json
 //   /__starters — Builder "My presets" → the player's first Construct flowers → src/play/starters.json
 //   /__classification — Builder "My presets" → the editor's Classification thumbnails → src/play/classification.json
+//   /__presets  — every Builder "My presets" save, automatically → src/play/presets.json (player Classification)
+//   /__recipes  — every Lab recipe save, automatically → src/play/recipes.json (player Styling)
 const isFlowerList = (d: unknown) =>
   Array.isArray(d) && d.every((f) => f && typeof f.name === "string" && f.spec && typeof f.spec === "object");
+const isRecipeList = (d: unknown) => Array.isArray(d) && d.every((r) => r && typeof r.name === "string" && r.a && typeof r.a === "object");
 const isNumbers = (d: unknown) =>
   !!d && typeof d === "object" && Object.values(d as object).every((v) => typeof v === "number" && Number.isFinite(v));
 
@@ -22,6 +25,8 @@ function devSave(): Plugin {
     "/__motion": { file: "./src/play/motion.json", ok: isNumbers },
     "/__starters": { file: "./src/play/starters.json", ok: isFlowerList },
     "/__classification": { file: "./src/play/classification.json", ok: isFlowerList },
+    "/__presets": { file: "./src/play/presets.json", ok: isFlowerList },
+    "/__recipes": { file: "./src/play/recipes.json", ok: isRecipeList },
   };
   return {
     name: "dev-save",

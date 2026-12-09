@@ -4,7 +4,7 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
-import { LookSwitch } from "./LookSwitch";
+import { LabLinks, LookSwitch } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -24,6 +24,9 @@ import { Tip } from "./Tip";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
+import PUSHED_PRESETS from "./presets.json";
+import PUSHED_RECIPES from "./recipes.json";
+import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 
 /** The plant on `day` of its life, or finished (null). */
@@ -207,6 +210,7 @@ function EditorNav({ save }: { save: () => void }) {
           <button type="button" onClick={() => leave("garden")}>Garden</button>
           <button type="button" onClick={() => { setOpen(false); tips(); }}>Show tips again</button>
           <LookSwitch className="ed-menu-look" />
+          <LabLinks className="ed-menu-labs" />
         </div>
       )}
       {ask && (
@@ -317,14 +321,33 @@ export function TickTimeline({ value, max, step, label, onChange, onRelease }: {
   );
 }
 
-/** Classification (top center, above the name): the owner's plant presets (src/play/classification.json, sent from the Builder's "My presets" →
- *  "Player classification") as thumbnails. Until that file has plants, one preset per plant family. Picking one loads
- *  its form and style into the flower being edited (its growth state stays). */
-const CLASS_LIST: { key: string; name: string; spec: PlantSpec }[] = (() => {
-  const own = CLASSIFICATION as { name: string; spec: PlantSpec }[];
-  const list = own.length ? own : CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
-  return list.map((f, i) => ({ key: `${i}:${f.name}`, name: f.name, spec: f.spec }));
-})();
+/** Classification (top center, above the name): the owner's plant presets as thumbnails. Owner, 2026-12-09: "every
+ *  flower preset I've saved goes straight to the player page". So the list is: the Builder's "My presets" (live from
+ *  this browser, plus src/play/presets.json, which every save writes in dev so they reach the built site), then
+ *  src/play/classification.json (the Builder's "→ Player classification"), the same name only once. With none of
+ *  those, one preset per plant family. Picking one loads its form and style into the flower being edited. */
+const hashOf = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+type ClassItem = { key: string; name: string; spec: PlantSpec };
+const FAMILY_LIST = CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
+function useClassList(): ClassItem[] {
+  const local = usePresets((st) => st.list);
+  return useMemo(() => {
+    const seen = new Set<string>();
+    const all = [...local, ...(PUSHED_PRESETS as { name: string; spec: PlantSpec }[]), ...(CLASSIFICATION as { name: string; spec: PlantSpec }[])]
+      .filter((f) => !seen.has(f.name) && seen.add(f.name));
+    // the key carries a hash of the spec, so re-saving a preset under the same name bakes a new thumbnail
+    return (all.length ? all : FAMILY_LIST).map((f) => ({ key: `${f.name}:${hashOf(JSON.stringify(f.spec))}`, name: f.name, spec: f.spec }));
+  }, [local]);
+}
+/** Lab recipes for Styling: built-in starters, then the owner's saved ones (live + src/play/recipes.json), once each. */
+function useRecipes(): Recipe[] {
+  const local = useLab((st) => st.recipes);
+  return useMemo(() => {
+    const seen = new Set<string>();
+    const own = [...local, ...(PUSHED_RECIPES as Recipe[])].filter((r) => !seen.has(r.name) && seen.add(r.name));
+    return [...STARTERS, ...own];
+  }, [local]);
+}
 /** Marks a tile picture "ready" once it has loaded and been painted blurred, so the blur → real transition plays. */
 function revealWhenLoaded(el: HTMLImageElement | null) {
   if (!el) return;
@@ -335,8 +358,9 @@ function revealWhenLoaded(el: HTMLImageElement | null) {
 
 function Classification({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const { thumb, baker } = usePlantThumbs(CLASS_LIST);
-  const pick = (f: (typeof CLASS_LIST)[number]) => {
+  const list = useClassList();
+  const { thumb, baker } = usePlantThumbs(list);
+  const pick = (f: ClassItem) => {
     setPicked(f.key);
     usePlant.setState((st) => ({ spec: { ...f.spec, growth: st.spec.growth } }));
   };
@@ -346,7 +370,7 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
     <div className={open ? "ed-drawer open" : "ed-drawer"}>
       <div className="ed-drawer-body" aria-hidden={!open}>
         <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
-          {CLASS_LIST.map((f, k) => {
+          {list.map((f, k) => {
             const url = thumb(f.key);
             return (
               <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}
@@ -387,9 +411,9 @@ export function FlowerEditor() {
   const day = spec.growth.on ? spec.growth.day : null;
   const setDay = (d: number | null) => usePlant.getState().update("growth", d === null ? { on: false } : { on: true, day: d, underground: false });
   const pick: PartPick = { hover, selected: sel === "whole" ? null : sel, onHover: setHover, onPick: setSel };
-  const labRecipes = useLab((st) => st.recipes);
+  const recipes = useRecipes();
   const randomStyle = () => {
-    const all = [...STARTERS, ...labRecipes];
+    const all = recipes;
     applyRecipe(all[Math.floor(Math.random() * all.length)], sel);
   };
   const height = spec.parts.stem.shape.length;
@@ -446,7 +470,7 @@ export function FlowerEditor() {
         <div className="ed-body ed-style">
           <div className="ed-style-scroll">
           <div className="ed-recipes">
-            {[...STARTERS, ...labRecipes].map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
+            {recipes.map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
           </div>
           {sel !== "whole" && <div className="pl-editor"><PartStyle part={sel} /></div>}
           </div>

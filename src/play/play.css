@@ -812,18 +812,19 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { .pl-ask { animation: none; } }
 
 /* ── Classification tiles: blur → real (owner, 2026-12-09, with a soft blurred colour-wash reference) ──
-   Each plant first shows as a soft wash of its own colours (the picture blurred, enlarged ×2.6 so its colours fill the
-   tile, and richer: the pictures are thin plants on white, so a plain blur would be nearly white),
+   Each plant first shows as a soft wash of its own colours (the picture blurred and richer), turned 24°; then it
+   turns back upright while it sharpens, every tile by the same angle (owner: "no zooming, just turn by the same
+   angle while it sharpens"),
    then eases into the real picture, tile after tile, left to right. It plays when the drawer opens (and when a
    picture first arrives); pulling the drawer up washes them out again. Before a picture is baked the tile shows a
    drifting pastel wash. Slow in, slow out. */
 .ed-drawer .ed-class-row button { isolation: isolate; }
 .ed-drawer .ed-class-row img {
-  filter: blur(11px) saturate(3.2) contrast(1.35) brightness(0.96); scale: 2.6; opacity: 0.95;
-  transition: filter 1.2s cubic-bezier(0.55, 0, 0.45, 1), scale 1.2s cubic-bezier(0.55, 0, 0.45, 1), opacity 0.9s cubic-bezier(0.55, 0, 0.45, 1);
+  filter: blur(11px) saturate(3.2) contrast(1.35) brightness(0.96); rotate: -24deg; opacity: 0.95;
+  transition: filter 1.2s cubic-bezier(0.55, 0, 0.45, 1), rotate 1.2s cubic-bezier(0.55, 0, 0.45, 1), opacity 0.9s cubic-bezier(0.55, 0, 0.45, 1);
   transition-delay: calc(var(--k, 0) * 70ms + 150ms);
 }
-.ed-drawer.open .ed-class-row img.ready { filter: none; scale: 1; opacity: 1; }
+.ed-drawer.open .ed-class-row img.ready { filter: none; rotate: 0deg; opacity: 1; }
 .ed-drawer:not(.open) .ed-class-row img { transition-delay: 0s; transition-duration: 0.4s; }
 .ed-drawer .ed-class-row i {
   background: radial-gradient(60% 70% at 30% 30%, #cdb8d6, transparent 70%), radial-gradient(60% 60% at 75% 25%, #e3c9c6, transparent 70%),
@@ -833,6 +834,19 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 @keyframes ed-wash { from { translate: -6% -4%; } to { translate: 6% 4%; } }
 @media (prefers-reduced-motion: reduce) {
   .ed-drawer .ed-class-row img { transition: none; }
-  .ed-drawer .ed-class-row img.ready { filter: none; scale: 1; opacity: 1; }
+  .ed-drawer .ed-class-row img.ready { filter: none; rotate: 0deg; opacity: 1; }
   .ed-drawer .ed-class-row i { animation: none; }
 }
+
+/* Save Your Preset stands out in every look (owner, 2026-12-09: "where did my Save button go"): it was light grey
+   on white in Flat. Flat: ink pill with white text. Gloss: the glossy pill (rules above). */
+.pl-app:not(.gloss):not(.glass) .ed-save { background: var(--ink); color: #fff; border-radius: 999px; }
+.pl-app:not(.gloss):not(.glass) .ed-save:hover { background: #333; color: #fff; }
+/* Owner labs, reachable from the player (Construct / Garden next to the look switch, and the editor's ☰ menu). */
+.pl-labs { display: flex; gap: 4px; align-items: center; font-size: 11px; }
+.pl-labs a { color: var(--ink-off, #999); text-decoration: none; padding: 4px 6px; border-radius: 999px; }
+.pl-labs a:hover { color: var(--ink); background: var(--ed-on, #eee); }
+.ed-menu-labs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ed-on); }
+.ed-menu-labs a { flex: 1; text-align: center; padding: 6px 4px; border-radius: var(--r); font-size: 11px; color: var(--ink-soft); text-decoration: none; }
+.ed-menu-labs a:hover { background: var(--ed-on); color: var(--ink); }
+.pl-labs-float { position: fixed; z-index: 6; right: calc(var(--m) * 2 + var(--block)); bottom: calc(var(--above-bar) + var(--block) + 6px); }

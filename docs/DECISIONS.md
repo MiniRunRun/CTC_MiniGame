@@ -853,3 +853,18 @@ The owner asked for no delay and nothing outside the area, but then to keep the 
 still slides between items, but fast (0.18 s) and on a curve with no overshoot, so it never bounces past the group.
 A fresh pill fades in (0.12 s) in place, and it is clamped inside its group.
 
+
+## 2026-12-09 — Saved presets reach the player automatically; labs linked from the player
+
+The owner wants every flower preset and material preset they save to appear on the player page directly, and to
+move freely between the player page and the labs.
+
+- In dev, every Builder "My presets" save or delete writes src/play/presets.json, and every Lab recipe save or delete
+  writes src/play/recipes.json (vite dev-save routes). Existing ones are sent once if the file is empty.
+- The player merges them with this browser's live lists, the same name once each. Presets come first in
+  Classification, then classification.json; the one-per-family fallback shows only when there are none. Recipes go
+  in Styling after the built-in starters.
+- Committing the files puts them on the built site; the "→ Player classification / defaults" buttons stay for
+  choosing specific sets.
+- Lab links (Builder · Lab · Digital · Motion) sit above the look switch on Construct and Garden, and in the editor's ☰
+  menu. So the owner tools are now reachable by players too; they were already reachable by URL hash.
