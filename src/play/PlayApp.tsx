@@ -24,9 +24,9 @@ function Help() {
   );
 }
 
-// Liquid-glass buttons: tell the hovered button (pills and the small controls) where the pointer is, so its light spot (::after)
-// follows it and its gloss band leans toward it (see play.css "Liquid-glass interaction").
-const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button";
+// Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
+// (play.css "Hover light").
+const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button";
 export function useGlassPointer() {
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -34,8 +34,9 @@ export function useGlassPointer() {
       if (!el) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
-      el.style.setProperty("--mx", `${x}px`);
-      el.style.setProperty("--my", `${y}px`);
+      // As percentages of the box, so it also lands right inside the zoomed editor UI.
+      el.style.setProperty("--mx", `${((x / r.width) * 100).toFixed(1)}%`);
+      el.style.setProperty("--my", `${((y / r.height) * 100).toFixed(1)}%`);
       el.style.setProperty("--px", (x / r.width).toFixed(3));
     };
     document.addEventListener("pointermove", onMove, { passive: true });

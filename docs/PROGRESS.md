@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Hover light is back (without the glass)
+
+- The owner liked the old glass hover's light. Hovered controls on the player site now brighten with a soft white
+  glow that follows the pointer. There is no gloss band and no shadow, and the old darker-grey hover fill is gone.
+- It covers the pills, chips, tool tiles, dial, option buttons, Parts / Structure buttons, Save, Randomizer, nav, menu,
+  drawer tab and the Classification thumbnails.
+- `useGlassPointer` (PlayApp.tsx) now sets `--mx` / `--my` as percentages of the hovered box, so the glow lands right
+  inside the zoomed editor too. Size and strength still come from the #motion page (`--m-spot`, `--m-spot-a`).
+- Checked in my own tab: hovering a Parts button draws the glow at the pointer.
+
 ## 2026-12-09 — Slider knobs all the same thickness
 
 - Every slider knob on the player site is now a 2 px black line (was 1.5 px, which rendered unevenly when zoomed).

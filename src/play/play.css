@@ -53,7 +53,7 @@
   min-height: var(--block); padding: 0 26px; border: 0; border-radius: 37px; background: var(--surface); box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
-.pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover { scale: var(--m-pill-scale); background-color: var(--hover); }
+.pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover { scale: var(--m-pill-scale); }
 .pl-pill:active:not(:disabled), .pl-arrow:active:not(:disabled), .pl-help:active { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }
 .pl-pill:disabled { opacity: 0.4; cursor: default; }
 .pl-pill.on { cursor: default; background: var(--picked); }
@@ -89,7 +89,6 @@
 span.pl-chip { padding: 0; overflow: hidden; }
 span.pl-chip > button { border-radius: 0; background: none; }
 span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
-.pl-chip:hover:not(.on) { background-color: var(--hover); }
 .pl-chip.on { background: var(--picked); }
 .pl-chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
 .pl-chips.tabs { margin: 2px 0 6px; }
@@ -119,7 +118,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 }
 .pl-weather { position: absolute; top: 16px; right: 24px; z-index: 3; }
 .pl-dial { position: relative; width: 92px; height: 92px; padding: 4px; border-radius: 50%; border: 0; background: var(--surface); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
-.pl-dial:hover { scale: var(--m-tile-scale); background-color: var(--hover); }
+.pl-dial:hover { scale: var(--m-tile-scale); }
 .pl-dial.on { background: var(--picked); }
 .pl-dial svg { display: block; width: 100%; height: 100%; }
 .pl-dial circle { transition: stroke-dasharray 0.3s; }
@@ -130,7 +129,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tools { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 2; }
 .pl-tools.right { left: auto; right: 24px; }
 .pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 22px; background: var(--surface); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
-.pl-tools button:hover:not(.on) { background-color: var(--hover); scale: var(--m-tile-scale); }
+.pl-tools button:hover:not(.on) { scale: var(--m-tile-scale); }
 .pl-tools button.on { background: var(--picked); }
 .pl-tool-panel { left: 112px; top: 50%; transform: translateY(-50%); width: 260px; max-height: 70%; overflow-y: auto; }
 .pl-side-panel { right: 112px; top: 50%; transform: translateY(-50%); width: 300px; max-height: 76%; overflow-y: auto; }
@@ -176,7 +175,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Option buttons: flat on the panel, the chosen one #d9d9d9 (like the design's Parts / Structure grids) */
 .pl-app .choice { background: none; border-radius: 9px; padding: 0; gap: 4px; }
 .pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: 1.25; box-shadow: none; }
-.pl-app .choice button:hover { background: var(--hover); }
 .pl-app .choice button.on { color: var(--ink); background: var(--picked); box-shadow: none; }
 /* Secondary buttons: the design's Randomizer (#d9d9d9, 11 px corners) */
 .pl-app .ghost { color: var(--ink); background: var(--picked); border: 0; border-radius: 11px; padding: 5px 12px; font-weight: 500; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
@@ -263,7 +261,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-name::placeholder { color: #000; }
 .ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
 .ed-save { bottom: var(--panel-bot); }
-.ed-save:hover, .ed-rand:hover, .ed-navpill button:hover, .ed-menu:hover { background-color: #ececec; }
 
 /* Navigation (top right) */
 .ed-nav { position: absolute; right: var(--m); top: calc(var(--drawer) + var(--m)); z-index: 4; display: flex; gap: var(--m); }
@@ -298,7 +295,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-style-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--m) * 2) var(--m) calc(var(--m) * 4); display: grid; gap: calc(var(--m) * 2); align-content: start; }
 .ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
 .ed-grid button { height: var(--block); border: 0; border-radius: 9px; background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
-.ed-grid button:hover { background: #ececec; }
 .ed-grid button.on { background: var(--ed-on); }
 /* Styling: one column of big recipe squares */
 .ed-recipes { display: grid; justify-items: center; gap: var(--m); }
@@ -417,3 +413,20 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-drawer-tab::after { right: calc(-1 * var(--sh)); background: radial-gradient(circle at 100% 100%, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
 .ed-drawer-tab:hover { background-color: var(--ed-bg); color: #000; }
 .ed .pl-tip { top: calc(var(--drawer) + var(--block) + var(--m)); }
+
+/* Hover light (owner, 2026-12-09: keep the glass hover's light, not the glass). A soft white glow follows the
+   pointer across the hovered control (--mx / --my set by useGlassPointer in PlayApp.tsx), so it brightens where the
+   pointer is. There is no gloss band and no shadow. Strength and size come from the #motion page (--m-spot, --m-spot-a). */
+:is(.pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button,
+    .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button) {
+  --mx: 50%; --my: 50%;
+}
+.pl-app :is(.pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button,
+    .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button):hover:not(:disabled) {
+  background-image: radial-gradient(circle var(--m-spot) at var(--mx) var(--my),
+    rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.37)) 45%, transparent 75%);
+}
+.ed-class-row button { position: relative; }
+.ed-class-row button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--m-fade);
+  background: radial-gradient(circle var(--m-spot) at var(--mx) var(--my), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.6)), transparent 70%); }
+.ed-class-row button:hover::after { opacity: 1; }
