@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Classification bubble follows the pointer, in the UI's look
+
+- Owner: the bubble should follow the mouse, and look like the rest of the UI.
+- The name bubble now sits just below-right of the pointer and moves with it over the tile.
+- It is placed inside the zoomed editor UI (`.ed-ui`), so it has the same size, font (14 px design, ABC Favorit),
+  radius and padding as the other pills.
+- It is in the Flat / Glass / Gloss look lists:
+  - Flat: the grey `--surface` pill.
+  - Glass: frosted with the rim.
+  - Gloss: the top light and the panel shadow.
+- Its base colour has zero specificity, so the looks win. The white pill with its own shadow and system font is
+  gone.
+- Checked in my own tab with pointer events: the bubble moved with the pointer (36/38 px for a 36/36 px move), had
+  font 14 px ABC Favorit, radius 13 px and the #f6f6f6 surface; switching the class to glass / gloss gave their
+  backgrounds, shadows and blur.
+
 ## 2026-12-09 — Classification: name bubble and slow turn on hover
 
 - Owner: hovering a flower should pop up a bubble with its name, and the flower itself should turn slowly.

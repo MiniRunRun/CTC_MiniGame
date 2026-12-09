@@ -584,6 +584,15 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
   // Both live outside the zoomed UI, placed at the tile's on-screen rectangle; scrolling the row or closing the
   // drawer lets go.
   const [hover, setHover] = useState<{ item: ClassItem; rect: DOMRect; live?: boolean } | null>(null);
+  // the name bubble follows the pointer; it lives in the zoomed editor UI (.ed-ui) so it has the same size, font and
+  // look (Flat / Glass / Gloss) as the other pills; `at` is in .ed-ui's own px
+  const [bubble, setBubble] = useState<{ ui: HTMLElement; x: number; y: number } | null>(null);
+  const follow = (e: React.PointerEvent) => {
+    const ui = e.currentTarget.closest<HTMLElement>(".ed-ui");
+    if (!ui) return;
+    const r = ui.getBoundingClientRect(), z = ui.offsetWidth ? r.width / ui.offsetWidth : 1;
+    setBubble({ ui, x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z });
+  };
   useEffect(() => { if (!open) setHover(null); }, [open]);
   const pick = (f: ClassItem) => {
     setPicked(f.key);
@@ -600,7 +609,8 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
             const url = thumb(f.key);
             return (
               <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={[picked === f.key ? "on" : "", hover?.live && hover.item.key === f.key ? "live" : ""].join(" ").trim()} aria-label={f.name} onClick={() => pick(f)}
-                onPointerEnter={(e) => url && setHover({ item: f, rect: e.currentTarget.getBoundingClientRect() })}
+                onPointerEnter={(e) => { if (url) setHover({ item: f, rect: e.currentTarget.getBoundingClientRect() }); follow(e); }}
+                onPointerMove={follow}
                 onPointerLeave={() => setHover((h) => (h?.item.key === f.key ? null : h))}
                 style={{ "--k": k } as React.CSSProperties}>
                 {url ? <img src={url} alt={f.name} ref={revealWhenLoaded} /> : <i />}
@@ -613,10 +623,9 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
       {baker}
       {hover && <TileSpin key={hover.item.key} spec={hover.item.spec} rect={hover.rect}
         onReady={() => setHover((h) => (h && h.item.key === hover.item.key ? { ...h, live: true } : h))} />}
-      {hover && createPortal(
-        <div key={hover.item.key} className="ed-tile-name" role="tooltip"
-          style={{ left: hover.rect.left + hover.rect.width / 2, top: hover.rect.bottom + 8 }}>{hover.item.name}</div>,
-        document.body,
+      {hover && bubble && createPortal(
+        <div key={hover.item.key} className="ed-tile-name" role="tooltip" style={{ left: bubble.x, top: bubble.y }}>{hover.item.name}</div>,
+        bubble.ui,
       )}
     </div>
   );
