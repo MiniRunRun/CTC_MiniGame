@@ -298,18 +298,37 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed .ed-adv .ctl input[type="range"]::-moz-range-thumb { width: 2px; height: 10px; border: 0; border-radius: 1px; background: #000; }
 .ed-style .choice button { flex: 1 1 45% !important; }
 
-/* Timeline: a full-width grey bar of ticks, black up to today, the current mark and % above it */
-.ed-timeline { position: absolute; left: var(--m); right: var(--m); bottom: var(--m); height: var(--bar); z-index: 2; }
-.ed-bar { position: absolute; inset: 0; border-radius: var(--r); background: var(--ed-bg); }
-.ed-ticks { position: absolute; left: 24px; right: 24px; top: 8px; height: 16px; display: flex; justify-content: space-between; pointer-events: none; }
-/* ticks: the design's 1.5 px round-capped lines, black up to today, #dadada after (CSS, so they stay sharp when zoomed) */
+/* Timeline (TickTimeline in Construct.tsx): a grey bar with a ruler of ticks (black = past) moving under a fixed
+   needle in the middle; the info sits centred above the needle. Hover (or dragging) doubles the bar's height upward
+   around the info and shows the names along the bottom; nothing else in the layout moves. */
+.ed-timeline { position: absolute; left: var(--m); right: var(--m); bottom: var(--m); height: var(--bar); z-index: 2; --ease-dial: cubic-bezier(0.55, 0, 0.45, 1); }
+.ed-bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); border-radius: var(--r); background: var(--ed-bg); overflow: hidden;
+  cursor: ew-resize; touch-action: none; outline: none; transition: height 0.45s var(--ease-dial); }
+.ed-timeline:is(:hover, .active, :focus-within) .ed-bar { height: calc(var(--bar) * 2); }
+.ed-bar:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
+.ed-ruler { position: absolute; left: 0; top: 0; bottom: 0; pointer-events: none; transition: transform 0.3s var(--ease-dial); }
+.ed-timeline.active .ed-ruler { transition: none; }
+/* ticks: the design's 1.5 px round-capped lines, black up to now, #dadada after (CSS, so they stay sharp when zoomed) */
 .ed-tick { display: block; width: 1.5px; min-width: 1px; height: 100%; border-radius: 1px; background: #dadada; translate: -50% 0; }
 .ed-tick.past { background: #000; }
-.ed-bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-.ed-now { position: absolute; bottom: 100%; height: var(--now); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; font-size: var(--fs); font-weight: 500; line-height: 1.14; color: #000; }
-.ed-now .ed-tick { position: absolute; left: 0; top: 0; }
-.ed-now span:not(.ed-tick) { padding-left: 10px; margin-top: -1px; white-space: nowrap; }
-.ed-now.end span:not(.ed-tick) { position: absolute; right: 0; padding: 0 10px 0 0; text-align: right; }
+.ed-ruler .ed-tick { position: absolute; top: 8px; height: 16px; }
+.ed-mark-start { position: absolute; top: 4px; height: 24px; width: 1.5px; border-radius: 1px; background: currentColor; color: #bdbdbd; translate: -50% 0; }
+.ed-mark { position: absolute; top: calc(var(--bar) * 2 - 20px); translate: -50% 0; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--ink-off, #aaa);
+  opacity: 0; transition: opacity 0.35s var(--ease-dial), color 0.3s; }
+.ed-mark.on { color: var(--ink); }
+.ed-timeline:is(:hover, .active, :focus-within) .ed-mark { opacity: 1; }
+.ed-needle { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 1.5px; border-radius: 1px; background: #000; translate: -50% 0; pointer-events: none; }
+.ed-info { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; white-space: nowrap; pointer-events: none;
+  font-size: var(--fs); font-weight: 500; line-height: 1.14; color: #000; transition: bottom 0.45s var(--ease-dial); }
+/* hovered: the bar grows up around the info, which stays put (it would hit the buttons above if it rose), and the
+   ticks and needle step down under it; the names take the bottom row */
+.ed-timeline:is(:hover, .active, :focus-within) .ed-info { bottom: calc(100% + var(--bar) - 24px); }
+.ed-ruler .ed-tick, .ed-mark-start, .ed-needle { transition: top 0.45s var(--ease-dial); }
+.ed-timeline:is(:hover, .active, :focus-within) .ed-ruler .ed-tick { top: 26px; }
+.ed-timeline:is(:hover, .active, :focus-within) .ed-mark-start { top: 22px; }
+.ed-timeline:is(:hover, .active, :focus-within) .ed-needle { top: 22px; }
+.pl-screen.garden .ed-info { padding: 4px 10px; border-radius: var(--r); background: var(--surface); }
+@media (prefers-reduced-motion: reduce) { .ed-bar, .ed-ruler, .ed-info, .ed-mark { transition: none; } }
 .pl-app:has(.ed) > .pl-help { display: none; } /* the editor's nav pill has its own "?" */
 
 /* No grey small notes on the player site (owner, 2026-12-08): hints, the Chinese-name spans, slider read-outs,
@@ -451,7 +470,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tip { padding: var(--edge) var(--edge) var(--edge) var(--m); gap: var(--m); min-height: var(--block); box-sizing: border-box; }
 .pl-screen.garden .pl-tip { top: calc(var(--m) * 2 + 92px); }
 /* the garden sky can be dark (real sun at night): the timeline's label sits on its own grey block */
-.pl-screen.garden .ed-now span:not(.ed-tick) { margin-top: -6px; padding: 4px 10px; border-radius: var(--r); background: var(--surface); }
 
 /* Garden header and Global tile in the editor's look (owner, 2026-12-09): the header is one 40 px #f6f6f6 block
    (date, name, time in the one text size), and Global is the editor's data tile (bars for sun, irrigation, wind). */
@@ -530,7 +548,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 }
 .pl-app.glass :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu, .ed-menu-list,
   .ed-head, .ed-tab, .ed-body, .ed-bar, .ed-drawer-body, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help,
-  .pl-global, .pl-chip, .ed-save, .ed-drawer-tab, .pl-screen.garden .ed-now span:not(.ed-tick)) {
+  .pl-global, .pl-chip, .ed-save, .ed-drawer-tab, .pl-screen.garden .ed-info) {
   background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
   -webkit-backdrop-filter: blur(18px) saturate(1.7);
   backdrop-filter: blur(18px) saturate(1.7);
@@ -562,7 +580,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   color: var(--ink);
 }
 .pl-app.glass .pl-screen.garden.dark :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .pl-brush, .pl-plants-body,
-  .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help, .pl-global, .pl-chip, .ed-now span:not(.ed-tick)) {
+  .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help, .pl-global, .pl-chip, .pl-screen.garden .ed-info) {
   background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.06));
   color: var(--ink);
 }
@@ -681,7 +699,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
     0 6px 10px -4px rgba(0, 0, 0, 0.22), 0 12px 26px rgba(0, 0, 0, 0.12), 0 0 10px rgba(0, 0, 0, 0.05);
 }
 .pl-app.gloss :where(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu-list, .ed-head, .ed-tab,
-  .ed-body, .ed-bar, .ed-drawer-body, .ed-drawer-tab, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-look, .ed-now span:not(.ed-tick)) {
+  .ed-body, .ed-bar, .ed-drawer-body, .ed-drawer-tab, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-look, .pl-screen.garden .ed-info) {
   background: radial-gradient(75% 28px at 50% 0, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0)), var(--gloss-body); /* a soft top light, no hard band (owner) */
   box-shadow: var(--gloss-panel-shadow);
 }

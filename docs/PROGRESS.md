@@ -13,6 +13,37 @@ Template:
 
 ---
 
+## 2026-12-09 — Timeline: centred info, dial ruler, hover to expand, scroll to turn
+
+- Owner, with a reference of a dial ruler under a fixed needle:
+  - Keep the timeline, but keep its info always in the middle.
+  - Hovering the bottom should double the timeline's height.
+  - Scrolling (only with the pointer there) should turn the dial, with state names such as "Decay" in it.
+  - Don't change the layout.
+- `TickTimeline` (Construct.tsx), used by the editor, Construct and the garden:
+  - **Shape:** the grey bar and ticks stay (black = past). A fixed needle sits in the middle and the info (e.g.
+    "74% · 340 Days", now one line) is centred above it.
+  - **Ruler:** it moves under the needle. The whole span is twice the bar's width, so the current moment is always
+    at the needle.
+  - **Hover / drag / focus:** the bar doubles in height (0.45 s, slow-in / slow-out), growing upward around the info,
+    which stays put inside the top of the bar; it would hit the buttons above if it rose. Ticks and needle step
+    down, and the names fade in along the bottom.
+  - **Input:**
+    - Scroll over it turns the ruler, 1px of scroll = 1px of ruler. It doesn't reach the Construct flower switch,
+      and the garden resumes playing 0.4 s after the last scroll.
+    - Drag pulls the ruler, a click brings that spot to the needle, and arrow keys step.
+  - **Names:**
+    - Editor / Construct: the plant's life stages from plant/growth.ts (Seed, Germinating, Seedling, Leafy growth,
+      Flowering, Fruiting, Declining, Dead). Each is at the middle of its span with a grey start tick, the one at
+      the needle in ink.
+    - Names on spans narrower than 56px are hidden.
+    - The garden's day timeline has no names.
+- Checked in my own tab:
+  - Construct: info centred; hovering grew the bar with the info inside it and showed Fruiting / Declining.
+    Scrolling moved 100% → 74% and turned the names (Leafy growth at the needle) without switching flowers.
+  - Editor: 8 names and the needle.
+  - Garden: "Day 375" centred over the needle.
+
 ## 2026-12-09 — Construct: the row slides with ease-in-out
 
 - Owner: switching by scroll should animate with the same ease-in-out as before.

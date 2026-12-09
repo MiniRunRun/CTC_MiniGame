@@ -14,7 +14,7 @@ import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf } from "../plant/taxonomy";
-import { cycleDays, timingOf } from "../plant/growth";
+import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeInFamily } from "../plant/randomize";
 import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
@@ -36,12 +36,24 @@ function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
 }
 const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spec)).timing);
 
-/** One plant's life on the shared tick timeline: the finished plant (null) at the far right. */
-export function LifeTimeline({ life, day, onDay }: { life: number; day: number | null; onDay: (d: number | null) => void }) {
+/** One plant's life on the shared tick timeline: the finished plant (null) at the far right. Its life stages
+ *  (Seed … Declining, plant/growth.ts) are named on the ruler, shown when the timeline is hovered. */
+export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: number | null; onDay: (d: number | null) => void }) {
+  const { life, marks } = useMemo(() => {
+    const t = timingOf(spec.growth, shapesOf(spec)).timing;
+    const end = cycleDays(t);
+    const out: TimelineMark[] = [];
+    let last = -1;
+    for (let k = 0; k <= 400; k++) {
+      const d = (k / 400) * end, st = stageOf(t, d);
+      if (st !== last) { out.push({ at: d, name: STAGES[st].en }); last = st; }
+    }
+    return { life: end, marks: out };
+  }, [spec]);
   const d = day ?? life;
   const f = life > 0 ? Math.min(1, d / life) : 1;
   return (
-    <TickTimeline value={d} max={Math.ceil(life)} step={0.5} label={<>{Math.round(f * 100)}%<br />{`${Math.round(life)} Days`}</>}
+    <TickTimeline value={d} max={Math.ceil(life)} step={0.5} marks={marks} label={<>{Math.round(f * 100)}% · {`${Math.round(life)} Days`}</>}
       onChange={(v) => onDay(v >= Math.ceil(life) ? null : v)} />
   );
 }
@@ -245,7 +257,7 @@ export function ConstructRow() {
         )}
         <Tip id="construct" text="These are your flowers. Edit the middle one or make a new flower. When ready, go to the Garden (top right)." />
       </div>
-      {mid && <LifeTimeline life={life} day={day} onDay={setDay} />}
+      {mid && <LifeTimeline spec={mid.spec} day={day} onDay={setDay} />}
     </div>
   );
 }
@@ -427,27 +439,88 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
   );
 }
 
-/** Bottom timeline: ticks across the flower's life, black up to today; drag or click to scrub. */
-/** The timeline on every player screen (editor, flower list, garden): a full-width grey bar of ticks, black up to
- *  now, with the current mark and its label above it. */
-export function TickTimeline({ value, max, step, label, onChange, onRelease }: {
-  value: number; max: number; step: number; label: React.ReactNode; onChange: (v: number) => void; onRelease?: () => void;
+/** The timeline on every player screen (editor, flower list, garden). Owner, 2026-12-09, with a reference of a dial
+ *  ruler under a fixed needle: keep the grey bar of ticks (black = past), but
+ *  - the info (e.g. "62% · 340 Days") always sits in the middle, above a fixed needle; the ruler moves under it
+ *    (the whole span is twice the bar's width, so the current moment is always at the needle);
+ *  - hovering the timeline doubles its height (growing upward, nothing else moves) and shows the names in the ruler
+ *    (life stages such as "Declining"; the one at the needle in ink);
+ *  - while the pointer is over it, scrolling turns the ruler like a dial (1px of scroll = 1px of ruler); dragging
+ *    pulls it; a click moves that spot to the needle. Arrow keys step. */
+export type TimelineMark = { at: number; name: string };
+export function TickTimeline({ value, max, step, label, onChange, onRelease, marks = [] }: {
+  value: number; max: number; step: number; label: React.ReactNode; onChange: (v: number) => void; onRelease?: () => void; marks?: TimelineMark[];
 }) {
-  const ticks = 23;
+  const TICKS = 45;
+  const bar = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(600);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const span = w * 2; // ruler length in the bar's own px
   const f = max > 0 ? Math.min(1, Math.max(0, value / max)) : 1;
-  const cur = Math.round(f * (ticks - 1));
+  const set = (v: number) => onChange(Math.min(max, Math.max(0, Math.round(v / step) * step)));
+  const perPx = max > 0 ? max / span : 0;
+  /** screen px → the bar's own px (the editor UI is CSS-zoomed) */
+  const unzoom = () => { const el = bar.current; return el && el.clientWidth ? el.clientWidth / el.getBoundingClientRect().width : 1; };
+  const drag = useRef<{ x: number; v: number; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const idle = useRef(0);
+  const onWheel = (e: React.WheelEvent) => {
+    e.stopPropagation(); // not the Construct row's flower switch
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    set(value + (e.deltaMode === 1 ? d * 30 : d) * perPx);
+    clearTimeout(idle.current);
+    if (onRelease) idle.current = window.setTimeout(onRelease, 400);
+  };
+  const stage = marks.length ? marks.reduce((cur, m) => (m.at <= value + 1e-6 ? m : cur), marks[0]) : null;
+  const named = marks.map((m, k) => {
+    const to = k + 1 < marks.length ? marks[k + 1].at : max;
+    return { ...m, mid: (m.at + to) / 2, wide: ((to - m.at) / Math.max(max, 1e-6)) * span };
+  });
   return (
-    <div className="ed-timeline">
-      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(24px + ${cur / (ticks - 1)} * (100% - 48px))` }}>
-        <span className="ed-tick past" />
-        <span>{label}</span>
-      </div>
-      <div className="ed-bar">
-        <div className="ed-ticks">
-          {Array.from({ length: ticks }, (_, i) => <span key={i} className={i <= cur ? "ed-tick past" : "ed-tick"} />)}
+    <div className={dragging ? "ed-timeline active" : "ed-timeline"} onWheel={onWheel}>
+      <div className="ed-info">{label}</div>
+      <div className="ed-bar" ref={bar} role="slider" tabIndex={0} aria-label="Timeline" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
+        onPointerDown={(e) => { drag.current = { x: e.clientX, v: value, moved: false }; setDragging(true); e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => {
+          const g = drag.current;
+          if (!g) return;
+          const dx = (e.clientX - g.x) * unzoom();
+          if (Math.abs(dx) > 3) g.moved = true;
+          if (g.moved) set(g.v - dx * perPx);
+        }}
+        onPointerUp={(e) => {
+          const g = drag.current;
+          drag.current = null;
+          setDragging(false);
+          if (g && !g.moved) {
+            const r = e.currentTarget.getBoundingClientRect();
+            set(value + (e.clientX - (r.left + r.width / 2)) * unzoom() * perPx);
+          }
+          onRelease?.();
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          set(value + (e.key === "ArrowRight" ? 1 : -1) * Math.max(step, max / (TICKS - 1)));
+          onRelease?.();
+        }}>
+        <div className="ed-ruler" style={{ width: span, transform: `translateX(${w / 2 - f * span}px)` }}>
+          {Array.from({ length: TICKS }, (_, i) => (
+            <span key={i} className={i / (TICKS - 1) <= f + 1e-6 ? "ed-tick past" : "ed-tick"} style={{ left: `${(i / (TICKS - 1)) * 100}%` }} />
+          ))}
+          {named.map((m) => (
+            <span key={m.at} className={m === named.find((x) => x.at === stage?.at) ? "ed-mark on" : "ed-mark"}
+              style={{ left: `${(m.mid / Math.max(max, 1e-6)) * 100}%`, opacity: m.wide < 56 ? 0 : undefined }}>{m.name}</span>
+          ))}
+          {named.map((m) => <span key={`s${m.at}`} className="ed-mark-start" style={{ left: `${(m.at / Math.max(max, 1e-6)) * 100}%` }} />)}
         </div>
-        <input type="range" min={0} max={max} step={step} value={Math.min(value, max)} aria-label="Timeline"
-          onChange={(e) => onChange(Number(e.target.value))} onPointerUp={onRelease} onKeyUp={onRelease} />
+        <span className="ed-needle" />
       </div>
     </div>
   );
@@ -612,7 +685,7 @@ export function FlowerEditor() {
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
       <Tip id="edit" text="Hover the flower: a part glows. Click to pick it. Shape it on the left, style it on the right. Name it, then save." />
-      <LifeTimeline life={life} day={day} onDay={setDay} />
+      <LifeTimeline spec={spec} day={day} onDay={setDay} />
       </div>
     </div>
   );
