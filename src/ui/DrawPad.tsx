@@ -32,13 +32,18 @@ export default function DrawPad({ width, color, onDraw }: DrawPadProps) {
     const ctx = canvas.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    // On the player site (inside .pl-app) the pad uses its flat look: a grey silhouette, dark grey outline and
+    // solid grey axis instead of the part color and a dashed line.
+    const flat = !!canvas.closest(".pl-app");
+    const ink = flat ? "#333333" : color;
 
     // Center line (the mirror axis) and base line.
     const axis = W / 2;
     const len = H - PAD * 2;
     const base = H - PAD;
-    ctx.strokeStyle = "#3a3d44";
-    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = flat ? "#a6a6a6" : "#3a3d44";
+    ctx.lineWidth = flat ? 1.5 : 1;
+    ctx.setLineDash(flat ? [] : [4, 4]);
     ctx.beginPath();
     ctx.moveTo(axis, PAD);
     ctx.lineTo(axis, base);
@@ -57,16 +62,23 @@ export default function DrawPad({ width, color, onDraw }: DrawPadProps) {
       ctx.lineTo(axis - width(v) * len, base - v * len);
     }
     ctx.closePath();
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = color;
+    ctx.globalAlpha = flat ? 1 : 0.55;
+    ctx.fillStyle = flat ? "#d9d9d9" : color;
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    if (flat) { // the solid fill would hide the axis: draw it again on top
+      ctx.strokeStyle = "#a6a6a6";
+      ctx.beginPath();
+      ctx.moveTo(axis, PAD);
+      ctx.lineTo(axis, base);
+      ctx.stroke();
+    }
 
     // The player's own strokes, on top.
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = flat ? "#333333" : "#ffffff";
     ctx.lineWidth = 2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
