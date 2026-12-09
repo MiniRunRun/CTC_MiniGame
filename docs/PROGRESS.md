@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Folding eases in and out as one motion
+
+- Owner: the fold timing is odd; it should start very slowly and end very slowly.
+- Before: CSS transitions and keyframes with their own delays, and each keyframe step had its own easing, so the
+  motion stopped and restarted.
+- Now `Sec` (Construct.tsx) drives it all with Web Animations on ONE timeline with one ease-in-out over the whole run
+  (cubic-bezier(0.65, 0, 0.35, 1)): 1.0 s to open, 0.8 s to fold.
+  - The steps are linear between keyframes: neck grows in the first 20%, height opens after 12%, body goes drop →
+    pill (50%) → full, content fades in after 60%.
+  - Folding plays the same timeline backwards. Turning around mid-way carries on from the current shape.
+  - CSS keeps only the resting states.
+- Fixed: the animated height came from getBoundingClientRect, which is in screen px. The editor UI is CSS-zoomed, so
+  the height grew to 58% and then jumped. It now uses offsetHeight.
+- Checked in my own tab by sampling Advanced's height. Folding: 1135 → 1131 → 1109 → … → 73 → 0. Opening:
+  0 … 13 → 131 → … → 1127 → 1135. Slow at both ends, no jump; turning around mid-way kept the height.
+
 ## 2026-12-09 — Left panel sections fold and unfold
 
 - Owner: the left panel's big groups should fold. Opening one (e.g. Advanced) should first reconnect it to the

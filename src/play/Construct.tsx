@@ -5,7 +5,7 @@
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LookSwitch } from "./LookSwitch";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import PartFocus from "../scene/PartFocus";
@@ -198,26 +198,69 @@ function EditorNav({ back }: { back: () => void }) {
 }
 
 /** A panel section with a centered tab on top, joined to the body (the design's "Union" shape). Clicking the tab folds
- *  the section into a pill (its neck to the block above lets go) or unfolds it: the neck grows back first, then the
- *  body opens with the entrance morph (drop → pill → full). States: open (as first shown), opened (unfolded by a
- *  click: plays the morph), closing (folding: reverse morph, then shut), shut (only the tab pill). CSS: play.css,
- *  "Folding sections". */
-type Fold = "open" | "opened" | "closing" | "shut";
-const FOLD_MS = 340;
+ *  the section into a pill (its neck to the block above lets go) or unfolds it: the neck grows back, the height opens
+ *  and the body is born from a drop under the tab (drop → pill → full), content fading in last.
+ *  Owner, 2026-12-09: "the timing is odd: it should start very slowly and end very slowly". So all of it runs on ONE
+ *  timeline with one ease-in-out over the whole run (Web Animations: effect-level easing; the shape's steps are
+ *  linear between them, so nothing stops and restarts halfway). Folding plays the same timeline backwards.
+ *  States: open, opening, closing (animating, layout open), shut (only the tab pill). CSS: play.css, "Folding sections". */
+type Fold = "open" | "opening" | "closing" | "shut";
+const FOLD = { open: 1000, close: 800, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
+const DROP = "inset(0 calc(50% - 4px) calc(100% - 8px) calc(50% - 4px) round 20px)";
+const BODY_KF: Keyframe[] = [
+  { clipPath: DROP, opacity: 0, offset: 0 },
+  { clipPath: "inset(0 calc(50% - 20px) calc(100% - 40px) calc(50% - 20px) round 20px)", opacity: 1, offset: 0.22 },
+  { clipPath: "inset(0 0 calc(100% - 40px) 0 round 20px)", opacity: 1, offset: 0.5 },
+  { clipPath: "inset(0 0 0 0 round var(--r))", opacity: 1, offset: 1 },
+];
+const NECK_KF: Keyframe[] = [
+  { transform: "scaleY(0) scaleX(0.4)", offset: 0 }, { transform: "none", offset: 0.2 }, { transform: "none", offset: 1 },
+];
+const CONTENT_KF: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1, offset: 1 }];
 function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   const [fold, setFold] = useState<Fold>("open");
-  useEffect(() => {
-    if (fold !== "closing") return;
-    const t = setTimeout(() => setFold("shut"), FOLD_MS);
-    return () => clearTimeout(t);
+  const sec = useRef<HTMLElement>(null), box = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
+  const anims = useRef<Animation[]>([]);
+  useLayoutEffect(() => {
+    if (fold !== "opening" && fold !== "closing") return;
+    const s = sec.current, f = box.current, b = body.current;
+    if (!s || !f || !b) return;
+    const opening = fold === "opening";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setFold(opening ? "open" : "shut"); return; }
+    // turned around mid-way: carry on from where the shape is now (directed progress of the run being replaced)
+    const last = anims.current[0];
+    let at = opening ? 0 : 1;
+    if (last && last.playState === "running") {
+      const t = Number(last.currentTime ?? 0), d = Number(last.effect?.getTiming().duration ?? 1);
+      at = last.effect?.getTiming().direction === "reverse" ? 1 - t / d : t / d;
+    }
+    anims.current.forEach((a) => a.cancel());
+    const h = f.offsetHeight; // layout is open in both states; offsetHeight is in the zoomed UI's own px (the rect is not)
+    const o: KeyframeAnimationOptions = { duration: opening ? FOLD.open : FOLD.close, easing: FOLD.easing, direction: opening ? "normal" : "reverse", fill: "both" };
+    const list = [
+      f.animate([{ maxHeight: "0px", offset: 0 }, { maxHeight: "0px", offset: 0.12 }, { maxHeight: `${h}px`, offset: 1 }], o),
+      b.animate(BODY_KF, o),
+      ...[...b.children].map((c) => c.animate(CONTENT_KF, o)),
+    ];
+    const prev = s.previousElementSibling;
+    if (prev) list.push(prev.animate(NECK_KF, { ...o, pseudoElement: "::after" }));
+    list.forEach((a) => { a.currentTime = opening ? at * FOLD.open : (1 - at) * FOLD.close; });
+    anims.current = list;
+    let live = true;
+    list[0].finished.then(() => {
+      if (!live) return;
+      list.forEach((a) => a.cancel());
+      setFold(opening ? "open" : "shut");
+    }, () => {});
+    return () => { live = false; };
   }, [fold]);
-  const toggle = () => setFold((f) => (f === "shut" || f === "closing" ? "opened" : "closing"));
   const shut = fold === "shut" || fold === "closing";
+  const toggle = () => setFold(shut ? "opening" : "closing");
   return (
-    <section className={`ed-sec ${className} ${fold === "open" ? "" : fold}`}>
+    <section ref={sec} className={`ed-sec ${className} ${fold === "open" ? "" : fold}`}>
       <span className="ed-tab" role="button" tabIndex={0} aria-expanded={!shut} onClick={toggle}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}>{title}</span>
-      <div className="ed-fold"><div className="ed-body">{children}</div></div>
+      <div className="ed-fold" ref={box}><div className="ed-body" ref={body}>{children}</div></div>
     </section>
   );
 }
