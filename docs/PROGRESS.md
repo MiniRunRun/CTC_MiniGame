@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Gloss panels look like the buttons
+
+- Owner: the panels should have "the same effect as the buttons". The frosted-glass panels from the previous entry
+  are replaced: in the Gloss look every grey panel gets the glossy pill's material at panel size.
+  - The pill body: a darker middle, a brighter bottom, a white bounce at the bottom.
+  - A bright gloss band across the top, inset from the sides, with a faint line under it. It's a background layer,
+    because tabs already use ::before / ::after.
+  - A soft drop shadow, smaller than the buttons'.
+  - Tall panels keep the band and grey middle near the top.
+  - Joined tabs have no seam shadow, and plain buttons inside are clear.
+- Checked in my own tab (editor): every panel shows the band and shadow, and picked items are glossy pills on them.
+
 ## 2026-12-09 — Need bars labelled in words; Gloss panels are glass
 
 - The editor's plant data tile and the garden's Global tile label their bars "Sun / Water / Wind" in 12px words

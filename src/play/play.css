@@ -662,26 +662,33 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   box-shadow: inset 0 -3px 6px #fff, inset 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 14px -4px rgba(0, 0, 0, 0.3), 0 18px 36px rgba(0, 0, 0, 0.18), 0 0 16px rgba(0, 0, 0, 0.08);
 }
 
-/* Gloss panels are glass (owner, 2026-12-09: "every grey-background UI gets the glass feel"): the glossy pills stay,
-   and every grey panel behind them becomes the Glass look's frosted panel (same fill, blur, rims, liquid bend).
-   :where keeps these panel rules weak, so the glossy pills' own rules always win. */
+/* Gloss panels look like the buttons (owner, 2026-12-09: first "every grey UI gets the glass feel", then "the same
+   effect as the buttons"): every grey panel gets the glossy pill's material, at panel size:
+   - the pill body (a little greyer in the middle, brightest at the bottom) and the white bounce light at the bottom;
+   - the bright gloss band across the top, inset from the sides, with a faint grey line under it (a background layer,
+     since several panels already use ::before / ::after for their tab shoulders);
+   - a soft drop shadow, smaller than the buttons' so panels don't float higher than what's on them.
+   :where keeps these rules weak, so the glossy pills' own rules always win. */
 .pl-app.gloss {
-  --surface: rgba(236, 240, 246, 0.5);
-  --ed-bg: rgba(236, 240, 246, 0.5);
-  --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  --glass-lift: 0 1px 2px rgba(20, 30, 50, 0.06), 0 10px 30px rgba(20, 30, 50, 0.1);
+  --surface: #f1f1f1;
+  --ed-bg: #f1f1f1;
+  --gloss-band: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.9) 80%, rgba(0, 0, 0, 0.05) 96%, rgba(0, 0, 0, 0) 100%);
+  --gloss-panel-shadow: inset 0 -3px 6px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    0 6px 10px -4px rgba(0, 0, 0, 0.22), 0 12px 26px rgba(0, 0, 0, 0.12), 0 0 10px rgba(0, 0, 0, 0.05);
 }
 .pl-app.gloss :where(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu-list, .ed-head, .ed-tab,
   .ed-body, .ed-bar, .ed-drawer-body, .ed-drawer-tab, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-look, .ed-now span:not(.ed-tick)) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  backdrop-filter: blur(18px) saturate(1.7);
-  box-shadow: var(--glass-rim), var(--glass-lift);
+  background: var(--gloss-band) no-repeat center 5px / calc(100% - 16px) min(38%, 22px), var(--gloss-body);
+  box-shadow: var(--gloss-panel-shadow);
 }
-.pl-app.gloss :where(.ed-body, .pl-brush, .pl-header, .pl-tools, .pl-track, .pl-plants-body, .ed-tile, .pl-float, .pl-side) {
-  backdrop-filter: url(#pl-liquid) blur(18px) saturate(1.7);
+/* tall panels: the band stays a band at the top, and the body's grey middle is kept near the top too */
+.pl-app.gloss :where(.ed-body, .pl-side, .pl-float, .ed-drawer-body, .pl-plants-body) {
+  background: var(--gloss-band) no-repeat center 6px / calc(100% - 20px) 22px,
+    linear-gradient(180deg, #f3f3f3 0px, #ececec 34px, #f1f1f1 70px, #f7f7f7 60%, #ffffff 100%);
 }
-/* inside a glass panel, plain buttons are clear (no second layer of glass); glossy ones keep their body */
+/* tabs joined to the panel under them: no shadow at the seam */
+.pl-app.gloss :where(.ed-tab, .ed-drawer-tab, .pl-plants-tab) { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04); }
+/* inside a panel, plain buttons are clear (the panel's gloss shows through); glossy ones keep their body */
 .pl-app.gloss :is(.ed-body, .ed-tile, .pl-tools, .pl-brush, .pl-plants-body, .ed-menu-list, .pl-float, .pl-side, .ed-navpill, .pl-look)
-  button:not(.on, .pl-chip, .pl-pill, .ed-rand, .ed-save, .pl-arrow, .pl-help, .pl-global) { background-color: transparent; }
+  button:not(.on, .pl-chip, .pl-pill, .ed-rand, .ed-save, .pl-arrow, .pl-help, .pl-global) { background: transparent; }
 .pl-app.gloss :is(.ed-sec, .ed-panel.right .ed-body)::before { display: none; }
