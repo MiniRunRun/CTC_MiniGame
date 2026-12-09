@@ -27,7 +27,8 @@ Template:
     and the angle resets when another flower comes to the middle.
   - A drag no longer counts as a click (R3F e.delta > 4), so it doesn't open the editor.
 - Checked in my own tab with a real drag: the middle flower turned, the two side flowers didn't move, and it stayed
-  on Construct. At 1 / 3 both arrows show; ◀ went to 3 / 3 and ▶ back to 1 / 3.
+  on Construct. At 1 / 3 both arrows show. Two ◀ clicks (made by the owner in the test tab) went 1 → 3 → 2, so the
+  wrap from the first to the last works; then my ◀ gave 1 / 3 and ▶ gave 2 / 3.
 
 ## 2026-12-09 — Timeline half as tall
 
