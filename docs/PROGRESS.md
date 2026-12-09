@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-09 — Research: drawing the garden with far less geometry (docs/INSTANCING_RESEARCH.md)
+
+- Owner: use instances that reference shared geometry to reduce memory; research it.
+- Measured the owner's garden (310 plants, 27 kinds) in my own tab:
+  - 1,936 draw calls per frame, averaging 4.6 copies per instanced draw.
+  - 886 MB of geometry on the GPU and 1.6 GB of JS heap; ~15 fps.
+- Found three causes:
+  1. Pieces-built stems are ~84% of all vertices: 29 stems of 357k vertices each, every piece a copy of a
+     486-vertex cube merged into one mesh.
+  2. Petal, leaf and other part geometry, materials and InstancedMeshes are built per plant, never shared between
+     plants of a kind.
+  3. One flower picked again becomes a new kind: 27 kinds are really 9 flowers.
+- Options, written up with sources (three.js InstancedMesh / BatchedMesh, Houdini packed primitives, GPU Gems
+  vegetation):
+  - A: Pieces as instances of one primitive.
+  - B: one shared geometry per kind and part, plus the kind dedupe.
+  - C: one InstancedMesh per kind and part across the garden.
+  - D: stems that grow in the vertex shader.
+  - E: less detail where it can't be seen.
+- Suggested order: B → A → measure → C/D. Nothing implemented yet.
+
 ## 2026-12-09 — Time-lapse: the living time takes 90%
 
 - Owner: in the time-lapse, the living time should take 90%.
