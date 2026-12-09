@@ -69,7 +69,16 @@ uniform float uAnTime, uAnSway, uAnPulse, uAnGlitch, uAnBand, uAnSize, uAnPlantT
 uniform float uAnWTime, uAnWGlitch, uAnWBand, uAnSGlitch, uAnSBand;
 uniform vec2 uAnRes;
 uniform float uWdAmt, uWdTime;
-uniform vec3 uWdDir; // plant space, horizontal unit vector the wind blows toward
+uniform vec3 uWdDir; // world space, horizontal unit vector the wind blows toward
+// The wind in the plant's own space: turned by the plant's model matrix (in a garden batch, the copy's plant), so
+// every plant sways the same world way however it is turned (owner, 2026-12-09: the garden's wind direction dial).
+vec3 anWd() {
+  vec3 d = transpose(mat3(modelMatrix)) * uWdDir;
+  d.y = 0.0;
+  float l = length(d);
+  return l > 1e-5 ? d / l : vec3(1.0, 0.0, 0.0);
+}
+#define uWdDir anWd()
 ${HASH}
 vec2 anRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 // Gust pressure (0.3 → 1) at plant-space point p: a wave travelling downwind.

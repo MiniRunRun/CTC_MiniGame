@@ -3,7 +3,7 @@
 // The meshes for a single flower/bud/leaf are built elsewhere and reused at every placement.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { PlantShapes, StemSpec } from "./spec";
+import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
 import { hash01, sowDepth, type Grower } from "./growth";
 
@@ -150,8 +150,43 @@ function pointing(dir: THREE.Vector3): THREE.Quaternion {
   return new THREE.Quaternion().setFromUnitVectors(UP, dir);
 }
 
+/** The garden environment (plant/environment.ts lookOf): a taller or shorter, thicker or thinner stem, leaning toward
+ *  the sun and downwind (added to its designed lean), leaves hanging lower when dry. */
+function shapedBy(spec: PlantShapes, look: PlantLook): PlantShapes {
+  const s = spec.stem;
+  const a = s.leanDirection * DEG, b = look.leanDir * DEG;
+  const x = Math.sin(s.lean * DEG) * Math.cos(a) + Math.sin(look.lean * DEG) * Math.cos(b);
+  const z = Math.sin(s.lean * DEG) * Math.sin(a) + Math.sin(look.lean * DEG) * Math.sin(b);
+  const lean = Math.min(75, Math.asin(Math.min(1, Math.hypot(x, z))) / DEG);
+  return {
+    ...spec,
+    stem: { ...s, length: s.length * look.height, thickness: s.thickness * look.thick, lean, leanDirection: (Math.atan2(z, x) / DEG + 360) % 360 },
+    leaves: { ...spec.leaves, angle: Math.max(10, Math.min(120, spec.leaves.angle + look.leafDroop)) },
+  };
+}
+
+const sunAxis = new THREE.Vector3(), headDir = new THREE.Vector3(), turn = new THREE.Quaternion();
+/** Flower and leaf sizes, how open flowers are, and flower heads turned toward the sun (more while young). */
+function reshape(look: PlantLook, flowers: Placement[], buds: Placement[], leaves: Placement[]) {
+  const sa = look.sunDir * DEG;
+  sunAxis.set(Math.cos(sa), 1, Math.sin(sa)).normalize(); // the sun ~45° up
+  for (const f of flowers) {
+    f.scale *= look.flower;
+    f.openness *= look.open;
+    const w = look.face * (1 - (f.wither ?? 0));
+    if (w > 0.001) {
+      headDir.copy(UP).applyQuaternion(f.quaternion);
+      const to = headDir.clone().lerp(sunAxis, w).normalize();
+      f.quaternion = turn.setFromUnitVectors(headDir, to).clone().multiply(f.quaternion);
+    }
+  }
+  for (const b of buds) b.scale *= look.flower;
+  for (const l of leaves) l.scale *= look.leaf;
+}
+
 /** Where everything goes. With a Grower (Growing State), the plant on that day; without, the finished plant. */
-export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
+export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): PlantLayout {
+  const spec = look ? shapedBy(spec0, look) : spec0;
   const { stem, architecture: arch } = spec;
   const L = stem.length;
   const raw = g ? grownStem(stem, g) : { curve: stemCurve(stem), toArc: (f: number) => f };
@@ -416,6 +451,7 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   // Owner, 2026-12-09: plants have no roots anywhere (growRoots stays for reference, not drawn).
   const rootGeometry: THREE.BufferGeometry | null = ROOTS && g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
   const done = (): PlantLayout => {
+    if (look) reshape(look, flowers, buds, leaves);
     const built: { stem: THREE.BufferGeometry | null } = { stem: null };
     const layout: PlantLayout = {
       get stemGeometry() {

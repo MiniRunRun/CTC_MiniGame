@@ -17,6 +17,7 @@ import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
 import { STARTERS } from "../lab/labStore";
 import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
+import { ENV_DEFAULT } from "../plant/environment";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
@@ -56,12 +57,42 @@ function Weather() {
       </button>
       {open && (
         <div className="pl-float pl-editor">
-          <Slider label="☀ Sun" value={env.sun} min={0} max={100} step={1} onChange={(sun) => setEnv({ sun })} />
-          <Slider label="💧 Irrigation" value={env.water} min={0} max={100} step={1} onChange={(water) => setEnv({ water })} />
-          <Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
+          {/* 50 = the plants as designed; each control has its own Reset (owner, 2026-12-09) */}
+          <div className="pl-env-row"><Slider label="☀ Sun" value={env.sun} min={0} max={100} step={1} onChange={(sun) => setEnv({ sun })} />
+            <button type="button" className="pl-env-reset" onClick={() => setEnv({ sun: ENV_DEFAULT.sun, sunDir: ENV_DEFAULT.sunDir })}>Reset</button></div>
+          <Dial label="Sun direction" value={env.sunDir} icon="☀" onChange={(sunDir) => setEnv({ sunDir })} />
+          <div className="pl-env-row"><Slider label="💧 Water" value={env.water} min={0} max={100} step={1} onChange={(water) => setEnv({ water })} />
+            <button type="button" className="pl-env-reset" onClick={() => setEnv({ water: ENV_DEFAULT.water })}>Reset</button></div>
+          <div className="pl-env-row"><Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
+            <button type="button" className="pl-env-reset" onClick={() => setEnv({ wind: ENV_DEFAULT.wind, windDir: ENV_DEFAULT.windDir })}>Reset</button></div>
+          <Dial label="Wind direction" value={env.windDir} icon="➤" onChange={(windDir) => setEnv({ windDir })} />
         </div>
       )}
     </div>
+  );
+}
+
+/** Direction dial: drag around the circle to point it (0° = right, clockwise on screen). */
+function Dial({ label, value, icon, onChange }: { label: string; value: number; icon: string; onChange: (deg: number) => void }) {
+  const set = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const a = (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI;
+    onChange(Math.round((a + 360) % 360));
+  };
+  const a = (value * Math.PI) / 180;
+  return (
+    <label className="ctl pl-dial">
+      <span className="ctl-label">{label}</span>
+      <svg width={56} height={56} viewBox="-28 -28 56 56" style={{ touchAction: "none", cursor: "grab" }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(e); }}
+        onPointerMove={(e) => { if (e.buttons) set(e); }}>
+        <circle r={25} fill="none" stroke="currentColor" strokeOpacity={0.25} />
+        <line x1={0} y1={0} x2={Math.cos(a) * 18} y2={Math.sin(a) * 18} stroke="currentColor" strokeWidth={2} />
+        <text x={Math.cos(a) * 18} y={Math.sin(a) * 18} fontSize={12} textAnchor="middle" dominantBaseline="central"
+          transform={icon === "➤" ? `rotate(${value} ${Math.cos(a) * 18} ${Math.sin(a) * 18})` : undefined}>{icon}</text>
+      </svg>
+      <span className="ctl-value">{value}°</span>
+    </label>
   );
 }
 
@@ -195,7 +226,7 @@ function Inspector() {
   return (
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>{meta?.name ?? "Plant"}</h2>
-      <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days ({Math.round(info.fit.life * 100)}%)</p>
+      <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days</p>
       {actions}
     </div>
   );

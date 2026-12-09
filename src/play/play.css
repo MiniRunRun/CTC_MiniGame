@@ -912,3 +912,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-editor .pl-lapse { width: 100%; margin: 2px 0 10px; padding: 8px 10px; border-radius: 999px; font: inherit; cursor: pointer; }
 .pl-editor .pl-lapse.on { color: #1a9e45; }
 .pl-editor .pl-lapse:disabled { opacity: 0.4; cursor: default; }
+
+/* Global: each environment slider with its own Reset; direction dials (owner, 2026-12-09) */
+.pl-env-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; }
+.pl-env-reset { font: inherit; font-size: 11px; padding: 2px 8px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.06); cursor: pointer; }
+.pl-dial svg { display: block; }

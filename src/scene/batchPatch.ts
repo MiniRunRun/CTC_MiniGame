@@ -113,3 +113,23 @@ export function applyGardenBatch(material: THREE.Material, globalTime: { value: 
   patchOne(material, times, dissolve, globalTime, plants);
   if (ud.dsDepth) patchOne(ud.dsDepth as THREE.Material, times, dissolve, globalTime, plants);
 }
+
+/** Garden plant colour saturation (the garden's Sun, plant/environment.ts saturationOf): 1 = as designed. */
+export const GARDEN_SAT = { value: 1 };
+
+/**
+ * Makes a garden plant material follow GARDEN_SAT: the surface colour (after its map and vertex colours) is pushed
+ * toward or away from its grey. Patched once per material.
+ */
+export function applyGardenSat(material: THREE.Material) {
+  if (material.userData.gardenSat) return;
+  material.userData.gardenSat = true;
+  patchShader(material, "garden-sat", (shader) => {
+    if (!shader.fragmentShader.includes("#include <color_fragment>")) return;
+    shader.uniforms.uGdSat = GARDEN_SAT;
+    shader.fragmentShader = "uniform float uGdSat;\n" + shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      "#include <color_fragment>\n  diffuseColor.rgb = max(mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, uGdSat), 0.0);",
+    );
+  });
+}

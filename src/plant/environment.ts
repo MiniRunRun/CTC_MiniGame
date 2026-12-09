@@ -4,16 +4,63 @@
 // ends of its range a little less, outside it much less, and far outside it dies young — before it can flower.
 // So the same garden suits some families and starves others: a cactus thrives in strong sun with little water, a
 // fern wilts there. Pure logic, no three.js.
-import type { GrowthTiming } from "./spec";
+import type { GrowthTiming, PlantLook } from "./spec";
 import type { PlantNeeds, Range3 } from "./taxonomy";
 
 export interface Environment {
   sun: number; // 0 – 100
   water: number; // irrigation 0 – 100
   wind: number; // 0 – 100
+  sunDir: number; // 0 – 360°, compass direction the sun shines from (world x = cos, z = sin)
+  windDir: number; // 0 – 360°, compass direction the wind blows toward (world x = cos, z = sin)
 }
 
-export const ENV_DEFAULT: Environment = { sun: 65, water: 50, wind: 30 };
+/** 50 = the plant exactly as designed (owner, 2026-12-09: the environment shapes plants, docs/DECISIONS.md). */
+export const ENV_DEFAULT: Environment = { sun: 50, water: 50, wind: 50, sunDir: 135, windDir: 40 };
+
+// ── Environment as a drawing tool (owner, 2026-12-09) ──────────────────────────────────────────────────────────
+// Sun, Water and Wind no longer decide how long a plant lives: they change how it looks. 50 = as designed; toward 0
+// or 100 the plant moves away from the design. Every effect is a per-plant number (sizes, angles, the stem curve,
+// a colour saturation), so plants of a kind keep sharing their geometry and materials.
+
+/** −1 at 0, 0 at 50, +1 at 100. */
+const k = (v: number) => Math.max(-1, Math.min(1, (v - 50) / 50));
+
+/** Most the sun pulls a stem toward it (°, at sun 100) and the wind pushes it downwind (°, at wind 100). */
+const SUN_LEAN = 22, WIND_LEAN = 32;
+/** How much sway the wind gives (plant animation wind amount at wind 100). */
+const WIND_SWAY = 0.7;
+
+/** Sway amount for the plants' wind animation (0 – WIND_SWAY). */
+export const swayOf = (env: Environment) => (Math.max(0, Math.min(100, env.wind)) / 100) * WIND_SWAY;
+/** Colour saturation of the plants: 0.55 (no sun) – 1 (50) – 1.45 (full sun). */
+export const saturationOf = (env: Environment) => 1 + 0.45 * k(env.sun);
+
+/**
+ * How the environment shapes one plant. `rot` = its turn about Y (radians), so world directions (sun, wind) are
+ * turned into the plant's own space: an angle a in the world is a + rot in the plant (three's Y rotation).
+ */
+export function lookOf(env: Environment, rot: number): PlantLook {
+  const ks = k(env.sun), kw = k(env.water);
+  // stem lean: pulled toward the sun, pushed downwind (a 2D sum of the two, in degrees)
+  const sunA = (env.sunDir * Math.PI) / 180, windA = (env.windDir * Math.PI) / 180;
+  const sunAmt = (Math.max(0, env.sun) / 100) * SUN_LEAN, windAmt = (Math.max(0, env.wind) / 100) * WIND_LEAN;
+  const lx = Math.cos(sunA) * sunAmt + Math.cos(windA) * windAmt;
+  const lz = Math.sin(sunA) * sunAmt + Math.sin(windA) * windAmt;
+  const toLocal = (a: number) => (((a + rot) * 180) / Math.PI + 720) % 360;
+  return {
+    flower: 1 + 0.45 * ks,
+    open: Math.min(1, 1 + 0.5 * ks),
+    leaf: 1 + 0.3 * ks + 0.1 * kw,
+    thick: 1 + 0.6 * kw,
+    height: 1 + 0.25 * kw,
+    leafDroop: -kw * 25,
+    lean: Math.min(60, Math.hypot(lx, lz)),
+    leanDir: toLocal(Math.atan2(lz, lx)),
+    sunDir: toLocal(sunA),
+    face: (Math.max(0, env.sun) / 100) * 0.6,
+  };
+}
 
 /** 1 at the optimum, 0.8 at the min / max, falling to 0 at 30 beyond them. */
 export function rangeFit(r: Range3, v: number): number {

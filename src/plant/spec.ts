@@ -784,6 +784,22 @@ export interface PlantSpec {
   scene: SceneSpec;
   effect: EffectSpec;
   growth: GrowthSpec;
+  /** Garden only, never saved: how the garden's sun, water and wind shape this plant (plant/environment.ts). */
+  look?: PlantLook;
+}
+
+/** Environment shaping (garden): multipliers are 1 and angles 0 for the plant as designed. */
+export interface PlantLook {
+  flower: number; // × flower and bud size
+  open: number; // × how open flowers are
+  leaf: number; // × leaf size
+  thick: number; // × stem thickness
+  height: number; // × stem length
+  leafDroop: number; // ° added to the leaf angle (leaves hang lower)
+  lean: number; // ° stem lean from the sun and wind, added to the designed lean
+  leanDir: number; // ° compass direction of that lean, in the plant's own space
+  sunDir: number; // ° where the sun is, in the plant's own space
+  face: number; // 0 – 1, how far flower heads turn to face the sun
 }
 
 /** What layout / assemble need: every part's shape plus the architecture. */

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-09 — Step 1: Sun / Water / Wind shape the plants (not tested in the browser yet)
+
+- **Done (code, type-checks and builds):**
+  - environment.ts lookOf: the environment no longer shortens lives (kindInfo timing per spec only); defaults are 50/50/50.
+  - Sun: flower size and openness, leaf size, saturation (GARDEN_SAT uniform), stems lean to the sun, heads face it.
+  - Water: stem thickness and height, leaf droop. Wind: downwind lean and sway.
+  - Sway is now in world space (animation.ts anWd); the scene light is fixed (SCENE_SUN 0.65), not tied to Sun.
+  - Global panel: Reset per slider, Sun and Wind direction dials.
+- **Not done:** test in my tab (slider drag cost: every plant re-lays out on each change, may lag); growth speed
+  from Water (waits for step 2, the event log); tuning of the amounts with the owner.
+
 ## 2026-12-09 — Agreed: environment as a drawing tool
 
 - **Done:** agreed with the owner, written to DECISIONS.md:

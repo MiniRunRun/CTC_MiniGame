@@ -2,6 +2,7 @@
 // on the next visit. Growth runs in real time (owner, 2026-12-08), so the days the player was away are added.
 import { kindInfo, useGarden, type GardenPlant } from "../garden/gardenStore";
 import type { PlantSpec } from "../plant/spec";
+import { ENV_DEFAULT } from "../plant/environment";
 
 const STORAGE = "ctc-player-garden-v1";
 const DAY_MS = 86_400_000;
@@ -31,7 +32,7 @@ export function startGardenSave() {
         const r = Math.abs(Math.sin(p.id * 12.9898 + 78.233) * 43758.5453) % 1;
         return { ...p, sowDay: p.sowDay + r * kindInfo(kinds[p.kind], env).cycle * 0.24, cut: undefined, staggered: true };
       });
-      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: s.env ?? useGarden.getState().env });
+      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
   } catch {
     // broken save: keep the empty garden

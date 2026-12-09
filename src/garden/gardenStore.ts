@@ -105,6 +105,7 @@ export interface KindInfo {
 }
 
 const infoCache = new WeakMap<PlantSpec, { env: Environment; info: KindInfo }>();
+const timingCache = new WeakMap<PlantSpec, { timing: GrowthTiming; cycle: number }>();
 const needsCache = new WeakMap<PlantSpec, { classId: ClassId; needs: PlantNeeds }>();
 
 /** Family and needs of a plant (cached per spec object). */
@@ -124,8 +125,14 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
   if (c && c.env === env) return c.info;
   const { classId, needs } = needsInfo(spec);
   const fit = fitOf(needs, env);
-  const timing = timingIn(CLASS_TIMING[classId], fit);
-  const info = { classId, needs, fit, timing, cycle: cycleDays(timing) };
+  // The environment no longer shortens a life (owner, 2026-12-09: it shapes the plants instead): every plant lives
+  // its family's full garden life. The timing is kept per spec, so moving a slider doesn't change it.
+  let t = timingCache.get(spec);
+  if (!t) {
+    const timing = timingIn(CLASS_TIMING[classId], { ...fit, life: 1 });
+    timingCache.set(spec, (t = { timing, cycle: cycleDays(timing) }));
+  }
+  const info = { classId, needs, fit, timing: t.timing, cycle: t.cycle };
   infoCache.set(spec, { env, info });
   return info;
 }
@@ -249,7 +256,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       return plants.length === s.plants.length ? s : { plants };
     }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
-  setEnv: (patch) => set((s) => ({ env: { ...s.env, ...patch } })),
+  setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
   setSpeed: (v) => set({ speed: v }),

@@ -13,10 +13,12 @@ import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
+import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
+import { lookOf, saturationOf, swayOf } from "../plant/environment";
 import { GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
@@ -214,18 +216,23 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const driver = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
-  const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: (env.wind / 100) * 0.9 }), [kind, env.wind]);
+  // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
+  const windAmt = swayOf(env);
+  const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: env.windDir }), [kind, windAmt, env.windDir]);
+  // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
+  const look = useMemo(() => lookOf(env, p.rot), [env, p.rot]);
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,
       parts,
       plantAnimation,
+      look,
       // speed = seconds for the whole life, so a scattering flower blows away in ~3 s of garden time.
       // the day itself comes from the driver
       growth: { ...kind.growth, on: true, auto: false, timing, day: driver.day, speed: info.cycle / Math.max(0.1, speed), underground: false },
     }),
-    [kind, parts, plantAnimation, timing, info.cycle, speed], // eslint-disable-line react-hooks/exhaustive-deps
+    [kind, parts, plantAnimation, look, timing, info.cycle, speed], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // Its own animation clock, from its id: a start somewhere in the first ~minute and a pace of 0.85–1.15×, so
   // neighbours never sway in step.
@@ -351,9 +358,12 @@ function Clock() {
 
 /** The floor plus the brush: a ring on the floor under the pointer; dragging dabs seeds (or erases) along the way.
  * The floor is invisible except for the shadows on it (ShadowMaterial), so the garden stands on white. */
+/** Scene light strength: the old default Sun 65, kept when the Sun slider stopped lighting the scene. */
+const SCENE_SUN = 0.65;
+
 function Bed() {
   const brush = useGarden((s) => s.brush);
-  const sun = useGarden((s) => s.env.sun) / 100;
+  const sun = SCENE_SUN;
   const cinema = useGarden((s) => s.light.mode === "cinema");
   const ring = useRef<THREE.Mesh>(null);
   const painting = useRef<THREE.Vector3 | null>(null);
@@ -429,8 +439,10 @@ function glowTexture() {
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
 export default function GardenView({ realSun = false, children }: { realSun?: boolean; children?: ReactNode }) {
   const real = useRealSun(realSun);
-  // Sun 阳光 (how sunny the garden is) × time of day.
-  const sun = (useGarden((s) => s.env.sun) / 100) * (real ? real.light : 1);
+  // Scene light × time of day. Not the garden's Sun any more: that one shapes the plants (owner, 2026-12-09).
+  const sun = SCENE_SUN * (real ? real.light : 1);
+  // The garden's Sun: plant colour saturation (one uniform shared by every garden plant material, batchPatch.ts).
+  GARDEN_SAT.value = useGarden((s) => saturationOf(s.env));
   const bg = real ? `#${NIGHT.clone().lerp(new THREE.Color("#ffffff"), real.sky).getHexString()}` : "#ffffff";
   const keyPos: [number, number, number] = real ? [real.dir.x, real.dir.y, real.dir.z] : [4, 7, 3];
   const keyColor = real ? `#${new THREE.Color("#fff3e2").lerp(new THREE.Color("#ffb070"), real.low).getHexString()}` : "#fff3e2";
