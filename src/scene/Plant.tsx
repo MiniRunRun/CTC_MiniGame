@@ -221,8 +221,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
 
-  // Part picking (player editor): report hover and clicks; the glow around the hovered / selected part is drawn by
-  // scene/PickGlow.tsx, which finds this part's meshes by userData.pickPart.
+  // Part picking (player editor): report hover and clicks; hovering fades the other parts (scene/PartFocus.tsx, which finds this part's meshes by userData.pickPart).
   const pick = useContext(PartPickContext);
   const tag = pick ? { userData: { pickPart: def.part } } : {};
   const events = pick

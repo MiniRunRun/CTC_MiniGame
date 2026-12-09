@@ -8,7 +8,7 @@ import { LookSwitch } from "./LookSwitch";
 import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import PickGlow from "../scene/PickGlow";
+import PartFocus from "../scene/PartFocus";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
@@ -312,7 +312,7 @@ export function FlowerEditor() {
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <Plant />
-          <PickGlow />
+          <PartFocus />
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
         <ViewBridge />

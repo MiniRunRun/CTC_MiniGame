@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Hover a part: the others fade (no glow)
+
+- Owner: no green glow; hovering a part should fade the other parts so it stands out, easing in and out.
+- `scene/PickGlow.tsx` became `scene/PartFocus.tsx`. Each frame it draws the scene, then a white mask of the hovered
+  part's meshes (by userData.pickPart). It softens the mask a little and paints the background colour over
+  everything outside it at the fade amount: up to 0.8, so the others keep 20%.
+  - The fade runs 0.35 s each way on an ease-in-out curve. While fading out, the last hovered part stays the focus.
+  - Only hover fades; a selected part alone changes nothing in the view.
+- The mask is plain white, not the parts' own materials. The stem's glassy (transmission) material came out nearly
+  transparent in the mask, so the stem faded too. The mask's softened edge covers small sway offsets.
+- Checked with real hovers in my own tab: hovering the stem fades the leaves; hovering a leaf fades the stem; moving
+  off brings everything back.
+
 ## 2026-12-09 — Picked part glows outward
 
 - Owner: the picked part should glow outward, not be covered in translucent green.
