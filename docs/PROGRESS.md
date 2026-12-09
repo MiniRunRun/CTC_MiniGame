@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — Flower editor: one 8 px margin, aligned, scales with the window
+
+- The owner asked for every margin to be 0.5 rem (8 px), with everything aligned. In `play.css` `.ed`, `--m: 8px`
+  is used for every screen edge, the gaps between blocks, the panel necks and the grid gaps; inner spacing is a
+  multiple of it.
+- Alignment:
+  - Left edge: the tiles, Plant Form and the timeline.
+  - Right edge: the nav, Styling and the timeline.
+  - Top line: the tiles, name and nav.
+  - Panel tops: both panels share them, one margin under the tiles.
+  - Bottom line: both panels and Save, one margin above the timeline's label row.
+- The editor UI (`.ed-ui`) is laid out in the design's 1728 × 1117 pixels and CSS-zoomed to the window
+  (`useFrameScale` in Construct.tsx), so the proportions hold on any screen. The 3D canvas stays full-window.
+- Timeline ticks are now CSS lines (the SVG ticks vanished when zoomed down); `tick-*.svg` removed.
+
 ## 2026-12-08 — Flower editor re-proportioned to the owner's second picture
 
 - Measured on the new picture (same 1728 × 1117 frame, scaled 1.146).

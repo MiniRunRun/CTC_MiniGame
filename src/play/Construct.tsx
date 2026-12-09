@@ -4,7 +4,7 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
@@ -23,8 +23,6 @@ import axisX from "./figma/axis-x.svg";
 import axisY from "./figma/axis-y.svg";
 import axisZ from "./figma/axis-z.svg";
 import menuLine from "./figma/menu-line.svg";
-import tickPast from "./figma/tick-past.svg";
-import tickFuture from "./figma/tick-future.svg";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -231,19 +229,32 @@ function TickTimeline({ life, day, onDay }: { life: number; day: number | null; 
   const cur = Math.round(f * (ticks - 1));
   return (
     <div className="ed-timeline">
-      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(26px + ${cur / (ticks - 1)} * (100% - 72px))` }}>
-        <img src={tickPast} alt="" className="ed-tick" />
+      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(24px + ${cur / (ticks - 1)} * (100% - 48px))` }}>
+        <span className="ed-tick past" />
         <span>{Math.round(f * 100)}%<br />{`${Math.round(life)} Days`}</span>
       </div>
       <div className="ed-bar">
         <div className="ed-ticks">
-          {Array.from({ length: ticks }, (_, i) => <span key={i} className="ed-tw"><img src={i <= cur ? tickPast : tickFuture} alt="" className="ed-tick" /></span>)}
+          {Array.from({ length: ticks }, (_, i) => <span key={i} className={i <= cur ? "ed-tick past" : "ed-tick"} />)}
         </div>
         <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={d} aria-label="Life 一生"
           onChange={(e) => { const v = Number(e.target.value); onDay(v >= Math.ceil(life) ? null : v); }} />
       </div>
     </div>
   );
+}
+
+/** The design is a 1728 × 1117 frame: the editor UI is laid out at that size and zoomed to fit the window. */
+const FRAME = { w: 1728, h: 1117 };
+function useFrameScale() {
+  const get = () => Math.min(window.innerWidth / FRAME.w, window.innerHeight / FRAME.h);
+  const [k, setK] = useState(get);
+  useEffect(() => {
+    const on = () => setK(get());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return k;
 }
 
 export function FlowerEditor() {
@@ -266,6 +277,7 @@ export function FlowerEditor() {
     applyRecipe(all[Math.floor(Math.random() * all.length)], sel);
   };
   const height = spec.parts.stem.shape.length;
+  const k = useFrameScale();
   return (
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} shadows dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
@@ -278,6 +290,7 @@ export function FlowerEditor() {
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
       </Canvas>
 
+      <div className="ed-ui" style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
       <EditorNav back={back} />
@@ -312,10 +325,12 @@ export function FlowerEditor() {
       <aside className="ed-panel right">
         <div className="ed-head">Styling</div>
         <div className="ed-body ed-style">
+          <div className="ed-style-scroll">
           <div className="ed-recipes">
             {[...STARTERS, ...labRecipes].map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
           </div>
           {sel !== "whole" && <div className="pl-editor"><PartStyle part={sel} /></div>}
+          </div>
         </div>
         <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
       </aside>
@@ -323,6 +338,7 @@ export function FlowerEditor() {
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
       <Tip id="edit" text="鼠标悬停在花上，部件会发光；点一下选中它。左边改形状，右边改颜色和材质。起个名字，然后保存。" />
       <TickTimeline life={life} day={day} onDay={setDay} />
+      </div>
     </div>
   );
 }
