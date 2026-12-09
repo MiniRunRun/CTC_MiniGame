@@ -23,6 +23,8 @@ export interface GardenPlant {
   sowDay: number;
   /** Age (days) at which its decline began, once it has: a harsher garden later can't undo or skip it. */
   cut?: number;
+  /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
+  staggered?: boolean;
 }
 
 export type BrushMode = "sow" | "erase" | "look" | "select";
@@ -190,7 +192,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         if (Math.hypot(x, z) > GROUND_RADIUS - 0.2 || !room(x, z)) continue;
-        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12 };
+        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12, staggered: true };
         added.push(p);
         living.push(p);
       }

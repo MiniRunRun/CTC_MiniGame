@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-09 — Older garden plants spread out; no hover enlarging
+
+- The owner felt growth and dissolving were in step again. Their saved garden showed why: 45 of 51 plants were sown
+  before staggering existed, all on day 0.1, and so lived and died together.
+  - `gardenSave` now spreads every plant not yet marked `staggered` once when the garden loads, by up to 24 % of its
+    life cycle (the range a new sowing gets). The spread comes from the plant's id, so it is the same on every load.
+  - New sowings are marked `staggered` (new `GardenPlant.staggered`).
+  - Checked in a tab with writes disabled: the owner's day-0.1 plants now start between day 0.3 and 14.2 (Asteraceae,
+    61-day cycle) and between 1.9 and 108.5 (flower "2", 495-day cycle).
+  - The owner's already open garden tab still holds the old copy until it reloads.
+- Hover no longer enlarges anything on the player site: pills, arrows, help, tool tiles, recipes, ghost buttons,
+  Classification thumbnails and slider knobs. Hover only lights up white; pressing keeps its squish. The #motion
+  page's Pill / Chip / Tile scale sliders now have no effect on the player site.
+
 ## 2026-12-09 — Garden: brush on arrival, Your plants drawer
 
 - Plant is picked on arrival, so the brush panel (bottom right) shows right away. The first flower is put in hand if

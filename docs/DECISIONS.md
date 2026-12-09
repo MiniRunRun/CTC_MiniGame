@@ -836,3 +836,7 @@ The Construct editor's look is the player site's look. Its tokens live on `.pl-a
 
 Plants die by scatter (飘散, petals blow away, then the plant dissolves) unless set otherwise. On the player site it is
 always scatter.
+
+## 2026-12-09 — No hover enlarging on the player site
+
+Hover only lights a control up (white); nothing grows on hover. Pressing keeps its squish.

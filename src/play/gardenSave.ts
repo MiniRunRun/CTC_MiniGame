@@ -1,6 +1,6 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
 // on the next visit. Growth runs in real time (owner, 2026-12-08), so the days the player was away are added.
-import { useGarden } from "../garden/gardenStore";
+import { kindInfo, useGarden, type GardenPlant } from "../garden/gardenStore";
 import type { PlantSpec } from "../plant/spec";
 
 const STORAGE = "ctc-player-garden-v1";
@@ -22,7 +22,16 @@ export function startGardenSave() {
       // latest sowing, so the plants are there again.
       let day = (s.day ?? 0) + away;
       if (!Number.isFinite(day) || day > 36_500) day = Math.max(0, ...(s.plants as { sowDay: number }[]).map((p) => p.sowDay)) + 1;
-      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants: s.plants, day, env: s.env ?? useGarden.getState().env });
+      // Plants sown before sowing was staggered (2026-12-09) all share one start and grow and blow away in step:
+      // spread each one once, by up to 24 % of its life cycle (the same range a new sowing gets), from its id so the
+      // spread is the same on every load. Marked, so it happens only once.
+      const env = s.env ?? useGarden.getState().env;
+      const plants = (s.plants as GardenPlant[]).map((p) => {
+        if (p.staggered || !kinds[p.kind]) return p;
+        const r = Math.abs(Math.sin(p.id * 12.9898 + 78.233) * 43758.5453) % 1;
+        return { ...p, sowDay: p.sowDay + r * kindInfo(kinds[p.kind], env).cycle * 0.24, cut: undefined, staggered: true };
+      });
+      useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: s.env ?? useGarden.getState().env });
     }
   } catch {
     // broken save: keep the empty garden
