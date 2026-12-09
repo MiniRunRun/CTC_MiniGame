@@ -6,7 +6,7 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
@@ -72,7 +72,7 @@ export function ConstructRow() {
         <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
       <div className="pl-stage">
-        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} shadows dpr={[1, 2]}>
+        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]}>
           <color attach="background" args={["#ffffff"]} />
           <StudioLights />
           {slots.map(({ f, x, i }) => (
@@ -80,7 +80,6 @@ export function ConstructRow() {
               <PlantView spec={i === current ? grownTo(f.spec, day) : f.spec} />
             </group>
           ))}
-          <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={6} blur={2.5} far={2} />
           <OrbitControls makeDefault target={[0, 0.45, 0]} enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.55} />
         </Canvas>
         <button type="button" className="pl-arrow left" disabled={current <= 0} onClick={() => setCurrent(current - 1)}>◀</button>
@@ -307,13 +306,12 @@ export function FlowerEditor() {
   const [drawer, setDrawer] = useState(true);
   return (
     <div className="pl-screen ed">
-      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} shadows dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
+      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <color attach="background" args={["#ffffff"]} />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <Plant />
         </PartPickContext.Provider>
-        <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={3} blur={2.5} far={2} />
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
         <ViewBridge />
       </Canvas>

@@ -817,3 +817,8 @@ conversations or agent memory. All context lives in the repo.
 
 Hover on the player site is a flat white highlight: a sliding white pill inside groups of choices, a white lift on
 single controls. There is no glow, gloss or shadow. The owner rejected the pointer-following glow as not flat enough.
+
+## 2026-12-09 — Plants have no roots; Construct has no shadows
+
+The owner asked to remove roots from plants everywhere (`ROOTS = false` in plant/layout.ts) and to drop all shadows
+on the Construct page (flower list and editor).

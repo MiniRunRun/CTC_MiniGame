@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — No roots, no shadows in Construct
+
+- Roots are off everywhere: `ROOTS = false` in `plant/layout.ts` means the growing-state root geometry is never built.
+  This covers the Builder, Lab, garden and player site. `growRoots` is kept but not drawn. The seed and seed leaves
+  stay.
+- Construct page (flower list and editor): removed `ContactShadows` and the Canvas `shadows` flag, so the plant casts
+  no shadow there. The garden keeps its shadows.
+- Checked in my own tab: the flower list and the editor show no shadow under the plant.
+
 ## 2026-12-09 — Flat hover replaces the hover light
 
 - The owner didn't want the pointer glow and asked for a flat hover. Following flat UIs (Vercel / Linear tab bars,

@@ -388,7 +388,8 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
       }
     }
   }
-  const rootGeometry = g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
+  // Owner, 2026-12-09: plants have no roots anywhere (growRoots stays for reference, not drawn).
+  const rootGeometry: THREE.BufferGeometry | null = ROOTS && g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
   const done = () => {
     const stemGeometry = mergeGeometries(tubes);
     tubes.forEach((t) => t.dispose());
@@ -454,6 +455,9 @@ export function layoutPlant(spec: PlantShapes, g?: Grower): PlantLayout {
   }
   return done();
 }
+
+/** Roots are switched off (owner, 2026-12-09). */
+const ROOTS = false;
 
 /** Tap root straight down from the seed, side roots once it is long enough (Growing State). */
 function growRoots(L: number, thickness: number, g: Grower): THREE.BufferGeometry {
