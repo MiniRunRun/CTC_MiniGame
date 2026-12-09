@@ -6,7 +6,7 @@ import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
 import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
 import { exportPresets, usePresets } from "../state/presets";
-import { randomizeInFamily } from "../plant/randomize";
+import { randomizeInFamily, randomizeWild } from "../plant/randomize";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -112,16 +112,26 @@ export default function PlantTypeCard() {
       </div>
 
       <div className="presets">
+        {/* Bold, every shape parameter random (owner, 2026-12-09: "in the Builder too"); the old same-family one stays
+            as the second button */}
+        <button
+          type="button"
+          className="ghost"
+          title="Every shape setting of every part and the architecture drawn at random from its whole range. Colors and materials stay."
+          onClick={() => usePlant.setState((st) => ({ spec: randomizeWild(st.spec) }))}
+        >
+          🎲 Randomize 随机形态
+        </button>
         <button
           type="button"
           className="ghost"
           title={`New random shapes, still ${a.cls.zh} ${a.cls.en}: sizes, counts, angles, bend… Colors and materials stay.`}
           onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))} // family read now, not from the last render
         >
-          🎲 Randomize 随机形态 · {a.cls.zh}
+          Same family 同科 · {a.cls.zh}
         </button>
       </div>
-      <p className="hint">Stays in the same family 同科随机: a cactus stays a cactus.</p>
+      <p className="hint">Randomize: anything goes, every setting random. Same family 同科随机: a cactus stays a cactus.</p>
 
       <SavedPresets />
 

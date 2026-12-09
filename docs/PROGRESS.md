@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — Builder: bold Randomize too
+
+- Owner: the Builder should get the bold form Randomize too.
+- In the Builder's Plant Type card (ui/PlantTypeCard.tsx):
+  - "🎲 Randomize 随机形态" now uses `randomizeWild`: every shape setting and the architecture random, any family.
+  - The old one stays beside it as "Same family 同科 · <family>" for a random plant that keeps its family.
+- Checked in my own tab: six clicks gave Asteraceae, Asteraceae, ferns, Asparagaceae, Lamiaceae, ferns; no errors.
+
 ## 2026-12-09 — Form Randomizer: bolder, every parameter random
 
 - Owner: randomizing the plant form should be bolder, with every parameter generated at random.
