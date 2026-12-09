@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden header and Global tile in the editor's look
+
+- Header: one 40 px #f6f6f6 block with the date, "Botanical Garden" and the time, all in the one text size. The
+  striped monospace title is gone.
+- Global control: the round dial is replaced by a tile like the editor's data tile, "Global" with one bar each for
+  sun, irrigation and wind. Clicking it shows the sliders in a panel right below it; the tile is #d9d9d9 while open.
+  The dial CSS is removed.
+- Checked in my own tab with a screenshot, Global open.
+
 ## 2026-12-09 — The editor's look on every player screen
 
 - The editor's design tokens (`--m` 13, `--block` 40, `--tile`, `--bar`, `--now`, `--ed-bg`, `--ed-on`, `--ink-off`,

@@ -32,33 +32,26 @@ function Clock() {
   return (
     <div className="pl-header">
       <span>{two(now.getDate())}.{two(now.getMonth() + 1)}.{now.getFullYear()}</span>
-      <b>BOTANICAL<br />GARDEN</b>
+      <b>Botanical Garden</b>
       <span>{two(now.getHours())}:{two(now.getMinutes())}</span>
     </div>
   );
 }
 
-/** Global Control 天气: a round button; open = sun / irrigation / wind for the whole garden. */
+/** Global Control: a tile like the editor's data tile (bars for sun / irrigation / wind); open = their sliders. */
 function Weather() {
   const [open, setOpen] = useState(false);
   const env = useGarden((s) => s.env);
   const setEnv = useGarden((s) => s.setEnv);
   return (
     <div className="pl-weather">
-      <button type="button" className={open ? "pl-dial on" : "pl-dial"} onClick={() => setOpen(!open)} title="Global control: sun, irrigation, wind">
-        <svg viewBox="0 0 100 100">
-          {/* One ring per setting, filled by its value: sun outside, irrigation, wind inside. */}
-          {([["sun", 40, "#f2b705"], ["water", 31, "#3b8ee8"], ["wind", 22, "#7cc4a4"]] as const).map(([k, r, c]) => {
-            const len = 2 * Math.PI * r;
-            return (
-              <g key={k}>
-                <circle cx="50" cy="50" r={r} fill="none" stroke="#dedede" strokeWidth="5" />
-                <circle cx="50" cy="50" r={r} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(len * env[k]) / 100} ${len}`} transform="rotate(-90 50 50)" />
-              </g>
-            );
-          })}
-        </svg>
-        <span className="pl-dial-label">Global</span>
+      {/* Same tile as the editor's plant data tile: one bar per setting (sun, irrigation, wind) */}
+      <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
+        title="Global control: sun, irrigation, wind" aria-expanded={open}>
+        <b>Global</b>
+        {([["☀", env.sun], ["💧", env.water], ["🌬", env.wind]] as const).map(([icon, v]) => (
+          <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
+        ))}
       </button>
       {open && (
         <div className="pl-float pl-editor">
