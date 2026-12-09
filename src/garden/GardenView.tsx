@@ -8,7 +8,7 @@
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView } from "../scene/Plant";
@@ -118,6 +118,52 @@ function SeedWarmup() {
   );
 }
 
+// 5. Smooth growth (owner, 2026-12-09: "why so choppy, like a gif"): a plant used to redraw its growth only 60
+//    times in its whole life (every ~2.5 days), so the time-lapse ran at ~10 redraws a second, and plants of a kind
+//    sown together all jumped in the same frame. Now a scheduler redraws, each frame, the plants whose shown day is
+//    furthest behind the garden's day (measured in parts of their own life), one small batch at a time with
+//    flushSync so the cost is measured, until GROWTH_BUDGET ms are spent. A few plants update every frame; a big
+//    garden shares the budget, the most behind first.
+interface Shown { sowDay: number; cycle: number; day: number; set: (d: number) => void }
+const SHOWN = new Set<Shown>();
+const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
+const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
+function GrowthScheduler() {
+  useFrame(() => {
+    const day = useGarden.getState().day;
+    const late: [number, Shown][] = [];
+    for (const e of SHOWN) {
+      const lag = Math.abs(day - e.sowDay - e.day) / Math.max(1, e.cycle);
+      if (lag > MIN_LAG) late.push([lag, e]);
+    }
+    if (!late.length) return;
+    late.sort((a, b) => b[0] - a[0]);
+    const t0 = performance.now();
+    for (let i = 0; i < late.length && performance.now() - t0 < GROWTH_BUDGET; i += 2) {
+      flushSync(() => {
+        for (const [, e] of late.slice(i, i + 2)) {
+          e.day = Math.max(0, day - e.sowDay);
+          e.set(e.day);
+        }
+      });
+    }
+  });
+  return null;
+}
+function useShownDay(p: GardenPlant, cycle: number): number {
+  const [day, setDay] = useState(() => Math.max(0, useGarden.getState().day - p.sowDay));
+  const entry = useRef<Shown | null>(null);
+  entry.current ??= { sowDay: p.sowDay, cycle, day, set: setDay };
+  entry.current.cycle = cycle;
+  entry.current.sowDay = p.sowDay;
+  useEffect(() => {
+    const e = entry.current!;
+    SHOWN.add(e);
+    return () => { SHOWN.delete(e); };
+  }, []);
+  return day;
+}
+
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
@@ -126,8 +172,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);
-  const step = Math.max(0.25, info.cycle / 60);
-  const day = useGarden((s) => Math.floor((s.day - p.sowDay) / step) * step);
+  const day = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: (env.wind / 100) * 0.9 }), [kind, env.wind]);
@@ -236,6 +281,7 @@ function Plants() {
   return (
     <>
       <BuildQueue />
+      <GrowthScheduler />
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}

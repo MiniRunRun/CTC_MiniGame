@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden growth plays smoothly (no more GIF look)
+
+- Owner: why is it so choppy, like a GIF? Make the animation smoother.
+- **Cause:**
+  - Each garden plant redrew its growth only 60 times in its whole life (every ~2.5 days), and plants of a kind sown
+    together all redrew in the same frame.
+  - In a 30 s time-lapse that is ~10 redraws a second per plant, all at once: 82 plants → 19 fps, median frame
+    50 ms, worst 108 ms.
+- **Fix:** a growth scheduler (GardenView `GrowthScheduler`).
+  - Each frame it redraws the plants furthest behind the garden's day, measured in parts of their own life.
+  - The redraws run in small `flushSync` batches, so their cost is measured, until 6 ms of the frame is spent.
+  - A small garden updates every plant almost every frame; a big one shares the budget, most behind first.
+  - The fixed 60-step grid is gone.
+- **Result** (same 82-plant garden, time-lapse, dev server): 33–37 fps, median 25 ms (paused: 64 fps).
+- **Limit:** one plant's redraw costs ~2 ms (dev), so in a garden of ~80 plants each one still updates only a few
+  times a second during a fast time-lapse. Smaller gardens, slower speeds and the production build look smoother.
+  Making a single redraw cheaper (for example, sharing growth geometry between plants of a kind at the same age)
+  would be the next step.
+
 ## 2026-12-09 — Scatter death: no withering droop
 
 - Owner: go back to the scatter effect for dying, with no withering droop (the plant shouldn't bend over).
