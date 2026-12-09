@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-09 — Section tabs and choice buttons after the owner's close-up
+
+- A section tab's title spreads its letters evenly across the tab ("P a r t s"); the tab is 62 % of the panel and 36 px tall.
+- Parts / Structure buttons and the option buttons in Advanced are semibold, with 12 px corners. The picked one is dark
+  grey (#333) on #d9d9d9; the others are light grey (#c4c4c4) and turn dark on hover. This light grey is a deliberate
+  exception to the "no grey text" rule, because the reference shows it.
+
 ## 2026-12-09 — Tighter Parts / Structure sections
 
 - The owner said the padding was too big. Section tabs are 30 px (were 40), section bodies have 5 px padding (were 13),

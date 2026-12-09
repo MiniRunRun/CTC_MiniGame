@@ -378,3 +378,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-body { padding: var(--tight); }
 .ed-grid { gap: var(--tight); }
 .ed-grid button { height: 34px; }
+/* Sections after the owner's close-up (2026-12-09): the tab title's letters spread evenly across the tab; dark grey
+   text for the title and the picked button; the other choices in light grey until hovered; semibold. */
+.ed { --ink-soft: #333; --ink-off: #c4c4c4; }
+.ed-tab { width: 62%; height: 36px; }
+.ed-spread { display: flex; justify-content: space-between; width: 62%; color: var(--ink-soft); font-weight: 500; }
+.ed-spread i { font-style: normal; }
+.ed-grid { gap: 6px 10px; padding: 3px; }
+.ed-grid button, .ed .ed-adv .choice button { color: var(--ink-off); font-weight: 600; border-radius: 12px; transition: color var(--m-fade), background-color var(--m-fade); }
+.ed-grid button:hover, .ed .ed-adv .choice button:hover { color: var(--ink-soft); background: none; }
+.ed-grid button.on, .ed .ed-adv .choice button.on { color: var(--ink-soft); background: var(--ed-on); }
