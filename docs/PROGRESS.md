@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-09 — Buttons tilt toward the pointer
+
+- Owner: on hover, a button should lean left when the mouse is on the left and right when it's on the right,
+  following the mouse direction.
+- `useGlassPointer` (PlayApp.tsx) now also tilts the hovered button, for every button in the GLASS list (all looks).
+  - The side under the pointer dips away in 3D: perspective 520px, rotateY for left/right, rotateX for up/down.
+  - Up to 12°, less on wide or tall boxes (× min(1, 130 / size)), so long pills don't swing far.
+  - The angle eases toward its target every frame: about 90 ms to follow, about 220 ms to settle flat after leaving.
+  - It uses an inline transform only; the hover grow stays on the separate `scale` property.
+  - Off under reduced motion, for touch and for disabled buttons.
+- Checked in my own tab with real hovers on "+ New flower": the right side gave rotateY +5°, the left side −5.4°, and
+  it settled back to 0 after leaving. The direction was confirmed with DOMMatrix: rotateY(+) shrinks the right edge,
+  so the side under the pointer recedes. Then I raised the strength from 9° / 90 to 12° / 130 because the lean was too
+  subtle on wide pills.
+
 ## 2026-12-09 — Fold: the middle a little slower
 
 - Owner: slow the middle a little too.

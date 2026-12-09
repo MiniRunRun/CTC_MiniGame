@@ -29,10 +29,47 @@ function Help() {
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
 // (play.css "Hover light").
 const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button";
+// Tilt (owner, 2026-12-09: "on hover, a button leans left when the mouse goes left and right when it goes right:
+// it tilts toward the mouse"). The side of the button under the pointer dips away (3D, with perspective), so the
+// button leans toward wherever the pointer is, left/right and up/down. The angle is eased toward its target every
+// frame: quick to follow (~90 ms), slower to settle back flat when the pointer leaves (~220 ms). Wide pills lean less,
+// so their ends don't swing far. Off under reduced motion. Inline transform only; nothing in play.css sets transform
+// on these buttons (their hover grow uses the separate `scale` property).
+const TILT = { deg: 12, follow: 0.09, settle: 0.22, perspective: 520 };
+type Tilt = { x: number; y: number; tx: number; ty: number };
+const tilts = new Map<HTMLElement, Tilt>();
+let tiltFrame = 0, tiltLast = 0;
+function tiltStep(now: number) {
+  const dt = Math.min(0.05, (now - (tiltLast || now)) / 1000);
+  tiltLast = now;
+  for (const [el, t] of tilts) {
+    const k = 1 - Math.exp(-dt / (t.tx === 0 && t.ty === 0 ? TILT.settle : TILT.follow));
+    t.x += (t.tx - t.x) * k;
+    t.y += (t.ty - t.y) * k;
+    if (t.tx === 0 && t.ty === 0 && Math.abs(t.x) < 0.02 && Math.abs(t.y) < 0.02) {
+      el.style.transform = "";
+      tilts.delete(el);
+      continue;
+    }
+    el.style.transform = `perspective(${TILT.perspective}px) rotateX(${t.x.toFixed(2)}deg) rotateY(${t.y.toFixed(2)}deg)`;
+  }
+  tiltFrame = tilts.size ? requestAnimationFrame(tiltStep) : 0;
+  if (!tiltFrame) tiltLast = 0;
+}
+function tiltTo(el: HTMLElement, tx: number, ty: number) {
+  const t = tilts.get(el) ?? { x: 0, y: 0, tx: 0, ty: 0 };
+  t.tx = tx;
+  t.ty = ty;
+  tilts.set(el, t);
+  if (!tiltFrame) tiltFrame = requestAnimationFrame(tiltStep);
+}
+
 export function useGlassPointer() {
   useEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
     const onMove = (e: PointerEvent) => {
       const el = (e.target as Element | null)?.closest?.(GLASS) as HTMLElement | null;
+      for (const [o, t] of tilts) if (o !== el) { t.tx = 0; t.ty = 0; } // the one we left settles back
       if (!el) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -40,9 +77,19 @@ export function useGlassPointer() {
       el.style.setProperty("--mx", `${((x / r.width) * 100).toFixed(1)}%`);
       el.style.setProperty("--my", `${((y / r.height) * 100).toFixed(1)}%`);
       el.style.setProperty("--px", (x / r.width).toFixed(3));
+      if (still.matches || e.pointerType === "touch" || (el as HTMLButtonElement).disabled) return;
+      const nx = Math.max(-1, Math.min(1, (x / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, (y / r.height) * 2 - 1));
+      const fit = (size: number) => Math.min(1, 130 / Math.max(size, 1)); // wide or tall boxes lean less
+      tiltTo(el, -ny * TILT.deg * fit(r.height) * 0.8, nx * TILT.deg * fit(r.width));
     };
+    const onLeave = () => { for (const t of tilts.values()) { t.tx = 0; t.ty = 0; } if (tilts.size && !tiltFrame) tiltFrame = requestAnimationFrame(tiltStep); };
     document.addEventListener("pointermove", onMove, { passive: true });
-    return () => document.removeEventListener("pointermove", onMove);
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      onLeave();
+    };
   }, []);
 }
 
