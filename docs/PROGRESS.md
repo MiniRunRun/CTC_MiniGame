@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-09 — Flat hover replaces the hover light
+
+- The owner didn't want the pointer glow and asked for a flat hover. Following flat UIs (Vercel / Linear tab bars,
+  Apple segmented controls):
+  - In a group of choices (Parts / Structure grids, option rows, nav pill, chip rows, menu list), one white pill slides
+    to the hovered button on the #motion spring, and the label darkens to #333. `useHoverPill` (PlayApp.tsx) adds the
+    pill node to the group.
+  - A single control (pills, Save, Randomizer, menu, drawer tab, tool tiles, dial, name field) turns white with a
+    hairline edge.
+- No glow, gloss or shadow. The pointer-glow CSS from the previous entry is removed.
+- Checked in my own tab with a real mouse: the pill appears on Leaves and slides to Petals.
+
 ## 2026-12-09 — Hover light is back (without the glass)
 
 - The owner liked the old glass hover's light. Hovered controls on the player site now brighten with a soft white

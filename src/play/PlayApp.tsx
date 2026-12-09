@@ -87,10 +87,54 @@ function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
   }, [root]);
 }
 
+// Flat hover: in a group of choices, one white pill slides to the hovered button (play.css "Flat hover"). The pill is a
+// plain DOM node appended to the group; React never touches it (it only inserts and removes its own children).
+const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list";
+function useHoverPill() {
+  useEffect(() => {
+    let group: HTMLElement | null = null;
+    const pillOf = (g: HTMLElement) => {
+      let p = g.querySelector<HTMLElement>(":scope > .hover-pill");
+      if (!p) {
+        p = document.createElement("i");
+        p.className = "hover-pill";
+        p.setAttribute("aria-hidden", "true");
+        g.classList.add("hover-group");
+        g.appendChild(p);
+      }
+      return p;
+    };
+    const hide = () => {
+      if (group) group.querySelector(":scope > .hover-pill")?.classList.remove("show");
+      group = null;
+    };
+    const over = (e: PointerEvent) => {
+      const item = (e.target as Element | null)?.closest?.("button") as HTMLButtonElement | null;
+      const g = item?.parentElement?.matches(GROUPS) ? item.parentElement : null;
+      // in the gap between two buttons of the same group: keep the pill where it is
+      if (!item && group && (e.target as Element | null)?.closest?.(GROUPS) === group) return;
+      if (g !== group) hide();
+      if (!g || !item || item.disabled) return;
+      const p = pillOf(g);
+      const fresh = !p.classList.contains("show");
+      p.classList.toggle("instant", fresh); // appear in place, then slide between items
+      p.style.width = `${item.offsetWidth}px`;
+      p.style.height = `${item.offsetHeight}px`;
+      p.style.translate = `${item.offsetLeft}px ${item.offsetTop}px`;
+      p.classList.add("show");
+      group = g;
+    };
+    document.addEventListener("pointerover", over, { passive: true });
+    document.addEventListener("pointerleave", hide);
+    return () => { document.removeEventListener("pointerover", over); document.removeEventListener("pointerleave", hide); };
+  }, []);
+}
+
 export default function PlayApp() {
   const screen = usePlay((s) => s.screen);
   const root = useRef<HTMLDivElement>(null);
   useGlassPointer();
+  useHoverPill();
   useEnglishOnly(root);
   return (
     <div className="pl-app" ref={root}>

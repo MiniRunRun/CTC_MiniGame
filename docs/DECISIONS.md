@@ -812,3 +812,8 @@ if so, record it here and update the run/publish steps in `AGENTS.md`.
 **Choice:** `AGENTS.md` + `docs/PROGRESS.md` + `docs/DECISIONS.md` + `docs/GAME_DESIGN.md`.
 **Why:** The user asked that any future agent understands the project without access to past
 conversations or agent memory. All context lives in the repo.
+
+## 2026-12-09 — Player site hover is flat
+
+Hover on the player site is a flat white highlight: a sliding white pill inside groups of choices, a white lift on
+single controls. There is no glow, gloss or shadow. The owner rejected the pointer-following glow as not flat enough.
