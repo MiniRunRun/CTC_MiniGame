@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — Left panel sections fold and unfold
+
+- Owner: the left panel's big groups should fold. Opening one (e.g. Advanced) should first reconnect it to the
+  column, then unfold it with the earlier animation.
+- `Sec` (Construct.tsx) has a fold state (open / opened / closing / shut). Its tab is the toggle: click, Enter or
+  Space, with aria-expanded.
+- Folding: the body plays the morph backwards (full → pill → drop) while the section's height closes (`.ed-fold` grid
+  rows 1fr → 0fr). The tab rounds into a whole pill, and the neck from the block above pulls back up, so a folded
+  section is a separate pill.
+- Unfolding: the neck grows back down first, which reconnects it. Then the height opens and the body is born from a
+  drop under the tab: drop → pill → full, with the content fading in last.
+- Grid rows use minmax(0, …), so a folded section is exactly its tab's height; the body's padding no longer holds it
+  open. Off under reduced motion.
+- Checked in my own tab: folded Parts and Advanced become pills, with the necks into them gone. Paused mid-unfold,
+  Advanced's neck was joined and the body was a pill under the tab. After unfolding, everything joined again; no
+  console errors.
+
 ## 2026-12-09 — Part focus is a real fade, not a mask
 
 - Owner: hovering only gives a mask; make it live and more natural.

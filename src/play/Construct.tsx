@@ -197,12 +197,27 @@ function EditorNav({ back }: { back: () => void }) {
   );
 }
 
-/** A panel section with a centered tab on top, joined to the body (the design's "Union" shape). */
+/** A panel section with a centered tab on top, joined to the body (the design's "Union" shape). Clicking the tab folds
+ *  the section into a pill (its neck to the block above lets go) or unfolds it: the neck grows back first, then the
+ *  body opens with the entrance morph (drop → pill → full). States: open (as first shown), opened (unfolded by a
+ *  click: plays the morph), closing (folding: reverse morph, then shut), shut (only the tab pill). CSS: play.css,
+ *  "Folding sections". */
+type Fold = "open" | "opened" | "closing" | "shut";
+const FOLD_MS = 340;
 function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
+  const [fold, setFold] = useState<Fold>("open");
+  useEffect(() => {
+    if (fold !== "closing") return;
+    const t = setTimeout(() => setFold("shut"), FOLD_MS);
+    return () => clearTimeout(t);
+  }, [fold]);
+  const toggle = () => setFold((f) => (f === "shut" || f === "closing" ? "opened" : "closing"));
+  const shut = fold === "shut" || fold === "closing";
   return (
-    <section className={`ed-sec ${className}`}>
-      <span className="ed-tab">{title}</span>
-      <div className="ed-body">{children}</div>
+    <section className={`ed-sec ${className} ${fold === "open" ? "" : fold}`}>
+      <span className="ed-tab" role="button" tabIndex={0} aria-expanded={!shut} onClick={toggle}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}>{title}</span>
+      <div className="ed-fold"><div className="ed-body">{children}</div></div>
     </section>
   );
 }

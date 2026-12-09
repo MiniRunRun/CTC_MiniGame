@@ -749,8 +749,45 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.left > :is(.ed-head, .ed-sec:not(:last-of-type))::after { animation: ed-neck 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--at) + var(--step) - 0.12s) backwards; }
 .ed-panel.left > .ed-sec > .ed-tab { animation: ed-morph-title 0.2s ease-out calc(var(--at) + var(--t) * 0.45) backwards; }
 .ed-panel.left > .ed-head { animation: ed-morph var(--t) var(--at) backwards, ed-morph-title 0.2s ease-out calc(var(--at) + var(--t) * 0.45) backwards; }
-.ed-panel.left > .ed-sec > .ed-body > * { animation: ed-morph-content 0.25s ease-out calc(var(--at) + var(--t) * 0.75) backwards; }
+.ed-panel.left > .ed-sec > .ed-fold > .ed-body > * { animation: ed-morph-content 0.25s ease-out calc(var(--at) + var(--t) * 0.75) backwards; }
 @media (prefers-reduced-motion: reduce) {
-  .ed-panel.left > :is(.ed-head, .ed-sec), .ed-panel.left > .ed-sec > .ed-tab, .ed-panel.left > .ed-sec > .ed-body > *,
+  .ed-panel.left > :is(.ed-head, .ed-sec), .ed-panel.left > .ed-sec > .ed-tab, .ed-panel.left > .ed-sec > .ed-fold > .ed-body > *,
   .ed-panel.left > :is(.ed-head, .ed-sec)::after { animation: none; }
+}
+
+/* ── Folding sections (owner, 2026-12-09: "the big groups on the left can fold; open e.g. Advanced and the joins
+   between them connect by themselves, then it unfolds, with the earlier animation") ──
+   Click a tab (Sec in Construct.tsx). Folding: the body plays the morph backwards (full → pill → drop) while the
+   section's height closes (.ed-fold rows 1fr → 0fr); the tab rounds into a whole pill and the neck to the block above
+   pulls back up. Unfolding: the neck grows down first (it "connects"), then the height opens and the body is born
+   again from a drop under the tab: drop → pill → full, content fading in last. */
+.ed-fold { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+.ed-fold > .ed-body { min-height: 0; }
+.ed-sec:not(.grow) > .ed-fold > .ed-body { overflow: hidden; }
+.ed-sec.grow > .ed-fold { flex: 1; }
+.ed-sec.grow.shut { flex: none; }
+.ed-sec:is(.closing, .shut) > .ed-fold { grid-template-rows: minmax(0, 0fr); overflow: hidden; }
+.ed-sec.closing > .ed-fold { transition-delay: 0.08s; }
+.ed-sec.shut > .ed-fold > .ed-body { visibility: hidden; }
+.ed-sec.opened > .ed-fold { transition-delay: 0.1s; }
+.ed-sec > .ed-tab { cursor: pointer; user-select: none; transition: border-radius 0.2s ease; }
+.ed-sec:is(.closing, .shut) > .ed-tab { border-radius: var(--ed-r); }
+.ed-sec:is(.closing, .shut) > .ed-tab::before, .ed-sec:is(.closing, .shut) > .ed-tab::after { opacity: 0; transition: opacity 0.12s; }
+.ed-sec > .ed-tab:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
+/* the neck into a folded section lets go; it grows back (and connects) before the section unfolds */
+.ed-panel.left > :is(.ed-head, .ed-sec)::after { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ed-panel.left > :is(.ed-head, .ed-sec):has(+ .ed-sec:is(.closing, .shut))::after { transform: scaleY(0) scaleX(0.4); transition-delay: 0.22s; }
+@keyframes ed-unmorph {
+  0%   { clip-path: inset(0 0 0 0 round var(--r)); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  55%  { clip-path: inset(0 0 calc(100% - 40px) 0 round 20px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.2); }
+  85%  { clip-path: inset(0 calc(50% - 20px) calc(100% - 40px) calc(50% - 20px) round 20px); opacity: 1; }
+  100% { clip-path: inset(0 calc(50% - 4px) calc(100% - 8px) calc(50% - 4px) round 20px); opacity: 0; }
+}
+@keyframes ed-open-content { from { opacity: 0; } to { opacity: 1; } }
+.ed-sec.closing > .ed-fold > .ed-body { animation: ed-unmorph 0.3s both; }
+.ed-sec.opened > .ed-fold > .ed-body { animation: ed-morph 0.5s 0.16s backwards; }
+.ed-panel.left > .ed-sec.opened > .ed-fold > .ed-body > * { animation: ed-open-content 0.22s ease-out 0.52s backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ed-fold, .ed-sec > .ed-tab, .ed-panel.left > :is(.ed-head, .ed-sec)::after { transition: none; }
+  .ed-sec:is(.closing, .opened) > .ed-fold > .ed-body, .ed-panel.left > .ed-sec.opened > .ed-fold > .ed-body > * { animation: none; }
 }
