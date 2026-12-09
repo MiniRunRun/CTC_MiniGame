@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — Plants of one flower share their geometry (instancing research step B)
+
+- Saved the version before this work as git tag `save-2026-12-09-before-instancing` (owner asked to keep it).
+- One kind per flower (gardenStore.ts):
+  - Sowing a flower whose settings equal a kind already in the garden reuses that kind.
+  - Loading a garden merges kinds with identical settings. The owner's 27 kinds became 12; no plants are lost.
+- Shared part geometry (scene/Plant.tsx `sharedGeos`):
+  - Parts that don't follow the plant's own layout are built once per settings and shared, with a ref count. This
+    covers petals, leaves, centers, sepals, buds, fruit and seeds; stems and roots are still per plant.
+  - Each plant gets a thin wrapper geometry over the shared buffers, for its own per-copy attributes.
+  - The garden caps `parts` once per kind (GardenView `gardenParts` cache), so plants of a kind match.
+- Measured on the owner's garden at day 1950 (117 plants alive), old → new:
+  - Geometry on the GPU: 736 MB → 162 MB.
+  - Frame rate: 18 → 23 fps.
+  - Draw calls are about the same (2,409 → 2,226); that is step C.
+- Looks the same side by side.
+
 ## 2026-12-09 — Research: drawing the garden with far less geometry (docs/INSTANCING_RESEARCH.md)
 
 - Owner: use instances that reference shared geometry to reduce memory; research it.

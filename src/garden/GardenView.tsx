@@ -70,7 +70,17 @@ function useBuildTurn() {
   }, []);
   return ready;
 }
+// One capped `parts` per kind (not per plant), so plants of a kind hand PlantView the same shape objects and can
+// share their part geometry (scene/Plant.tsx shared geometry).
+const cappedParts = new WeakMap<PlantSpec["parts"], PlantSpec["parts"]>();
 function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
+  let out = cappedParts.get(parts);
+  if (out) return out;
+  out = capParts(parts);
+  cappedParts.set(parts, out);
+  return out;
+}
+function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   let out = parts;
   for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {
     if (ps.build.mode === "fused" && ps.build.detail > GARDEN_DETAIL) {

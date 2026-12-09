@@ -125,6 +125,61 @@ const bufferSize = new THREE.Vector2();
 /** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
 const GROWING_DETAIL = 40;
 
+// Shared part geometry (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md B: "instances that reference the geometry").
+// A part's geometry depends only on its settings (def.inputs + Build), not on the plant: plants of one kind built
+// the same petals / leaves / centers once each. Now the vertex buffers are built once per settings and shared;
+// three.js keeps one GPU buffer per BufferAttribute, so every plant that references them draws from the same memory.
+// Each plant gets a thin wrapper geometry over the shared attributes, because Instances puts its per-copy data
+// (anchor, aWither, …) on the geometry. Parts that follow the plant's own layout (stem, roots) aren't shared.
+interface SharedGeos { key: unknown[]; pieces: { geometry: THREE.BufferGeometry; color: string }[]; refs: number }
+const SHARED = new Map<string, SharedGeos[]>();
+const sameKey = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+function sharedGeos(id: string, key: unknown[], build: () => { geometry: THREE.BufferGeometry; color: string }[]): SharedGeos {
+  const list = SHARED.get(id) ?? [];
+  SHARED.set(id, list);
+  let e = list.find((x) => sameKey(x.key, key));
+  if (!e) {
+    e = { key, pieces: build(), refs: 0 };
+    list.push(e);
+    const made = e;
+    setTimeout(() => { if (made.refs === 0) dropShared(id, made); }, 5000); // built but never shown
+  }
+  return e;
+}
+function dropShared(id: string, e: SharedGeos) {
+  const list = SHARED.get(id);
+  const i = list?.indexOf(e) ?? -1;
+  if (i < 0) return;
+  list!.splice(i, 1);
+  e.pieces.forEach((p) => p.geometry.dispose());
+}
+/** A plant's own geometry over shared vertex buffers. */
+function wrapGeometry(base: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(base.attributes)) g.setAttribute(name, attr);
+  if (base.index) g.setIndex(base.index);
+  for (const gr of base.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  if (!base.boundingSphere) base.computeBoundingSphere();
+  g.boundingSphere = base.boundingSphere!.clone();
+  if (base.boundingBox) g.boundingBox = base.boundingBox.clone();
+  g.userData = { ...base.userData, sharedFrom: base };
+  return g;
+}
+/** Frees only the plant's own per-copy buffers of a wrapper, never the shared ones. The shared attributes are taken
+ *  off just for the dispose and put back, so a wrapper that is still drawn (React may run a cleanup and the effect
+ *  again, StrictMode) keeps working: three.js uploads its own buffers again on the next draw. */
+function disposeWrapper(g: THREE.BufferGeometry) {
+  const base = g.userData.sharedFrom as THREE.BufferGeometry;
+  const kept: [string, THREE.BufferAttribute | THREE.InterleavedBufferAttribute][] = [];
+  for (const name of Object.keys(base.attributes))
+    if (g.attributes[name] === base.attributes[name]) { kept.push([name, g.attributes[name]]); g.deleteAttribute(name); }
+  const index = g.index;
+  g.setIndex(null);
+  g.dispose();
+  for (const [name, attr] of kept) g.setAttribute(name, attr);
+  g.setIndex(index);
+}
+
 /** One registry entry: source geometry → build → materials → instances. */
 function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   def: PartMeshDef;
@@ -142,7 +197,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   // Geometries. Form → Build = Pieces / Fused rebuilds each one (plant/build.ts); every geometry also gets
   // "aAlong" (base → tip) for Material → Color. `own` = ours to free later. `live` = made from the layout's stem /
   // roots, which change every growing frame (also when rebuilt as Pieces / Fused).
-  const geos = useMemo(() => {
+  const inputs = def.inputs(spec, layout);
+  // Shared between plants unless the part follows this plant's own layout (stem, roots).
+  const shareable = !inputs.some((x) => x === layout || (x !== null && x === layout.rootGeometry));
+  const build = () => {
     const src = def.source(spec, layout);
     const live = !!src.borrowed;
     return src.pieces.map(({ geometry, color }) => {
@@ -153,8 +211,25 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
       if (!src.borrowed) geometry.dispose();
       return { geometry: ensureAlong(out, def.axis), color, own: true, live };
     });
-  }, [...def.inputs(spec, layout), ps.build, fine]);
-  useDisposeOnChange(useMemo(() => geos.filter((g) => g.own).map((g) => g.geometry), [geos]));
+  };
+  const shared = useMemo(
+    () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine], () => build().map(({ geometry, color }) => ({ geometry, color }))) : null),
+    [shareable, ...inputs, ps.build, fine], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  useEffect(() => {
+    if (!shared) return;
+    shared.refs++;
+    return () => {
+      shared.refs--;
+      // let a remount (or a plant of the same kind mounting right after) pick it up before freeing it
+      setTimeout(() => { if (shared.refs === 0) dropShared(def.id, shared); }, 1000);
+    };
+  }, [shared, def.id]);
+  const geos = useMemo(
+    () => (shared ? shared.pieces.map(({ geometry, color }) => ({ geometry: wrapGeometry(geometry), color, own: true, live: false, wrapped: true })) : build()),
+    [shared, ...(shared ? [] : [...inputs, ps.build, fine])], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  useEffect(() => () => geos.forEach((g) => { if ("wrapped" in g) disposeWrapper(g.geometry); else if (g.own) g.geometry.dispose(); }), [geos]);
 
   // Growing State: every part can dissolve (scatter death, dissolve.ts).
   const growing = spec.growth.on;

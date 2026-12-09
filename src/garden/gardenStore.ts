@@ -137,6 +137,36 @@ let nextId = 1;
 let lastSeed: PlantSpec | null = null;
 let lastKind = "";
 
+// One kind per flower (owner, 2026-12-09, instancing research B): the same flower picked again used to become a new
+// kind each time (the owner's 9 flowers were 27 kinds), so plants of one flower couldn't share their geometry.
+// Kinds are matched by their settings: a seed equal to a kind already in the garden is sown as that kind.
+const specKeys = new WeakMap<PlantSpec, string>();
+const specKey = (spec: PlantSpec) => {
+  let k = specKeys.get(spec);
+  if (k === undefined) specKeys.set(spec, (k = JSON.stringify(spec)));
+  return k;
+};
+function sameKind(kinds: Record<string, PlantSpec>, spec: PlantSpec): string | undefined {
+  const key = specKey(spec);
+  return Object.keys(kinds).find((k) => kinds[k] === spec || specKey(kinds[k]) === key);
+}
+/** Merges kinds with the same settings into one (a garden saved before 2026-12-09 has duplicates). */
+function mergeKinds<T extends { kind: string }>(kinds: Record<string, PlantSpec>, kindMeta: Record<string, KindMeta>, plants: T[]) {
+  const first = new Map<string, string>(); // settings → kept kind
+  const to: Record<string, string> = {};
+  for (const k of Object.keys(kinds)) {
+    const key = specKey(kinds[k]);
+    if (!first.has(key)) first.set(key, k);
+    to[k] = first.get(key)!;
+  }
+  const keep = new Set(first.values());
+  return {
+    kinds: Object.fromEntries(Object.entries(kinds).filter(([k]) => keep.has(k))),
+    kindMeta: Object.fromEntries(Object.entries(kindMeta).filter(([k]) => keep.has(k))),
+    plants: plants.map((p) => (to[p.kind] && to[p.kind] !== p.kind ? { ...p, kind: to[p.kind] } : p)),
+  };
+}
+
 const START = CLASSES.find((c) => c.id === "asteraceae") ?? CLASSES[0];
 
 export const useGarden = create<GardenState>((set, get) => ({
@@ -169,7 +199,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     // New ids must not clash with the restored ones.
     nextId = Math.max(nextId, ...saved.plants.map((p) => p.id + 1), ...Object.keys(saved.kinds).map((k) => Number(k.slice(1)) + 1).filter(Number.isFinite));
     lastSeed = null;
-    set({ ...saved, selected: [] });
+    set({ ...saved, ...mergeKinds(saved.kinds, saved.kindMeta, saved.plants), selected: [] });
   },
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
@@ -181,9 +211,13 @@ export const useGarden = create<GardenState>((set, get) => ({
       let kindMeta = s.kindMeta;
       if (s.seed !== lastSeed || !kinds[lastKind]) {
         lastSeed = s.seed;
-        lastKind = `k${nextId++}`;
-        kinds = { ...kinds, [lastKind]: s.seed };
-        kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
+        const same = sameKind(kinds, s.seed);
+        if (same) lastKind = same;
+        else {
+          lastKind = `k${nextId++}`;
+          kinds = { ...kinds, [lastKind]: s.seed };
+          kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
+        }
       }
       const gap = spacingOf(s.seed);
       // Staggered start (owner, 2026-12-09): each dab starts later as a whole (up to 12 % × spread of the plant's life
