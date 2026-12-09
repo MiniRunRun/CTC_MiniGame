@@ -4,6 +4,7 @@
 //   03 Brush 画笔         sow / erase / look, brush size, seeds per dab
 //   04 Environment 全局环境 sun / irrigation / wind for the whole garden → how long each family lives here
 //   05 Time 时间          play / pause, speed, clear; the families growing in the garden and how they fare
+import { timingIn } from "../plant/environment";
 import { useMemo, type ReactNode } from "react";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import ModeTabs from "../ui/ModeTabs";
@@ -65,7 +66,7 @@ function SeedCard() {
   const env = useGarden((s) => s.env);
   const matches = useMemo(() => classify(shapesOf(seed)), [seed]);
   const info = kindInfo(seed, env);
-  const full = cycleDays(CLASS_TIMING[info.classId]);
+  const full = cycleDays(timingIn(CLASS_TIMING[info.classId], { ...info.fit, life: 1 })); // at a perfect fit
   const [a, b] = matches;
   return (
     <div className="type-card">

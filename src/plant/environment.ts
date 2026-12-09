@@ -51,9 +51,17 @@ export function fitOf(needs: PlantNeeds, env: Environment): Fit {
 }
 
 /**
- * The family timing in this garden: the life before the decline is scaled by the fit (so a stressed plant may
- * never reach its flowering day), the decline itself is a little shorter too.
+ * The family timing in this garden. Garden plants live longer (owner, 2026-12-09: "let them live longer"):
+ *   - each flower stays open GARDEN_BLOOM× as long, and the life is lengthened by the same number of days, so the
+ *     plant spends the extra time in flower;
+ *   - the fit shortens the life more gently than before: 40 % of the life is kept whatever the garden, the other
+ *     60 % scales with the fit (it used to be all of it, so a stressed plant could die at a tenth of its life);
+ *   - the decline lasts GARDEN_DECLINE× as long, so yellowing, blowing, withering and dissolving can be seen.
  */
+const GARDEN_BLOOM = 1.6;
+const GARDEN_DECLINE = 1.3;
 export function timingIn(t: GrowthTiming, fit: Fit): GrowthTiming {
-  return { ...t, life: t.life * fit.life, decline: t.decline * (0.5 + 0.5 * fit.life) };
+  const bloom = t.bloom * GARDEN_BLOOM;
+  const keep = 0.4 + 0.6 * fit.life;
+  return { ...t, bloom, life: (t.life + bloom - t.bloom) * keep, decline: t.decline * GARDEN_DECLINE * (0.5 + 0.5 * fit.life) };
 }

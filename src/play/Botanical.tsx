@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView, { useRealSun } from "../garden/GardenView";
-import { isAlive, kindInfo, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -296,6 +296,40 @@ const speedText = (v: number) => {
   for (const [d, unit] of perSec) if (v >= d * 0.999) return `${+(v / d).toFixed(v / d < 10 ? 1 : 0)} ${unit}/s`;
   return `${+(v * 86_400).toFixed(1)} s/s`;
 };
+/** Time-lapse 一生 (owner, 2026-12-09): back to the first sowing, then the plants' whole lives in LAPSE_SECONDS;
+ *  it stops at the end and the speed goes back to what it was. Pause, a speed change or moving the timeline ends it. */
+const LAPSE_SECONDS = 30;
+const lapse = { to: 0, speed: 0, on: false };
+function TimeLapse() {
+  const day = useGarden((s) => s.day);
+  const playing = useGarden((s) => s.playing);
+  const [on, setOn] = useState(lapse.on);
+  useEffect(() => {
+    if (!lapse.on) return;
+    const end = () => { lapse.on = false; setOn(false); };
+    if (day >= lapse.to) { useGarden.setState({ playing: false, speed: lapse.speed }); end(); }
+    else if (!playing) { useGarden.setState({ speed: lapse.speed }); end(); }
+  }, [day, playing]);
+  const start = () => {
+    const g = useGarden.getState();
+    const span = lifeSpan(g);
+    if (!span) return;
+    if (!lapse.on) lapse.speed = g.speed;
+    lapse.to = span.to;
+    lapse.on = true;
+    setOn(true);
+    g.setDay(span.from);
+    useGarden.setState({ speed: Math.max(REAL_SPEED, (span.to - span.from) / LAPSE_SECONDS), playing: true });
+  };
+  const has = useGarden((s) => s.plants.length > 0);
+  return (
+    <button type="button" className={on ? "pl-lapse on" : "pl-lapse"} disabled={!has} onClick={start}
+      title={`Play the plants' whole lives, from the first sowing, in ${LAPSE_SECONDS} s`}>
+      {on ? `Time-lapse · ${Math.max(0, Math.round(lapse.to - day))} days to go` : "▶ Time-lapse: their whole life"}
+    </button>
+  );
+}
+
 function TimePanel() {
   const playing = useGarden((s) => s.playing);
   const speed = useGarden((s) => s.speed);
@@ -304,10 +338,11 @@ function TimePanel() {
   return (
     <div className="pl-editor">
       <h2>Time</h2>
+      <TimeLapse />
       <Choice label="Timeline" value={playing ? "play" : "pause"} onChange={(v) => setPlaying(v === "play")}
         options={[{ value: "pause", label: "❚❚ Pause" }, { value: "play", label: "▶ Play" }]} />
       <Slider label="Speed" value={pos} min={LOG_MIN} max={LOG_MAX} step={(LOG_MAX - LOG_MIN) / 200}
-        format={(p) => speedText(10 ** p)} onChange={(p) => setSpeed(p <= LOG_MIN + 1e-6 ? REAL_SPEED : 10 ** p)} />
+        format={(p) => speedText(10 ** p)} onChange={(p) => { lapse.on = false; setSpeed(p <= LOG_MIN + 1e-6 ? REAL_SPEED : 10 ** p); }} />
     </div>
   );
 }

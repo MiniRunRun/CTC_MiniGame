@@ -256,6 +256,15 @@ function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = kindInfo(s.kinds[p.kind], s.env).timing;
   return p.sowDay + (p.cut ?? t.life) + t.decline;
 }
+/** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
+ *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */
+export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">): { from: number; to: number } | null {
+  const known = s.plants.filter((p) => s.kinds[p.kind]);
+  const live = known.filter((p) => endOf(s, p) > s.day);
+  const list = live.length ? live : known;
+  if (!list.length) return null;
+  return { from: Math.min(...list.map((p) => p.sowDay)), to: Math.max(...list.map((p) => endOf(s, p))) };
+}
 /** Sown by `day` and not gone yet. */
 export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   return day >= p.sowDay && day < endOf(s, p) && !!s.kinds[p.kind];

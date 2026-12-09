@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden: Time-lapse of the plants' whole life; plants live longer
+
+- Owner: a way to play their whole life like a time-lapse, and let them live longer.
+- **Time-lapse:** the Time panel (right column) has "▶ Time-lapse: their whole life" at the top (Botanical.tsx
+  `TimeLapse`).
+  - It jumps back to the first sowing of the plants still around, then plays to the last plant gone in 30 s.
+  - While it runs, the button shows "Time-lapse · N days to go". At the end it pauses and the speed goes back to
+    what it was.
+  - Pause, the speed slider or moving the timeline ends it.
+  - The span comes from gardenStore `lifeSpan`.
+- **Longer lives** (environment.ts `timingIn`, garden only):
+  - Each flower stays open 1.6× as long, and life gains the same number of days.
+  - A poor fit now shortens life more gently: 40% of the life is always kept, and the other 60% scales with the fit
+    (it used to be all of it).
+  - The decline is 1.3× as long.
+  - The Digital Garden seed card's "full life" figure now uses the same timing.
+- Asteraceae example, full cycle new (old):
+
+  | Fit | Full cycle | Flower open |
+  |---|---|---|
+  | 1 (perfect) | 152 days (140) | 16 days (10) |
+  | 0.5 | 108 days (75) | 16 days (10) |
+  | 0.1 | 72 days (23) | 16 days (10) |
+
+- Checked in my own tab (storage writes blocked), with the owner's 82 plants: Time-lapse jumped to day 2 and played
+  toward day 733, about 24 days a second.
+
 ## 2026-12-09 — Scatter death: yellow while the petals blow, then wither, then dissolve
 
 - Owner: the dying steps are yellowing while the petals blow away, then withering, then dissolving.

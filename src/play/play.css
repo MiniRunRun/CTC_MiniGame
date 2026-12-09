@@ -905,3 +905,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tools .pl-clear-all { margin-top: 6px; }
 .pl-tools .pl-clear-all.asking { color: #e5483a; }
 .pl-tools .pl-clear-all:disabled { opacity: 0.35; cursor: default; }
+
+/* Garden Time panel: Time-lapse 一生 (Botanical.tsx TimeLapse) */
+.pl-editor .pl-lapse { width: 100%; margin: 2px 0 10px; padding: 8px 10px; border-radius: 999px; font: inherit; cursor: pointer; }
+.pl-editor .pl-lapse.on { color: #1a9e45; }
+.pl-editor .pl-lapse:disabled { opacity: 0.4; cursor: default; }
