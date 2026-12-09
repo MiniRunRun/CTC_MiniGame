@@ -113,10 +113,6 @@ export function ConstructRow() {
 // ─── Editor ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Pick = PartName | "whole";
-const PART_TABS: { value: Pick; label: string }[] = [
-  { value: "whole", label: "整株" },
-  ...PART_SECTIONS.map((s) => ({ value: s.part, label: s.zh })),
-];
 
 /** A recipe as a picture tile: the saved thumbnail, or the A color ramp for starters (shared with the garden). */
 export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
@@ -140,18 +136,6 @@ function applyRecipe(r: Recipe, target: Pick) {
   }
 }
 
-function RecipeChips({ target }: { target: Pick }) {
-  const saved = useLab((s) => s.recipes);
-  const all = [...STARTERS, ...saved];
-  return (
-    <div className="pl-group">
-      <h3>材质配方 Recipes <em>→ {target === "whole" ? "整株" : PART_TABS.find((t) => t.value === target)?.label}</em></h3>
-      <div className="pl-recipes">
-        {all.map((r, i) => <RecipeTile key={i} r={r} onClick={() => applyRecipe(r, target)} />)}
-      </div>
-    </div>
-  );
-}
 
 // ─── Editor (Figma "NewlyFormed" 482:160) ─────────────────────────────────────────────────────────────────
 // Top: XYZ tile, plant data tile (family + sun / water / wind), "Name your Flower", navigation + menu.
@@ -241,15 +225,15 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
 
 /** Bottom timeline: ticks across the flower's life, black up to today; drag or click to scrub. */
 function TickTimeline({ life, day, onDay }: { life: number; day: number | null; onDay: (d: number | null) => void }) {
-  const ticks = 24;
+  const ticks = 23;
   const d = day ?? life;
   const f = life > 0 ? Math.min(1, d / life) : 1;
   const cur = Math.round(f * (ticks - 1));
   return (
     <div className="ed-timeline">
-      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(26px + ${cur / (ticks - 1)} * (100% - 52px))` }}>
+      <div className={f > 0.85 ? "ed-now end" : "ed-now"} style={{ left: `calc(26px + ${cur / (ticks - 1)} * (100% - 72px))` }}>
         <img src={tickPast} alt="" className="ed-tick" />
-        <span>{Math.round(f * 100)}%<br />{day === null ? `${Math.round(life)} Days` : `Day ${Math.round(d)}`}</span>
+        <span>{Math.round(f * 100)}%<br />{`${Math.round(life)} Days`}</span>
       </div>
       <div className="ed-bar">
         <div className="ed-ticks">
@@ -276,8 +260,9 @@ export function FlowerEditor() {
   const back = () => {
     if (window.confirm("不保存，回到造花？ Leave without saving?")) usePlay.setState({ editing: null, screen: "construct" });
   };
+  const labRecipes = useLab((st) => st.recipes);
   const randomStyle = () => {
-    const all = [...STARTERS, ...useLab.getState().recipes];
+    const all = [...STARTERS, ...labRecipes];
     applyRecipe(all[Math.floor(Math.random() * all.length)], sel);
   };
   const height = spec.parts.stem.shape.length;
@@ -299,7 +284,6 @@ export function FlowerEditor() {
 
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>
-        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>Randomizer</button>
         <Sec title="Parts">
           <div className="ed-grid">
             {GRID_PARTS.map((t) => (
@@ -322,16 +306,18 @@ export function FlowerEditor() {
             ) : <p className="hint">Pick a part to shape it. 选一个部件来调形状。</p>}
           </div>
         </Sec>
+        <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>Randomizer</button>
       </aside>
 
       <aside className="ed-panel right">
         <div className="ed-head">Styling</div>
-        <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
         <div className="ed-body ed-style">
-          <RecipeChips target={sel} />
-          <h3>{sel === "whole" ? "Fine-tune 细调" : `${PART_TABS.find((t) => t.value === sel)?.label} · Color & material`}</h3>
-          <div className="pl-editor">{sel === "whole" ? <p className="hint">Pick a part (on the flower or in Parts) to fine-tune its color and material. 选一个部件来细调。</p> : <PartStyle part={sel} />}</div>
+          <div className="ed-recipes">
+            {[...STARTERS, ...labRecipes].map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
+          </div>
+          {sel !== "whole" && <div className="pl-editor"><PartStyle part={sel} /></div>}
         </div>
+        <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
       </aside>
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>

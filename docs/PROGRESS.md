@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-08 — Flower editor re-proportioned to the owner's second picture
+
+- Measured on the new picture (same 1728 × 1117 frame, scaled 1.146).
+- Left panel: sections hang on a 50 px neck. Each tab is ¾ of the panel wide, with 20 px concave shoulders.
+- Both Randomizers moved to straddle the bottom edge of their panel.
+- Advanced: labels are 16 px and the sliders are spaced like the design.
+- Styling: a tall head that narrows into the body, then one column of 84 px recipe squares without names.
+  The part's color and material editors follow below the squares, but only when a part is picked.
+- Top tiles, name, nav, Save and the timeline are nudged to the picture. The timeline has 23 ticks; its label shows % and the life in days.
+- Open: the picture shows Flower / Layers / Size / Spread sliders while "Whole" is picked. Those whole-plant
+  sliders don't exist yet; "Whole" shows a hint instead.
+
 ## 2026-12-08 — Whole player site in the Figma flat look, editor strictly to the design
 
 - `src/play/play.css`: all glossy pills, gloss bands, light spots and shadows removed. Pills, chips, tool tiles,
