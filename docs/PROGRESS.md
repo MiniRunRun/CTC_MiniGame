@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-08 — Classification moved to the top, above the name
+
+- The owner asked for Classification to sit at the top, above the name, not in the left column. It is now a top-center block with the same top and
+  height as the corner tiles, ending one margin before the nav. The name pill moved down one margin under it, onto the
+  panels' top line. The left column starts with Plant Form again.
+- The thumbnail row also scrolls sideways with the mouse wheel.
+
 ## 2026-12-08 — Editor: Classification (preset thumbnails) above Plant Form
 
 - New block at the top of the editor's left column, joined to Plant Form by the same 8 px neck. It shows a sideways

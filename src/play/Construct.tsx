@@ -246,7 +246,7 @@ function TickTimeline({ life, day, onDay }: { life: number; day: number | null; 
   );
 }
 
-/** Classification: the owner's plant presets (src/play/classification.json, sent from the Builder's "My presets" →
+/** Classification (top center, above the name): the owner's plant presets (src/play/classification.json, sent from the Builder's "My presets" →
  *  "Player classification") as thumbnails. Until that file has plants, one preset per plant family. Picking one loads
  *  its form and style into the flower being edited (its growth state stays). */
 const CLASS_LIST: { key: string; name: string; spec: PlantSpec }[] = (() => {
@@ -264,7 +264,7 @@ function Classification() {
   return (
     <div className="ed-head ed-class">
       <span>Classification</span>
-      <div className="ed-class-row">
+      <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
         {CLASS_LIST.map((f) => {
           const url = thumb(f.key);
           return (
@@ -327,12 +327,12 @@ export function FlowerEditor() {
 
       <div className="ed-ui" style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
+      <Classification />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
       <EditorNav back={back} />
 
       <aside className="ed-panel left">
-        <Classification />
-        <div className="ed-head ed-joined">Plant Form</div>
+        <div className="ed-head">Plant Form</div>
         <Sec title="Parts">
           <div className="ed-grid">
             {GRID_PARTS.map((t) => (

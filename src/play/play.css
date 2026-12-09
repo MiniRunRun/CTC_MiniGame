@@ -247,7 +247,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Name (top, on the top row's line) and Save (on the panels' bottom line) */
 .ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: 44px; box-sizing: border-box;
   border: 0; border-radius: 37px; background: var(--ed-bg); font: inherit; font-size: 16px; font-weight: 500; color: #000; text-align: center; }
-.ed-name { top: var(--m); outline: none; }
+.ed-name { top: var(--panel-top); outline: none; }
 .ed-name::placeholder { color: #000; }
 .ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
 .ed-save { bottom: var(--panel-bot); }
@@ -326,15 +326,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app :is(.hint, .zh, .dim, .ctl-value, .pl-count, .note, h3 em, .ctl-label .dim) { display: none !important; }
 .pl-app .ctl { grid-template-columns: minmax(0, 1fr); }
 
-/* Classification (above Plant Form): the owner's plant presets as thumbnails, in a row that scrolls sideways */
-.ed-class { height: auto; display: grid; justify-items: stretch; gap: var(--m); padding: 12px var(--m) var(--m); }
-.ed-class > span { justify-self: center; }
-.ed-class-row { display: flex; gap: var(--m); overflow-x: auto; padding-bottom: 2px; }
+/* Classification (top center, above the name): the owner's plant presets as thumbnails in a row that scrolls
+   sideways. Same height and top as the corner tiles; as wide as the room between the left tiles and the nav allows,
+   kept centered. The name pill sits one margin below it, on the panels' top line. */
+.ed-class { position: absolute; z-index: 2; top: var(--m); left: 50%; translate: -50% 0; width: calc(100% - 2 * 375px); height: var(--tile);
+  box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; justify-items: stretch; gap: var(--m); padding: 10px var(--m) var(--m); }
+.ed-class > span { justify-self: center; font-size: 16px; font-weight: 500; }
+.ed-class-row { display: flex; gap: var(--m); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .ed-class-row button { flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .ed-class-row button:hover { scale: var(--m-small-scale); }
 .ed-class-row button.on { background: var(--ed-on); }
 .ed-class-row img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ed-class-row i { display: block; width: 100%; height: 100%; }
-.ed-head.ed-joined { margin-top: var(--m); }
-.ed-head.ed-joined::before { content: ""; position: absolute; top: calc(-1 * var(--m)); left: calc(50% - 25px); width: 50px; height: var(--m); background: var(--ed-bg); }
 .ed-thumb-baker { position: fixed; left: -9999px; top: 0; width: 168px; height: 168px; pointer-events: none; }
