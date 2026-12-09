@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site type and spacing follow the owner's reference: 14 px text, 40 px blocks, 13 px gaps
+
+**Choice:** The player site uses one text size (14 px), black text only, 40 px blocks and a 13 px margin and gap (`--m` in the editor). The owner confirmed 13 px over the earlier 0.5 rem (8 px).
+**Why:** The owner's portfolio-page reference: one text size, with blocks spaced about a third of a block apart.
+**Alternatives considered:** 0.5 rem (8 px) margins (the owner's earlier choice, replaced by this one).
+
 ## 2026-12-08 — Player site is English only, without grey notes
 
 **Choice:** The player site shows no Chinese and no grey small notes. Player-only strings are written in English. The shared editors keep their bilingual labels for the owner tools, and the player site strips the Chinese while rendering (`useEnglishOnly`, a MutationObserver in PlayApp.tsx). Hints, `.zh` spans and read-outs are hidden with CSS.
