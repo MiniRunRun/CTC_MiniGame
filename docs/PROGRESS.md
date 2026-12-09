@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-09 — Gloss panels: soft top light instead of the white band
+
+- The owner found the white gloss bands on panels too abrupt; the ones on buttons are fine. Panels now get a soft,
+  blurred radial light along the top instead of the hard band; body and shadow are unchanged. The buttons keep
+  their band.
+- Checked in my own tab (editor): no hard bands on panels or tabs, and buttons unchanged.
+
 ## 2026-12-09 — Clear-glass Gloss undone
 
 - The owner asked to undo the "clear thick glass" version of Gloss (4c79a6c). It was reverted (4b4c35d). Gloss is
