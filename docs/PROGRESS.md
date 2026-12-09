@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — Fix: garden tool column vanished on hover
+
+- The flat-hover script adds `hover-group` to a group of choices, and `.hover-group { position: relative }` overrode
+  the garden tool column's `position: absolute`. On the first hover the Plant / Select / Clean column jumped below the
+  screen; the editor's ☰ menu list had the same problem.
+- Fix: `:where(.hover-group)` (zero specificity), so groups that are already positioned keep their position.
+- Checked live in the owner's garden tab: both tool columns are absolute again (left 13 px, right edge).
+
 ## 2026-12-09 — Brush panel, bottom right of the garden
 
 - New `BrushPanel` (Botanical.tsx), after the owner's paint-app brush box, in the flat look. It sits bottom right,

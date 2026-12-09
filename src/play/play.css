@@ -410,7 +410,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    - a single control (pill, Save, Randomizer, menu, drawer tab, tool tile, dial) lifts to white, one step lighter than
      the #f6f6f6 blocks, with a hairline so it still reads on the white page.
    No glow, gloss or shadow; the press keeps its squish. The pill element is added by useHoverPill (PlayApp.tsx). */
-.hover-group { position: relative; }
+:where(.hover-group) { position: relative; } /* zero specificity: groups that are already positioned (the garden tool columns) keep theirs */
 .hover-group > :not(.hover-pill) { position: relative; z-index: 1; }
 .hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r); background: #fff; pointer-events: none; opacity: 0;
   transition: translate var(--m-spring) var(--m-ease), width var(--m-spring) var(--m-ease), height var(--m-spring) var(--m-ease), opacity var(--m-fade); }
