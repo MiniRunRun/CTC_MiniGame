@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Construct: arrows both sides, drag spins only the middle flower
+
+- Owner: on Construct, put arrows on both sides; turning should turn only the flower in the middle, not all the
+  presets together.
+- Arrows:
+  - The row wraps around, so ◀ and ▶ always show and work; they're hidden only with fewer than 2 flowers.
+  - With 3 or more flowers the neighbours wrap too, so the first flower has the last one on its left.
+- Turning:
+  - OrbitControls (which orbited the camera around all three) is gone; the camera is fixed and looks at the
+    flowers' mid height.
+  - Dragging on the stage spins only the middle flower (`Spin`): it follows the drag, a fling coasts and slows down,
+    and the angle resets when another flower comes to the middle.
+  - A drag no longer counts as a click (R3F e.delta > 4), so it doesn't open the editor.
+- Checked in my own tab with a real drag: the middle flower turned, the two side flowers didn't move, and it stayed
+  on Construct. At 1 / 3 both arrows show; ◀ went to 3 / 3 and ▶ back to 1 / 3.
+
 ## 2026-12-09 — Timeline half as tall
 
 - Owner: halve the timeline (first said width, then corrected to height).

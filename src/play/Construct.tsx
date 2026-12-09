@@ -6,7 +6,8 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
 import PartFocus from "../scene/PartFocus";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
@@ -49,6 +50,24 @@ function StudioLights() {
   return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />;
 }
 
+/** Drag-to-spin for the middle flower only: the angle follows the drag, then a fling coasts and slows down. */
+type SpinState = { angle: number; vel: number; drag: boolean; x: number; t: number };
+function Spin({ spin, children }: { spin: React.RefObject<SpinState>; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    const st = spin.current;
+    if (!st.drag) { st.angle += st.vel * dt; st.vel *= Math.exp(-dt * 3.5); }
+    if (g.current) g.current.rotation.y = st.angle;
+  });
+  return <group ref={g}>{children}</group>;
+}
+/** The fixed camera looks at the flowers' middle height (it used to be the orbit target). */
+function LookAt({ y }: { y: number }) {
+  const camera = useThree((st) => st.camera);
+  useLayoutEffect(() => { camera.lookAt(0, y, 0); }, [camera, y]);
+  return null;
+}
+
 // ─── Row ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function ConstructRow() {
@@ -60,11 +79,38 @@ export function ConstructRow() {
   const [asking, setAsking] = useState<string | null>(null); // flower id whose Delete is being asked
   const mid = flowers[current];
   const life = useMemo(() => (mid ? lifeOf(mid.spec) : 100), [mid]);
+  // Owner, 2026-12-09: "arrows on both sides; turning turns only the flower in the middle, so the presets aren't
+  // stuck together". The row wraps around (with 3+ flowers the neighbours wrap too), so both arrows always work, and
+  // dragging spins only the middle flower (Spin below); the side ones and the camera stay put.
+  const n = flowers.length;
+  const wrap = (i: number) => (i + n) % n;
   const slots: { f: (typeof flowers)[number]; x: number; i: number }[] = [];
   for (const [off, x] of [[-1, -1.25], [0, 0], [1, 1.25]] as const) {
-    const i = current + off;
+    const raw = current + off;
+    const i = n >= 3 ? wrap(raw) : raw;
     if (flowers[i]) slots.push({ f: flowers[i], x, i });
   }
+  const spin = useRef<SpinState>({ angle: 0, vel: 0, drag: false, x: 0, t: 0 });
+  useEffect(() => { spin.current.angle = 0; spin.current.vel = 0; }, [current]);
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).tagName !== "CANVAS" || e.button !== 0) return;
+    Object.assign(spin.current, { drag: true, x: e.clientX, t: performance.now(), vel: 0 });
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const st = spin.current;
+    if (!st.drag) return;
+    const now = performance.now(), d = (e.clientX - st.x) * 0.012;
+    st.angle += d;
+    st.vel = d / Math.max(0.008, (now - st.t) / 1000);
+    st.x = e.clientX;
+    st.t = now;
+  };
+  const onUp = () => {
+    const st = spin.current;
+    if (performance.now() - st.t > 80) st.vel = 0; // held still before letting go: no fling
+    st.drag = false;
+  };
   return (
     <div className="pl-screen">
       <div className="pl-top">
@@ -73,18 +119,19 @@ export function ConstructRow() {
         <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
       <div className="pl-stage">
-        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]}>
+        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "pan-y" }}>
           <color attach="background" args={["#ffffff"]} />
           <StudioLights />
           {slots.map(({ f, x, i }) => (
-            <group key={f.id} position={[x, 0, 0]} scale={i === current ? 1 : 0.7} onClick={(e) => { e.stopPropagation(); i === current ? edit(f.id) : setCurrent(i); }}>
-              <PlantView spec={i === current ? grownTo(f.spec, day) : f.spec} />
+            <group key={f.id} position={[x, 0, 0]} scale={i === current ? 1 : 0.7}
+              onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
+              {i === current ? <Spin spin={spin}><PlantView spec={grownTo(f.spec, day)} /></Spin> : <PlantView spec={f.spec} />}
             </group>
           ))}
-          <OrbitControls makeDefault target={[0, 0.45, 0]} enablePan={false} enableZoom={false} minPolarAngle={1.1} maxPolarAngle={1.55} />
+          <LookAt y={0.45} />
         </Canvas>
-        <button type="button" className="pl-arrow left" disabled={current <= 0} onClick={() => setCurrent(current - 1)}>◀</button>
-        <button type="button" className="pl-arrow right" disabled={current >= flowers.length - 1} onClick={() => setCurrent(current + 1)}>▶</button>
+        <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>
+        <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => setCurrent(wrap(current + 1))}>▶</button>
         <div className="pl-row-actions">
           {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
           <button type="button" className="pl-pill" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
