@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-08 — One text size and the reference's block spacing
+
+- Measured on the owner's reference (a portfolio page): one text size, 40 px blocks, about 13 px between blocks.
+- Player site (`play.css`):
+  - `--fs: 14px` for every text, the shared editors included (`.pl-app *` rule). Only the title-screen logo and the
+    garden's striped title stay bigger.
+  - `line-height: 1.25`, `letter-spacing: 0.02em`.
+  - Grey text is gone: `--ink-2` and `--ink-3` are now black.
+- Editor:
+  - `--m` (screen edges and gaps between blocks) goes from 8 px to 13 px. This replaces the earlier 0.5 rem, because
+    the owner asked for the reference's spacing.
+  - Pills, heads, tabs and Parts / Structure buttons are all `--block: 40px` tall.
+  - Classification thumbnails are 80 px, so they fit the 135 px top row.
+- Checked in my own tab: every visible text in the editor computes to 14 px and black.
+
 ## 2026-12-08 — Classification moved to the top, above the name
 
 - The owner asked for Classification to sit at the top, above the name, not in the left column. It is now a top-center block with the same top and

@@ -5,8 +5,8 @@
 
 .pl-app {
   --ink: #000;
-  --ink-2: #444;
-  --ink-3: #8a8a8a;
+  --ink-2: #000;  /* no grey text on the player site (owner, 2026-12-08) */
+  --ink-3: #000;
   --surface: #f6f6f6;  /* every shape in the design */
   --picked: #d9d9d9;   /* what is chosen, secondary buttons, slider tracks */
   --hover: #ececec;
@@ -17,33 +17,40 @@
   --glow-ink: var(--ink);
   --pill: var(--surface);
   --pill-shadow: none;
+  /* Type and spacing after the owner's reference (2026-12-08, a portfolio page): one text size everywhere,
+     40 px blocks, 13 px between blocks (about a third of a block). */
+  --fs: 14px;
+  --block: 40px;
   position: fixed; inset: 0; background: #fff; color: var(--ink);
-  font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: 13px;
-  -webkit-font-smoothing: antialiased;
+  font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
+  -webkit-font-smoothing: antialiased; line-height: 1.25; letter-spacing: 0.02em;
 }
+/* One text size on the player site, the shared editors included (only the title-screen logo and the garden's
+   striped title are bigger). */
+.pl-app *:not(h1):not(.pl-header b) { font-size: var(--fs) !important; }
 .pl-app * { scrollbar-width: thin; scrollbar-color: #cfcfcf transparent; }
 .pl-screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
 .pl-screen.garden { grid-template-rows: 1fr auto; }
 .pl-stage { position: relative; min-height: 0; }
-.pl-app h2 { margin: 0; font-size: 16px; font-weight: 500; }
-.pl-app h3 { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--ink); }
+.pl-app h2 { margin: 0; font-size: var(--fs); font-weight: 500; }
+.pl-app h3 { margin: 6px 0 0; font-size: var(--fs); font-weight: 500; color: var(--ink); }
 .pl-app h3 em { font-style: normal; color: var(--ink-3); }
 
 /* ── Title ── */
 .pl-title-screen { position: absolute; inset: 0; width: 100%; border: 0; background: #fff; cursor: pointer; display: grid; place-content: center; text-align: center; color: var(--ink); font: inherit; }
 .pl-title-screen h1 { font-size: clamp(64px, 14vw, 180px); line-height: 0.95; margin: 0 0 24px; font-weight: 500; letter-spacing: -0.02em; }
-.pl-title-screen span { font-size: 14px; color: var(--ink-3); }
+.pl-title-screen span { font-size: var(--fs); color: var(--ink-3); }
 
 /* ── Flat look, after the owner's Figma (NewlyFormed 482:160), applied to the whole player site:
    white page, #f6f6f6 shapes, #d9d9d9 for what is picked, black 16 px medium labels, no shadows, no gloss.
    Interaction keeps only the tuned #motion springs: hover swells a little and goes a shade darker,
    press squishes. ── */
 .pl-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
-.pl-title { flex: 1; text-align: center; font-size: 16px; font-weight: 500; }
+.pl-title { flex: 1; text-align: center; font-size: var(--fs); font-weight: 500; }
 .pl-pill, .pl-arrow, .pl-help {
-  position: relative; font: inherit; font-size: 16px; font-weight: 500; line-height: 1.14; color: var(--ink); cursor: pointer;
+  position: relative; font: inherit; font-size: var(--fs); font-weight: 500; line-height: 1.14; color: var(--ink); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  min-height: 42px; padding: 0 28px; border: 0; border-radius: 37px; background: var(--surface); box-shadow: none;
+  min-height: var(--block); padding: 0 26px; border: 0; border-radius: 37px; background: var(--surface); box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
 .pl-pill:hover:not(:disabled), .pl-arrow:hover:not(:disabled), .pl-help:hover { scale: var(--m-pill-scale); background-color: var(--hover); }
@@ -56,7 +63,7 @@
 .pl-pill.save { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; min-width: 209px; }
 .pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
-  flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: 16px; font-weight: 500; height: 42px; padding: 0 18px;
+  flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: var(--fs); font-weight: 500; height: var(--block); padding: 0 18px;
   border: 0; border-radius: 37px; background: var(--surface); outline: none; color: var(--ink);
 }
 .pl-name:focus { box-shadow: inset 0 0 0 1.5px var(--picked); }
@@ -68,13 +75,13 @@
 .pl-arrow.left { left: 24px; }
 .pl-arrow.right { right: 24px; }
 .pl-row-actions { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; align-items: center; gap: 10px; }
-.pl-count { font-size: 12px; color: var(--ink-3); min-width: 40px; font-variant-numeric: tabular-nums; }
+.pl-count { font-size: var(--fs); color: var(--ink-3); min-width: 40px; font-variant-numeric: tabular-nums; }
 .pl-templates { left: 50%; bottom: 72px; transform: translateX(-50%); width: min(560px, 90%); }
 
 /* ── Chips (part tabs, plants, species): flat, picked = #d9d9d9 ── */
 .pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl-chip, .pl-chip > button {
-  font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); background: #fff; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); background: #fff; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer;
   display: inline-flex; align-items: center; gap: 6px; box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
 }
@@ -89,7 +96,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* ── Recipe tiles ── */
 .pl-recipes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 222px; overflow-y: auto; padding: 2px; }
-.pl-recipe { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11px; color: var(--ink); text-align: center; min-width: 0; }
+.pl-recipe { display: grid; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--fs); color: var(--ink); text-align: center; min-width: 0; }
 .pl-recipe img, .pl-recipe i { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; object-fit: cover; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
 .pl-recipe:hover img, .pl-recipe:hover i { scale: var(--m-small-scale); }
 .pl-recipe span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -103,7 +110,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-group { display: grid; gap: 8px; }
 
 /* ── Botanical Garden ── */
-.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--surface); border-radius: 15px; padding: 12px 28px 14px; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
+.pl-header { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 48px; background: var(--surface); border-radius: 15px; padding: 12px 28px 14px; font-size: var(--fs); font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
 .pl-header > span:last-child { text-align: right; }
 /* The sketch's striped title: a heavy monospace cut by thin horizontal white lines. */
 .pl-header b {
@@ -116,13 +123,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-dial.on { background: var(--picked); }
 .pl-dial svg { display: block; width: 100%; height: 100%; }
 .pl-dial circle { transition: stroke-dasharray 0.3s; }
-.pl-dial-label { position: absolute; inset: 0; display: grid; place-content: center; font-size: 10px; font-weight: 500; color: var(--ink); }
+.pl-dial-label { position: absolute; inset: 0; display: grid; place-content: center; font-size: var(--fs); font-weight: 500; color: var(--ink); }
 .pl-weather .pl-float { right: 104px; top: 0; width: 260px; }
 
 /* Tool columns: #f6f6f6 tiles with the design's big round corners */
 .pl-tools { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 2; }
 .pl-tools.right { left: auto; right: 24px; }
-.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 22px; background: var(--surface); font: inherit; font-size: 16px; font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.pl-tools button { width: 76px; height: 70px; border: 0; border-radius: 22px; background: var(--surface); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: none; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .pl-tools button:hover:not(.on) { background-color: var(--hover); scale: var(--m-tile-scale); }
 .pl-tools button.on { background: var(--picked); }
 .pl-tool-panel { left: 112px; top: 50%; transform: translateY(-50%); width: 260px; max-height: 70%; overflow-y: auto; }
@@ -142,20 +149,20 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-track input::-moz-range-thumb { width: 4px; height: 65px; border: 0; border-radius: 2px; background: #000; box-shadow: none; }
 .pl-timeline .pl-chip { flex: none; font-variant-numeric: tabular-nums; background: var(--surface); }
 .pl-timeline .pl-chip.on { background: var(--picked); }
-.pl-day { font-size: 12px; font-weight: 500; color: var(--ink); min-width: 150px; font-variant-numeric: tabular-nums; }
+.pl-day { font-size: var(--fs); font-weight: 500; color: var(--ink); min-width: 150px; font-variant-numeric: tabular-nums; }
 
 /* ── Tips ── */
-.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: 15px; font-size: 13px; line-height: 1.5; box-shadow: none; }
+.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: 15px; font-size: var(--fs); line-height: 1.5; box-shadow: none; }
 .pl-screen.garden .pl-tip { top: 128px; }
-.pl-tip button { flex: none; border: 0; border-radius: 11px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; background: var(--picked); color: var(--ink); }
+.pl-tip button { flex: none; border: 0; border-radius: 11px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--fs); font-weight: 500; background: var(--picked); color: var(--ink); }
 .pl-help { position: fixed; right: 16px; bottom: 96px; z-index: 6; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
 
 /* ── The shared builder controls, flat ── */
 .pl-app .pl-editor { display: grid; gap: 12px; }
-.pl-app .hint { font-size: 12px; line-height: 1.4; color: var(--ink-3); }
+.pl-app .hint { font-size: var(--fs); line-height: 1.4; color: var(--ink-3); }
 .pl-app .ctl { gap: 6px 10px; }
-.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
-.pl-app .ctl-value { color: var(--ink-3); font-size: 11px; min-width: 52px; }
+.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: var(--fs); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pl-app .ctl-value { color: var(--ink-3); font-size: var(--fs); min-width: 52px; }
 .pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 400; }
 
 /* Slider (the design's Advanced sliders): a 10 px #d9d9d9 track, a thin black line for the knob */
@@ -168,7 +175,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Option buttons: flat on the panel, the chosen one #d9d9d9 (like the design's Parts / Structure grids) */
 .pl-app .choice { background: none; border-radius: 9px; padding: 0; gap: 4px; }
-.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 7px 4px; font-size: 12px; font-weight: 500; line-height: 1.25; box-shadow: none; }
+.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: 9px; padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: 1.25; box-shadow: none; }
 .pl-app .choice button:hover { background: var(--hover); }
 .pl-app .choice button.on { color: var(--ink); background: var(--picked); box-shadow: none; }
 /* Secondary buttons: the design's Randomizer (#d9d9d9, 11 px corners) */
@@ -187,10 +194,10 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .category { border-color: var(--line); }
 .pl-app .category summary { color: var(--ink); }
 .pl-app .more { border-top: 1px solid var(--line); }
-.pl-app .more summary { color: var(--ink); font-size: 12px; font-weight: 500; padding-top: 8px; }
+.pl-app .more summary { color: var(--ink); font-size: var(--fs); font-weight: 500; padding-top: 8px; }
 .pl-app .more summary .dim { color: var(--ink-3); }
 .pl-app .presets { gap: 6px; }
-.pl-app .presets .ctl-label { font-size: 12px; color: var(--ink-3); }
+.pl-app .presets .ctl-label { font-size: var(--fs); color: var(--ink-3); }
 
 /* Pickers, pads, cards */
 .pl-app .pattern-picker select, .pl-app .text-input, .pl-app .save-row input { background: #fff; color: var(--ink); border: 0; border-radius: 9px; padding: 6px 12px; box-shadow: none; }
@@ -226,7 +233,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    the timeline share the left edge; nav, Styling and the timeline share the right edge; the top row shares one top;
    both panels share their top and bottom, and Save sits on that same bottom line.
    .ed-ui is laid out in design pixels (1728 × 1117) and zoomed to the window (useFrameScale). */
-.ed { --m: 8px; --tile: 135px; --bar: 63px; --now: 31px; --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
+.ed { --m: 13px; --tile: 135px; --bar: 63px; --now: 31px; --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
 .ed-ui { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ed-ui > * { pointer-events: auto; }
 
@@ -237,16 +244,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-axes .y { transform: rotate(-90deg); }
 .ed-axes .x { transform: rotate(-20.18deg); }
 .ed-axes .z { transform: rotate(180deg); }
-.ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: 12px; }
-.ed-data b { font-size: 16px; font-weight: 500; }
+.ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
+.ed-data b { font-size: var(--fs); font-weight: 500; }
 .ed-need { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: var(--m); }
-.ed-need i { font-style: normal; font-size: 11px; }
+.ed-need i { font-style: normal; font-size: var(--fs); }
 .ed-need > span { height: 6px; border-radius: 9px; background: var(--ed-on); overflow: hidden; }
 .ed-need em { display: block; height: 100%; background: var(--ink); }
 
 /* Name (top, on the top row's line) and Save (on the panels' bottom line) */
-.ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: 44px; box-sizing: border-box;
-  border: 0; border-radius: 37px; background: var(--ed-bg); font: inherit; font-size: 16px; font-weight: 500; color: #000; text-align: center; }
+.ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: var(--block); box-sizing: border-box;
+  border: 0; border-radius: 37px; background: var(--ed-bg); font: inherit; font-size: var(--fs); font-weight: 500; color: #000; text-align: center; }
 .ed-name { top: var(--panel-top); outline: none; }
 .ed-name::placeholder { color: #000; }
 .ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
@@ -255,12 +262,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Navigation (top right) */
 .ed-nav { position: absolute; right: var(--m); top: var(--m); z-index: 4; display: flex; gap: var(--m); }
-.ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: 44px; border-radius: 37px; background: var(--ed-bg); }
-.ed-navpill button { border: 0; background: none; font-size: 16px; font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
-.ed-menu { width: 55px; height: 44px; border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
+.ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: 37px; background: var(--ed-bg); }
+.ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
+.ed-menu { width: 55px; height: var(--block); border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
 .ed-menu img { display: block; }
-.ed-menu-list { position: absolute; right: 0; top: calc(44px + var(--m)); display: grid; min-width: 180px; padding: var(--m); border-radius: 15px; background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--ed-on); }
-.ed-menu-list button { border: 0; background: none; text-align: left; padding: var(--m) 12px; border-radius: 9px; font-size: 14px; }
+.ed-menu-list { position: absolute; right: 0; top: calc(var(--block) + var(--m)); display: grid; min-width: 180px; padding: var(--m); border-radius: 15px; background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--ed-on); }
+.ed-menu-list button { border: 0; background: none; text-align: left; padding: var(--m) 12px; border-radius: 9px; font-size: var(--fs); }
 .ed-menu-list button:hover { background: var(--ed-on); }
 
 /* Side panels: sections hang under each other on a narrow neck (one margin tall); each tab is ~3/4 of the panel wide
@@ -269,13 +276,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel { position: absolute; z-index: 2; top: var(--panel-top); bottom: var(--panel-bot); display: flex; flex-direction: column; align-items: stretch; }
 .ed-panel.left { left: var(--m); width: 378px; }
 .ed-panel.right { right: var(--m); width: 165px; }
-.ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: 57px; display: grid; place-items: center; font-size: 16px; font-weight: 500; }
-.ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 29px; border: 0; border-radius: 11px; background: var(--ed-on); font-size: 16px; font-weight: 500; }
+.ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
+.ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: 11px; background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }
 .ed-sec.grow { flex: 1; }
 /* the neck joining a section (or the Styling body) to the block above */
 .ed-sec::before, .ed-panel.right .ed-body::before { content: ""; position: absolute; top: calc(-1 * var(--m)); left: calc(50% - 25px); width: 50px; height: var(--m); background: var(--ed-bg); }
-.ed-tab { position: relative; align-self: center; width: 74%; height: 40px; box-sizing: border-box; display: grid; place-items: center; background: var(--ed-bg); border-radius: var(--ed-r) var(--ed-r) 0 0; font-size: 16px; font-weight: 500; }
+.ed-tab { position: relative; align-self: center; width: 74%; height: var(--block); box-sizing: border-box; display: grid; place-items: center; background: var(--ed-bg); border-radius: var(--ed-r) var(--ed-r) 0 0; font-size: var(--fs); font-weight: 500; }
 /* concave shoulders where the tab widens into the body */
 .ed-tab::before, .ed-tab::after { content: ""; position: absolute; bottom: 0; width: var(--sh); height: var(--sh); }
 .ed-tab::before { left: calc(-1 * var(--sh)); background: radial-gradient(circle at 0 0, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
@@ -285,20 +292,20 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.right .ed-body { position: relative; flex: 1; overflow: visible; margin-top: var(--m); padding: 0; display: flex; flex-direction: column; }
 .ed-style-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--m) * 2) var(--m) calc(var(--m) * 4); display: grid; gap: calc(var(--m) * 2); align-content: start; }
 .ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
-.ed-grid button { height: 51px; border: 0; border-radius: 9px; background: none; font-size: 16px; font-weight: 500; transition: background-color 0.15s; }
+.ed-grid button { height: var(--block); border: 0; border-radius: 9px; background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
 .ed-grid button:hover { background: #ececec; }
 .ed-grid button.on { background: var(--ed-on); }
 /* Styling: one column of big recipe squares */
-.ed-recipes { display: grid; justify-items: center; gap: calc(var(--m) * 3); }
+.ed-recipes { display: grid; justify-items: center; gap: var(--m); }
 .ed-recipes .pl-recipe { width: 84px; }
 .ed-recipes .pl-recipe span { display: none; }
 .ed-recipes .pl-recipe img, .ed-recipes .pl-recipe i { border-radius: 13px; }
 
 /* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
-.ed-adv { gap: calc(var(--m) * 3); }
+.ed-adv { gap: calc(var(--m) * 2); }
 .ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 74px 1fr; align-items: center; column-gap: calc(var(--m) * 2); }
 .ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: 1.14; }
-.ed .ed-adv .ctl > .ctl-label { font-size: 16px; font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
+.ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
 .ed .ed-adv .ctl > .ctl-value { display: none; }
 .ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: 9px; }
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
@@ -315,7 +322,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-tick { display: block; width: 1.5px; min-width: 1px; height: 100%; border-radius: 1px; background: #dadada; translate: -50% 0; }
 .ed-tick.past { background: #000; }
 .ed-bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-.ed-now { position: absolute; bottom: 100%; height: var(--now); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; font-size: 12px; font-weight: 500; line-height: 1.14; color: #000; }
+.ed-now { position: absolute; bottom: 100%; height: var(--now); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; font-size: var(--fs); font-weight: 500; line-height: 1.14; color: #000; }
 .ed-now .ed-tick { position: absolute; left: 0; top: 0; }
 .ed-now span:not(.ed-tick) { padding-left: 10px; margin-top: -1px; white-space: nowrap; }
 .ed-now.end span:not(.ed-tick) { position: absolute; right: 0; padding: 0 10px 0 0; text-align: right; }
@@ -329,11 +336,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Classification (top center, above the name): the owner's plant presets as thumbnails in a row that scrolls
    sideways. Same height and top as the corner tiles; as wide as the room between the left tiles and the nav allows,
    kept centered. The name pill sits one margin below it, on the panels' top line. */
-.ed-class { position: absolute; z-index: 2; top: var(--m); left: 50%; translate: -50% 0; width: calc(100% - 2 * 375px); height: var(--tile);
-  box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; justify-items: stretch; gap: var(--m); padding: 10px var(--m) var(--m); }
-.ed-class > span { justify-self: center; font-size: 16px; font-weight: 500; }
+.ed-class { position: absolute; z-index: 2; top: var(--m); left: 50%; translate: -50% 0; width: calc(100% - 2 * 390px); height: var(--tile);
+  box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; justify-items: stretch; gap: var(--m); padding: 8px var(--m) var(--m); }
+.ed-class > span { justify-self: center; font-size: var(--fs); font-weight: 500; }
 .ed-class-row { display: flex; gap: var(--m); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.ed-class-row button { flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.ed-class-row button { flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .ed-class-row button:hover { scale: var(--m-small-scale); }
 .ed-class-row button.on { background: var(--ed-on); }
 .ed-class-row img { display: block; width: 100%; height: 100%; object-fit: cover; }
