@@ -28,6 +28,7 @@ export function buildSepalGeometry(spec: SepalSpec, petalSize: number): THREE.Bu
     halfWidth: (v) => sepalWidth(spec.shape, v, spec.drawnSepal),
     rows: spec.shape === "drawn" ? DRAWN_ROWS : 16,
     cols: 8,
+    detail: spec.detail,
     curvature: -0.15,
     cup: 0.1,
     baseColor: color.clone().multiplyScalar(0.85),

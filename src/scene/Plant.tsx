@@ -316,7 +316,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
 
   if (!list)
     return (
-      <group {...events} {...tag}>
+      <group name={def.id} {...events} {...tag}>
         {geos.map((g, i) => (
           <group key={i}>
             <mesh geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
@@ -327,7 +327,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
     );
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
-    <group {...events} {...tag}>
+    <group name={def.id} {...events} {...tag}>
       {geos.map((g, i) => (
         <group key={i}>
           <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} />

@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden GPU work: what's left, and leaves at half mesh detail
+
+- Owner: "Cut GPU work first". Measured in my tab, on the owner's current garden (82 plants, day 102), with
+  `readPixels` timing:
+  - An empty scene costs 1 ms, so the frame time is the plants.
+  - Drawing at a quarter of the resolution barely helps, so the GPU spends its time on vertex work, not pixels.
+  - The frame time follows the triangle count. Most triangles are leaves: flower 1 has 2,688 triangles a leaf
+    × 708 leaves, flower 2 has 1,536 × 971.
+  - The Mix layer draws each part a second time, so it doubles that work. The Frost / Heat looks themselves are
+    not special; they just sit on the most triangles.
+- Change: in the garden, leaves, petals and sepals are built at half the rows and columns (a quarter of the
+  triangles):
+  - `detail` on the blade shapes, set by GardenView `capParts`; plant/blade.ts `buildBlade` keeps the column count
+    even for the midrib fold.
+  - Not saved, and the Builder is unchanged.
+- Measured, same view (smaller window, Gloss): triangles 10.3 M → 7.5 M, frame 21.3 → 19.5 ms. A close-up of a
+  flower-1 plant looks the same.
+- Also: each part's group is named by its part (`stem`, `leaf`, …) and each garden plant carries `userData.kind`,
+  so the scene can be measured per flower and part.
+- Now the CPU (~8 ms for ~1,300 draw calls) is about as big as the GPU (~11 ms), so step C (fewer draw calls) is
+  worth it next.
+
 ## 2026-12-09 — Where the garden's frame time goes, and the two biggest GPU costs removed
 
 - Owner asked for step C (fewer draw calls). I measured first. Rendering with the GPU forced to finish (`readPixels`)

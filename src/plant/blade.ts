@@ -13,6 +13,8 @@ export interface BladeOptions {
   halfWidth: (v: number) => number;
   rows?: number;
   cols?: number;
+  /** 0–1: fewer rows and columns (garden level of detail, see GardenView capParts); 1 or unset = full. */
+  detail?: number;
   /** Bend along the length: −1 curls toward the back, 1 toward the front. */
   curvature?: number;
   /** Edges lift toward the front (a shallow spoon shape). */
@@ -35,8 +37,10 @@ export interface BladeOptions {
  * (0 one edge → 1 the other), the coordinates a picture is wrapped with (Color → Image).
  */
 export function buildBlade(o: BladeOptions): THREE.BufferGeometry {
-  const rows = o.rows ?? 28;
-  const cols = o.cols ?? 12;
+  const d = Math.min(1, Math.max(0.1, o.detail ?? 1));
+  const rows = Math.max(4, Math.round((o.rows ?? 28) * d));
+  // columns stay even, so there is always a midrib column (the leaf pose folds along it)
+  const cols = 2 * Math.max(1, Math.round(((o.cols ?? 12) * d) / 2));
   const L = o.length;
   const positions: number[] = [];
   const colors: number[] = [];

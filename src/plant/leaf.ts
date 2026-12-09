@@ -42,7 +42,7 @@ function colors(spec: LeafSpec) {
 
 /** Thick leaf: a bulging front face + a flatter back face, meeting at the edge. */
 function succulent(spec: LeafSpec): THREE.BufferGeometry {
-  const o = { length: spec.size, halfWidth: (v: number) => leafWidth("succulent", v, spec.drawn), rows: 32, ...colors(spec) };
+  const o = { length: spec.size, halfWidth: (v: number) => leafWidth("succulent", v, spec.drawn), rows: 32, detail: spec.detail, ...colors(spec) };
   const front = buildBlade({ ...o, puff: 0.85 });
   const back = buildBlade({ ...o, puff: -0.45, flip: true });
   const g = mergeGeometries([front, back])!;
@@ -56,7 +56,7 @@ function compound(spec: LeafSpec): THREE.BufferGeometry {
   const L = spec.size;
   const c = colors(spec);
   const droop = (v: number) => CURVATURE * 0.6 * L * v * v; // same bend as buildBlade, so leaflets sit on the midrib
-  const parts: THREE.BufferGeometry[] = [buildBlade({ length: L, halfWidth: () => 0.012, rows: 24, cols: 2, curvature: CURVATURE, ...c })];
+  const parts: THREE.BufferGeometry[] = [buildBlade({ length: L, halfWidth: () => 0.012, rows: 24, cols: 2, curvature: CURVATURE, detail: spec.detail, ...c })];
   const pairs = 9;
   for (let i = 0; i < pairs; i++) {
     const v = 0.1 + 0.85 * (i / (pairs - 1));
@@ -67,6 +67,7 @@ function compound(spec: LeafSpec): THREE.BufferGeometry {
         halfWidth: (w) => 0.2 * Math.pow(Math.sin(Math.PI * Math.pow(w, 0.8)), 0.7),
         rows: 10,
         cols: 6,
+        detail: spec.detail,
         curvature: -0.15, // leaflets keep a slight droop of their own; the frond's pose bends the midrib
         cup: 0.05,
         ...c,
@@ -95,6 +96,7 @@ export function buildLeafGeometry(spec: LeafSpec): THREE.BufferGeometry {
     // enough rows to show each serration / drawn detail
     rows: spec.shape === "serrated" ? 88 : spec.shape === "drawn" ? DRAWN_ROWS : 48, // enough to show a hooked tip
     cols: 14,
+    detail: spec.detail,
     curvature: CURVATURE,
     cup: 0.08,
     lengthShift: spec.shape === "heart" ? (u, v) => -0.18 * u * u * Math.pow(1 - v, 3) : undefined,

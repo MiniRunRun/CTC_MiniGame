@@ -80,6 +80,8 @@ function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   cappedParts.set(parts, out);
   return out;
 }
+/** Garden blade mesh detail (rows and columns × this). */
+const GARDEN_BLADE_DETAIL = 0.5;
 /** Most triangles one Pieces part may have in the garden. */
 const GARDEN_PIECE_TRIS = 40_000;
 function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
@@ -94,6 +96,13 @@ function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
       if (out === parts) out = { ...parts };
       (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, budget: GARDEN_PIECE_TRIS } };
     }
+  }
+  // Blades (leaves, petals, sepals) at half the rows and columns: a quarter of the triangles. In the garden a leaf is
+  // a few dozen pixels, and leaves were most of the GPU's work (owner, 2026-12-09, "cut GPU work first").
+  for (const k of ["leaves", "petals", "sepals"] as const) {
+    if (out === parts) out = { ...parts };
+    const ps = out[k];
+    (out as Record<string, unknown>)[k] = { ...ps, shape: { ...ps.shape, detail: GARDEN_BLADE_DETAIL } };
   }
   return out;
 }
@@ -246,7 +255,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     g.rotation.set(Math.max(-0.45, Math.min(0.45, st.az)), 0, -Math.max(-0.45, Math.min(0.45, st.ax)));
   });
   return (
-    <group position={[p.x, 0, p.z]}>
+    <group position={[p.x, 0, p.z]} userData={{ kind: p.kind }}>
       <group ref={lean}>
         <group
           rotation={[0, p.rot, 0]}

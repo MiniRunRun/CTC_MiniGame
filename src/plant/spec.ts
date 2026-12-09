@@ -26,6 +26,8 @@ export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" 
 export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette" | "crown";
 
 export interface LeafSpec {
+  /** Garden only, never saved: mesh detail 0–1 for blades (plant/blade.ts). */
+  detail?: number;
   shape: LeafShape;
   count: number; // total leaves, 0 – 60 (trees need many)
   size: number; // leaf length, 0.04 – 0.3
@@ -39,6 +41,8 @@ export interface LeafSpec {
 
 export type PetalShape = "round" | "pointed" | "wavy" | "drawn";
 export interface PetalSpec {
+  /** Garden only, never saved: mesh detail 0–1 for blades (plant/blade.ts). */
+  detail?: number;
   shape: PetalShape;
   count: number; // per layer, 0 – 24 (0 = no petals, e.g. grasses; 1 = a single spathe that wraps the center)
   layers: number; // 1 = single, 2+ = multi-layer
@@ -70,6 +74,8 @@ export type SepalShape = "pointed" | "round" | "narrow" | "drawn";
 export type BudShape = "round" | "oval" | "pointed" | "drawn";
 
 export interface SepalSpec {
+  /** Garden only, never saved: mesh detail 0–1 for blades (plant/blade.ts). */
+  detail?: number;
   count: number; // sepals under each flower, 0 – 10
   shape: SepalShape;
   budShape: BudShape;
