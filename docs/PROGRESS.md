@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Fold: the middle a little slower
+
+- Owner: slow the middle a little too.
+- The fold curve is now cubic-bezier(0.55, 0, 0.45, 1), a softer middle than (0.65, 0, 0.35, 1), and it still starts
+  and ends at zero speed. Timings are 1.15 s to open and 0.95 s to fold (were 1.0 / 0.8). Peak speed is about a third
+  lower.
+- The tab's rounding transitions use the same curve.
+- Not checked in the browser: only the constants changed, and the timeline code is the one checked in the entry
+  below.
+
 ## 2026-12-09 — Folding eases in and out as one motion
 
 - Owner: the fold timing is odd; it should start very slowly and end very slowly.

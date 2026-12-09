@@ -205,7 +205,7 @@ function EditorNav({ back }: { back: () => void }) {
  *  linear between them, so nothing stops and restarts halfway). Folding plays the same timeline backwards.
  *  States: open, opening, closing (animating, layout open), shut (only the tab pill). CSS: play.css, "Folding sections". */
 type Fold = "open" | "opening" | "closing" | "shut";
-const FOLD = { open: 1000, close: 800, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
+const FOLD = { open: 1150, close: 950, easing: "cubic-bezier(0.55, 0, 0.45, 1)" }; // owner: "the middle a little slower too"
 const DROP = "inset(0 calc(50% - 4px) calc(100% - 8px) calc(50% - 4px) round 20px)";
 const BODY_KF: Keyframe[] = [
   { clipPath: DROP, opacity: 0, offset: 0 },

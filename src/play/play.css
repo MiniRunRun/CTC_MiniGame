@@ -770,9 +770,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-sec.shut > .ed-fold { grid-template-rows: minmax(0, 0fr); overflow: hidden; }
 .ed-sec:is(.opening, .closing) > .ed-fold, .ed-sec:is(.opening, .closing) > .ed-fold > .ed-body { overflow: hidden; }
 .ed-sec.shut > .ed-fold > .ed-body { visibility: hidden; }
-.ed-sec > .ed-tab { cursor: pointer; user-select: none; transition: border-radius 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+.ed-sec > .ed-tab { cursor: pointer; user-select: none; transition: border-radius 0.55s cubic-bezier(0.55, 0, 0.45, 1); }
 .ed-sec:is(.closing, .shut) > .ed-tab { border-radius: var(--ed-r); }
-.ed-sec > .ed-tab::before, .ed-sec > .ed-tab::after { transition: opacity 0.4s cubic-bezier(0.65, 0, 0.35, 1); }
+.ed-sec > .ed-tab::before, .ed-sec > .ed-tab::after { transition: opacity 0.45s cubic-bezier(0.55, 0, 0.45, 1); }
 .ed-sec:is(.closing, .shut) > .ed-tab::before, .ed-sec:is(.closing, .shut) > .ed-tab::after { opacity: 0; }
 .ed-sec > .ed-tab:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
 .ed-panel.left > :is(.ed-head, .ed-sec):has(+ .ed-sec.shut)::after { transform: scaleY(0) scaleX(0.4); }
