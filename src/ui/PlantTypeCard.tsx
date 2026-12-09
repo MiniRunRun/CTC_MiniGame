@@ -38,15 +38,21 @@ export function LevelBar({ label, v, color }: { label: string; v: number; color:
 
 /** Dev only: write these presets to src/play/starters.json (vite.config.ts), the flowers a new player starts with
  *  in Construct. Commit the file to put them live. */
-function StartersButton({ list }: { list: { name: string; spec: unknown }[] }) {
+function SendButton({ list, route, title, label }: { list: { name: string; spec: unknown }[]; route: string; title: string; label: string }) {
   const [msg, setMsg] = useState("");
   const send = async () => {
     try {
-      const r = await fetch("/__starters", { method: "POST", body: JSON.stringify(list.map((p) => ({ name: p.name, spec: p.spec }))) });
+      const r = await fetch(route, { method: "POST", body: JSON.stringify(list.map((p) => ({ name: p.name, spec: p.spec }))) });
       setMsg(r.ok ? "✓" : `✗ ${r.status}`);
     } catch { setMsg("✗"); }
   };
-  return <button type="button" className="ghost" title="Write these to src/play/starters.json: the flowers a new player starts with in Construct" onClick={send}>→ Player defaults 设为玩家默认花 {msg}</button>;
+  return <button type="button" className="ghost" title={title} onClick={send}>{label} {msg}</button>;
+}
+function StartersButton({ list }: { list: { name: string; spec: unknown }[] }) {
+  return <SendButton list={list} route="/__starters" title="Write these to src/play/starters.json: the flowers a new player starts with in Construct" label="→ Player defaults 设为玩家默认花" />;
+}
+function ClassificationButton({ list }: { list: { name: string; spec: unknown }[] }) {
+  return <SendButton list={list} route="/__classification" title="Write these to src/play/classification.json: the plants players pick from in the editor's Classification" label="→ Player classification 设为玩家分类" />;
 }
 
 /** My presets 我的预设: save the current plant by name; saved ones load here and are seeds in the Digital Garden. */
@@ -76,6 +82,7 @@ function SavedPresets() {
           ))}
           <button type="button" className="ghost" onClick={() => exportPresets(list)}>Export JSON 导出</button>
           {import.meta.env.DEV && <StartersButton list={list} />}
+          {import.meta.env.DEV && <ClassificationButton list={list} />}
         </div>
       )}
     </div>

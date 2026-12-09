@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-08 — Editor: Classification (preset thumbnails) above Plant Form
+
+- New block at the top of the editor's left column, joined to Plant Form by the same 8 px neck. It shows a sideways
+  row of 84 px plant thumbnails. Clicking one loads that plant's form and style into the flower being edited; the
+  flower's growth state stays.
+- Source: `src/play/classification.json` (`[{name, spec}]`). The owner fills it from the Builder: My presets →
+  "→ Player classification 设为玩家分类". That button is dev only and posts to `/__classification` (vite.config.ts).
+  While the file is empty (now), the list falls back to one preset per plant family (17).
+- Thumbnails come from `src/play/Thumbs.tsx`. One hidden 168 px canvas renders the presets one by one, fits the
+  camera to each plant's bounds, and keeps each picture as a data URL for the visit. That costs one WebGL context in
+  all.
+- Checked in my own tab (fronted briefly, because background tabs don't run animation frames): 17 thumbnails rendered;
+  picking Lamiaceae loaded the spike plant.
+
 ## 2026-12-08 — Player site: English only, no grey notes
 
 - `src/play/*.tsx` strings rewritten in English (Construct row, editor, Garden panels, tips, confirms). New flowers

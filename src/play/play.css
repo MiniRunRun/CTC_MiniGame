@@ -325,3 +325,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    counters, the recipes' "→ part" note. */
 .pl-app :is(.hint, .zh, .dim, .ctl-value, .pl-count, .note, h3 em, .ctl-label .dim) { display: none !important; }
 .pl-app .ctl { grid-template-columns: minmax(0, 1fr); }
+
+/* Classification (above Plant Form): the owner's plant presets as thumbnails, in a row that scrolls sideways */
+.ed-class { height: auto; display: grid; justify-items: stretch; gap: var(--m); padding: 12px var(--m) var(--m); }
+.ed-class > span { justify-self: center; }
+.ed-class-row { display: flex; gap: var(--m); overflow-x: auto; padding-bottom: 2px; }
+.ed-class-row button { flex: none; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
+.ed-class-row button:hover { scale: var(--m-small-scale); }
+.ed-class-row button.on { background: var(--ed-on); }
+.ed-class-row img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ed-class-row i { display: block; width: 100%; height: 100%; }
+.ed-head.ed-joined { margin-top: var(--m); }
+.ed-head.ed-joined::before { content: ""; position: absolute; top: calc(-1 * var(--m)); left: calc(50% - 25px); width: 50px; height: var(--m); background: var(--ed-bg); }
+.ed-thumb-baker { position: fixed; left: -9999px; top: 0; width: 168px; height: 168px; pointer-events: none; }

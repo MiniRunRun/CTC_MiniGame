@@ -19,6 +19,8 @@ import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
+import { usePlantThumbs } from "./Thumbs";
+import CLASSIFICATION from "./classification.json";
 import axisX from "./figma/axis-x.svg";
 import axisY from "./figma/axis-y.svg";
 import axisZ from "./figma/axis-z.svg";
@@ -244,6 +246,39 @@ function TickTimeline({ life, day, onDay }: { life: number; day: number | null; 
   );
 }
 
+/** Classification: the owner's plant presets (src/play/classification.json, sent from the Builder's "My presets" →
+ *  "Player classification") as thumbnails. Until that file has plants, one preset per plant family. Picking one loads
+ *  its form and style into the flower being edited (its growth state stays). */
+const CLASS_LIST: { key: string; name: string; spec: PlantSpec }[] = (() => {
+  const own = CLASSIFICATION as { name: string; spec: PlantSpec }[];
+  const list = own.length ? own : CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
+  return list.map((f, i) => ({ key: `${i}:${f.name}`, name: f.name, spec: f.spec }));
+})();
+function Classification() {
+  const [picked, setPicked] = useState<string | null>(null);
+  const { thumb, baker } = usePlantThumbs(CLASS_LIST);
+  const pick = (f: (typeof CLASS_LIST)[number]) => {
+    setPicked(f.key);
+    usePlant.setState((st) => ({ spec: { ...f.spec, growth: st.spec.growth } }));
+  };
+  return (
+    <div className="ed-head ed-class">
+      <span>Classification</span>
+      <div className="ed-class-row">
+        {CLASS_LIST.map((f) => {
+          const url = thumb(f.key);
+          return (
+            <button key={f.key} type="button" className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}>
+              {url ? <img src={url} alt={f.name} /> : <i />}
+            </button>
+          );
+        })}
+      </div>
+      {baker}
+    </div>
+  );
+}
+
 /** The design is a 1728 × 1117 frame: the editor UI is laid out at that size and zoomed to fit the window. */
 const FRAME = { w: 1728, h: 1117 };
 function useFrameScale() {
@@ -296,7 +331,8 @@ export function FlowerEditor() {
       <EditorNav back={back} />
 
       <aside className="ed-panel left">
-        <div className="ed-head">Plant Form</div>
+        <Classification />
+        <div className="ed-head ed-joined">Plant Form</div>
         <Sec title="Parts">
           <div className="ed-grid">
             {GRID_PARTS.map((t) => (
