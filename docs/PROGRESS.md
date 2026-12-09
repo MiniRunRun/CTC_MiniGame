@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — D (stem growth in the shader): measured first, not built yet
+
+- Owner: "做 D，把茎的生长放到着色器里". I measured first, in my tab, on the owner's garden (115 plants, kinds
+  k301/k323/k354/k386) during a time-lapse, with temporary timers (removed again):
+  - Every stem in the garden is **Smooth**, so a stem is only a tapered tube from layout.ts. The heavy 357k-vertex
+    Pieces stems the research was written for aren't in this garden.
+  - The growth scheduler spends ~8 ms a frame and updates only ~3.7 of ~65 waiting plants, so each plant grows
+    roughly every 18 frames.
+  - One plant update costs ~2.1 ms (one run gave 4.6 ms, likely garbage collection). Of that:
+    - the stem tube is 0.35 ms (~17 %);
+    - layout without the tube is 0.1 ms;
+    - the PlantView / PartMesh / Part render bodies are ~0.5 ms;
+    - the other ~1.1 ms is React reconciling the plant's parts and running their effects.
+- So D alone would give each update back ~17 % (plus one stem upload). Even the full version, which would move the
+  stem curve (hypocotyl, hook, circumnutation, branches, pedicels) into GLSL, could only remove that share.
+- **Next:** asked the owner whether to do D anyway, or to make a plant's growth update cheaper as a whole.
+
 ## 2026-12-09 — Square bed and a plant cap
 
 - **Done:** owner: "给一个方形plane 设定一个范围这样也可以减少memory". Their choice: a square bed plus a cap.

@@ -140,7 +140,8 @@ instancing is mostly in the data layout, not in new shaders.
   only after the GPU side is lighter.
 - **C is done**: garden-wide batching (scene/gardenBatch.ts, scene/batchPatch.ts). Draw calls 1,326 → 346, CPU
   8.3 → 2.4 ms, frame 18.4 → 11.6 ms on the owner's 82-plant garden.
-- D is open.
+- D is open. Measured 2026-12-09: the owner's garden has only Smooth stems. Their tube is ~17 % of a plant's
+  growth update (0.35 of ~2.1 ms); most of the rest is React re-rendering the plant (see PROGRESS.md).
 
 ## 4. Suggested order
 
