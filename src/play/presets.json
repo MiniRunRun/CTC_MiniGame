@@ -10101,1696 +10101,6 @@
     }
   },
   {
-    "name": "7",
-    "spec": {
-      "parts": {
-        "stem": {
-          "shape": {
-            "shape": "straight",
-            "length": 1.0184148439554883,
-            "thickness": 0.025814629163192382,
-            "bend": 0.2136965719273518,
-            "lean": 3.269346210934917,
-            "leanDirection": 76.59005874413579,
-            "branches": 6,
-            "color": "#4f7f3a"
-          },
-          "build": {
-            "mode": "pieces",
-            "primitive": "sphere",
-            "count": 10,
-            "scale": 1.206074413822387,
-            "width": 1.4409755666947228,
-            "thickness": 0.40742112874861475,
-            "variation": 0.45785836974836247,
-            "tilt": 0.840530654105523,
-            "align": "follow",
-            "blend": 0.17786568768018485,
-            "detail": 33,
-            "flower": false,
-            "stalk": 0.11877033481521665,
-            "stalkWidth": 0.038290626216792724
-          },
-          "color": {
-            "by": "along",
-            "ramp": [
-              "#e98bb0",
-              "#5468e0"
-            ],
-            "repeat": 1,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "pixel",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": true,
-            "material": {
-              "type": "hydra",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "none",
-                "scale": 8,
-                "color": "#3a2a4a",
-                "amount": 0.6,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "up",
-              "ramp": [
-                "#e98bb0",
-                "#5468e0"
-              ],
-              "repeat": 1,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "checker",
-            "scale": 2.64134780026676,
-            "balance": 0.5738779593103706,
-            "softness": 0.1353693404034908,
-            "invert": false,
-            "flow": 1,
-            "blend": "add",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        },
-        "leaves": {
-          "shape": {
-            "shape": "heart",
-            "count": 28,
-            "size": 0.10640860452171788,
-            "arrangement": "whorled",
-            "angle": 31.131685226259904,
-            "color": "#4a8a3a",
-            "drawn": [
-              0,
-              0.011777531491705325,
-              0.01635647382227779,
-              0.01998614876438389,
-              0.024154631318771682,
-              0.029859452829151412,
-              0.037745479698121774,
-              0.04807542979497721,
-              0.06070113031011477,
-              0.07507625568305987,
-              0.09032163446935305,
-              0.10533961350327528,
-              0.11896393462382011,
-              0.1301247794565436,
-              0.13800529666439088,
-              0.14216631038401265,
-              0.1426199124476119,
-              0.13983968437942457,
-              0.134704363972772,
-              0.12838154568623777,
-              0.12216704196276996,
-              0.11730247650902516,
-              0.11479745723413336,
-              0.11528265799570946,
-              0.1189162412632153,
-              0.1253587614416636,
-              0.13382199041385795,
-              0.14318636426184247,
-              0.15217150584795866,
-              0.15953603595966562,
-              0.1642778929461891,
-              0.16580544179913814,
-              0.1640530058242289,
-              0.15952172180411622,
-              0.1532368555626156,
-              0.1466245240333868,
-              0.14132249970874367,
-              0.13894974416450917,
-              0.14086606158382775,
-              0.1479557383237421,
-              0.16046678013609583,
-              0.17793057369584128,
-              0.19917632763548743,
-              0.22244187345699926,
-              0.24556906671001655,
-              0.2662599794986087,
-              0.2823610316177867,
-              0.2856130604571861,
-              0.27444441139328585,
-              0.25632719109054525,
-              0.23274079000439468,
-              0.2056820742300537,
-              0.1773753424527661,
-              0.1499660933217895,
-              0.12524271125600853,
-              0.10442446299760606,
-              0.0880429148208581,
-              0.07592871553577789,
-              0.06729875041175047,
-              0.060921964773819844,
-              0.05532659776530854,
-              0.048993981169746334,
-              0.04044228765413921,
-              0.027869154218472816,
-              0
-            ],
-            "pose": {
-              "arch": -0.14754587970331667,
-              "droop": 0.8904625296856647,
-              "tip": 0.5537254012601711,
-              "side": -0.1693826908290912,
-              "fold": 0.8026314854826743,
-              "twist": 0.7782984860120987,
-              "roll": 0.8492254235082304,
-              "wave": 0.27553372690144323,
-              "waves": 8,
-              "asym": 0.768411703983614,
-              "vary": 0.12418061769361244
-            },
-            "damage": 0.7883814881111412
-          },
-          "build": {
-            "mode": "smooth",
-            "primitive": "sphere",
-            "count": 1,
-            "scale": 0.31585244113599015,
-            "width": 0.42077791812486476,
-            "thickness": 1.3141550595170204,
-            "variation": 0.8314485016662738,
-            "tilt": 0.7528171789964531,
-            "align": "follow",
-            "blend": 0.3849881303437729,
-            "detail": 39,
-            "flower": false,
-            "stalk": 0.16327818831222538,
-            "stalkWidth": 0.03202921277947186
-          },
-          "color": {
-            "by": "noise",
-            "ramp": [
-              "#ff9a1f",
-              "#f283c0",
-              "#9fa3d6",
-              "#8a7a2a",
-              "#1f3a2a"
-            ],
-            "repeat": 2.0265883609925672,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "pixel",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": false,
-            "material": {
-              "type": "ps1",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "none",
-                "scale": 8,
-                "color": "#3a2a4a",
-                "amount": 0.6,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "part",
-              "ramp": [
-                "#e98bb0",
-                "#5468e0"
-              ],
-              "repeat": 1.73384938742415,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "camouflage",
-            "scale": 4.649438299813221,
-            "balance": 0.6675862451280353,
-            "softness": 0.13798553384138068,
-            "invert": true,
-            "flow": 1,
-            "blend": "add",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        },
-        "petals": {
-          "shape": {
-            "shape": "drawn",
-            "count": 16,
-            "layers": 1,
-            "size": 0.27901151263646384,
-            "curvature": -0.6185995203683985,
-            "spread": 47.62814767088539,
-            "color": "#ff5d8f",
-            "drawn": [
-              0,
-              0.008153557923942583,
-              0.013106128043472144,
-              0.0161770433656504,
-              0.018496459251143516,
-              0.021319824717504147,
-              0.025866225095954046,
-              0.0331215638755433,
-              0.043666152508051975,
-              0.05756097992123647,
-              0.07431344235208429,
-              0.09292973773864718,
-              0.11204728227351425,
-              0.13012793854066246,
-              0.14568328170339986,
-              0.15749795296703617,
-              0.16481711789031633,
-              0.1674691660339324,
-              0.16590429906918094,
-              0.1611421426787849,
-              0.15463512112057948,
-              0.14806701651248888,
-              0.14311599019718454,
-              0.14121687567258195,
-              0.14335790319136082,
-              0.14994209568701286,
-              0.1602591605889105,
-              0.16432101354698056,
-              0.16931388224274393,
-              0.17369213187653332,
-              0.1762047292247937,
-              0.17603241442822748,
-              0.17284950297459506,
-              0.16680871868334343,
-              0.1584585785543032,
-              0.14861180038454816,
-              0.13818883439412133,
-              0.1280623222192507,
-              0.11892605453513458,
-              0.11120640097517728,
-              0.1050262567033709,
-              0.10022261511321688,
-              0.09641034562373142,
-              0.09307791035170412,
-              0.08969655956713721,
-              0.08582352180409243,
-              0.08118185998660743,
-              0.07570451765028814,
-              0.06953674541442066,
-              0.06299844030730589,
-              0.05651474223097036,
-              0.05052842458596461,
-              0.045410387261017295,
-              0.041384512154934334,
-              0.038480336115802094,
-              0.03652193790089512,
-              0.03515498484003689,
-              0.03390711609937796,
-              0.03227086496637804,
-              0.029794100800257343,
-              0.026161107731670626,
-              0.021247884315422887,
-              0.015136458195182598,
-              0.0080647896865733,
-              0
-            ],
-            "stack": false,
-            "layerGap": 0.12282845936015727,
-            "symmetry": "radial"
-          },
-          "build": {
-            "mode": "smooth",
-            "primitive": "gem",
-            "count": 2,
-            "scale": 0.5919632203683642,
-            "width": 1.1702939587723207,
-            "thickness": 0.3369573517071155,
-            "variation": 0.267274552643726,
-            "tilt": 0.9859433595707101,
-            "align": "follow",
-            "blend": 0.8568075318290664,
-            "detail": 40,
-            "flower": false,
-            "stalk": 0.028798741706118902,
-            "stalkWidth": 0.006848206161056957
-          },
-          "color": {
-            "by": "facing",
-            "ramp": [
-              "#e98bb0",
-              "#5468e0"
-            ],
-            "repeat": 2.2532047156969424,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "pearl",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": true,
-            "material": {
-              "type": "ink",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "none",
-                "scale": 8,
-                "color": "#3a2a4a",
-                "amount": 0.6,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "facing",
-              "ramp": [
-                "#ff9a1f",
-                "#f283c0",
-                "#9fa3d6",
-                "#8a7a2a",
-                "#1f3a2a"
-              ],
-              "repeat": 1,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "karst",
-            "scale": 2.6450424823846324,
-            "balance": 0.6722281303848884,
-            "softness": 0.3746478758106846,
-            "invert": true,
-            "flow": 1,
-            "blend": "add",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        },
-        "center": {
-          "shape": {
-            "type": "column",
-            "size": 0.1714950945096811,
-            "height": 0.001267793281833735,
-            "density": 289,
-            "color": "#ffe066"
-          },
-          "build": {
-            "mode": "smooth",
-            "primitive": "cube",
-            "count": 12,
-            "scale": 0.5047348968649727,
-            "width": 0.9122369869728186,
-            "thickness": 0.276675432116051,
-            "variation": 0.06672552357155381,
-            "tilt": 0.9406571362277797,
-            "align": "follow",
-            "blend": 0.7313991889479866,
-            "detail": 37,
-            "flower": false,
-            "stalk": 0.2972668479450418,
-            "stalkWidth": 0.023289763538820944
-          },
-          "color": {
-            "by": "noise",
-            "ramp": [
-              "#ff9a1f",
-              "#f283c0",
-              "#9fa3d6",
-              "#8a7a2a",
-              "#1f3a2a"
-            ],
-            "repeat": 1,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "heat",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": false,
-            "material": {
-              "type": "natural",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "rust",
-                "scale": 14.135977917445956,
-                "color": "#1f3a2a",
-                "amount": 0.7059877251480337,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0,
-                "sharp": 0.8610365442582273
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "part",
-              "ramp": [
-                "#ff9a1f",
-                "#f283c0",
-                "#9fa3d6",
-                "#8a7a2a",
-                "#1f3a2a"
-              ],
-              "repeat": 1,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "cracks",
-            "scale": 13.222842060539946,
-            "balance": 0.3654647409552368,
-            "softness": 0.2264190830575769,
-            "invert": false,
-            "flow": 1,
-            "blend": "mix",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        },
-        "sepals": {
-          "shape": {
-            "count": 10,
-            "shape": "narrow",
-            "budShape": "drawn",
-            "budCount": 3,
-            "color": "#5d9a45",
-            "drawnSepal": [
-              0,
-              0.0029739142612701494,
-              0.005006231741952621,
-              0.006126622499790816,
-              0.007152558737572054,
-              0.009219552024056554,
-              0.013265248390183152,
-              0.019562216397118377,
-              0.02748533548187064,
-              0.03562550984990104,
-              0.04223515683467838,
-              0.045861855478052674,
-              0.04594337859947739,
-              0.04313355833681696,
-              0.039210101045572654,
-              0.03655792536075245,
-              0.03737693062977066,
-              0.04287606422336688,
-              0.05274277946696221,
-              0.06510290492451719,
-              0.07702981014599675,
-              0.0854727880070919,
-              0.0883166023797849,
-              0.08521433168590258,
-              0.07788438461471664,
-              0.06972152331273278,
-              0.06479432987631774,
-              0.06651653645181735,
-              0.07641368378069352,
-              0.09340885036502668,
-              0.11391175641103714,
-              0.132751079735166,
-              0.144714217852656,
-              0.14624082909856376,
-              0.136731667705766,
-              0.11901891037153509,
-              0.09878169407824054,
-              0.0830136650968604,
-              0.07795911462894414,
-              0.08713054973415388,
-              0.11003398533369092,
-              0.13915108263821566,
-              0.15986327661433894,
-              0.17075361710400497,
-              0.1680278900185171,
-              0.15208156189888783,
-              0.12700105374394355,
-              0.09901402483546967,
-              0.07444870453747457,
-              0.057868451222919975,
-              0.05093700001284902,
-              0.052292602375592585,
-              0.05836593160295228,
-              0.06478249562211957,
-              0.06783711268011626,
-              0.06555536140472182,
-              0.058042230980732884,
-              0.04708775767968359,
-              0.035255932000411425,
-              0.024839821782813798,
-              0.01707546477168516,
-              0.011876369843977726,
-              0.00813590470425009,
-              0.004435297237174838,
-              0
-            ],
-            "drawnBud": [
-              0,
-              0.02318642468115202,
-              0.03201871923634144,
-              0.03604249538556855,
-              0.038119762509872555,
-              0.04149291461006884,
-              0.049084918323533365,
-              0.06240093507159409,
-              0.08075466703580952,
-              0.10121832639086872,
-              0.119399614547579,
-              0.1308342424779608,
-              0.132539248765507,
-              0.12418578844849716,
-              0.10845509803239223,
-              0.09040654555760778,
-              0.07602316569282426,
-              0.07039135174690164,
-              0.07611359607977505,
-              0.09249196557583877,
-              0.11577078120223058,
-              0.14037133997158374,
-              0.16071046736020672,
-              0.17298740409576624,
-              0.17632576414127155,
-              0.17287376104012206,
-              0.16682660756537554,
-              0.16271748070423517,
-              0.16359382600370834,
-              0.1697550206484909,
-              0.17854697963456106,
-              0.1853435051193726,
-              0.18541439962157033,
-              0.17603542169106567,
-              0.15502607779387556,
-              0.12882028120327607,
-              0.1079018366671081,
-              0.09910502210795383,
-              0.10631234055876954,
-              0.12886304145442115,
-              0.1613668625056756,
-              0.1950310175319138,
-              0.22011538579964288,
-              0.22876214327126665,
-              0.2173212883353699,
-              0.18745118363802826,
-              0.14565945445734824,
-              0.10143713524319875,
-              0.06457010958455438,
-              0.04245034837961338,
-              0.0381841884935494,
-              0.05002163859385581,
-              0.07220451087405258,
-              0.0968932372127387,
-              0.11652241808193765,
-              0.1258464506824419,
-              0.12308630275325269,
-              0.10991543063456582,
-              0.09041048126383425,
-              0.06940969470848463,
-              0.050866961328517,
-              0.03672030895474758,
-              0.026528057389918175,
-              0.017638209806365924,
-              0
-            ]
-          },
-          "build": {
-            "mode": "smooth",
-            "primitive": "torus",
-            "count": 2,
-            "scale": 1.3075947031149915,
-            "width": 0.8860190022870489,
-            "thickness": 0.2343653272153356,
-            "variation": 0.47301032807417354,
-            "tilt": 0.13341220756271222,
-            "align": "grid",
-            "blend": 0.014544318709616921,
-            "detail": 42,
-            "flower": false,
-            "stalk": 0.22242001849895773,
-            "stalkWidth": 0.016242507913408755
-          },
-          "color": {
-            "by": "up",
-            "ramp": [
-              "#ff9a1f",
-              "#f283c0",
-              "#9fa3d6",
-              "#8a7a2a",
-              "#1f3a2a"
-            ],
-            "repeat": 1,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "toon",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": false,
-            "material": {
-              "type": "pixel",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "none",
-                "scale": 8,
-                "color": "#3a2a4a",
-                "amount": 0.6,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "along",
-              "ramp": [
-                "#a9adc2",
-                "#c9bfe6",
-                "#b3a547",
-                "#f0b3bd",
-                "#f6f2f4"
-              ],
-              "repeat": 1,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "stripes",
-            "scale": 8.099625212989846,
-            "balance": 0.5775567967440802,
-            "softness": 0.13465228487882153,
-            "invert": true,
-            "flow": 1,
-            "blend": "cut",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        },
-        "fruit": {
-          "shape": {
-            "shape": "pepper",
-            "count": 3,
-            "size": 0.011122317307920898,
-            "width": 0.6168853284912249,
-            "curve": 0.09026194434993218,
-            "hang": 0.904078947319314,
-            "color": "#d8322a",
-            "husk": 0,
-            "huskColor": "#4f8a3c"
-          },
-          "build": {
-            "mode": "smooth",
-            "primitive": "capsule",
-            "count": 21,
-            "scale": 0.9671185287407738,
-            "width": 0.7205384436125114,
-            "thickness": 0.7996054272314342,
-            "variation": 0.6392323353792132,
-            "tilt": 0.09534920006702641,
-            "align": "grid",
-            "blend": 0.8119702410279971,
-            "detail": 41,
-            "flower": false,
-            "stalk": 0.24700870120314034,
-            "stalkWidth": 0.018321780086032316
-          },
-          "color": {
-            "by": "part",
-            "ramp": [
-              "#e98bb0",
-              "#5468e0"
-            ],
-            "repeat": 1,
-            "spread": 0.8,
-            "image": "",
-            "pixels": 24,
-            "mapping": "wrap",
-            "dir": [
-              0.6,
-              0.8,
-              0
-            ],
-            "dirBy": "shape"
-          },
-          "material": {
-            "type": "aura",
-            "translucency": 0.6,
-            "leaf": {
-              "veins": 0,
-              "veinCount": 7,
-              "gloss": 0,
-              "back": 0,
-              "thickness": 0.3,
-              "vary": 0
-            },
-            "iridescence": 0.57,
-            "sheen": 0,
-            "sheenColor": "#fff0f6",
-            "pattern": {
-              "type": "none",
-              "scale": 8,
-              "color": "#3a2a4a",
-              "amount": 0.6,
-              "bump": 0,
-              "holes": 0,
-              "depth": 0,
-              "fade": 0,
-              "glow": 0,
-              "flow": 0
-            },
-            "look": {
-              "size": 6,
-              "levels": 5,
-              "paper": "#f4efe4",
-              "ink": "#1d1a24",
-              "outline": 0.5
-            },
-            "pearl": {
-              "shadow": "#8f88a6",
-              "body": "#ece6dd",
-              "glow": "#b8cfff",
-              "highlight": "#a7e2b6",
-              "highlightSize": 0.35,
-              "softness": 0.55,
-              "rim": 0.45,
-              "lightAngle": 100,
-              "tint": false
-            },
-            "dream": {
-              "fringe": 0.4,
-              "flow": 0.3,
-              "edge": 0,
-              "halo": 0.25,
-              "haloColor": "#f0b3bd",
-              "haloOpacity": 0.55
-            },
-            "glitch": {
-              "dark": "#3e3e3e",
-              "mid": "#a4a4a4",
-              "light": "#f0f0f0",
-              "accent": "#07fe15",
-              "accent2": "#31ceb4",
-              "levels": 3,
-              "stripes": 0.5,
-              "stripeWidth": 5,
-              "block": 0.4,
-              "accents": 0.35,
-              "grain": 0.4
-            },
-            "gloss": 1,
-            "metal": 1,
-            "glass": 0.58
-          },
-          "animation": {
-            "type": "pattern",
-            "amount": 1,
-            "glitchBlock": 0.4,
-            "speed": 0.72
-          },
-          "mix": {
-            "on": true,
-            "material": {
-              "type": "hydra",
-              "translucency": 0,
-              "leaf": {
-                "veins": 0,
-                "veinCount": 7,
-                "gloss": 0,
-                "back": 0,
-                "thickness": 0.3,
-                "vary": 0
-              },
-              "iridescence": 0,
-              "sheen": 0,
-              "sheenColor": "#fff0f6",
-              "pattern": {
-                "type": "none",
-                "scale": 8,
-                "color": "#3a2a4a",
-                "amount": 0.6,
-                "bump": 0,
-                "holes": 0,
-                "depth": 0,
-                "fade": 0,
-                "glow": 0,
-                "flow": 0
-              },
-              "look": {
-                "size": 6,
-                "levels": 4,
-                "paper": "#f4efe4",
-                "ink": "#1d1a24",
-                "outline": 0.5
-              },
-              "pearl": {
-                "shadow": "#8f88a6",
-                "body": "#ece6dd",
-                "glow": "#b5a630",
-                "highlight": "#e3b6f2",
-                "highlightSize": 0.35,
-                "softness": 0.55,
-                "rim": 0.45,
-                "lightAngle": 100,
-                "tint": false
-              },
-              "dream": {
-                "fringe": 0.4,
-                "flow": 0.3,
-                "edge": 0,
-                "halo": 0,
-                "haloColor": "#f0b3bd",
-                "haloOpacity": 0.55
-              },
-              "glitch": {
-                "dark": "#3e3e3e",
-                "mid": "#a4a4a4",
-                "light": "#f0f0f0",
-                "accent": "#07fe15",
-                "accent2": "#31ceb4",
-                "levels": 3,
-                "stripes": 0.5,
-                "stripeWidth": 5,
-                "block": 0.4,
-                "accents": 0.35,
-                "grain": 0.4
-              }
-            },
-            "color": {
-              "by": "up",
-              "ramp": [
-                "#e98bb0",
-                "#5468e0"
-              ],
-              "repeat": 1,
-              "spread": 0.8,
-              "image": "",
-              "pixels": 24,
-              "mapping": "wrap",
-              "dir": [
-                0.6,
-                0.8,
-                0
-              ],
-              "dirBy": "shape"
-            },
-            "mask": "watermelon",
-            "scale": 12.62443117667706,
-            "balance": 0.623006737716184,
-            "softness": 0.045923477094300336,
-            "invert": true,
-            "flow": 1,
-            "blend": "add",
-            "maskParams": {
-              "fordite": [
-                0.84
-              ]
-            }
-          }
-        }
-      },
-      "architecture": {
-        "mode": "tree",
-        "flowers": 11
-      },
-      "plantAnimation": {
-        "glitch": 0,
-        "glitchBlock": 0.4,
-        "speed": 0.5,
-        "wind": 0.3,
-        "windSpeed": 0.5,
-        "windDir": 40
-      },
-      "growth": {
-        "on": false,
-        "day": 0,
-        "auto": false,
-        "timing": {
-          "germinate": 10,
-          "vegetative": 300,
-          "internode": 20,
-          "leaf": 20,
-          "bud": 14,
-          "open": 2,
-          "bloom": 10,
-          "flowering": 20,
-          "fruit": 30,
-          "life": 700,
-          "decline": 90
-        },
-        "speed": 20,
-        "underground": false,
-        "death": "wither",
-        "habit": {
-          "order": "together",
-          "stagger": 0.28490671602384454,
-          "cup": 1.647422421722142,
-          "hook": 1.5921941262991552,
-          "twist": 0.4255102264336096,
-          "turn": 36.496312396206726,
-          "cupHold": 0.8275941239748704,
-          "reflex": 1.6619507905121809,
-          "drop": 0.16172976982111398
-        }
-      },
-      "scene": {
-        "background": "#ffffff",
-        "ground": false,
-        "photo": false,
-        "backdrop": "garden",
-        "world": "white"
-      },
-      "effect": {
-        "mode": "none",
-        "blur": 0.5,
-        "ramp": [
-          "#f1f3f6",
-          "#f0b3bd",
-          "#b3a547",
-          "#c9bfe6",
-          "#a9adc2"
-        ],
-        "contrast": 1.4,
-        "offset": 0,
-        "repeat": 1,
-        "aberration": 0.35,
-        "grain": 0.15
-      }
-    }
-  },
-  {
     "name": "8",
     "spec": {
       "parts": {
@@ -13470,6 +11780,1653 @@
           "cupHold": 0.8275941239748704,
           "reflex": 1.6619507905121809,
           "drop": 0.16172976982111398
+        }
+      },
+      "scene": {
+        "background": "#ffffff",
+        "ground": false,
+        "photo": false,
+        "backdrop": "garden",
+        "world": "white"
+      },
+      "effect": {
+        "mode": "none",
+        "blur": 0.5,
+        "ramp": [
+          "#f1f3f6",
+          "#f0b3bd",
+          "#b3a547",
+          "#c9bfe6",
+          "#a9adc2"
+        ],
+        "contrast": 1.4,
+        "offset": 0,
+        "repeat": 1,
+        "aberration": 0.35,
+        "grain": 0.15
+      }
+    }
+  },
+  {
+    "name": "9",
+    "spec": {
+      "parts": {
+        "stem": {
+          "shape": {
+            "shape": "spiral",
+            "length": 0.836330766983469,
+            "thickness": 0.01855957415143133,
+            "bend": 0.22811318988499307,
+            "lean": 7.762833416063354,
+            "leanDirection": 81.56027885545963,
+            "branches": 5,
+            "color": "#4f8a3c"
+          },
+          "build": {
+            "mode": "fused",
+            "primitive": "sphere",
+            "count": 8,
+            "scale": 0.8514589356927773,
+            "width": 0.30395281557650144,
+            "thickness": 0.7547665252221025,
+            "variation": 0.5744559232028061,
+            "tilt": 0.8026002839665092,
+            "align": "follow",
+            "blend": 0.2214434126497804,
+            "detail": 34,
+            "flower": false,
+            "stalk": 0.27814930619929407,
+            "stalkWidth": 0.021808514530923376
+          },
+          "color": {
+            "by": "along",
+            "ramp": [
+              "#d184d6",
+              "#64be65",
+              "#af3a76",
+              "#397652",
+              "#381e58"
+            ],
+            "repeat": 1,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "pearl",
+            "translucency": 0,
+            "leaf": {
+              "veins": 0,
+              "veinCount": 7,
+              "gloss": 0,
+              "back": 0,
+              "thickness": 0.3,
+              "vary": 0
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": true,
+            "material": {
+              "type": "paint",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "noise",
+              "ramp": [
+                "#d878b6",
+                "#d95d7a",
+                "#b04dcf",
+                "#b7594a",
+                "#6929bf"
+              ],
+              "repeat": 1,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "eggs",
+            "scale": 9.332849927062057,
+            "balance": 0.4701863812899181,
+            "softness": 0.23394471051138865,
+            "invert": false,
+            "flow": 0,
+            "blend": "cut"
+          }
+        },
+        "leaves": {
+          "shape": {
+            "shape": "slender",
+            "count": 53,
+            "size": 0.18615249142784104,
+            "arrangement": "whorled",
+            "angle": 88.66018899756202,
+            "color": "#4a8a3a",
+            "drawn": [
+              0,
+              0.0024586836907657494,
+              0.00473335911667969,
+              0.0069286538023460515,
+              0.009126487830058271,
+              0.011213360389725993,
+              0.012949235313440319,
+              0.014159308708075408,
+              0.014939378039624397,
+              0.015753370044283746,
+              0.017341909465590152,
+              0.02044294453896858,
+              0.025417313116557153,
+              0.031934692803986614,
+              0.03887849560713891,
+              0.044563639727444475,
+              0.047247291529854,
+              0.045789766706460094,
+              0.04023858490426,
+              0.03210068421064956,
+              0.024147996738467348,
+              0.019749741605155212,
+              0.021893405555122095,
+              0.03218607685501396,
+              0.05016816759792342,
+              0.0732001495486858,
+              0.09701534164503105,
+              0.11681873454305176,
+              0.12862346399956995,
+              0.13041893249655329,
+              0.12279637445886403,
+              0.10881511328461217,
+              0.09312885466555733,
+              0.08063002794135642,
+              0.07503126379227884,
+              0.0778297973946671,
+              0.0879799764317547,
+              0.10236810714092999,
+              0.11691844411511283,
+              0.12794904023000006,
+              0.133314566726089,
+              0.1329506674235366,
+              0.1286469815283994,
+              0.12315184249022572,
+              0.11895474944122968,
+              0.11721556845438576,
+              0.1101026327477342,
+              0.10097539328050596,
+              0.08980798327987123,
+              0.0758527968710567,
+              0.06016005862372442,
+              0.04521382330191106,
+              0.033939877947475,
+              0.02850390177823568,
+              0.029386489976170015,
+              0.035099596390944426,
+              0.04265056451013624,
+              0.0485683380253679,
+              0.05009378108541062,
+              0.0460811745682294,
+              0.03727796257247473,
+              0.025895240035551024,
+              0.014656848358074123,
+              0.0057187232509346535,
+              0
+            ],
+            "pose": {
+              "arch": -0.1263018754694878,
+              "droop": 0.7260487400610192,
+              "tip": 0.791926676934771,
+              "side": 0.8296892092149775,
+              "fold": 0.7158846817955978,
+              "twist": -0.06312373073549837,
+              "roll": 0.44253517031147993,
+              "wave": 0.7784184643858417,
+              "waves": 1,
+              "asym": 0.868229560067926,
+              "vary": 0.5834886284169039
+            },
+            "damage": 0.14806576211478906
+          },
+          "build": {
+            "mode": "smooth",
+            "primitive": "capsule",
+            "count": 4,
+            "scale": 0.974390912211069,
+            "width": 0.9539045846732169,
+            "thickness": 1.3419087254431858,
+            "variation": 0.6934726559724529,
+            "tilt": 0.1799338561825683,
+            "align": "follow",
+            "blend": 0.025625650257436905,
+            "detail": 43,
+            "flower": false,
+            "stalk": 0.07770112482049685,
+            "stalkWidth": 0.01173290409413114
+          },
+          "color": {
+            "by": "noise",
+            "ramp": [
+              "#c1bef1",
+              "#9dae30"
+            ],
+            "repeat": 1,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "pearl",
+            "translucency": 0.6,
+            "leaf": {
+              "veins": 0.6,
+              "veinCount": 7,
+              "gloss": 0.4,
+              "back": 0.5,
+              "thickness": 0.35,
+              "vary": 0.3
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": false,
+            "material": {
+              "type": "airbrush",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "along",
+              "ramp": [
+                "#0ecab4",
+                "#d108f6",
+                "#d9d24c",
+                "#6282eb",
+                "#ee858c"
+              ],
+              "repeat": 2.1660188185725615,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "grid",
+            "scale": 7.956417017182652,
+            "balance": 0.48035803008656697,
+            "softness": 0.39800964588004806,
+            "invert": true,
+            "flow": 0,
+            "blend": "cut"
+          }
+        },
+        "petals": {
+          "shape": {
+            "shape": "wavy",
+            "count": 6,
+            "layers": 5,
+            "size": 0.279620349285301,
+            "curvature": 0.8514758629969754,
+            "spread": 87.96781291797204,
+            "color": "#e98bb0",
+            "drawn": [
+              0,
+              0.012742444786021902,
+              0.02198377322604841,
+              0.030244770724881763,
+              0.037927281096361835,
+              0.04520642989583682,
+              0.05217948298422281,
+              0.05890786730376211,
+              0.06543365584111845,
+              0.07178733528467905,
+              0.07799193324969403,
+              0.08406540761116398,
+              0.09002212214691674,
+              0.09587380524746038,
+              0.10163019873993527,
+              0.10729951202063423,
+              0.11288874902094265,
+              0.11840394934565052,
+              0.12385036983890882,
+              0.12923262378725053,
+              0.13455478935276205,
+              0.13982049523561352,
+              0.14503298920364466,
+              0.15019519353808009,
+              0.1553097503531177,
+              0.16037905898317117,
+              0.16540530708758105,
+              0.1703904967292515,
+              0.17533646639519587,
+              0.1802449097126616,
+              0.18511739145339418,
+              0.18995536129614862,
+              0.19476016572354107,
+              0.1995330583564684,
+              0.20427520897235377,
+              0.20898771140856978,
+              0.2136715905167209,
+              0.2183278083049311,
+              0.22295726938229812,
+              0.22756082580104822,
+              0.2321392813767339,
+              0.2366933955543631,
+              0.2412238868780786,
+              0.2457314361134998,
+              0.2366396132802618,
+              0.22727959564510872,
+              0.21781390141721604,
+              0.20823535839034993,
+              0.1985358532424475,
+              0.18870614083572548,
+              0.17873559940228734,
+              0.1686119112266326,
+              0.1583206385591029,
+              0.14784464858548765,
+              0.13716331475055546,
+              0.12625137568050626,
+              0.11507724911345316,
+              0.10360043670672281,
+              0.09176732195075166,
+              0.07950391167635162,
+              0.06670217518519429,
+              0.053191052377351056,
+              0.038662552404689125,
+              0.022409958210435222,
+              0
+            ],
+            "stack": true,
+            "layerGap": -0.04904449196210907,
+            "symmetry": "radial"
+          },
+          "build": {
+            "mode": "smooth",
+            "primitive": "cone",
+            "count": 2,
+            "scale": 0.9956330549761259,
+            "width": 1.1270674871776836,
+            "thickness": 0.482094073034291,
+            "variation": 0.5683549447760708,
+            "tilt": 0.13881052120963833,
+            "align": "follow",
+            "blend": 0.39679641795801435,
+            "detail": 41,
+            "flower": false,
+            "stalk": 0.15031463158120345,
+            "stalkWidth": 0.010072047805845495
+          },
+          "color": {
+            "by": "facing",
+            "ramp": [
+              "#108262",
+              "#b92063",
+              "#4ac9d6",
+              "#e68e81",
+              "#bff0c3"
+            ],
+            "repeat": 1,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "ps1",
+            "translucency": 0.6,
+            "leaf": {
+              "veins": 0,
+              "veinCount": 7,
+              "gloss": 0,
+              "back": 0,
+              "thickness": 0.3,
+              "vary": 0
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0.25,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": true,
+            "material": {
+              "type": "glitch",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "up",
+              "ramp": [
+                "#175fd3",
+                "#f7ebd7"
+              ],
+              "repeat": 2.360381636844769,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "gasGiant",
+            "scale": 8.662524509232263,
+            "balance": 0.546729164783056,
+            "softness": 0.19320733299793746,
+            "invert": true,
+            "flow": 0,
+            "blend": "multiply"
+          }
+        },
+        "center": {
+          "shape": {
+            "type": "column",
+            "size": 0.18215372942058405,
+            "height": 0.046355920321911825,
+            "density": 5,
+            "color": "#e8b923"
+          },
+          "build": {
+            "mode": "pieces",
+            "primitive": "torus",
+            "count": 9,
+            "scale": 1.1151319790026897,
+            "width": 0.20910230746542205,
+            "thickness": 1.0387558075249972,
+            "variation": 0.22025774584609048,
+            "tilt": 0.2035312279575915,
+            "align": "follow",
+            "blend": 0.9857505779662384,
+            "detail": 34,
+            "flower": false,
+            "stalk": 0.27560113368605443,
+            "stalkWidth": 0.0318838132809463
+          },
+          "color": {
+            "by": "along",
+            "ramp": [
+              "#421e9a",
+              "#97d420",
+              "#c350e1",
+              "#94e18c",
+              "#b6c3f3"
+            ],
+            "repeat": 2.170771135989373,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "pixel",
+            "translucency": 0,
+            "leaf": {
+              "veins": 0,
+              "veinCount": 7,
+              "gloss": 0,
+              "back": 0,
+              "thickness": 0.3,
+              "vary": 0
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": false,
+            "material": {
+              "type": "paint",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "along",
+              "ramp": [
+                "#a77d19",
+                "#cdd9f2"
+              ],
+              "repeat": 1,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "zigzag",
+            "scale": 5.621472920048678,
+            "balance": 0.4057356252710257,
+            "softness": 0.4521630553066706,
+            "invert": false,
+            "flow": 0,
+            "blend": "cut"
+          }
+        },
+        "sepals": {
+          "shape": {
+            "count": 9,
+            "shape": "drawn",
+            "budShape": "oval",
+            "budCount": 4,
+            "color": "#5d9a45",
+            "drawnSepal": [
+              0,
+              0.017539832544662185,
+              0.03298075041855635,
+              0.04938384412395312,
+              0.06647365871750273,
+              0.08341974364944756,
+              0.09933769631635575,
+              0.11361066142756991,
+              0.12607200344169417,
+              0.13703297347006466,
+              0.14715986328608446,
+              0.15723776154516625,
+              0.167885585358887,
+              0.1793007074918364,
+              0.19110697751918587,
+              0.20235748462084888,
+              0.2117075215518303,
+              0.2177316376218271,
+              0.21932075945377308,
+              0.21607000825947068,
+              0.2085615065789762,
+              0.19846164729225113,
+              0.18838684394152488,
+              0.1815391836962784,
+              0.18116403216874596,
+              0.1899246953961257,
+              0.20931503427183132,
+              0.23923297245472522,
+              0.2778143830508075,
+              0.3215814054937689,
+              0.3659001047203167,
+              0.40568101795084976,
+              0.43620495894809536,
+              0.44409894589895715,
+              0.42602899439177383,
+              0.3960394976691366,
+              0.3579955759801567,
+              0.3165901868993628,
+              0.27653166207585766,
+              0.2417911124741223,
+              0.21504052604674354,
+              0.19736856449254153,
+              0.18830294404297027,
+              0.18610797887207842,
+              0.18827540720538347,
+              0.19209553456140163,
+              0.19518920286544905,
+              0.19589909184080032,
+              0.19347633212671808,
+              0.18804653297923643,
+              0.18038747166323385,
+              0.17158870455724373,
+              0.16268367557916386,
+              0.1543440371255019,
+              0.1467050659793633,
+              0.13935572381557432,
+              0.13148550692362193,
+              0.12214221797065718,
+              0.11052856082491658,
+              0.0962564154897856,
+              0.07948678687732026,
+              0.06090594726440646,
+              0.04150844952113721,
+              0.022101211600718616,
+              0
+            ],
+            "drawnBud": [
+              0,
+              0.023253364484587796,
+              0.04267276746874466,
+              0.06164954603695189,
+              0.08124059856088,
+              0.10169951122664297,
+              0.12263475780019735,
+              0.14320352750650284,
+              0.1623920689553752,
+              0.17934216116941834,
+              0.19365665060478912,
+              0.20561394519174805,
+              0.2162354629175861,
+              0.2271772172107768,
+              0.2404516175834649,
+              0.2580215474582471,
+              0.2813388966531002,
+              0.31091785988260784,
+              0.3460352980568845,
+              0.3846348900621716,
+              0.4234803972831572,
+              0.4585607975276601,
+              0.4743183625081337,
+              0.46045059597423477,
+              0.4351117474394776,
+              0.39999219128688973,
+              0.3583225232769922,
+              0.3144353807950383,
+              0.2731480757949196,
+              0.23905961888749558,
+              0.21586934259745072,
+              0.205821253746781,
+              0.20935904390674068,
+              0.2250444512615815,
+              0.2497514810090606,
+              0.2791071220628616,
+              0.30811211029665847,
+              0.3318486407260695,
+              0.3461697065456601,
+              0.3482686547229021,
+              0.33704680098199213,
+              0.31322839352380216,
+              0.27921087128172684,
+              0.23867820537445672,
+              0.1960400242069133,
+              0.15578393995794917,
+              0.1218394100928041,
+              0.09704716582536904,
+              0.08280968068643497,
+              0.07896848755247803,
+              0.08391819829995009,
+              0.09493054185473862,
+              0.10863030283361111,
+              0.12154349787606744,
+              0.13062961360869366,
+              0.1337152849291348,
+              0.12976521318348935,
+              0.11895419359617994,
+              0.10253713991685191,
+              0.0825465253229387,
+              0.061373337250240245,
+              0.041303773311033694,
+              0.024084912237965033,
+              0.010564703015060557,
+              0
+            ]
+          },
+          "build": {
+            "mode": "smooth",
+            "primitive": "cube",
+            "count": 3,
+            "scale": 1.2442521449921755,
+            "width": 0.798206956525044,
+            "thickness": 0.4877514652770426,
+            "variation": 0.16082832417176274,
+            "tilt": 0.7265178440616833,
+            "align": "follow",
+            "blend": 0.032634558403169645,
+            "detail": 34,
+            "flower": false,
+            "stalk": 0.17010944960987734,
+            "stalkWidth": 0.032490447146773904
+          },
+          "color": {
+            "by": "along",
+            "ramp": [
+              "#a60d11",
+              "#16e4d8",
+              "#e5b35d",
+              "#99c0f0",
+              "#fad7e5"
+            ],
+            "repeat": 1,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "ps1",
+            "translucency": 0.4,
+            "leaf": {
+              "veins": 0,
+              "veinCount": 7,
+              "gloss": 0,
+              "back": 0,
+              "thickness": 0.3,
+              "vary": 0
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": true,
+            "material": {
+              "type": "glitch",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "up",
+              "ramp": [
+                "#72260f",
+                "#84efa9"
+              ],
+              "repeat": 2.037193275460156,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "cork",
+            "scale": 6.689557776414951,
+            "balance": 0.531025614277527,
+            "softness": 0.33350393580709425,
+            "invert": true,
+            "flow": 0,
+            "blend": "mix"
+          }
+        },
+        "fruit": {
+          "shape": {
+            "shape": "round",
+            "count": 3,
+            "size": 0.012034526080389471,
+            "width": 1.1297204373346736,
+            "curve": 0.24719714079126354,
+            "hang": 0.20220535402699025,
+            "color": "#d8322a",
+            "husk": 0,
+            "huskColor": "#4f8a3c"
+          },
+          "build": {
+            "mode": "smooth",
+            "primitive": "capsule",
+            "count": 11,
+            "scale": 1.332933633810851,
+            "width": 1.3160856611907064,
+            "thickness": 0.1804975558076668,
+            "variation": 0.4734786835439111,
+            "tilt": 0.9786057418883093,
+            "align": "follow",
+            "blend": 0.8347351344993357,
+            "detail": 33,
+            "flower": false,
+            "stalk": 0.11911775862369321,
+            "stalkWidth": 0.036576849394577275
+          },
+          "color": {
+            "by": "along",
+            "ramp": [
+              "#14755f",
+              "#b02a49",
+              "#4493e6",
+              "#f4bc87",
+              "#d3f9e3"
+            ],
+            "repeat": 1,
+            "spread": 0.8,
+            "image": "",
+            "pixels": 24,
+            "mapping": "wrap",
+            "dir": [
+              0.6,
+              0.8,
+              0
+            ],
+            "dirBy": "shape"
+          },
+          "material": {
+            "type": "ps1",
+            "translucency": 0.3,
+            "leaf": {
+              "veins": 0,
+              "veinCount": 7,
+              "gloss": 0,
+              "back": 0,
+              "thickness": 0.3,
+              "vary": 0
+            },
+            "iridescence": 0,
+            "sheen": 0,
+            "sheenColor": "#fff0f6",
+            "pattern": {
+              "type": "none",
+              "scale": 8,
+              "color": "#3a2a4a",
+              "amount": 0.6,
+              "bump": 0,
+              "holes": 0,
+              "depth": 0,
+              "fade": 0,
+              "glow": 0,
+              "flow": 0
+            },
+            "look": {
+              "size": 6,
+              "levels": 4,
+              "paper": "#f4efe4",
+              "ink": "#1d1a24",
+              "outline": 0.5
+            },
+            "pearl": {
+              "shadow": "#8f88a6",
+              "body": "#ece6dd",
+              "glow": "#b5a630",
+              "highlight": "#e3b6f2",
+              "highlightSize": 0.35,
+              "softness": 0.55,
+              "rim": 0.45,
+              "lightAngle": 100,
+              "tint": false
+            },
+            "dream": {
+              "fringe": 0.4,
+              "flow": 0.3,
+              "edge": 0,
+              "halo": 0,
+              "haloColor": "#f0b3bd",
+              "haloOpacity": 0.55
+            },
+            "glitch": {
+              "dark": "#3e3e3e",
+              "mid": "#a4a4a4",
+              "light": "#f0f0f0",
+              "accent": "#07fe15",
+              "accent2": "#31ceb4",
+              "levels": 3,
+              "stripes": 0.5,
+              "stripeWidth": 5,
+              "block": 0.4,
+              "accents": 0.35,
+              "grain": 0.4
+            }
+          },
+          "animation": {
+            "type": "none",
+            "amount": 0.5,
+            "glitchBlock": 0.4,
+            "speed": 0.5
+          },
+          "mix": {
+            "on": true,
+            "material": {
+              "type": "frost",
+              "translucency": 0,
+              "leaf": {
+                "veins": 0,
+                "veinCount": 7,
+                "gloss": 0,
+                "back": 0,
+                "thickness": 0.3,
+                "vary": 0
+              },
+              "iridescence": 0,
+              "sheen": 0,
+              "sheenColor": "#fff0f6",
+              "pattern": {
+                "type": "none",
+                "scale": 8,
+                "color": "#3a2a4a",
+                "amount": 0.6,
+                "bump": 0,
+                "holes": 0,
+                "depth": 0,
+                "fade": 0,
+                "glow": 0,
+                "flow": 0
+              },
+              "look": {
+                "size": 6,
+                "levels": 4,
+                "paper": "#f4efe4",
+                "ink": "#1d1a24",
+                "outline": 0.5
+              },
+              "pearl": {
+                "shadow": "#8f88a6",
+                "body": "#ece6dd",
+                "glow": "#b5a630",
+                "highlight": "#e3b6f2",
+                "highlightSize": 0.35,
+                "softness": 0.55,
+                "rim": 0.45,
+                "lightAngle": 100,
+                "tint": false
+              },
+              "dream": {
+                "fringe": 0.4,
+                "flow": 0.3,
+                "edge": 0,
+                "halo": 0,
+                "haloColor": "#f0b3bd",
+                "haloOpacity": 0.55
+              },
+              "glitch": {
+                "dark": "#3e3e3e",
+                "mid": "#a4a4a4",
+                "light": "#f0f0f0",
+                "accent": "#07fe15",
+                "accent2": "#31ceb4",
+                "levels": 3,
+                "stripes": 0.5,
+                "stripeWidth": 5,
+                "block": 0.4,
+                "accents": 0.35,
+                "grain": 0.4
+              }
+            },
+            "color": {
+              "by": "facing",
+              "ramp": [
+                "#576718",
+                "#482ca9",
+                "#68dc4d",
+                "#cd91ee",
+                "#f6edde"
+              ],
+              "repeat": 1,
+              "spread": 0.8,
+              "image": "",
+              "pixels": 24,
+              "mapping": "wrap",
+              "dir": [
+                0.6,
+                0.8,
+                0
+              ],
+              "dirBy": "shape"
+            },
+            "mask": "stars",
+            "scale": 9.46835557693471,
+            "balance": 0.4740251282871013,
+            "softness": 0.37088185312493077,
+            "invert": true,
+            "flow": 0,
+            "blend": "multiply"
+          }
+        }
+      },
+      "architecture": {
+        "mode": "single",
+        "flowers": 16
+      },
+      "plantAnimation": {
+        "glitch": 0,
+        "glitchBlock": 0.4,
+        "speed": 0.5,
+        "wind": 0.3,
+        "windSpeed": 0.5,
+        "windDir": 40
+      },
+      "growth": {
+        "on": false,
+        "day": 0,
+        "auto": true,
+        "timing": {
+          "germinate": 9,
+          "vegetative": 41,
+          "internode": 6,
+          "leaf": 10,
+          "bud": 6,
+          "open": 0.5,
+          "bloom": 1,
+          "flowering": 25,
+          "fruit": 20,
+          "life": 95,
+          "decline": 20
+        },
+        "speed": 20,
+        "underground": true,
+        "death": "scatter",
+        "habit": {
+          "order": "inner",
+          "stagger": 0.8150894536780443,
+          "cup": 0.7087411971600535,
+          "hook": 0.8173841282658365,
+          "twist": 0.0746999036754471,
+          "turn": 180,
+          "cupHold": 0.841759925707058,
+          "reflex": 1.8546100910705503,
+          "drop": 0.7608334901191115
         }
       },
       "scene": {
