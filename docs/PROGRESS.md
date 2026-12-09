@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden dock can grow higher
+
+- Owner, picking "let it grow higher" for the bottom-right panels.
+- With a side panel open (Species / Scene / Light / Filter), the right-hand tool column slides up to just under the
+  Global tile, in 0.35 s with a light ease-out. The dock may then grow up to just below the column.
+- With no side panel open, the column goes back to the middle.
+- Checked in my own tab (1000 × 997):
+  - The column moved 411 → 161 with Species open, and back to 411 when closed.
+  - Species (114 px) and Light (191 px) now show in full with no scrolling.
+
 ## 2026-12-09 — Garden: every panel opens bottom right
 
 - Owner: panels opened in the garden should not appear beside the buttons, but bottom right like the brush panel.

@@ -296,7 +296,7 @@ export function Botanical() {
   // Dark sky (real local night): the glass look tints its panels dark with light text (play.css "Glass look").
   const dark = (useRealSun(true)?.sky ?? 1) < 0.5;
   return (
-    <div className={dark ? "pl-screen garden dark" : "pl-screen garden"}>
+    <div className={["pl-screen garden", dark ? "dark" : "", side ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView realSun>
           <ViewBridge />
