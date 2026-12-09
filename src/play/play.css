@@ -408,7 +408,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Slides between items, fast and without overshoot (owner, 2026-12-09: keep the slide, but no delay, no popping, and
    never outside its area; the old spring curve bounced past the group's edge). A fresh pill fades in where it is. */
 .hover-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r); background: #fff; pointer-events: none; opacity: 0;
-  transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.12s ease-out; }
+  /* time and curve from #motion (motion.ts --m-slide, --m-slide-ease; defaults 0.18 s, cubic-bezier(.2,.8,.2,1)) */
+  transition: translate var(--m-slide, 0.18s) var(--m-slide-ease, cubic-bezier(0.2, 0.8, 0.2, 1)), width var(--m-slide, 0.18s) var(--m-slide-ease, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    height var(--m-slide, 0.18s) var(--m-slide-ease, cubic-bezier(0.2, 0.8, 0.2, 1)), opacity 0.12s ease-out; }
 .hover-pill.instant { transition: opacity 0.12s ease-out; }
 .hover-pill.show { opacity: 1; }
 .ed-navpill > .hover-pill, .pl-chips > .hover-pill { border-radius: var(--r); }

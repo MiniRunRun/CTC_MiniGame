@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-09 — Curve graph on #motion for the hover slide
+
+- Owner: a graph on the motion tool to design the animation curve.
+- #motion has a new "划动 Slide" group at the top with a curve editor (`src/motion/BezierEditor.tsx`):
+  - drag the two handles of a cubic-bezier (x 0–1, y −0.5…1.5, so overshoot or wind-up is allowed);
+  - presets: Linear, Ease, Ease-out, Snappy, In-out, Overshoot;
+  - a track where a dot plays the curve at the set time (click to replay), and a Slide time slider (0.05–0.8 s);
+  - Slow-mo applies.
+- The values (slideTime, slideX1, slideY1, slideX2, slideY2) drive `--m-slide` / `--m-slide-ease`, which the hover
+  pill uses (play.css), so the stage on the right uses the curve at once.
+- Older motion.json files without these keys use the defaults (0.18 s, cubic-bezier(.2,.8,.2,1)). Save on #motion
+  writes them into motion.json. I didn't touch the owner's uncommitted motion.json.
+- Checked in my own tab with fetch and storage blocked: dragging a handle updates the curve, the code line and the
+  live CSS variable, and Save becomes enabled. Save wasn't pressed.
+
 ## 2026-12-09 — Hover pill slides again, fast and without overshoot
 
 - Owner: keep the slide, just don't pop. The pill slides between items again, over 0.18 s on an ease-out curve with

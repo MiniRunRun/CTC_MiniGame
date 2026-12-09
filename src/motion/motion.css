@@ -20,3 +20,23 @@
 .mo-split { display: flex; gap: 48px; align-items: start; flex-wrap: wrap; }
 .mo-grow { flex: 1; min-width: 280px; max-width: 420px; }
 .mo-slider { max-width: 320px; }
+
+/* Curve graph (BezierEditor.tsx) */
+.mo-bez { display: grid; gap: 8px; margin: 4px 0 10px; }
+.mo-bez svg { display: block; width: 100%; aspect-ratio: 1; background: #17181c; border-radius: 8px; touch-action: none; user-select: none; }
+.mo-bez .grid line { stroke: #26282e; stroke-width: 1; }
+.mo-bez .end { stroke: #4a4d55; stroke-dasharray: 3 3; }
+.mo-bez .arm { stroke: #8a8d95; stroke-width: 1; }
+.mo-bez path { fill: none; stroke: #36ff6b; stroke-width: 2.5; }
+.mo-bez .end-dot { fill: #8a8d95; }
+.mo-bez .handle { fill: #e6e7ea; stroke: #17181c; stroke-width: 2; cursor: grab; }
+.mo-bez .handle:active { cursor: grabbing; fill: #36ff6b; }
+.mo-bez text { fill: #5c5f68; font-size: 9px; }
+.mo-bez-track { position: relative; height: 22px; background: #17181c; border-radius: 8px; cursor: pointer; overflow: hidden; }
+.mo-bez-track i { position: absolute; top: 5px; left: 6px; width: 12px; height: 12px; border-radius: 50%; background: #36ff6b;
+  animation-name: mo-bez-run; animation-fill-mode: both; }
+@keyframes mo-bez-run { from { left: 6px; } to { left: calc(100% - 18px); } }
+.mo-bez-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.mo-bez-presets button { padding: 4px 8px; border-radius: 6px; border: 1px solid #3a3d44; background: #2a2c32; color: #c9cbd0; font: inherit; font-size: 11px; cursor: pointer; }
+.mo-bez-presets button:hover { border-color: #36ff6b; color: #e6e7ea; }
+.mo-bez code { font-size: 11px; color: #8a8d95; }

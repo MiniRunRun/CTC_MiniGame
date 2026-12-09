@@ -3,12 +3,20 @@
 // writes them back to motion.json. play.css reads only the --m-* variables, never fixed numbers.
 import saved from "./motion.json";
 
-export type Motion = typeof saved;
+/** The hover pill's slide between items (owner, 2026-12-09: design the curve on #motion). Missing from an older
+ *  motion.json → these defaults; #motion's Save writes them into the file. x1 y1 x2 y2 = a CSS cubic-bezier. */
+export const SLIDE_DEFAULT = { slideTime: 0.18, slideX1: 0.2, slideY1: 0.8, slideX2: 0.2, slideY2: 1 };
+export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT>;
 export const SAVED: Motion = saved;
+/** A motion with every slide value filled in. */
+export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT;
 
 /** Set the --m-* variables on an element (the page root by default). slow > 1 slows every duration (preview only). */
 export function applyMotion(m: Motion, el: HTMLElement = document.documentElement, slow = 1) {
+  const sl = withSlide(m);
   const v: Record<string, string> = {
+    "--m-slide": `${sl.slideTime * slow}s`,
+    "--m-slide-ease": `cubic-bezier(${sl.slideX1}, ${sl.slideY1}, ${sl.slideX2}, ${sl.slideY2})`,
     "--m-spring": `${m.spring * slow}s`,
     "--m-ease": `cubic-bezier(0.34, ${m.bounce}, 0.64, 1)`,
     "--m-fade": `${m.fade * slow}s`,

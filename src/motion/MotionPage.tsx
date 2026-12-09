@@ -5,13 +5,14 @@
 import { useEffect, useState } from "react";
 import ModeTabs from "../ui/ModeTabs";
 import { Slider, Choice } from "../ui/controls";
-import { SAVED, applyMotion, type Motion } from "../play/motion";
+import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
+import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
 import { LIQUID_SVG, saveLook, useLook, type Look } from "../play/look";
 import "../play/play.css";
 import "./motion.css";
 
-type Key = keyof Motion;
+type Key = keyof typeof SAVED;
 interface Def { k: Key; label: string; min: number; max: number; step: number; unit?: string }
 const GROUPS: { title: string; note: string; defs: Def[] }[] = [
   { title: "弹性 Spring", note: "悬停时放大的速度和回弹", defs: [
@@ -130,7 +131,8 @@ export default function MotionPage() {
   useEffect(() => () => applyMotion(SAVED), []); // leaving the page: back to the saved values at full speed
 
   const set = (k: Key, v: number) => { setM({ ...m, [k]: v }); setMsg(""); };
-  const dirty = (Object.keys(m) as Key[]).some((k) => m[k] !== SAVED[k]);
+  const sl = withSlide(m), slSaved = withSlide(SAVED);
+  const dirty = (Object.keys(sl) as (keyof typeof sl)[]).some((k) => sl[k] !== slSaved[k]);
 
   const save = async () => {
     try {
@@ -150,13 +152,21 @@ export default function MotionPage() {
           options={[{ value: "flat", label: "Flat 平面" }, { value: "glass", label: "Glass 玻璃" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
+        <div className="mo-group">
+          <h2>划动 Slide{(["slideTime", "slideX1", "slideY1", "slideX2", "slideY2"] as const).some((k) => sl[k] !== slSaved[k]) ? " •" : ""}</h2>
+          <p className="mo-note">悬停高亮在按钮之间滑过去的曲线：拖两个圆点改形状，点下面的轨道播放。右边的小标签、工具方块马上用新曲线。</p>
+          <BezierEditor value={{ x1: sl.slideX1, y1: sl.slideY1, x2: sl.slideX2, y2: sl.slideY2 }} time={sl.slideTime * Number(slow)}
+            onChange={(b) => { setM({ ...sl, slideX1: b.x1, slideY1: b.y1, slideX2: b.x2, slideY2: b.y2 }); setMsg(""); }} />
+          <Slider label="Slide time 滑动时长" value={sl.slideTime} min={0.05} max={0.8} step={0.01} format={(v) => `${v} s`}
+            onChange={(v) => { setM({ ...sl, slideTime: v }); setMsg(""); }} />
+        </div>
         {GROUPS.map((g) => (
           <div key={g.title} className="mo-group">
             <h2>{g.title}</h2>
             <p className="mo-note">{g.note}</p>
             {g.title.startsWith("弹性") && <Curve bounce={m.bounce} />}
             {g.defs.map((d) => (
-              <Slider key={d.k} label={d.label + (m[d.k] !== SAVED[d.k] ? " •" : "")} value={m[d.k]} min={d.min} max={d.max} step={d.step}
+              <Slider key={d.k} label={d.label + (sl[d.k] !== slSaved[d.k] ? " •" : "")} value={sl[d.k]} min={d.min} max={d.max} step={d.step}
                 format={fmt(d)} onChange={(v) => set(d.k, v)} />
             ))}
           </div>
