@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Picked part glows outward
+
+- Owner: the picked part should glow outward, not be covered in translucent green.
+- The green copies laid over a hovered or selected part are gone (Plant.tsx GLOW). New `scene/PickGlow.tsx` in the
+  editor canvas draws a soft green halo outside the part's silhouette:
+  - mask: only the picked part's meshes (tagged userData.pickPart), with their own materials, into a target whose
+    alpha is coverage, so it follows wind and sway;
+  - blur: two separable passes at half size, twice;
+  - paint: glow where the blurred mask is and the sharp mask isn't, normal blending, so it shows on white.
+  - Hover is full strength, selected 0.75.
+- Checked in my own tab: the selected Leaves have a green halo around them and keep their own colours. No console
+  errors.
+
 ## 2026-12-09 — Editor sections enter as a liquid morph (Parts → Structure → Advanced)
 
 - The owner wants the panels to appear in this order: Parts, then Structure, then Advanced. The first try (fade,

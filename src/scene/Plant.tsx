@@ -42,14 +42,6 @@ export const PartPickContext = createContext<PartPick | null>(null);
  *  sways in perfect step, which looks wrong (owner, 2026-12-09), so each garden plant gets its own (GardenView). */
 export const PlantClockContext = createContext<{ offset: number; rate: number }>({ offset: 0, rate: 1 });
 
-/** The glow laid over a hovered / selected part: same geometry and copies, drawn on top (it does not follow
- * shader motion such as wind, so it can sit a little off a swaying part). */
-const GLOW = {
-  // Normal (not additive) blending, so the green also shows on white and pale parts.
-  hover: new THREE.MeshBasicMaterial({ color: "#36ff6b", transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
-  selected: new THREE.MeshBasicMaterial({ color: "#36ff6b", transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }),
-};
-
 /** Free GPU memory for geometries/materials we no longer show. */
 function useDisposeOnChange(items: { dispose: () => void }[]) {
   useEffect(() => () => items.forEach((x) => x.dispose()), [items]);
@@ -229,9 +221,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const stemLen = spec.parts.stem.shape.length;
   useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
 
-  // Part picking (player editor): glow when hovered / selected, report hover and clicks.
+  // Part picking (player editor): report hover and clicks; the glow around the hovered / selected part is drawn by
+  // scene/PickGlow.tsx, which finds this part's meshes by userData.pickPart.
   const pick = useContext(PartPickContext);
-  const glow = pick ? (pick.hover === def.part ? GLOW.hover : pick.selected === def.part ? GLOW.selected : null) : null;
+  const tag = pick ? { userData: { pickPart: def.part } } : {};
   const events = pick
     ? {
         onPointerOver: (e: { stopPropagation: () => void }) => { e.stopPropagation(); pick.onHover(def.part); },
@@ -242,23 +235,21 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
 
   if (!list)
     return (
-      <group {...events}>
+      <group {...events} {...tag}>
         {geos.map((g, i) => (
           <group key={i}>
             <mesh geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow />
             {mats[i].mix && <mesh geometry={g.geometry} material={mats[i].mix!} renderOrder={1} />}
-            {glow && <mesh geometry={g.geometry} material={glow} renderOrder={3} raycast={() => null} />}
           </group>
         ))}
       </group>
     );
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
-    <group {...events}>
+    <group {...events} {...tag}>
       {geos.map((g, i) => (
         <group key={i}>
           <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} />
-          {glow && <Instances geometry={g.geometry} material={glow} matrices={assembly[list]} {...w} castShadow={false} renderOrder={3} />}
         </group>
       ))}
     </group>
