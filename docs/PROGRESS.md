@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Gloss look: the glossy white pills are back, as a third look
+
+- The owner sent the glossy pill picture again and asked to switch to that earlier UI. New look "gloss" (look.ts,
+  play.css "Gloss look") puts the first player site's glossy pill (07165b2) on the current layout:
+  - the white body with a darker middle and a brighter bottom, a mid-grey hairline, a gloss band over the top half,
+    and a big soft drop shadow;
+  - standalone buttons (pills, arrows, help, save, Randomizer, menu, chips) are always glossy;
+  - in groups, the picked button is the glossy pill and the hover pill is a lighter glossy bead;
+  - panels stay flat, hover doesn't enlarge, and pressing tucks the shadow in.
+- Switch: #motion "Look 外观" → Gloss 光面 (saved in the browser), or `?look=gloss`. Flat is still the default for
+  everyone.
+- Checked in my own tab: Construct row (pills match the picture) and the editor (picked items, Randomizer, menu).
+
 ## 2026-12-09 — Glass look tuned for night and white pages
 
 - Night: when the real sky is dark, the garden screen gets `.dark` (Botanical, from `useRealSun`, now exported).

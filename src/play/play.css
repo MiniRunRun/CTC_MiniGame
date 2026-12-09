@@ -570,3 +570,52 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.glass .pl-screen.garden.dark .pl-brush svg :is(circle, path, line) { stroke: rgba(255, 255, 255, 0.7); }
 .pl-app.glass .pl-screen.garden.dark .pl-brush svg circle[fill]:not([fill="none"]) { fill: #fff; }
 .pl-app.glass .pl-screen.garden.dark .pl-brush-row output { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+
+/* ── Gloss look (owner, 2026-12-09: "switch to the UI I asked for before", with the glossy pill picture again) ──
+   The first player site's glossy white pill (commit 07165b2, rebuilt from the owner's reference picture), put on the
+   current layout. Panels stay flat; the buttons become glossy pills:
+   - body white, a little greyer in the middle and brightest at the bottom; a thin mid-grey hairline;
+   - a bright gloss band over the top half, inset from the ends, with a soft grey line under it (::before);
+   - a big soft drop shadow, heaviest below.
+   Standalone buttons are always glossy; in a group (grids, choices, tools, nav) the picked one is the glossy pill and
+   the hover pill is a lighter glossy bead. Hover doesn't enlarge (owner, 2026-12-09); pressing tucks the shadow in. */
+.pl-app.gloss {
+  --gloss-body: linear-gradient(180deg, #f3f3f3 0%, #ececec 46%, #f1f1f1 62%, #fafafa 82%, #ffffff 100%);
+  --gloss-shadow: inset 0 -3px 5px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 12px -3px rgba(0, 0, 0, 0.34), 0 14px 30px rgba(0, 0, 0, 0.2), 0 0 14px rgba(0, 0, 0, 0.09);
+  --gloss-shadow-sm: inset 0 -2px 4px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    0 4px 7px -2px rgba(0, 0, 0, 0.3), 0 8px 16px rgba(0, 0, 0, 0.14);
+}
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip,
+  .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-global.on) {
+  position: relative; isolation: isolate;
+  border: 0.5px solid #7d7d7d; border-radius: 999px;
+  background: var(--gloss-body); color: var(--ink);
+  box-shadow: var(--gloss-shadow);
+  transition: box-shadow var(--m-press) ease-out, background-color var(--m-fade);
+}
+/* in groups the picked pill sits among others: a smaller shadow so it doesn't swamp its neighbours */
+.pl-app.gloss :is(.ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-chip) {
+  box-shadow: var(--gloss-shadow-sm);
+}
+.pl-app.gloss .pl-global.on { border-radius: var(--r); }
+/* the gloss band */
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip,
+  .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on)::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 10%; right: 10%; top: 13%; height: 34%;
+  border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%;
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 60%, #f7f7f7 100%);
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(255, 255, 255, 0.9);
+}
+.pl-app.gloss :is(.pl-arrow, .pl-help, .ed-menu)::before { left: 18%; right: 18%; top: 9%; height: 40%; border-radius: 50% 50% 40% 40% / 70% 70% 30% 30%; }
+/* the menu's three bars stay above the band */
+.pl-app.gloss .ed-menu > * { position: relative; z-index: 1; }
+/* pressed: the shadow tucks in */
+.pl-app.gloss :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip):active:not(:disabled) {
+  box-shadow: inset 0 -2px 4px rgba(255, 255, 255, 0.9), inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.12);
+}
+/* hover inside groups: a lighter glossy bead */
+.pl-app.gloss .hover-pill { border-radius: 999px; background: var(--gloss-body); box-shadow: inset 0 -2px 4px #fff, 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.12); }
+/* picked buttons in groups use ink, not the faint grey */
+.pl-app.gloss :is(.ed-grid, .pl-tools, .choice) button.on { color: var(--ink); }

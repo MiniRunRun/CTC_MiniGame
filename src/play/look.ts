@@ -1,17 +1,19 @@
-// Player-site look (owner, 2026-12-09: "try a liquid / Figma-glass feel on the whole interface"): "flat" (the Figma
-// NewlyFormed look) or "glass" (frosted, light-edged, slightly refracting panels; play.css "Glass look").
+// Player-site look (owner, 2026-12-09): "flat" (the Figma NewlyFormed look), "glass" ("try a liquid / Figma-glass
+// feel": frosted, light-edged, slightly refracting panels; play.css "Glass look") or "gloss" (the glossy white pill
+// buttons of the first player site, from the owner's reference picture; play.css "Gloss look").
 // Chosen on the #motion page and kept in this browser (localStorage), or forced for one visit with ?look=glass /
 // ?look=flat in the address. Every open player tab follows a change at once (storage event).
 import { useEffect, useState } from "react";
 
-export type Look = "flat" | "glass";
+export type Look = "flat" | "glass" | "gloss";
 const KEY = "ctc-look";
 
 export function readLook(): Look {
   const q = new URLSearchParams(location.search).get("look");
-  if (q === "glass" || q === "flat") return q;
+  if (q === "glass" || q === "flat" || q === "gloss") return q;
   try {
-    return localStorage.getItem(KEY) === "glass" ? "glass" : "flat";
+    const v = localStorage.getItem(KEY);
+    return v === "glass" || v === "gloss" ? v : "flat";
   } catch {
     return "flat";
   }

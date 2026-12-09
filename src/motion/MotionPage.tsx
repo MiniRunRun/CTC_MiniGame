@@ -55,7 +55,7 @@ function Samples({ look }: { look: Look }) {
   const [tool, setTool] = useState(0);
   const [val, setVal] = useState(0.4);
   return (
-    <div className={look === "glass" ? "pl-app mo-stage glass" : "pl-app mo-stage"}>
+    <div className={look === "flat" ? "pl-app mo-stage" : `pl-app mo-stage ${look}`}>
       {look === "glass" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       <section>
         <h3>胶囊 Pills</h3>
@@ -147,7 +147,7 @@ export default function MotionPage() {
         <div className="panel-head"><h1>Motion <span className="zh">动效</span></h1></div>
         <p className="mo-note">拖滑块，右边的真实按钮马上变。鼠标移上去、按住试手感。</p>
         <Choice label="Look 外观（玩家页，存在这个浏览器）" value={look} onChange={(v: Look) => saveLook(v)}
-          options={[{ value: "flat", label: "Flat 平面" }, { value: "glass", label: "Glass 玻璃" }]} />
+          options={[{ value: "flat", label: "Flat 平面" }, { value: "glass", label: "Glass 玻璃" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
         {GROUPS.map((g) => (
