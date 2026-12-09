@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Builder: one obvious "Publish all to the player page" button
+
+- Owner: make it obvious, like one push of all presets to the player page's defaults.
+- **The button:** the Builder's "My presets" has one big green button, "⬆ Publish all to the player page
+  全部发布到玩家页", in place of the two small "→ Player defaults" / "→ Player classification" buttons. Dev only.
+- **What one click does** (vite.config.ts `/__publish`):
+  1. Writes every saved preset as the player's default flowers (starters.json), Classification
+     (classification.json) and presets (presets.json), and the Lab recipes to recipes.json.
+  2. Commits only those four files (`git commit -- <files>`, whatever else is changed or staged) and pushes.
+- **What it says:** "✓ Published N flowers (sha), live in 1–2 min", "✓ Already on the player page", or "✗ Not
+  published: <git's error>".
+- Returning players get new default flowers added (the entry below), so publishing reaches them too.
+- Checked: the endpoint answers (empty list → "no presets to publish"; GET → 405), and the button shows under the 8
+  presets with the count.
+- Not pressed in testing, since that commits and pushes for real.
+
 ## 2026-12-09 — Default flowers reach returning players; owner's data pushed
 
 - Owner: "I set default flowers, why aren't they there?" Two reasons:

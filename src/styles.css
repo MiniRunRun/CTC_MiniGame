@@ -241,3 +241,12 @@ button.layer-eye:hover { border-color: #7fbf8f; }
 .glitch-stage { margin: 10px 0 2px; padding-top: 6px; border-top: 1px solid #2c3036; font-size: 12px; color: #9fb4a5; letter-spacing: 0.02em; }
 .glitch-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 .glitch-row .ghost { flex: 1 1 0; }
+
+/* Builder "My presets": the one obvious way to put presets on the player page (PlantTypeCard.tsx PublishButton) */
+.publish { display: grid; gap: 6px; margin-top: 10px; padding: 10px; border: 1px solid #3f7a4f; border-radius: 10px; background: rgba(63, 122, 79, 0.18); }
+.publish-btn { padding: 10px 12px; border: 0; border-radius: 8px; background: #4caf6a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.publish-btn:hover:not(:disabled) { background: #5cc27b; }
+.publish-btn:disabled { opacity: 0.55; cursor: default; }
+.publish .hint { margin: 0; }
+.publish-msg { margin: 0; font-size: 12px; color: #ff8a7a; }
+.publish-msg.ok { color: #8fe3a6; }

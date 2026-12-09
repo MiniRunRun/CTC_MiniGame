@@ -6,6 +6,7 @@ import { usePlant } from "../state/store";
 import { shapesOf } from "../plant/spec";
 import { CLASSES, classify, needsOf, type Range3 } from "../plant/taxonomy";
 import { exportPresets, usePresets } from "../state/presets";
+import { useLab } from "../lab/labStore";
 import { randomizeLevel } from "../plant/randomize";
 
 const pctOf = (x: number) => `${Math.round(x * 100)}%`;
@@ -36,23 +37,38 @@ export function LevelBar({ label, v, color }: { label: string; v: number; color:
   );
 }
 
-/** Dev only: write these presets to src/play/starters.json (vite.config.ts), the flowers a new player starts with
- *  in Construct. Commit the file to put them live. */
-function SendButton({ list, route, title, label }: { list: { name: string; spec: unknown }[]; route: string; title: string; label: string }) {
-  const [msg, setMsg] = useState("");
-  const send = async () => {
+/** Dev only (vite.config.ts /__publish), owner 2026-12-09 "make it obvious": one button puts every saved preset on
+ *  the player page (default flowers, Classification, presets) together with the Lab recipes, commits those files and
+ *  pushes them, so the live site has them in a minute or two. It says what happened. */
+function PublishButton({ list }: { list: { name: string; spec: unknown }[] }) {
+  const recipes = useLab((st) => st.recipes);
+  const [state, setState] = useState<{ busy?: boolean; msg?: string; ok?: boolean }>({});
+  const publish = async () => {
+    setState({ busy: true, msg: "Publishing… 发布中…" });
     try {
-      const r = await fetch(route, { method: "POST", body: JSON.stringify(list.map((p) => ({ name: p.name, spec: p.spec }))) });
-      setMsg(r.ok ? "✓" : `✗ ${r.status}`);
-    } catch { setMsg("✗"); }
+      const r = await fetch("/__publish", {
+        method: "POST",
+        body: JSON.stringify({ presets: list.map((p) => ({ name: p.name, spec: p.spec })), recipes }),
+      });
+      const j = (await r.json()) as { ok: boolean; live?: boolean; sha?: string; error?: string };
+      if (!j.ok) setState({ ok: false, msg: `✗ Not published 未发布: ${j.error}` });
+      else if (j.live) setState({ ok: true, msg: `✓ Already on the player page 已经是最新 (${list.length} flowers)` });
+      else setState({ ok: true, msg: `✓ Published ${list.length} flowers 已发布 (${j.sha}). The live site updates in 1–2 min 线上 1–2 分钟后更新.` });
+    } catch {
+      setState({ ok: false, msg: "✗ Not published: the dev server didn't answer 本地服务器没有响应" });
+    }
   };
-  return <button type="button" className="ghost" title={title} onClick={send}>{label} {msg}</button>;
-}
-function StartersButton({ list }: { list: { name: string; spec: unknown }[] }) {
-  return <SendButton list={list} route="/__starters" title="Write these to src/play/starters.json: the flowers a new player starts with in Construct" label="→ Player defaults 设为玩家默认花" />;
-}
-function ClassificationButton({ list }: { list: { name: string; spec: unknown }[] }) {
-  return <SendButton list={list} route="/__classification" title="Write these to src/play/classification.json: the plants players pick from in the editor's Classification" label="→ Player classification 设为玩家分类" />;
+  return (
+    <div className="publish">
+      <button type="button" className="publish-btn" disabled={state.busy || !list.length} onClick={publish}>
+        ⬆ Publish all to the player page 全部发布到玩家页
+      </button>
+      <p className="hint">
+        Your {list.length} presets become the player's default flowers and Classification, with your Lab recipes. 你的预设会成为玩家的默认花和分类。
+      </p>
+      {state.msg && <p className={state.ok ? "publish-msg ok" : "publish-msg"}>{state.msg}</p>}
+    </div>
+  );
 }
 
 /** My presets 我的预设: save the current plant by name; saved ones load here and are seeds in the Digital Garden. */
@@ -81,10 +97,9 @@ function SavedPresets() {
             </span>
           ))}
           <button type="button" className="ghost" onClick={() => exportPresets(list)}>Export JSON 导出</button>
-          {import.meta.env.DEV && <StartersButton list={list} />}
-          {import.meta.env.DEV && <ClassificationButton list={list} />}
         </div>
       )}
+      {import.meta.env.DEV && <PublishButton list={list} />}
     </div>
   );
 }

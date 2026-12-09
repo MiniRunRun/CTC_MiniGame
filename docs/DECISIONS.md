@@ -868,3 +868,10 @@ move freely between the player page and the labs.
   choosing specific sets.
 - Lab links (Builder · Lab · Digital · Motion) sit above the look switch on Construct and Garden, and in the editor's ☰
   menu. So the owner tools are now reachable by players too; they were already reachable by URL hash.
+
+## 2026-12-09 — The Builder's Publish button commits and pushes
+
+The owner wanted one obvious way to put presets on the player page. The dev-only "⬆ Publish all to the player page"
+writes starters / classification / presets / recipes JSON and then commits only those four files and pushes them
+from the dev server. This is the one place the site itself runs git. It never touches other files, and it only
+exists under `vite` dev (the built site has no such endpoint).

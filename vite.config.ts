@@ -4,6 +4,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 // Dev only: owner pages POST here and the body is written into a file under src/play/, so the saved
@@ -14,6 +15,9 @@ import { fileURLToPath } from "node:url";
 //   /__classification — Builder "My presets" → the editor's Classification thumbnails → src/play/classification.json
 //   /__presets  — every Builder "My presets" save, automatically → src/play/presets.json (player Classification)
 //   /__recipes  — every Lab recipe save, automatically → src/play/recipes.json (player Styling)
+//   /__publish  — the Builder's "⬆ Publish all to the player page" (owner, 2026-12-09: "make it obvious"): the
+//                 owner's presets become the player's default flowers, Classification and presets, plus the Lab
+//                 recipes; those four files are committed (only them) and pushed, so the live site gets them.
 const isFlowerList = (d: unknown) =>
   Array.isArray(d) && d.every((f) => f && typeof f.name === "string" && f.spec && typeof f.spec === "object");
 const isRecipeList = (d: unknown) => Array.isArray(d) && d.every((r) => r && typeof r.name === "string" && r.a && typeof r.a === "object");
@@ -28,9 +32,42 @@ function devSave(): Plugin {
     "/__presets": { file: "./src/play/presets.json", ok: isFlowerList },
     "/__recipes": { file: "./src/play/recipes.json", ok: isRecipeList },
   };
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  const PUBLISHED = ["src/play/starters.json", "src/play/classification.json", "src/play/presets.json", "src/play/recipes.json"];
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   return {
     name: "dev-save",
     configureServer(server) {
+      server.middlewares.use("/__publish", (req, res) => {
+        if (req.method !== "POST") { res.statusCode = 405; res.end(); return; }
+        let body = "";
+        req.on("data", (c) => (body += c));
+        req.on("end", () => {
+          res.setHeader("content-type", "application/json");
+          try {
+            const data = JSON.parse(body) as { presets: unknown; recipes: unknown };
+            if (!isFlowerList(data.presets) || !(data.presets as unknown[]).length) throw new Error("no presets to publish");
+            if (!isRecipeList(data.recipes)) throw new Error("unexpected recipes");
+            const text = (d: unknown) => JSON.stringify(d, null, 2) + "\n";
+            const [starters, classification, presets, recipes] = PUBLISHED.map((f) => fileURLToPath(new URL(f, import.meta.url)));
+            writeFileSync(starters, text(data.presets));
+            writeFileSync(classification, text(data.presets));
+            writeFileSync(presets, text(data.presets));
+            writeFileSync(recipes, text(data.recipes));
+            git("add", "--", ...PUBLISHED);
+            if (!git("diff", "--cached", "--name-only", "--", ...PUBLISHED)) { res.end(JSON.stringify({ ok: true, live: true, note: "already live" })); return; }
+            // commit only these four files, whatever else is staged or changed
+            git("commit", "-m", `Publish ${(data.presets as unknown[]).length} presets to the player page`, "--", ...PUBLISHED);
+            const sha = git("rev-parse", "--short", "HEAD");
+            git("push");
+            res.end(JSON.stringify({ ok: true, live: false, sha }));
+          } catch (e) {
+            res.statusCode = 500;
+            const err = e as { stderr?: string; message?: string };
+            res.end(JSON.stringify({ ok: false, error: (err.stderr || err.message || String(e)).toString().slice(0, 400) }));
+          }
+        });
+      });
       for (const [route, { file, ok }] of Object.entries(routes)) {
         const path = fileURLToPath(new URL(file, import.meta.url));
         server.middlewares.use(route, (req, res) => {
