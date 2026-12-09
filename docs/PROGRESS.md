@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Construct: the middle flower also tips up and down
+
+- Owner: turn in place, but also up / down / left / right.
+- `Spin` now has two axes:
+  - Left / right spins the flower about its upright axis, as before.
+  - Up / down tips it toward or away from you about its middle (pivot 0.45), up to ±70°.
+  - Both follow the drag, and both coast after a fling.
+  - The angles reset when another flower comes to the middle.
+- The canvas uses touch-action none, so a vertical drag turns the flower instead of scrolling.
+- Fixed an older layout bug: `.pl-stage` had no min-width. A canvas sized while the pane was wider (1355px) held the
+  stage wide after the window shrank (1000px), so the right arrow and right flower were off-screen and the middle
+  flower was off-centre. Now `min-width: 0; overflow: hidden`.
+- Checked in my own tab with a real downward drag: the middle flower tipped toward the camera (seen from above),
+  the side flowers stayed upright, and it stayed on Construct. After the fix the stage is 1000px and both arrows
+  show.
+
 ## 2026-12-09 — Construct: arrows both sides, drag spins only the middle flower
 
 - Owner: on Construct, put arrows on both sides; turning should turn only the flower in the middle, not all the

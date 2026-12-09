@@ -50,16 +50,32 @@ function StudioLights() {
   return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />;
 }
 
-/** Drag-to-spin for the middle flower only: the angle follows the drag, then a fling coasts and slows down. */
-type SpinState = { angle: number; vel: number; drag: boolean; x: number; t: number };
+/** Drag-to-turn for the middle flower only, in place (owner, 2026-12-09: "turn in place, but also up / down / left /
+ *  right"). Left / right spins it about its own upright axis; up / down tips it toward or away from you, about its
+ *  middle (PIVOT), up to ±70°. It follows the drag; a fling coasts and slows down. */
+type SpinState = { angle: number; tilt: number; vel: number; vtilt: number; drag: boolean; x: number; y: number; t: number };
+const PIVOT = 0.45, TILT_MAX = 1.22;
 function Spin({ spin, children }: { spin: React.RefObject<SpinState>; children: React.ReactNode }) {
-  const g = useRef<THREE.Group>(null);
+  const tip = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     const st = spin.current;
-    if (!st.drag) { st.angle += st.vel * dt; st.vel *= Math.exp(-dt * 3.5); }
-    if (g.current) g.current.rotation.y = st.angle;
+    if (!st.drag) {
+      st.angle += st.vel * dt;
+      st.tilt = Math.max(-TILT_MAX, Math.min(TILT_MAX, st.tilt + st.vtilt * dt));
+      const k = Math.exp(-dt * 3.5);
+      st.vel *= k;
+      st.vtilt *= k;
+    }
+    if (tip.current) tip.current.rotation.x = st.tilt;
+    if (turn.current) turn.current.rotation.y = st.angle;
   });
-  return <group ref={g}>{children}</group>;
+  return (
+    <group position={[0, PIVOT, 0]} ref={tip}>
+      <group position={[0, -PIVOT, 0]}>
+        <group ref={turn}>{children}</group>
+      </group>
+    </group>
+  );
 }
 /** The fixed camera looks at the flowers' middle height (it used to be the orbit target). */
 function LookAt({ y }: { y: number }) {
@@ -81,7 +97,7 @@ export function ConstructRow() {
   const life = useMemo(() => (mid ? lifeOf(mid.spec) : 100), [mid]);
   // Owner, 2026-12-09: "arrows on both sides; turning turns only the flower in the middle, so the presets aren't
   // stuck together". The row wraps around (with 3+ flowers the neighbours wrap too), so both arrows always work, and
-  // dragging spins only the middle flower (Spin below); the side ones and the camera stay put.
+  // dragging turns only the middle flower in place, any direction (Spin); the side ones and the camera stay put.
   const n = flowers.length;
   const wrap = (i: number) => (i + n) % n;
   const slots: { f: (typeof flowers)[number]; x: number; i: number }[] = [];
@@ -90,25 +106,29 @@ export function ConstructRow() {
     const i = n >= 3 ? wrap(raw) : raw;
     if (flowers[i]) slots.push({ f: flowers[i], x, i });
   }
-  const spin = useRef<SpinState>({ angle: 0, vel: 0, drag: false, x: 0, t: 0 });
-  useEffect(() => { spin.current.angle = 0; spin.current.vel = 0; }, [current]);
+  const spin = useRef<SpinState>({ angle: 0, tilt: 0, vel: 0, vtilt: 0, drag: false, x: 0, y: 0, t: 0 });
+  useEffect(() => { Object.assign(spin.current, { angle: 0, tilt: 0, vel: 0, vtilt: 0 }); }, [current]);
   const onDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).tagName !== "CANVAS" || e.button !== 0) return;
-    Object.assign(spin.current, { drag: true, x: e.clientX, t: performance.now(), vel: 0 });
+    Object.assign(spin.current, { drag: true, x: e.clientX, y: e.clientY, t: performance.now(), vel: 0, vtilt: 0 });
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent) => {
     const st = spin.current;
     if (!st.drag) return;
-    const now = performance.now(), d = (e.clientX - st.x) * 0.012;
+    const now = performance.now(), dt = Math.max(0.008, (now - st.t) / 1000);
+    const d = (e.clientX - st.x) * 0.012, dy = (e.clientY - st.y) * 0.01;
     st.angle += d;
-    st.vel = d / Math.max(0.008, (now - st.t) / 1000);
+    st.tilt = Math.max(-TILT_MAX, Math.min(TILT_MAX, st.tilt + dy));
+    st.vel = d / dt;
+    st.vtilt = dy / dt;
     st.x = e.clientX;
+    st.y = e.clientY;
     st.t = now;
   };
   const onUp = () => {
     const st = spin.current;
-    if (performance.now() - st.t > 80) st.vel = 0; // held still before letting go: no fling
+    if (performance.now() - st.t > 80) { st.vel = 0; st.vtilt = 0; } // held still before letting go: no fling
     st.drag = false;
   };
   return (
@@ -119,7 +139,7 @@ export function ConstructRow() {
         <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
       <div className="pl-stage">
-        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "pan-y" }}>
+        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <color attach="background" args={["#ffffff"]} />
           <StudioLights />
           {slots.map(({ f, x, i }) => (

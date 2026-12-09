@@ -32,7 +32,7 @@
 .pl-app * { scrollbar-width: thin; scrollbar-color: #cfcfcf transparent; }
 .pl-screen { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; }
 .pl-screen.garden { grid-template-rows: 1fr auto; }
-.pl-stage { position: relative; min-height: 0; }
+.pl-stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; } /* min-width 0: a canvas sized while the window was wider must not hold the stage wide when the window shrinks */
 .pl-app h2 { margin: 0; font-size: var(--fs); font-weight: 500; }
 .pl-app h3 { margin: 6px 0 0; font-size: var(--fs); font-weight: 500; color: var(--ink); }
 .pl-app h3 em { font-style: normal; color: var(--ink-3); }
