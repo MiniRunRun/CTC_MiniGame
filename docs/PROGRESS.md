@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Editor in three columns; Classification drawer only in the middle
+
+- Per the owner's sketch, the editor is three columns:
+  - left: tiles, then Plant Form, `--col-l` 378;
+  - right: nav, then Styling, `--col-r` = nav width 364;
+  - middle: the Classification drawer, hanging from the top edge between the two columns with one 13 px margin to
+    each.
+- Open, the drawer body is 108 tall and its tab's lower edge lines up with the tiles' bottom (148), so the name stays
+  on the panel line (161). Closed, only the tab shows (0–40). Nothing else moves any more: tiles, nav, panels and name
+  stay put, and the tip sits under the name.
+- Measured in my own tab (design px): left column 13–391, drawer 404–1338, nav 1351–1715, tab 108–148 open and 0–40
+  closed, name 161 in both states. Also checked with a screenshot.
+
 ## 2026-12-09 — One corner radius
 
 - `--r: 13px` (on `.pl-app`) is now the only corner radius on the player site. It replaces the 6 / 9 / 11 / 12 / 15 /
