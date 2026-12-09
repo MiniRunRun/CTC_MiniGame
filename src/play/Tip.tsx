@@ -8,7 +8,7 @@ export function Tip({ id, text }: { id: string; text: string }) {
   return (
     <div className="pl-tip" role="note">
       <span>{text}</span>
-      <button type="button" onClick={() => usePlay.getState().seeTip(id)}>知道了</button>
+      <button type="button" onClick={() => usePlay.getState().seeTip(id)}>Got it</button>
     </div>
   );
 }

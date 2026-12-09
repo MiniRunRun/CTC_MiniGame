@@ -35,12 +35,12 @@ export function LifeTimeline({ life, day, onDay }: { life: number; day: number |
   const marks = 12;
   return (
     <div className="pl-timeline">
-      <button type="button" className={day === null ? "pl-chip on" : "pl-chip"} onClick={() => onDay(null)}>成株 Full</button>
+      <button type="button" className={day === null ? "pl-chip on" : "pl-chip"} onClick={() => onDay(null)}>Full</button>
       <div className="pl-track">
         {Array.from({ length: marks + 1 }, (_, i) => <span key={i} className="pl-tick" style={{ left: `${(i / marks) * 100}%` }} />)}
         <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={day ?? Math.ceil(life * 0.45)} onChange={(e) => onDay(Number(e.target.value))} />
       </div>
-      <span className="pl-day">{day === null ? "拖动看它的一生" : `第 ${Math.round(day)} 天 / ${Math.round(life)}`}</span>
+      <span className="pl-day">{day === null ? "Drag through its life" : `Day ${Math.round(day)} / ${Math.round(life)}`}</span>
     </div>
   );
 }
@@ -67,9 +67,9 @@ export function ConstructRow() {
   return (
     <div className="pl-screen">
       <div className="pl-top">
-        <span className="pl-pill on">Construct 造花</span>
-        <span className="pl-title">{mid ? mid.name : "还没有花"}</span>
-        <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>去种花 → Garden</button>
+        <span className="pl-pill on">Construct</span>
+        <span className="pl-title">{mid ? mid.name : "No flowers yet"}</span>
+        <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
       <div className="pl-stage">
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} shadows dpr={[1, 2]}>
@@ -86,22 +86,22 @@ export function ConstructRow() {
         <button type="button" className="pl-arrow left" disabled={current <= 0} onClick={() => setCurrent(current - 1)}>◀</button>
         <button type="button" className="pl-arrow right" disabled={current >= flowers.length - 1} onClick={() => setCurrent(current + 1)}>▶</button>
         <div className="pl-row-actions">
-          {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ 编辑 {mid.name}</button>}
-          <button type="button" className="pl-pill" onClick={() => setPicking(!picking)}>＋ 新花</button>
-          {mid && <button type="button" className="pl-pill quiet" onClick={() => window.confirm(`删除 ${mid.name}？`) && removeFlower(mid.id)}>删除</button>}
+          {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
+          <button type="button" className="pl-pill" onClick={() => setPicking(!picking)}>+ New flower</button>
+          {mid && <button type="button" className="pl-pill quiet" onClick={() => window.confirm(`Delete ${mid.name}?`) && removeFlower(mid.id)}>Delete</button>}
           <span className="pl-count">{flowers.length ? `${current + 1} / ${flowers.length}` : ""}</span>
         </div>
         {picking && (
           <div className="pl-float pl-templates">
-            <b>选一个物种模板 Pick a species</b>
+            <b>Pick a species</b>
             <div className="pl-chips">
               {CLASSES.map((c, i) => (
-                <button key={c.id} type="button" className="pl-chip" title={c.example} onClick={() => { setPicking(false); newFlower(i); }}>{c.zh}</button>
+                <button key={c.id} type="button" className="pl-chip" onClick={() => { setPicking(false); newFlower(i); }}>{c.en}</button>
               ))}
             </div>
           </div>
         )}
-        <Tip id="construct" text="这里是你的花。点中间那棵开始编辑，或者 ＋ 新花。做好了点右上「去种花」。" />
+        <Tip id="construct" text="These are your flowers. Edit the middle one or make a new flower. When ready, go to the Garden (top right)." />
       </div>
       {mid && <LifeTimeline life={life} day={day} onDay={setDay} />}
     </div>
@@ -176,7 +176,7 @@ function DataTile({ spec }: { spec: PlantSpec }) {
   const rows: [string, number][] = [["☀", needs.sun[1]], ["💧", needs.water[1]], ["🌬", needs.wind]];
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
-      <b>{matches[0].cls.zh}</b>
+      <b>{matches[0].cls.en}</b>
       {rows.map(([icon, v]) => (
         <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
       ))}
@@ -188,23 +188,23 @@ function DataTile({ spec }: { spec: PlantSpec }) {
 function EditorNav({ back }: { back: () => void }) {
   const [open, setOpen] = useState(false);
   const toGarden = () => {
-    if (window.confirm("不保存，去花园？ Go to the garden without saving?")) usePlay.setState({ editing: null, screen: "garden" });
+    if (window.confirm("Go to the garden without saving?")) usePlay.setState({ editing: null, screen: "garden" });
   };
   return (
     <div className="ed-nav">
       <div className="ed-navpill">
-        <button type="button" title="Construct 造花" onClick={back}>←</button>
-        <button type="button" title="Garden 去种花" onClick={toGarden}>🌱</button>
-        <button type="button" title="Tips 提示" onClick={() => usePlay.setState({ seen: {} })}>?</button>
+        <button type="button" title="Construct" onClick={back}>←</button>
+        <button type="button" title="Garden" onClick={toGarden}>🌱</button>
+        <button type="button" title="Tips" onClick={() => usePlay.setState({ seen: {} })}>?</button>
       </div>
       <button type="button" className="ed-menu" aria-label="Menu" onClick={() => setOpen(!open)}>
         <img src={menuLine} alt="" /><img src={menuLine} alt="" /><img src={menuLine} alt="" />
       </button>
       {open && (
         <div className="ed-menu-list" onClick={() => setOpen(false)}>
-          <button type="button" onClick={back}>← Construct 造花</button>
-          <button type="button" onClick={toGarden}>Garden 去种花</button>
-          <button type="button" onClick={() => usePlay.setState({ seen: {} })}>Tips 重看提示</button>
+          <button type="button" onClick={back}>← Construct</button>
+          <button type="button" onClick={toGarden}>Garden</button>
+          <button type="button" onClick={() => usePlay.setState({ seen: {} })}>Show tips again</button>
         </div>
       )}
     </div>
@@ -237,7 +237,7 @@ function TickTimeline({ life, day, onDay }: { life: number; day: number | null; 
         <div className="ed-ticks">
           {Array.from({ length: ticks }, (_, i) => <span key={i} className={i <= cur ? "ed-tick past" : "ed-tick"} />)}
         </div>
-        <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={d} aria-label="Life 一生"
+        <input type="range" min={0} max={Math.ceil(life)} step={0.5} value={d} aria-label="Life"
           onChange={(e) => { const v = Number(e.target.value); onDay(v >= Math.ceil(life) ? null : v); }} />
       </div>
     </div>
@@ -269,7 +269,7 @@ export function FlowerEditor() {
   const setDay = (d: number | null) => usePlant.getState().update("growth", d === null ? { on: false } : { on: true, day: d, underground: false });
   const pick: PartPick = { hover, selected: sel === "whole" ? null : sel, onHover: setHover, onPick: setSel };
   const back = () => {
-    if (window.confirm("不保存，回到造花？ Leave without saving?")) usePlay.setState({ editing: null, screen: "construct" });
+    if (window.confirm("Leave without saving?")) usePlay.setState({ editing: null, screen: "construct" });
   };
   const labRecipes = useLab((st) => st.recipes);
   const randomStyle = () => {
@@ -316,7 +316,7 @@ export function FlowerEditor() {
           <div className="pl-editor ed-adv">
             {sel !== "whole" ? <PartForm part={sel} /> : mode === "spike" || mode === "cluster" ? (
               <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => usePlant.getState().update("architecture", { flowers })} />
-            ) : <p className="hint">Pick a part to shape it. 选一个部件来调形状。</p>}
+            ) : null}
           </div>
         </Sec>
         <button type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeInFamily(st.spec) }))}>Randomizer</button>
@@ -336,7 +336,7 @@ export function FlowerEditor() {
       </aside>
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
-      <Tip id="edit" text="鼠标悬停在花上，部件会发光；点一下选中它。左边改形状，右边改颜色和材质。起个名字，然后保存。" />
+      <Tip id="edit" text="Hover the flower: a part glows. Click to pick it. Shape it on the left, style it on the right. Name it, then save." />
       <TickTimeline life={life} day={day} onDay={setDay} />
       </div>
     </div>

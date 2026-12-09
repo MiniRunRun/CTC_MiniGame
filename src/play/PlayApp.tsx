@@ -1,7 +1,7 @@
 // Player site (the public page): Title → Construct 造花 (row + editor) → Botanical Garden 植物园.
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import "./play.css";
 import "./motion";
 import { usePlay } from "./playStore";
@@ -12,7 +12,7 @@ function Title() {
   return (
     <button type="button" className="pl-title-screen" onClick={() => usePlay.getState().go("construct")}>
       <h1>Cyber<br />Garden</h1>
-      <span>点击开始 · click to start</span>
+      <span>Click to start</span>
     </button>
   );
 }
@@ -20,7 +20,7 @@ function Title() {
 /** "?" shows every tip again. */
 function Help() {
   return (
-    <button type="button" className="pl-help" title="再看一遍提示" onClick={() => usePlay.setState({ seen: {} })}>?</button>
+    <button type="button" className="pl-help" title="Show tips again" onClick={() => usePlay.setState({ seen: {} })}>?</button>
   );
 }
 
@@ -43,11 +43,56 @@ export function useGlassPointer() {
   }, []);
 }
 
+// English only (owner, 2026-12-08): the shared editors (ui/Panel, MaterialEditors …) carry bilingual labels like
+// "Number 数量" for the owner tools. On the player site the Chinese is taken out as text is rendered: text nodes and
+// the title / placeholder / aria-label attributes under .pl-app. React never reads text back, so editing the nodes is safe.
+const CJK = /[\u2E80-\u2FFF\u3000-\u303F\u3040-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+/g;
+const ATTRS = ["title", "placeholder", "aria-label"];
+function strip(t: string) {
+  if (!CJK.test(t)) return t;
+  CJK.lastIndex = 0;
+  return t.replace(CJK, " ").replace(/\(\s*\)|\[\s*\]/g, "").replace(/\s*·\s*(?=$|·)/g, "").replace(/\s{2,}/g, " ").trim();
+}
+function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const fixText = (n: Node) => {
+      if (n.parentElement?.closest("input, textarea, script, style")) return;
+      const v = n.nodeValue ?? "";
+      const t = strip(v);
+      if (t !== v) n.nodeValue = t;
+    };
+    const fixEl = (e: Element) => {
+      for (const a of ATTRS) { const v = e.getAttribute(a); if (v) { const t = strip(v); if (t !== v) e.setAttribute(a, t); } }
+    };
+    const walk = (n: Node) => {
+      if (n.nodeType === Node.TEXT_NODE) return fixText(n);
+      if (n.nodeType !== Node.ELEMENT_NODE) return;
+      fixEl(n as Element);
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      for (let c = w.nextNode(); c; c = w.nextNode()) c.nodeType === Node.TEXT_NODE ? fixText(c) : fixEl(c as Element);
+    };
+    walk(el);
+    const mo = new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === "characterData") fixText(m.target);
+        else if (m.type === "attributes") fixEl(m.target as Element);
+        else m.addedNodes.forEach(walk);
+      }
+    });
+    mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    return () => mo.disconnect();
+  }, [root]);
+}
+
 export default function PlayApp() {
   const screen = usePlay((s) => s.screen);
+  const root = useRef<HTMLDivElement>(null);
   useGlassPointer();
+  useEnglishOnly(root);
   return (
-    <div className="pl-app">
+    <div className="pl-app" ref={root}>
       {screen === "title" && <Title />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

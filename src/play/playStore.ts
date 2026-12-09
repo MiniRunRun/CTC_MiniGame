@@ -33,7 +33,7 @@ function starters(): Flower[] {
   if (own.length) return own;
   return ["asteraceae", "orchidaceae", "liliaceae"].flatMap((id) => {
     const c = CLASSES.find((x) => x.id === id);
-    return c ? [{ id: newId() + id, name: c.zh.replace(/科$/, "") + "花", spec: clean(c.preset) }] : [];
+    return c ? [{ id: newId() + id, name: c.en.replace(/ family$/i, ""), spec: clean(c.preset) }] : [];
   });
 }
 
@@ -103,7 +103,7 @@ export const usePlay = create<PlayState>((set, get) => {
     newFlower: (classIndex) => {
       const c = CLASSES[classIndex] ?? CLASSES[0];
       const n = get().flowers.length + 1;
-      const id = get().addFlower(`${c.zh.replace(/科$/, "")} ${n}`, c.preset);
+      const id = get().addFlower(`${c.en.replace(/ family$/i, "")} ${n}`, c.preset);
       set({ current: get().flowers.length - 1 });
       get().edit(id);
     },

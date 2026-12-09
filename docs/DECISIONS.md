@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site is English only, without grey notes
+
+**Choice:** The player site shows no Chinese and no grey small notes. Player-only strings are written in English. The shared editors keep their bilingual labels for the owner tools, and the player site strips the Chinese while rendering (`useEnglishOnly`, a MutationObserver in PlayApp.tsx). Hints, `.zh` spans and read-outs are hidden with CSS.
+**Why:** The owner asked for it. Rewriting every shared label would also change the owner tools, which stay bilingual.
+**Alternatives considered:** A language flag passed into every shared control (many files to touch, and plain JSX text would still slip through).
+
 ## 2026-12-08 — Player site follows the owner's Figma flat look (replaces glossy pills and glass)
 
 **Choice:** The whole player site (`src/play/play.css`) uses the visual language of the owner's Figma frame NewlyFormed 482:160:

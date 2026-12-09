@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-08 — Player site: English only, no grey notes
+
+- `src/play/*.tsx` strings rewritten in English (Construct row, editor, Garden panels, tips, confirms). New flowers
+  are named from the family's English name.
+- Shared editors (ui/Panel, MaterialEditors …) keep their bilingual labels for the owner tools. On the player site
+  `useEnglishOnly` in PlayApp.tsx strips Chinese from text nodes and from title / placeholder / aria-label as they render.
+- Grey small notes are hidden on the player site: hints, `.zh`, slider read-outs, counters, the recipes' "→ part" note.
+- Checked in my own background tab: the Construct row, the editor with every part, and every Garden tool show no Chinese and no grey notes.
+- Note: flower names the player typed in Chinese would also be stripped.
+
 ## 2026-12-08 — Flower editor: one 8 px margin, aligned, scales with the window
 
 - The owner asked for every margin to be 0.5 rem (8 px), with everything aligned. In `play.css` `.ed`, `--m: 8px`
