@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-08 — Text placed in its color block like the reference
+
+- The owner meant how the text sits in its color block. As in the reference, text is now left-aligned and vertically
+  centered, inset 26 px (`--inset`) from the block's left edge. This applies to the pills (name, Save, the site's
+  pills), panel heads, tabs, the Classification title, the data tile, tips and floating panels.
+- Inside panels, buttons sit 13 px (`--half`) in from the panel edge and carry another 13 px of padding. So the text of
+  the Parts / Structure buttons, option buttons and Advanced labels lines up with the panel title at 26 px (measured).
+- Option buttons keep a 32 px minimum height.
+
 ## 2026-12-08 — One text size and the reference's block spacing
 
 - Measured on the owner's reference (a portfolio page): one text size, 40 px blocks, about 13 px between blocks.
