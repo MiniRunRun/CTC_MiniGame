@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Garden brush glow: fluorescent green, fading out
+
+- Owner: a fluorescent green glow, green in the middle and fading out towards the edge.
+- Sowing glow colour is #2bff5e at opacity 0.9, with no tone mapping so it stays vivid. Erasing is a bright red
+  (#ff4a3a).
+- The glow texture's fall-off is now a gaussian (exp(-(2.2t)^2) × (1 - t²)): a strong core that fades smoothly to 0
+  at the brush edge.
+- Checked in my own tab: hovering the ground shows a bright green centre fading out, no edge.
+
 ## 2026-12-09 — Garden brush glow: green
 
 - Owner: make it a green glow.

@@ -203,9 +203,9 @@ function Bed() {
     painting.current = e.point.clone();
     dab(e.point);
   };
-  // the brush: a soft green glow from the centre out to the radius, no ring stroke (owner, 2026-12-09); erasing keeps a
-  // red tint so the two modes stay apart
-  const ringColor = brush.mode === "erase" ? "#d0604f" : "#4f8a5b";
+  // the brush: a fluorescent green glow, strong in the centre and fading out to the radius, no ring stroke (owner,
+  // 2026-12-09); erasing keeps a red tint so the two modes stay apart
+  const ringColor = brush.mode === "erase" ? "#ff4a3a" : "#2bff5e";
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
@@ -214,13 +214,13 @@ function Bed() {
       </mesh>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
-        <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : 0.55} depthTest={false} depthWrite={false} />
+        <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : 0.9} toneMapped={false} depthTest={false} depthWrite={false} />
       </mesh>
     </>
   );
 }
 
-/** A white radial glow, opaque in the middle and fading smoothly to nothing at the edge; tinted by the material. */
+/** A white radial glow, full in the middle and fading out (a gaussian) to nothing at the edge; tinted by the material. */
 let glow: THREE.CanvasTexture | null = null;
 function glowTexture() {
   if (glow) return glow;
@@ -229,7 +229,7 @@ function glowTexture() {
   const g = c.getContext("2d")!;
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (let k = 0; k <= 10; k++) {
-    const t = k / 10, a = (1 - t) ** 2 * (1 + 2 * t); // smooth fall-off, no hard edge
+    const t = k / 10, a = Math.exp(-((t * 2.2) ** 2)) * (1 - t * t); // bright core, soft fall-off, 0 at the edge
     r.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`);
   }
   g.fillStyle = r;
