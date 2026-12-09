@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-09 — Classification is a top drawer you can pull up
+
+- Classification is now a drawer across the very top of the editor, edge to edge and above everything. It holds the
+  row of 80 px thumbnails, and a "Classification" tab hangs from its lower edge with concave shoulders.
+- Clicking the tab pulls the drawer up: only the tab stays at the top, and the rest of the editor slides back up.
+  Clicking it again brings the drawer down. While the drawer is open, the tiles, nav, name, panels and tip sit
+  `--drawer` (106 px) lower; `--drawer` is an animated `@property`.
+- It starts open. Measured both states: open = drawer 0–106, tab 106–146, everything else 106 px lower; closed =
+  tab 0–40, everything back at its usual place.
+
 ## 2026-12-09 — Section tab titles no longer spread
 
 - The owner asked to drop the letter spreading: tab titles ("Parts", "Structure", "Advanced") are plain centered words again, in dark grey.

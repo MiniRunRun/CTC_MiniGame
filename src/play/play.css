@@ -233,12 +233,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    the timeline share the left edge; nav, Styling and the timeline share the right edge; the top row shares one top;
    both panels share their top and bottom, and Save sits on that same bottom line.
    .ed-ui is laid out in design pixels (1728 × 1117) and zoomed to the window (useFrameScale). */
-.ed { --m: 13px; --tile: 135px; --bar: 63px; --now: 31px; --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
+.ed { --m: 13px; --tile: 135px; --bar: 63px; --now: 31px; --panel-top: calc(var(--drawer) + var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
 .ed-ui { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ed-ui > * { pointer-events: auto; }
 
 /* Top-left tiles */
-.ed-tiles { position: absolute; left: var(--m); top: var(--m); display: flex; gap: var(--m); z-index: 2; }
+.ed-tiles { position: absolute; left: var(--m); top: calc(var(--drawer) + var(--m)); display: flex; gap: var(--m); z-index: 2; }
 .ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: 37px; background: var(--ed-bg); }
 .ed-axes img { position: absolute; left: 64.6px; top: calc(74.3px - 7.36px); transform-origin: 0 50%; pointer-events: none; }
 .ed-axes .y { transform: rotate(-90deg); }
@@ -261,7 +261,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-save:hover, .ed-rand:hover, .ed-navpill button:hover, .ed-menu:hover { background-color: #ececec; }
 
 /* Navigation (top right) */
-.ed-nav { position: absolute; right: var(--m); top: var(--m); z-index: 4; display: flex; gap: var(--m); }
+.ed-nav { position: absolute; right: var(--m); top: calc(var(--drawer) + var(--m)); z-index: 4; display: flex; gap: var(--m); }
 .ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: 37px; background: var(--ed-bg); }
 .ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: 18px; }
 .ed-menu { width: 55px; height: var(--block); border: 0; border-radius: 37px; background: var(--ed-bg); display: grid; place-content: center; gap: 4.7px; }
@@ -333,12 +333,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app :is(.hint, .zh, .dim, .ctl-value, .pl-count, .note, h3 em, .ctl-label .dim) { display: none !important; }
 .pl-app .ctl { grid-template-columns: minmax(0, 1fr); }
 
-/* Classification (top center, above the name): the owner's plant presets as thumbnails in a row that scrolls
-   sideways. Same height and top as the corner tiles; as wide as the room between the left tiles and the nav allows,
-   kept centered. The name pill sits one margin below it, on the panels' top line. */
-.ed-class { position: absolute; z-index: 2; top: var(--m); left: 50%; translate: -50% 0; width: calc(100% - 2 * 390px); height: var(--tile);
-  box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; justify-items: stretch; gap: var(--m); padding: 8px var(--m) var(--m); }
-.ed-class > span { justify-self: center; font-size: var(--fs); font-weight: 500; }
 .ed-class-row { display: flex; gap: var(--m); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .ed-class-row button { flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: 13px; background: #fff; overflow: hidden; transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade); }
 .ed-class-row button:hover { scale: var(--m-small-scale); }
@@ -360,8 +354,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .choice button { min-height: 32px; }
 .ed-style-scroll { padding: var(--half) var(--half) calc(var(--m) * 4); }
 .ed-name, .ed-save { text-align: center; padding: 0 var(--inset); }
-.ed-class { padding: 0 var(--half) var(--half); grid-template-rows: var(--block) 1fr; gap: 0; }
-.ed-class > span { justify-self: center; align-self: center; }
 .ed-data { padding: 0 var(--inset); }
 .ed-navpill { justify-content: space-between; padding: 0 var(--half); box-sizing: border-box; }
 .pl-pill, .pl-arrow { justify-content: center; padding: 0 var(--inset); }
@@ -398,3 +390,25 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed .ed-adv .ctl > .ctl-label { padding-left: var(--edge); }
 /* Text weight (owner, 2026-12-09): all text is medium (500), never bold. Only the garden's striped title keeps its heavy cut. */
 .pl-app *:not(.pl-header b) { font-weight: 500 !important; }
+
+/* Classification drawer (owner, 2026-12-09): across the very top, above everything, edge to edge. The tab hangs
+   from its lower edge with concave shoulders. Click the tab to pull the drawer up: only the tab stays, and the rest
+   of the editor slides back up (it sits --drawer lower while the drawer is open). */
+@property --drawer { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.ed { --drawer-h: calc(80px + var(--m) * 2); }
+.ed-ui { --drawer: 0px; transition: --drawer var(--m-spring) var(--m-ease);
+  /* re-declared here so it follows --drawer, which lives on .ed-ui */
+  --panel-top: calc(var(--drawer) + var(--m) * 2 + var(--tile)); }
+.ed-ui.drawer-open { --drawer: var(--drawer-h); }
+.ed-drawer { position: absolute; z-index: 6; left: 0; right: 0; top: 0; translate: 0 calc(var(--drawer) - var(--drawer-h)); pointer-events: none; }
+.ed-drawer > * { pointer-events: auto; }
+.ed-drawer-body { height: var(--drawer-h); box-sizing: border-box; padding: var(--m); background: var(--ed-bg); }
+.ed-class-row { height: 80px; }
+.ed-drawer-tab { position: relative; display: block; margin: 0 auto; width: 240px; height: var(--block); border: 0; border-radius: 0 0 var(--ed-r) var(--ed-r);
+  background: var(--ed-bg); color: var(--ink-soft); cursor: pointer; }
+/* concave shoulders where the tab leaves the drawer */
+.ed-drawer-tab::before, .ed-drawer-tab::after { content: ""; position: absolute; top: 0; width: var(--sh); height: var(--sh); pointer-events: none; }
+.ed-drawer-tab::before { left: calc(-1 * var(--sh)); background: radial-gradient(circle at 0 100%, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
+.ed-drawer-tab::after { right: calc(-1 * var(--sh)); background: radial-gradient(circle at 100% 100%, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
+.ed-drawer-tab:hover { background-color: var(--ed-bg); color: #000; }
+.ed .pl-tip { top: calc(var(--drawer) + var(--block) + var(--m)); }

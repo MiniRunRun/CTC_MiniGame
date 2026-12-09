@@ -254,26 +254,30 @@ const CLASS_LIST: { key: string; name: string; spec: PlantSpec }[] = (() => {
   const list = own.length ? own : CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
   return list.map((f, i) => ({ key: `${i}:${f.name}`, name: f.name, spec: f.spec }));
 })();
-function Classification() {
+function Classification({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const { thumb, baker } = usePlantThumbs(CLASS_LIST);
   const pick = (f: (typeof CLASS_LIST)[number]) => {
     setPicked(f.key);
     usePlant.setState((st) => ({ spec: { ...f.spec, growth: st.spec.growth } }));
   };
+  // A drawer across the top of the screen, above everything. The "Classification" tab hangs from it; clicking the
+  // tab pulls the drawer up (only the tab stays) or back down.
   return (
-    <div className="ed-head ed-class">
-      <span>Classification</span>
-      <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
-        {CLASS_LIST.map((f) => {
-          const url = thumb(f.key);
-          return (
-            <button key={f.key} type="button" className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}>
-              {url ? <img src={url} alt={f.name} /> : <i />}
-            </button>
-          );
-        })}
+    <div className={open ? "ed-drawer open" : "ed-drawer"}>
+      <div className="ed-drawer-body" aria-hidden={!open}>
+        <div className="ed-class-row" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
+          {CLASS_LIST.map((f) => {
+            const url = thumb(f.key);
+            return (
+              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={picked === f.key ? "on" : ""} title={f.name} onClick={() => pick(f)}>
+                {url ? <img src={url} alt={f.name} /> : <i />}
+              </button>
+            );
+          })}
+        </div>
       </div>
+      <button type="button" className="ed-drawer-tab" aria-expanded={open} onClick={onToggle}>Classification</button>
       {baker}
     </div>
   );
@@ -313,6 +317,7 @@ export function FlowerEditor() {
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
+  const [drawer, setDrawer] = useState(true);
   return (
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} shadows dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
@@ -325,9 +330,9 @@ export function FlowerEditor() {
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
       </Canvas>
 
-      <div className="ed-ui" style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
+      <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
-      <Classification />
+      <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
       <EditorNav back={back} />
 
