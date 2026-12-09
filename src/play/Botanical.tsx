@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView, { useRealSun } from "../garden/GardenView";
-import { isAlive, kindInfo, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, lapsePace, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -297,9 +297,10 @@ const speedText = (v: number) => {
   return `${+(v * 86_400).toFixed(1)} s/s`;
 };
 /** Time-lapse 一生 (owner, 2026-12-09): back to the first sowing, then the plants' whole lives in LAPSE_SECONDS;
- *  it stops at the end and the speed goes back to what it was. Pause, a speed change or moving the timeline ends it. */
+ *  it stops at the end and the speed goes back to what it was. Pause, a speed change or moving the timeline ends it.
+ *  Paced so the living time takes 90 % of it and the dying goes by quickly (gardenStore lapsePace). */
 const LAPSE_SECONDS = 30;
-const lapse = { to: 0, speed: 0, on: false };
+const lapse = { from: 0, to: 0, speed: 0, on: false, pace: [] as number[] };
 function TimeLapse() {
   const day = useGarden((s) => s.day);
   const playing = useGarden((s) => s.playing);
@@ -309,17 +310,24 @@ function TimeLapse() {
     const end = () => { lapse.on = false; setOn(false); };
     if (day >= lapse.to) { useGarden.setState({ playing: false, speed: lapse.speed }); end(); }
     else if (!playing) { useGarden.setState({ speed: lapse.speed }); end(); }
+    else {
+      const i = Math.min(lapse.pace.length - 1, Math.max(0, Math.floor(((day - lapse.from) / (lapse.to - lapse.from)) * lapse.pace.length)));
+      const v = lapse.pace[i];
+      if (v && Math.abs(v - useGarden.getState().speed) > 1e-9) useGarden.setState({ speed: v });
+    }
   }, [day, playing]);
   const start = () => {
     const g = useGarden.getState();
     const span = lifeSpan(g);
     if (!span) return;
     if (!lapse.on) lapse.speed = g.speed;
+    lapse.from = span.from;
     lapse.to = span.to;
+    lapse.pace = lapsePace(g, span, LAPSE_SECONDS).map((v) => Math.max(REAL_SPEED, v));
     lapse.on = true;
     setOn(true);
     g.setDay(span.from);
-    useGarden.setState({ speed: Math.max(REAL_SPEED, (span.to - span.from) / LAPSE_SECONDS), playing: true });
+    useGarden.setState({ speed: lapse.pace[0], playing: true });
   };
   const has = useGarden((s) => s.plants.length > 0);
   return (

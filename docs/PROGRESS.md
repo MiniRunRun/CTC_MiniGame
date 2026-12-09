@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Time-lapse: the living time takes 90%
+
+- Owner: in the time-lapse, the living time should take 90%.
+- `lapsePace` (gardenStore) cuts the time-lapse span into 300 buckets.
+  - A bucket is "living" when some plant is sown and not yet in its decline.
+  - Living buckets share 90% of the 30 s and the rest (dying only, or empty ground) share 10%. TimeLapse
+    (Botanical.tsx) sets the garden speed per bucket as it plays.
+  - If the span is all living or all dying, the pace is even.
+- One batch sown together: its life plays slowly and the dying goes by quickly. Overlapping sowings count as living
+  while any plant is still alive.
+- The owner's garden (82 plants, days 2–733): 27.0 s living, 3.0 s rest. Its sowings overlap so much that the
+  speeds only differ a little (23.6 vs 31.7 days/s).
+
 ## 2026-12-09 — Garden growth plays smoothly (no more GIF look)
 
 - Owner: why is it so choppy, like a GIF? Make the animation smoother.

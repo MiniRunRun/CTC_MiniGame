@@ -265,6 +265,24 @@ export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day"
   if (!list.length) return null;
   return { from: Math.min(...list.map((p) => p.sowDay)), to: Math.max(...list.map((p) => endOf(s, p))) };
 }
+/**
+ * Time-lapse pacing (owner, 2026-12-09: "the living time should take 90 %"): the span is cut into buckets, each one
+ * "living" (some plant is sown and not yet in its decline) or not (only declining plants, or none). Living buckets
+ * share `living` of the playing time, the rest share what's left, so the dying goes by quickly. Returns the garden
+ * speed (days per second) for each bucket; uniform when the span is all one or the other.
+ */
+export function lapsePace(s: Pick<GardenState, "kinds" | "env" | "plants">, span: { from: number; to: number }, seconds: number, living = 0.9, buckets = 300): number[] {
+  const known = s.plants.filter((p) => s.kinds[p.kind]);
+  const lives = known.map((p) => [p.sowDay, p.sowDay + (p.cut ?? kindInfo(s.kinds[p.kind], s.env).timing.life)]);
+  const size = (span.to - span.from) / buckets;
+  const alive = Array.from({ length: buckets }, (_, i) => {
+    const d = span.from + (i + 0.5) * size;
+    return lives.some(([a, b]) => d >= a && d < b);
+  });
+  const nL = alive.filter(Boolean).length, nD = buckets - nL;
+  const share = nL && nD ? living : nL ? 1 : 0;
+  return alive.map((on) => size / ((on ? share / nL : (1 - share) / nD) * seconds));
+}
 /** Sown by `day` and not gone yet. */
 export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   return day >= p.sowDay && day < endOf(s, p) && !!s.kinds[p.kind];
