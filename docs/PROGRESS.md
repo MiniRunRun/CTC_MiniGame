@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Bloom look change fades
+
+- **Done:** `scene/fade.ts` (FadeContext, fadeDiscard, applyFade); `batchPatch.ts` reads the fade from the plant
+  texture's spare .w; `gardenBatch.ts` writes it (`BatchSlice.fade`); `Plant.tsx` hands the fade to slices and
+  patches its own meshes; `GardenView` keeps the leaving view for FADE_S = 1.6 s and eases both.
+- Checked in the browser (own tab, storage blocked): Pearl → plain and plain → Pearl both dust across in ~1.6 s,
+  the leaving view goes away after; no console errors.
+- **Not finished / known issues:** during the 1.6 s the plant is drawn twice (more GPU work if many plants flip at
+  once, e.g. the Scene switch); the leaving view stops growing for that moment.
+- **Next:** nutrients + decomposition + Fertilize.
+
 ## 2026-12-10 — Ecosystem design saved; Styling only in bloom
 
 - **Done:** owner's Ecosystem System design saved in `GAME_DESIGN.md` (replaces "Care as the picture"; status per

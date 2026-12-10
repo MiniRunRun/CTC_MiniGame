@@ -17,6 +17,7 @@ import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
 import { applyPieceInstancing } from "./pieceInstances";
 import { applyGardenSat } from "./batchPatch";
+import { applyFade, FadeContext } from "./fade";
 import { vineLayout } from "../plant/vineLayout";
 import { applyStemRings, disposeStemRings, makeStemRings, releaseTemplate, retainTemplate, templateFor, tubeBounds, tubesKey, writeStemRings } from "./stemRings";
 import { BatchContext, type BatchSlice } from "./gardenBatch";
@@ -168,11 +169,12 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   updates?: unknown;
 }) {
   const batcher = useContext(BatchContext)!;
+  const fade = useContext(FadeContext);
   const marker = useRef<THREE.Group>(null);
   const slice = useRef<BatchSlice | null>(null);
   const base = (geometry.userData.sharedFrom as THREE.BufferGeometry | undefined) ?? geometry;
   useLayoutEffect(() => {
-    const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve });
+    const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve, fade });
     Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone });
     batcher.set(s);
     slices?.add(s);
@@ -395,6 +397,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? liveKey(geos) : geos), [geos]);
   // Garden batching: parts drawn as copies (list), shared geometry, not the fused-flower rig.
   const batcher = useContext(BatchContext);
+  const fade = useContext(FadeContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
   const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
   const buildMats = (pieces: { geometry: THREE.BufferGeometry; color: string }[]) =>
@@ -416,6 +419,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
         if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
         if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
         if (batcher) for (const m of [pm.material, pm.mix]) if (m) applyGardenSat(m); // the garden's Sun: saturation
+        // the plant's look cross-fade (fade.ts): meshes it draws itself (batched copies read it from the batch)
+        if (batcher && fade && !batched) for (const m of [pm.material, pm.mix, pm.halo, pm.material.userData.dsDepth as THREE.Material | undefined]) if (m) applyFade(m, fade);
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
             if (!m) continue;

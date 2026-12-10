@@ -11,6 +11,21 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Bloom look change cross-fades with a pixel dither
+
+**Choice:** when a garden plant's look flips (plain ↔ Styling), its old view stays mounted (frozen on its last day,
+own driver) beside the new one for 1.6 s with an in-out cubic ease. Each pixel shows one look: a screen-space hash
+with complementary thresholds (`scene/fade.ts`): fade > 0 drops pixels below it, fade < 0 keeps only those below it.
+Batched copies read the plant's fade from the 4th texel of its row in the plant texture (the spare .w); the meshes a
+plant draws itself (stem, roots) get a uniform holding the plant's fade object. Shadows cross over too (the depth
+materials are patched the same). The two views sit in one keyed list, so the leaving one is not rebuilt.
+**Why:** owner asked for a fade after the instant switch. A dither needs no transparency sorting and the two looks
+always cover the plant exactly, whatever their materials are; it also reads like the dusty dissolve the plants
+already have when they die.
+**Alternatives considered:** alpha blending (sorting problems with many see-through materials, and a see-through
+plant mid-way); a blend inside every material shader (16 materials × their layers); reusing the death dissolve's
+noise (top-down wave, not complementary).
+
 ## 2026-12-10 — Ecosystem design adopted; Styling only in bloom
 
 **Choice:** the owner's "Digital Garden — Ecosystem System" replaces the "Care as the picture" plan in

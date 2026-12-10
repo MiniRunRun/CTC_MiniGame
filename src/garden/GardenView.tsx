@@ -24,6 +24,9 @@ import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import { bloomDay, inBloom, quietParts } from "./bloomStyle";
+import { FadeContext } from "../scene/fade";
+/** Seconds the cross-fade between a plant's plain look and its Styling takes. */
+const FADE_S = 1.6;
 import { crowdLook, lookOf, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
@@ -262,6 +265,31 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const h = (k: number) => Math.abs(Math.sin(p.id * 12.9898 + k * 78.233) * 43758.5453) % 1;
     return { offset: h(1) * 60, rate: 0.85 + h(2) * 0.3 };
   }, [p.id]);
+  // Look cross-fade (scene/fade.ts): when the look flips (bloomStyle.ts), the old view stays a moment, frozen on its
+  // last day, and the two dither across each other over FADE_S seconds, slow in and slow out. One fade object per
+  // look, so each view keeps its own.
+  const fades = useMemo(() => ({ true: { value: 0 }, false: { value: 0 } }), []);
+  const was = useRef({ styled, spec });
+  const leaving = useRef<{ key: "true" | "false"; spec: PlantSpec; driver: PlantDriver; t0: number } | null>(null);
+  if (was.current.styled !== styled) {
+    const key = String(was.current.styled) as "true" | "false";
+    leaving.current = { key, spec: was.current.spec, driver: { day: driver.day }, t0: -1 };
+    fades[key].value = 0;
+    fades[String(styled) as "true" | "false"].value = -1e-4;
+  }
+  was.current = { styled, spec };
+  const [, done] = useState(0);
+  useFrame((state) => {
+    const l = leaving.current;
+    if (!l) return;
+    if (l.t0 < 0) l.t0 = state.clock.elapsedTime;
+    const t = Math.min(1, (state.clock.elapsedTime - l.t0) / FADE_S);
+    const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    const comingIn = fades[String(styled) as "true" | "false"];
+    fades[l.key].value = Math.max(1e-4, k);
+    comingIn.value = t >= 1 ? 0 : -Math.max(1e-4, k);
+    if (t >= 1) { leaving.current = null; fades[l.key].value = 0; done((n) => n + 1); }
+  });
   // Select tool (player garden): the brush paints the selection; a picked plant glows the brush's fluorescent green
   // from its foot (owner, 2026-12-09), fading in and out.
   const picked = useGarden((s) => s.selected.includes(p.id));
@@ -305,7 +333,17 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
           scale={p.scale}
         >
           <PlantClockContext.Provider value={clock}>
-            {ready && <PlantView spec={spec} driver={driver} />}
+            {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
+            {ready && [
+              <FadeContext.Provider key={String(styled)} value={fades[String(styled) as "true" | "false"]}>
+                <PlantView spec={spec} driver={driver} />
+              </FadeContext.Provider>,
+              leaving.current && (
+                <FadeContext.Provider key={leaving.current.key} value={fades[leaving.current.key]}>
+                  <PlantView spec={leaving.current.spec} driver={leaving.current.driver} />
+                </FadeContext.Provider>
+              ),
+            ]}
           </PlantClockContext.Provider>
         </group>
       </group>

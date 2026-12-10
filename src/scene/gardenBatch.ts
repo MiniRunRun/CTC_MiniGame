@@ -27,6 +27,8 @@ export interface BatchSlice {
   gone: number[];
   clock: { rate: number; offset: number };
   dissolve: number;
+  /** The plant's look cross-fade (fade.ts), read every frame. */
+  fade?: { value: number } | null;
 }
 
 // per copy: anchor, the packed states (wither, unfold, bloom, gone) and the row of its plant in the plant texture
@@ -35,7 +37,7 @@ const PER_COPY = [
   ["iCp", 4],
   ["iSl", 1],
 ] as const;
-/** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, 0). */
+/** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, look fade). */
 const ROW = 5;
 
 const tintColor = new THREE.Color();
@@ -158,6 +160,7 @@ class Batch {
       data[o + 16] = s.clock.rate;
       data[o + 17] = s.clock.offset;
       data[o + 18] = s.dissolve;
+      data[o + 19] = s.fade?.value ?? 0;
       r++;
     }
     this.plants!.needsUpdate = true;

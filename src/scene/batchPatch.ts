@@ -3,7 +3,7 @@
 // (scene/gardenBatch.ts). Plants of a kind share their materials then, so the few things that differ per plant
 // travel per copy instead of as uniforms:
 // A shader may read only 16 vertex attributes, so per-plant data lives in a small float texture (uBkPlants, one
-// row per plant: 4 texels of matrix columns, then rate / offset / dissolve) and each copy carries its row (iSl):
+// row per plant: 4 texels of matrix columns, then rate / offset / dissolve / look fade) and each copy carries its row (iSl):
 //   matrix     the plant's place, turn, size and breeze lean: stands in for three's modelMatrix, modelViewMatrix
 //              and normalMatrix, so every layer keeps working in the plant's own space as before
 //   clock      rate, offset: every animation / pattern / flow clock of the material is "time × a constant"
@@ -15,6 +15,7 @@
 // the old name and sets it at the start of main(), in the vertex shader and (through varyings) the fragment shader.
 import type * as THREE from "three";
 import { patchShader } from "./shaderPatch";
+import { fadeDiscard } from "./fade";
 
 const VERT_HEAD = /* glsl */ `
 attribute float iSl;
@@ -23,6 +24,7 @@ uniform sampler2D uBkPlants;
 uniform float uBT;
 varying float vbT;
 varying float vbDs;
+varying float vbFd;
 float bkT;
 mat4 bkModel;
 mat4 bkModelView;
@@ -36,6 +38,7 @@ mat4 bkRealModel() { return modelMatrix; }
 const FRAG_HEAD = /* glsl */ `
 varying float vbT;
 varying float vbDs;
+varying float vbFd;
 `;
 
 const DECL = /uniform\s+((?:(?:lowp|mediump|highp)\s+)?float)\s+([^;]+);/g;
@@ -84,6 +87,7 @@ function patchOne(material: THREE.Material, times: Set<object>, dissolve: object
   bkT = uBT * bkPc.x + bkPc.y;
   vbT = bkT;
   vbDs = bkPc.z;
+  vbFd = bkPc.w; // the plant's look cross-fade (fade.ts)
   ${states.join("\n  ")}
   bkModel = bkRealModel() * mat4(texelFetch(uBkPlants, ivec2(0, bkRow), 0), texelFetch(uBkPlants, ivec2(1, bkRow), 0), texelFetch(uBkPlants, ivec2(2, bkRow), 0), texelFetch(uBkPlants, ivec2(3, bkRow), 0));
   bkModelView = viewMatrix * bkModel;
@@ -92,7 +96,7 @@ function patchOne(material: THREE.Material, times: Set<object>, dissolve: object
 
     const f = redeclare(shader.fragmentShader, all);
     const fSet = f.found.map((n) => (timeNames.has(n) ? `${n} = ${n}_k * vbT;` : `${n} = vbDs;`)).join("\n  ");
-    shader.fragmentShader = FRAG_HEAD + f.src.replace(MAIN, (m) => `${m}\n  ${fSet}`);
+    shader.fragmentShader = FRAG_HEAD + f.src.replace(MAIN, (m) => `${m}\n${fadeDiscard("vbFd")}\n  ${fSet}`);
   });
 }
 
