@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Simple Styling keeps the player's choices apart from what is drawn
+**Choice:** material.simple stores surface / rendering / texture choices; one read and one write function derive
+the material fields from them. Effects are their own row; unsupported combinations are greyed with a note, never
+silently converted. The shaders are unchanged.
+**Why:** second review: switching looks lost Bumps / Holes, Pearl and effects overwrote other choices, Whole hid
+differences, and Color and Texture both offered patterns.
+**Alternatives considered:** splitting MaterialSpec.type into surface / rendering / effect types (a renderer and
+save-format change, not needed for the player to see independent choices); rebuilding the effects as composable
+layers (left for when a combined shader can match their look).
+
 ## 2026-12-10 — Player names describe the look, data ids stay
 **Choice:** rename labels only (styleNames.ts, chip lists, starter names, a display map for owner looks named by
 number); MaterialType / ColorBy values unchanged.

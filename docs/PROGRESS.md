@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-10 — Styling second review: no duplicates, no silent overwrites
+
+- **Done** (owner pasted a second review, points A–F):
+  - **A:** Color no longer has the Texture spread; patterned color is Texture → Color only. (Advanced keeps Color By
+    Texture underneath.)
+  - **B + C:** The effects (Soft Haze, Frosted Grain, Aura, Thermal, Glitch, Video Synth) moved out of Rendering
+    into **Texture & Effects → Effect**. Rendering is Realistic · Illustration · Print · Digital. When an effect is
+    on, Surface and Rendering are greyed with a note and come back when Effect is None. Pearl + a drawn look: the
+    look draws, Pearl stays picked with a note and returns with Realistic.
+  - **D:** Drawn looks are Realistic shading underneath, so they keep the texture as a Pattern (Bumps and Holes
+    still show). Under Pearl or an effect, Bumps / Holes are greyed and kept, not converted.
+  - **E:** With Whole, a module whose parts differ shows **Mixed** and no chip on; picking one sets all parts.
+  - New optional `material.simple` (spec.ts SimpleChoice) remembers the player's surface, rendering and texture;
+    the renderer never reads it. It is ignored when it no longer matches the material (Advanced / Lab edits), and a
+    Look clears it.
+- **Checked** in a test tab (all parts Realistic first): Pearl → Woodcut Cartoon → Realistic gives Pearl back;
+  Metal + Woodcut Cartoon + Spots Bumps keeps bump 0.8; Thermal turns it off with a note, None restores type toon,
+  metal 1, bump 0.8; leaves Glass shows Mixed, Matte unifies. No console errors.
+- **F (Motion) not done:** DECISIONS "Styling in four modules" keeps Motion on purpose; waiting for the owner.
+
 ## 2026-12-10 — Styling names say how it looks
 
 - **Done** (owner: some names were confusing). Labels only; stored values unchanged, so saves, recipes and the

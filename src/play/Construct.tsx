@@ -296,7 +296,7 @@ function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
   for (const part of parts) {
     if (!lock.includes("color")) setPart(part, "color", r.a.color);
     if (!lock.includes("material")) {
-      setPart(part, "material", r.a.material);
+      setPart(part, "material", { ...r.a.material, simple: undefined }); // a Look starts the simple choices afresh
       setPart(part, "mix", r.mix);
     }
     if (r.animation && !lock.includes("motion")) setPart(part, "animation", r.animation);

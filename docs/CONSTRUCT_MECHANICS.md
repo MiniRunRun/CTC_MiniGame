@@ -254,15 +254,15 @@ Title → Construct（一排我的花）
 
 ### 5.0 简化的 Styling（2026-12-10 起，玩家默认看到的）
 
-右侧顶部写着 **Editing: Whole plant** 或部位名。选 Whole 时作用于整株，选了部位就只改那个部位。从上到下：
+右侧顶部写着 **Editing: Whole plant** 或部位名。选 Whole 时作用于整株，选了部位就只改那个部位。选 Whole 时如果各部位设置不同，模块标题旁显示 **Mixed**，不高亮任何选项；点一个选项就统一到所有部位。玩家的选择另存在 `material.simple`，所以当前画风画不出来的选择只是暂时关掉，不会丢。从上到下：
 
 | 模块 | 控件 | 底层写的是什么 |
 | --- | --- | --- |
 | **Looks** | 先显示 6 个配方图块，点 "All looks" 展开全部 | 同 5.1 |
-| **Surface** | Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl。大部分会多出一个滑杆：Shine、Clearness、Fuzz、Rainbow 或 Light through（Matte 和 Pearl 没有） | Natural 的粗糙度、金属、玻璃、绒面、虹彩、透光，或者 Pearl 材质。画风材质（Paint 等）下面也用这组设定；选了 Effects 时，点任何 Surface 都回到 Realistic |
-| **Color** | 8 个配色方案（Garden、Sunset、Pastel、Forest、Ocean、Autumn、Neon、Mono），一次给整株或选中的部位配色。色块：选 Whole 时每个部位一个（Petals · Center · Leaves · Stem · Buds · Fruit），选部位时是 Main，渐变时还有 Second。分布：Solid · Base to tip · Bottom to top · Center to rim · Blotchy · Patterned（选 Patterned 时多出 6 种纹理 Spots / Stripes / Veins / Marble / Cells / Camo 和 Scale 滑杆，按纹理把两种颜色铺开）。**Shuffle colors** 随机换一套配色 | 部位的 Form 颜色和 Color 的 Ramp、Color By |
-| **Rendering** | Realistic · Illustration（Flat Paint / Ink Outline / Woodcut Cartoon / Airbrush Chrome）· Print（Halftone Dots / Grain Print）· Digital（Pixel Art / Retro 3D）· Effects（Soft Haze / Frosted Grain / Aura / Thermal / Glitch / Video Synth）。网点、抖动、像素会多出一个大小滑杆；Paint、Ink、Toon 有 Bands；Ink、Toon 还有 Outline | 材质的 Style |
-| **Texture** | None + 8 种：Spots、Stripes、Veins、Marble、Cells、Dots、Wood grain、Blotches。用法：Realistic 时是 Color · Bumps · Glow · Holes，其他画风时是 Color · Glow · Contours；还有 Amount、Scale 两个滑杆 | Realistic 时写进 Pattern，其他画风时写进 Input 纹理。切换画风时，纹理会自动搬过去 |
+| **Surface** | Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl。大部分会多出一个滑杆：Shine、Clearness、Fuzz、Rainbow 或 Light through（Matte 和 Pearl 没有） | Natural 的粗糙度、金属、玻璃、绒面、虹彩、透光，或者 Pearl 材质。开了 Effect 时整行变灰并有提示，Effect 设回 None 后原来的选择回来。Pearl 只在 Realistic 下显示，选了画风时 Pearl 仍保持选中并提示 |
+| **Color** | 8 个配色方案（Garden、Sunset、Pastel、Forest、Ocean、Autumn、Neon、Mono）。色块：选 Whole 时每个部位一个（Petals · Center · Leaves · Stem · Buds · Fruit），选部位时是 Main，渐变时还有 Second。分布：Solid · Base to tip · Bottom to top · Center to rim · Blotchy（图案式配色统一在 Texture → Color）。**Shuffle colors** 随机换一套配色 | 部位的 Form 颜色和 Color 的 Ramp、Color By |
+| **Rendering** | Realistic · Illustration（Flat Paint / Ink Outline / Woodcut Cartoon / Airbrush Chrome）· Print（Halftone Dots / Grain Print）· Digital（Pixel Art / Retro 3D）。网点、抖动、像素会多出一个大小滑杆；Flat Paint、Ink Outline、Woodcut Cartoon 有 Bands；后两个还有 Outline。开了 Effect 时变灰 | 材质的 Style |
+| **Texture & Effects** | 纹理：None + 8 种（Spots、Stripes、Veins、Marble、Cells、Dots、Wood grain、Blotches）；用法 Color · Bumps · Glow · Holes · Contours；Amount、Scale。**Effect**：None · Soft Haze · Frosted Grain · Aura · Thermal · Glitch · Video Synth | Realistic 和画风下纹理写进 Pattern（所以 Bumps、Holes 在画风下也有），Contours 用 Input。Pearl 或 Effect 下 Bumps / Holes 变灰但保留，回到能显示的画风时自动恢复。Effect 就是对应的特殊材质 |
 | **Advanced** | 只在选了部位时出现：下面 5.1 到 5.5 节的全部参数 | |
 
 ### 5.1 Recipes 配方和 Randomizer

@@ -454,6 +454,16 @@ export interface MaterialSpec {
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
   petal?: number; // 0 – 1 petal look 花瓣质感 (Natural on petals, scene/petalLook.ts); missing = PETAL_LOOK_DEFAULT
   input?: TexInputSpec; // Input 输入 (scene/texInput.ts): a texture the style draws with; missing / tex "none" = off
+  // The player's simple Styling choices (play/SimpleStyle.tsx), kept so a choice the current look can't draw (Pearl
+  // under a drawn look, Bumps / Holes under an effect, the surface and rendering under an effect) comes back when
+  // the look changes back. Never read by the renderer. Optional (missing = read from the fields above).
+  simple?: SimpleChoice;
+}
+
+export interface SimpleChoice {
+  surface?: "matte" | "glossy" | "metal" | "glass" | "velvet" | "iridescent" | "translucent" | "pearl";
+  render?: MaterialType; // natural or a drawn look
+  tex?: { tex: PatternType | "none"; apply: "color" | "relief" | "glow" | "cutout" | "lines"; amount: number; scale: number };
 }
 
 /**
