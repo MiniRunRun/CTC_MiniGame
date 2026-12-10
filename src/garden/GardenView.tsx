@@ -191,6 +191,8 @@ function targetDay(e: Shown, day: number): number {
 const SHOWN = new Set<Shown>();
 const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
 const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
+/** Below this bloom quality (plant/environment.ts genes.bloom) a plant stays plain, with no Styling. */
+const POOR_BLOOM = 0.5;
 function GrowthScheduler() {
   useFrame(() => {
     const day = useGarden.getState().day;
@@ -269,7 +271,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
   const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
-  const styled = useGarden((s) => !s.bloomOnly || inBloom(timing, s.day - p.sowDay));
+  // A poor bloomer (genes.bloom below POOR_BLOOM, about one plant in six) never gets its Styling: it stays plain all
+  // its life (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
+  const styled = useGarden((s) => genes.bloom >= POOR_BLOOM && (!s.bloomOnly || inBloom(timing, s.day - p.sowDay)));
   const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);
   const spec = useMemo<PlantSpec>(
     () => ({

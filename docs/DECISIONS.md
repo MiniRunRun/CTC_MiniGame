@@ -17,6 +17,8 @@ Template:
 Short of 1 by `s`: flowers −45 % × s in size, −40 % × s as open, vigor −35 % × s (fewer flowers and buds), slightly
 darker, and below 0.6 a light fade (wilt up to 0.18). Applied after the other genes (`bloomLook`), before pruning
 and stress, so care can still make a poor bloomer worse but not better than its best.
+Below 0.5 (about one plant in six, `POOR_BLOOM` in GardenView) it never gets its Styling: plain all its life, even
+in bloom (owner, same day: "the poor ones shouldn't have the crazy textures").
 **Why:** owner, 2026-12-10: "not every plant can bloom into its most beautiful form".
 
 ## 2026-12-10 — Wider individual variation, colour per plant

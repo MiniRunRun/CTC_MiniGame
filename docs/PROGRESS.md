@@ -18,6 +18,8 @@ Template:
 - **Done:** `environment.ts` `genes.bloom`, `bloomLook`; GardenView applies it.
 - Checked in the browser (own tab, storage blocked): three plants at bloom 0.98 – 0.99 beside three at 0.11 – 0.16,
   same kind and age: the poor ones have smaller, fewer, half-open flowers; no console errors.
+- Poor bloomers (below 0.5, 18 % of plants) stay plain, no Styling: checked, the good three keep the pattern in
+  bloom, the poor three are plain green.
 
 ## 2026-12-10 — Wider individual variation
 
