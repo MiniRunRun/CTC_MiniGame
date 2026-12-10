@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-10 — Styling in four modules
+
+- **Done** (owner: "Yes, build it", after the modular-Styling review). New `src/play/SimpleStyle.tsx`. The Construct
+  right panel now reads: Editing (Whole or part), Looks (6 recipes plus All looks), Surface, Color, Rendering,
+  Texture, then Advanced (the full editor, parts only).
+  - **Surface:** 8 chips, each a preset of the Natural settings (or Pearl), with one slider. It stays under drawn
+    looks; Special looks go back to Realistic.
+  - **Color:** 8 palettes, one chip per part (Main/Second on a part), Solid/Gradient/Up/Facing/Noise, Shuffle
+    colors.
+  - **Rendering:** 5 groups with their variants, and a size, Bands or Outline slider where it applies.
+  - **Texture:** 8 patterns. On Realistic it applies as Color/Relief/Glow/Cutout (Pattern), on other looks as
+    Color/Glow/Lines (Input). It moves across when the look changes.
+- **No data changes:** old flowers, Lab recipes and the garden are untouched.
+- **Verified** in a test tab:
+  - Metal on Whole sets every part; Ocean and Gradient set the colors and ramp;
+  - Illustration → Toon keeps metal underneath;
+  - the texture moves between Input and Pattern;
+  - Velvet on Leaves leaves the petals alone;
+  - the panel looks right at 1440×900.
+- **Not done:** the reviewer's shader merges (texture engine, color mapping, Glitch+Hydra), deliberately. Motion is
+  kept (only in Advanced and the Keep chip).
+
 ## 2026-12-10 — Living brush, part 1: response, Try, Duplicate, locks
 
 - **Done** (owner picked 5 items from a design review):

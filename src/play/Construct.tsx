@@ -17,6 +17,7 @@ import { CLASSES, classify } from "../plant/taxonomy";
 import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
+import SimpleStyle from "./SimpleStyle";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
 import { usePlant } from "../state/store";
@@ -811,6 +812,7 @@ export function FlowerEditor() {
   const k = useFrameScale();
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
+  const [moreLooks, setMoreLooks] = useState(false);
   return (
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
@@ -868,18 +870,25 @@ export function FlowerEditor() {
         <div className="ed-head">Styling</div>
         <div className="ed-body ed-style">
           <div className="ed-style-scroll">
-          <div className="ed-recipes">
-            {recipes.map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
-          </div>
-          {/* The recipes are the way to style; the full settings (color, 16 materials, patterns, mix, motion) wait
-              behind Fine-tune, closed by default (owner, 2026-12-10: "Styling is too technical") */}
+          {/* Styling in four modules (owner, 2026-12-10; play/SimpleStyle.tsx): Looks (the recipes) to start,
+              then Surface, Color, Rendering, Texture for the whole plant or the picked part. The full settings
+              wait under Advanced (a part only). */}
+          <p className="ss-scope">Editing: <b>{sel === "whole" ? "Whole plant" : GRID_PARTS.find((t) => t.value === sel)?.label}</b></p>
+          <section className="ss-mod">
+            <h4>Looks</h4>
+            <div className="ed-recipes">
+              {(moreLooks ? recipes : recipes.slice(0, 6)).map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
+            </div>
+            {recipes.length > 6 && <button type="button" className="ss-ghost" onClick={() => setMoreLooks(!moreLooks)}>{moreLooks ? "Fewer looks" : `All looks (${recipes.length})`}</button>}
+          </section>
+          <SimpleStyle scope={sel} />
           {sel !== "whole" && (
             <button type="button" className={fine ? "ed-fine on" : "ed-fine"} aria-expanded={fine} onClick={() => setFine(!fine)}>
-              {fine ? "Hide fine-tune" : `Fine-tune ${GRID_PARTS.find((t) => t.value === sel)?.label ?? ""}`}
+              {fine ? "Hide advanced" : "Advanced"}
             </button>
           )}
           {sel !== "whole" && fine && <div className="pl-editor"><PartStyle part={sel} /></div>}
-          {sel === "whole" && <p className="ed-style-note">Pick a part on the flower to fine-tune its color and material.</p>}
+          {sel === "whole" && <p className="ed-style-note">Pick a part on the flower for its advanced settings.</p>}
           </div>
         </div>
         <LockRow which="style" items={[["color", "Color"], ["material", "Material"], ["motion", "Motion"]]} />

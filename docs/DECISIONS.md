@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Styling in four modules over the existing materials
+**Choice:** players style with Surface, Color, Rendering and Texture (play/SimpleStyle.tsx), plus Looks (recipes);
+the full editor stays under Advanced. The modules only write the existing MaterialSpec / ColorSpec; no shader was
+merged or removed.
+**Why:** owner found Styling too complex. A review sorted the 16 materials by how they are drawn (surface, rendering,
+effect, color mapping). The player-facing split helps at once. The suggested shader merges would bring risk with
+nothing players can see, and were not render-tested.
+**Alternatives considered:** grouping the 16 styles by mood (only reorganizes the menu); the full modular shader
+refactor (later, if needed); removing Motion (kept: per-part animation is not the garden wind).
+
 ## 2026-12-10 — Planted plants follow their flower; response fixed per flower, as curves
 **Choice:**
 - Garden plants keep pointing at their flower: editing a flower changes every plant of it. Duplicate is the way to
