@@ -2,6 +2,7 @@
 // Output = one merged geometry for all stem tubes + lists of placements for flowers, buds and leaves.
 // The meshes for a single flower/bud/leaf are built elsewhere and reused at every placement.
 import * as THREE from "three";
+import { packTint } from "../scene/tint";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
@@ -236,7 +237,7 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   // gets a stable seed → a few days earlier or later, ±10% size, a slight brightness shift. The finished plant
   // (no grower) stays exactly as designed.
   const tm = g?.timing;
-  const vary = <T extends { size: number }>(o: T, seed: number) => ({ ...o, size: o.size * (1 + (hash01(seed, 2) - 0.5) * 0.2), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
+  const vary = <T extends { size: number }>(o: T, seed: number) => ({ ...o, size: o.size * (1 + (hash01(seed, 2) - 0.5) * 0.3), tint: (hash01(seed, 3) - 0.5) * 0.18, seed });
   const flowerAt = (rank: number) => {
     if (!g || !tm) return FULL;
     const seed = 11 + rank * 977;
@@ -485,7 +486,9 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const done = (): PlantLayout => {
     if (look) reshape(look, flowers, buds, leaves);
     // Wilting (garden stress): everything dries toward brown by look.wilt, on top of its own age
-    const W = look?.wilt ?? 0;
+    // the whole plant's own colour (individual variation): brightness and a warm / cool step on every part
+  if (look && (look.tint || look.hue)) for (const list of [flowers, buds, leaves, fruits]) for (const pl of list) pl.tint = packTint((pl.tint ?? 0) + (look.tint ?? 0), look.hue ?? 0);
+  const W = look?.wilt ?? 0;
     if (W > 0) for (const list of [flowers, buds, leaves, fruits]) for (const pl of list) pl.wither = Math.max(pl.wither ?? 0, W * 0.75);
     return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, Math.max(g ? g.wither : 0, W * 0.5), g?.dissolve ?? 0, !!g);
   };

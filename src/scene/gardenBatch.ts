@@ -7,6 +7,7 @@
 // BatchContext (the garden); the Builder draws plants as before.
 import { createContext } from "react";
 import * as THREE from "three";
+import { tintRGB } from "./tint";
 import { tickMaterials, type PartMaterials } from "./partMaterial";
 import { applyGardenBatch } from "./batchPatch";
 
@@ -137,7 +138,7 @@ class Batch {
           row[i] = r;
           if (mesh.instanceColor) {
             const v = s.tint[k] ?? 0;
-            mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6));
+            mesh.setColorAt(i, tintRGB(v, tintColor));
           }
         }
         r++;

@@ -11,6 +11,21 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Wider individual variation, colour per plant
+
+**Choice:** genes (from the plant id) widened: height ±0.38, flower ±0.3, vigor ±0.5, leaf / thick ±0.28, droop ±16°,
+flowering pace ±0.35; new: life and decline ±0.25 (never before it has flowered; the store's `timingOf` so ends,
+time-lapse and decline all use it), flower openness ±0.15, a lean of its own up to 9° in a random direction (added
+to the sun / wind lean), whole-plant brightness ±0.16 and a warm / cool shift. Sown size 0.8 – 1.25 (was 0.9 – 1.1);
+each leaf / flower's own size ±15 % and brightness ±0.09 (were ±10 %, ±0.06). Sowing uses each plant's own flowering
+age. Colour goes through the per-copy instance colour, one number per copy (fraction = brightness, whole part =
+warm / cool step; `scene/tint.ts`), so batching and the copy data stay as they were.
+**Why:** owner, 2026-12-10: "more individual variation: growth speed, size, every parameter random; texture and
+material parameters can vary too".
+**Alternatives considered:** varying material settings (gloss, pattern, translucency) per plant: each plant would
+need its own material and leave the shared batch (much slower with many plants); colour per copy gives most of the
+look for none of that cost.
+
 ## 2026-12-10 — Blue-white sky, white bed slab
 
 **Choice:** the garden's backdrop is a gradient (`#d9e8f6` low up to 35 % of the height, easing to `#86b6e4` at the

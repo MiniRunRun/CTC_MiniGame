@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
-import { ENV_DEFAULT, fitOf, rangeFit, timingIn, windFit, type Environment, type Fit } from "../plant/environment";
+import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, windAt, type EnvField } from "./envField";
@@ -475,9 +475,11 @@ export const useGarden = create<GardenState>((set, get) => ({
           // today, and it grows in on screen over a few seconds (born). The stagger (Spread) now spreads them within
           // their flowering, a dab as a whole and each seed (up to 4 % + 4 % of the life cycle), so a bed still
           // opens unevenly but nothing is left as a bud.
-          const t = kindInfo(pick.spec, s.env).timing;
+          const id = nextId++;
+          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id)); // its own pace
           const grownAge = t.germinate + t.vegetative + t.bud;
-          const p = { id: nextId++, kind, x, z, rot, scale: 0.9 + (exact ? twin.luck : Math.random()) * 0.2, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
+          // size: 0.8 – 1.25 (was 0.9 – 1.1; individual variation, 2026-12-10)
+          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
@@ -600,8 +602,12 @@ export function timelineEnd(s: Pick<GardenState, "kinds" | "env" | "plants" | "d
   return Math.ceil(end / 10) * 10;
 }
 
+/** This plant's own timing: its kind's in this garden, varied by its genes (flowering pace, life; 2026-12-10). */
+export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): GrowthTiming {
+  return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
+}
 export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
-  const t = kindInfo(s.kinds[p.kind], s.env).timing;
+  const t = timingOf(s, p);
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
@@ -630,7 +636,7 @@ export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day"
  */
 export function lapsePace(s: Pick<GardenState, "kinds" | "env" | "plants">, span: { from: number; to: number }, seconds: number, living = 0.9, buckets = 300): number[] {
   const known = s.plants.filter((p) => s.kinds[p.kind]);
-  const lives = known.map((p) => [p.sowDay, p.sowDay + (p.cut ?? kindInfo(s.kinds[p.kind], s.env).timing.life)]);
+  const lives = known.map((p) => [p.sowDay, p.sowDay + (p.cut ?? timingOf(s, p).life)]);
   const size = (span.to - span.from) / buckets;
   const alive = Array.from({ length: buckets }, (_, i) => {
     const d = span.from + (i + 0.5) * size;
@@ -654,7 +660,7 @@ function settle(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, pr
   let out: GardenPlant[] | null = null;
   plants.forEach((p, i) => {
     if (p.cut !== undefined || day < p.sowDay) return;
-    const life = kindInfo(s.kinds[p.kind], s.env).timing.life;
+    const life = timingOf(s, p).life;
     const age = day - p.sowDay;
     if (age < life) return;
     out ??= [...plants];

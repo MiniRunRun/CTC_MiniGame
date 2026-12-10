@@ -828,6 +828,8 @@ export interface PlantLook {
   face: number; // 0 – 1, how far flower heads turn to face the sun
   vigor: number; // × how many leaves, flowers and branches it grows (lush in the sun, sparse in the shade)
   wilt?: number; // 0 – 1 (garden stress, 2026-12-10): leaves, flowers and stem dry toward brown by this much
+  tint?: number; // brightness of the whole plant (added to each part's own; individual variation, 2026-12-10)
+  hue?: number; // −1 cool … 1 warm, the whole plant
 }
 
 /** What layout / assemble need: every part's shape plus the architecture. */

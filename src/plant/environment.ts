@@ -193,6 +193,14 @@ export interface Genes {
   droop: number; // ° added
   /** × the days before it flowers (germinate, vegetative, bud): < 1 flowers early, > 1 late. */
   pace: number;
+  /** × its whole life and its decline: some plants live longer (2026-12-10). */
+  life: number;
+  open: number; // × how open its flowers are
+  lean: number; // ° of lean of its own, toward leanDir
+  leanDir: number; // °
+  /** Colour (2026-12-10): brightness (−… +) and warm / cool shift (−1 cool … 1 warm) of the whole plant. */
+  tint: number;
+  hue: number;
 }
 const unit = (id: number, k: number) => {
   // a small integer hash → 0 … 1
@@ -203,18 +211,35 @@ const unit = (id: number, k: number) => {
 /** −1 … 1, bunched toward 0 (most plants are near the norm, a few stand out). */
 const spread = (id: number, k: number) => (unit(id, k) + unit(id, k + 50) - 1);
 export function genesOf(id: number): Genes {
+  // Wider since 2026-12-10 (owner: "more individual variation, every parameter random"); was height ±0.2,
+  // flower ±0.16, vigor ±0.35, leaf / thick ±0.12, droop ±8°, pace ±0.18.
   return {
-    height: 1 + 0.2 * spread(id, 1),
-    flower: 1 + 0.16 * spread(id, 2),
-    vigor: 1 + 0.35 * spread(id, 3),
-    leaf: 1 + 0.12 * spread(id, 4),
-    thick: 1 + 0.12 * spread(id, 5),
-    droop: 8 * spread(id, 6),
-    pace: 1 + 0.18 * spread(id, 7),
+    height: 1 + 0.38 * spread(id, 1),
+    flower: 1 + 0.3 * spread(id, 2),
+    vigor: 1 + 0.5 * spread(id, 3),
+    leaf: 1 + 0.28 * spread(id, 4),
+    thick: 1 + 0.28 * spread(id, 5),
+    droop: 16 * spread(id, 6),
+    pace: 1 + 0.35 * spread(id, 7),
+    life: 1 + 0.25 * spread(id, 8),
+    open: 1 + 0.15 * spread(id, 9),
+    lean: 9 * Math.abs(spread(id, 10)),
+    leanDir: 360 * unit(id, 11),
+    tint: 0.16 * spread(id, 12),
+    hue: spread(id, 13),
   };
 }
 export function variedLook(look: PlantLook, g: Genes): PlantLook {
-  return { ...look, height: look.height * g.height, flower: look.flower * g.flower, vigor: look.vigor * g.vigor, leaf: look.leaf * g.leaf, thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop };
+  // its own lean added to the sun / wind lean (as vectors)
+  const a = (look.leanDir * Math.PI) / 180, b = (g.leanDir * Math.PI) / 180;
+  const lx = look.lean * Math.cos(a) + g.lean * Math.cos(b), lz = look.lean * Math.sin(a) + g.lean * Math.sin(b);
+  return {
+    ...look,
+    height: look.height * g.height, flower: look.flower * g.flower, vigor: look.vigor * g.vigor, leaf: look.leaf * g.leaf,
+    thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop, open: look.open * g.open,
+    lean: Math.hypot(lx, lz), leanDir: (Math.atan2(lz, lx) * 180) / Math.PI,
+    tint: (look.tint ?? 0) + g.tint, hue: (look.hue ?? 0) + g.hue,
+  };
 }
 /** Pruned plants come back bushier and a little lower (Ecosystem design §7 Prune): per cut, +15 % vigor, −5 % height. */
 export function prunedLook(look: PlantLook, cuts: number): PlantLook {
@@ -231,5 +256,7 @@ export function stressedLook(look: PlantLook, stress: number, from = 0.3): Plant
 }
 /** Flowers earlier or later in the same life: only the days before flowering change (its life and end stay put). */
 export function variedTiming(t: GrowthTiming, g: Genes): GrowthTiming {
-  return { ...t, germinate: t.germinate * g.pace, vegetative: t.vegetative * g.pace, bud: t.bud * g.pace };
+  // its whole life stretches too (kept past flowering: a plant never dies before it has flowered)
+  const F = (t.germinate + t.vegetative + t.bud) * g.pace;
+  return { ...t, germinate: t.germinate * g.pace, vegetative: t.vegetative * g.pace, bud: t.bud * g.pace, life: Math.max(F + t.flowering, t.life * g.life), decline: t.decline * g.life };
 }

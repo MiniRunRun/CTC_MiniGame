@@ -7,6 +7,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { tintRGB } from "./tint";
 import { usePlant } from "../state/store";
 import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
 import { assemble, type Assembly } from "../plant/assemble";
@@ -89,7 +90,7 @@ function writeCopies(mesh: THREE.InstancedMesh, geometry: THREE.BufferGeometry, 
   geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
   // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
   if (tint.some((v) => v !== 0) || mesh.instanceColor) {
-    tint.forEach((v, i) => mesh.setColorAt(i, tintColor.setRGB(1 + v, 1 + v * 0.9, 1 + v * 0.6)));
+    tint.forEach((v, i) => mesh.setColorAt(i, tintRGB(v, tintColor)));
     mesh.instanceColor!.needsUpdate = true;
   }
 }

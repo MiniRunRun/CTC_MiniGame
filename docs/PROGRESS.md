@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Wider individual variation
+
+- **Done:** `environment.ts` genes widened + life, open, lean, tint, hue; `variedTiming` life / decline;
+  `PlantLook.tint` / `hue`; `layout.ts` whole-plant colour and wider part variation; `scene/tint.ts` (packTint,
+  tintRGB) used by Plant.tsx and gardenBatch.ts; gardenStore `timingOf` (endOf, time-lapse, settle), sow at own
+  flowering age, size 0.8 – 1.25.
+- Checked in the browser (own tab, storage blocked): a row of 9 plants of one kind: flowering at 122 – 177 days, life
+  282 – 364, size 0.81 – 1.17; heights and fullness visibly different; no console errors.
+- **Not done:** per-plant material settings (see DECISIONS).
+
 ## 2026-12-10 — Sky and bed
 
 - **Done:** GardenView `skyGradient`, `BedSlab`, `BED_DEPTH` clipping; PhotoPost `backgroundTop`.
