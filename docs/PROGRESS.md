@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-10 — Construct mechanics written down
+
+- **Done:** docs/CONSTRUCT_MECHANICS.md (in Chinese, for the owner) describes everything a player can do in
+  Construct, read from the code:
+  - the flower row and the editor (parts, structure, shape sliders per part, Build modes, the Mild / Medium / Wild
+    randomizers);
+  - Styling (recipes, color, 16 materials, mix, motion);
+  - the data tile with environment response and Adjust, Classification, naming, saving, the life timeline;
+  - how the flowers are used in the garden.
+- **Gaps noted there, not changed:**
+  - fruit has no entry in Parts;
+  - "Huaxin" / "Hualei" are pinyin;
+  - sliders show no values;
+  - Styling is very technical;
+  - Whole's Advanced is almost empty.
+
 ## 2026-12-10 — Wind Brush
 
 - **Done:**
