@@ -5,6 +5,7 @@
 // So the same garden suits some families and starves others: a cactus thrives in strong sun with little water, a
 // fern wilts there. Pure logic, no three.js.
 import type { GrowthTiming, PlantLook } from "./spec";
+import type { EnvResponse } from "./response";
 import type { PlantNeeds, Range3 } from "./taxonomy";
 
 export interface Environment {
@@ -54,14 +55,17 @@ export const saturationOf = (env: Environment) => 1 + 0.45 * k(env.sun);
  * How the environment shapes one plant. `rot` = its turn about Y (radians), so world directions (sun, wind) are
  * turned into the plant's own space: an angle a in the world is a + rot in the plant (three's Y rotation).
  */
-export function lookOf(env: Environment, rot: number, local?: { sun: number; water: number }): PlantLook {
+/** resp: how strongly this plant responds (plant/response.ts); missing = 1 for all, as before. */
+export function lookOf(env: Environment, rot: number, local?: { sun: number; water: number }, resp?: EnvResponse): PlantLook {
   // Local brushes (garden/envField.ts) add to the global sun and water where they were painted.
   const sun = Math.max(0, Math.min(100, env.sun + (local?.sun ?? 0)));
   const water = Math.max(0, Math.min(100, env.water + (local?.water ?? 0)));
-  const ks = k(sun), kw = k(water);
+  const cl = (x: number) => Math.max(-1, Math.min(1, x));
+  const ks = cl(k(sun) * (resp?.sun ?? 1)), kw = cl(k(water) * (resp?.water ?? 1));
+  const turn = resp?.turn ?? 1, flex = resp?.flex ?? 1;
   // stem lean: pulled toward the sun, pushed downwind (a 2D sum of the two, in degrees)
   const sunA = (env.sunDir * Math.PI) / 180, windA = (env.windDir * Math.PI) / 180;
-  const sunAmt = (sun / 100) * SUN_LEAN, windAmt = (Math.max(0, env.wind) / 100) * WIND_LEAN;
+  const sunAmt = (sun / 100) * SUN_LEAN * turn, windAmt = (Math.max(0, env.wind) / 100) * WIND_LEAN * flex;
   const lx = Math.cos(sunA) * sunAmt + Math.cos(windA) * windAmt;
   const lz = Math.sin(sunA) * sunAmt + Math.sin(windA) * windAmt;
   const toLocal = (a: number) => (((a + rot) * 180) / Math.PI + 720) % 360;
@@ -81,7 +85,7 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
     lean: Math.min(60, Math.hypot(lx, lz)),
     leanDir: toLocal(Math.atan2(lz, lx)),
     sunDir: toLocal(sunA),
-    face: (sun / 100) * 0.6,
+    face: Math.min(1, (sun / 100) * 0.6 * turn),
     vigor: r("vigor", both(ks, kw, 0.2)),
   };
 }

@@ -13,7 +13,8 @@ import PartFocus from "../scene/PartFocus";
 import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
-import { CLASSES, classify, needsOf } from "../plant/taxonomy";
+import { CLASSES, classify } from "../plant/taxonomy";
+import { RESPONSE_RANGES, responseOf, responseWords, type EnvResponse } from "../plant/response";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
 import { usePlant } from "../state/store";
@@ -314,16 +315,45 @@ const STRUCTURES = [
 ] as const;
 
 /** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
+/** Family and environment response (owner, 2026-12-10): how this plant takes the garden's sun, water and wind, worked
+ *  out from its form (plant/response.ts) and shown as a few words. Adjust opens sliders; a moved slider overrides
+ *  only that value (the others keep following the form), Auto clears them all. */
+const RESP_ROWS: { key: keyof EnvResponse; label: string; lo: string; hi: string; at: [number, number] }[] = [
+  { key: "sun", label: "Sun", lo: "Shade-loving", hi: "Sun-loving", at: [0.6, 1.3] },
+  { key: "water", label: "Water", lo: "Drought-hardy", hi: "Thirsty", at: [0.75, 1.25] },
+  { key: "flex", label: "Wind bend", lo: "Sturdy", hi: "Flexible", at: [0.7, 1.3] },
+  { key: "turn", label: "Sun tracking", lo: "Little", hi: "Strong", at: [0.6, 1.35] },
+];
 function DataTile({ spec }: { spec: PlantSpec }) {
   const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
-  const needs = useMemo(() => needsOf(spec, matches), [spec, matches]);
-  const rows: [string, number][] = [["Sun", needs.sun[1]], ["Water", needs.water[1]], ["Wind", needs.wind]];
+  const resp = useMemo(() => responseOf(spec), [spec]);
+  const [open, setOpen] = useState(false);
+  const own = spec.response ?? {};
+  const setResp = (patch: Partial<EnvResponse>) => usePlant.setState((st) => ({ spec: { ...st.spec, response: { ...(st.spec.response ?? {}), ...patch } } }));
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
       <b>{matches[0].cls.en}</b>
-      {rows.map(([icon, v]) => (
-        <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
-      ))}
+      <span className="ed-resp-words">{responseWords(resp).map((w) => <span key={w}>{w}</span>)}</span>
+      <button type="button" className={open ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(!open)}>Adjust</button>
+      {open && (
+        <div className="ed-resp">
+          <p>How it takes the garden's sun, water and wind. Worked out from its form; move a slider to set it yourself.</p>
+          {RESP_ROWS.map((r) => {
+            const [lo, hi] = RESPONSE_RANGES[r.key];
+            const v = resp[r.key];
+            const word = v >= r.at[1] ? r.hi : v <= r.at[0] ? r.lo : "Medium";
+            return (
+              // the word sits in the label (Construct hides slider values); "· set" = the player's own value
+              <Slider key={r.key} label={`${r.label}: ${word}${own[r.key] !== undefined ? " · set" : ""}`} value={v} min={lo} max={hi} step={0.05}
+                onChange={(x) => setResp({ [r.key]: x })} format={() => word} />
+            );
+          })}
+          <div className="ed-ask-row">
+            <button type="button" disabled={!spec.response || !Object.keys(spec.response).length}
+              onClick={() => usePlant.setState((st) => ({ spec: { ...st.spec, response: undefined } }))}>Auto</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

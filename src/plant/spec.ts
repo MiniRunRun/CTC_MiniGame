@@ -778,6 +778,7 @@ export interface GrowthSpec {
 }
 
 import type { VineSkeleton } from "./vineLayout";
+import type { EnvResponse } from "./response";
 export interface PlantSpec {
   parts: PartsSpec;
   architecture: ArchitectureSpec;
@@ -785,6 +786,9 @@ export interface PlantSpec {
   scene: SceneSpec;
   effect: EffectSpec;
   growth: GrowthSpec;
+  /** How strongly it responds to the garden's sun, water and wind (plant/response.ts): only the values the player
+   *  set in Construct; the rest follow its form. Saved with the plant. */
+  response?: Partial<EnvResponse>;
   /** Garden only, never saved: how the garden's sun, water and wind shape this plant (plant/environment.ts). */
   look?: PlantLook;
   /** Garden only, never saved: grown as a vine along this skeleton (plant/vineLayout.ts) instead of standing. */

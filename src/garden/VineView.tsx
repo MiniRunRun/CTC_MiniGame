@@ -12,6 +12,7 @@ import { propGeometry, propMatrix, propsAround, strokeFrame, type GardenProp } f
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
+import { responseOf } from "../plant/response";
 import { sampleField } from "./envField";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -234,7 +235,8 @@ function Vine({ v }: { v: GardenVine }) {
   }, [host, v.stroke]);
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, at[0], at[1])));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, at[0], at[1])));
-  const look = useMemo(() => lookOf(env, host?.rot ?? 0, { sun: localSun, water: localWater }), [env, host?.rot, localSun, localWater]);
+  const resp = useMemo(() => responseOf(v.spec), [v.spec]);
+  const look = useMemo(() => lookOf(env, host?.rot ?? 0, { sun: localSun, water: localWater }, resp), [env, host?.rot, localSun, localWater, resp]);
   const options = useMemo(() => grownBy(v.options, look), [v.options, look]);
   const settledKey = useSettled(key + JSON.stringify(options), 250);
   const grown = useSettled(v, 250);
@@ -252,7 +254,7 @@ function Vine({ v }: { v: GardenVine }) {
   const grownAt = useRef(0);
   if (skeleton && !grownAt.current) grownAt.current = Date.now();
   const driver = useMemo<PlantDriver>(() => ({ day: shownDay(v, Date.now()) }), [v.sowDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const wind = swayOf(env);
+  const wind = swayOf(env) * resp.flex;
   const spec = useMemo<PlantSpec>(
     () => ({
       ...grown.spec,

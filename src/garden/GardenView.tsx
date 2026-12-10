@@ -23,6 +23,7 @@ import { sampleField } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { lookOf, saturationOf, swayOf } from "../plant/environment";
+import { responseOf } from "../plant/response";
 import { GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
@@ -221,13 +222,15 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
   // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
-  const windAmt = swayOf(env);
+  // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
+  const resp = useMemo(() => responseOf(kind), [kind]);
+  const windAmt = swayOf(env) * resp.flex;
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: env.windDir }), [kind, windAmt, env.windDir]);
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z)));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
-  const look = useMemo(() => lookOf(env, p.rot, { sun: localSun, water: localWater }), [env, p.rot, localSun, localWater]);
+  const look = useMemo(() => lookOf(env, p.rot, { sun: localSun, water: localWater }, resp), [env, p.rot, localSun, localWater, resp]);
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({

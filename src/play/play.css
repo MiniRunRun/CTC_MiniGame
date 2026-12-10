@@ -220,7 +220,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-ui > * { pointer-events: auto; }
 
 /* Top-left tiles */
-.ed-tiles { position: absolute; left: var(--m); top: var(--m); display: flex; gap: var(--m); z-index: 2; }
+.ed-tiles { position: absolute; left: var(--m); top: var(--m); display: flex; gap: var(--m); z-index: 3; } /* above the left panel: the Adjust panel opens over it */
 .ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: var(--r); background: var(--ed-bg); }
 /* XYZ view gizmo (AxisTile.tsx): grey dots at rest; pressed / orbiting, lines grow out to the dots and labels show */
 .ed-axes { cursor: grab; touch-action: none; user-select: none; }
@@ -233,6 +233,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-axes.active .ax-label { opacity: 1; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
+/* environment response (Construct DataTile, plant/response.ts): words + Adjust, sliders in a panel under the tiles */
+.ed-data { gap: 8px; }
+.ed-resp-words { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-soft); }
+.ed-resp-btn { height: 26px; border: 0; border-radius: var(--r); background: var(--ed-on); font: inherit; font-size: 12px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.ed-resp-btn.on { background: var(--ink); color: #fff; }
+.ed-resp { position: absolute; left: 0; top: calc(100% + var(--m)); width: 296px; box-sizing: border-box; padding: var(--m) 14px 14px;
+  border-radius: var(--r); background: var(--ed-bg); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); z-index: 5; }
+.ed-resp p { margin: 0 0 var(--m); font-size: 12px; color: var(--ink-soft); }
 .ed-need { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: var(--m); }
 .ed-need i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
 .ed-need > span { height: 6px; border-radius: var(--r); background: var(--ed-on); overflow: hidden; }

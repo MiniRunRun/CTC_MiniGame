@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Environment response comes from the plant's form, with an optional override
+**Choice:** how strongly a plant reacts to sun, water and wind (plant/response.ts) is worked out from what the
+player built. Sun and water come from the classifier's needs; wind bend comes from stem slenderness; sun tracking
+comes from the flower. Construct shows it as words, and Adjust lets the player set any value; only set values are
+saved, so the others keep following the form.
+**Why:** players build forms, not physiology tables. Derived reactions look right without explaining them ("the
+thin one bends most"), and the override keeps control for unusual ideas. Owner agreed 2026-12-10.
+**Alternatives considered:** all manual (a burden, mostly left at default); all automatic with no override (too
+little control for a drawing tool).
+
 ## 2026-12-10 — Drawn vines grow in by themselves; the timeline is optional
 **Choice:** a vine you draw grows in over 4 s on its own. It is sown 60 days back, so on the timeline it is already
 grown today. Its skeleton is built in a Web Worker.

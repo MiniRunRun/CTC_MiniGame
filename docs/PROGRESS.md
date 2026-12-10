@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-10 — Each plant responds to the environment in its own way
+
+- **Done** (owner chose: worked out from the form, with an optional Adjust):
+  - src/plant/response.ts gives four multipliers, used by environment.ts lookOf for plants and vines:
+    - **flex:** wind lean and sway;
+    - **sun:** on the sun's effect; negative = shade-loving, less lush in full sun;
+    - **water:** on water's effect;
+    - **turn:** sun lean and flowers facing the sun.
+  - **Derived from the form:**
+    - sun and water come from the classifier's needs (taxonomy.ts needsOf: the nearest real plant families nudged
+      by leaf area, stem thickness, fleshy leaves), mapped so that sun 60 / water 50 = as before;
+    - flex comes from stem length ÷ radius (trees stiffer);
+    - turn comes from petal spread and size.
+  - spec.response (saved) holds only what the player set; the rest keeps following the form.
+  - **Construct, top-left data tile:** the family plus up to three words ("Sun-loving · Drought-hardy · Sturdy",
+    or "Easygoing"). **Adjust** opens four sliders (Sun, Water, Wind bend, Sun tracking) with the word in each
+    label and "· set" on the player's own values; **Auto** clears them. The old Sun / Water / Wind need bars are
+    gone.
+  - No plant dies of its environment: these only change how strongly it is shaped.
+- **Checked:**
+  - The 17 family presets read sensibly: cactus sun-loving, drought-hardy, sturdy; ferns and aroids shade-loving
+    and thirsty; grasses flexible.
+  - Wind 100: grass leans 57°, aster 42°, cactus 15°.
+  - Water 0: cactus keeps 0.84 of its height, a plant with no response 0.6.
+  - In Construct, the Adjust panel opens over the left panel, and moving Water to the left shows
+    "Drought-hardy · set".
+
 ## 2026-12-10 — The environment shapes vines
 
 - **Done:**
