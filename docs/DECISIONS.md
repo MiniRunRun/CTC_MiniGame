@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Vine merged into the Plant tool, brush snaps to shapes
+
+**Choice:** the Vine tool is gone. With the Plant brush, when the pointer is over a shape the green brush glow lies
+on the shape's surface (oriented to it, brush size; the ground ring hides), and a stroke that starts there becomes a
+vine along it (the same stroke-to-vine as before; it may run on over the ground). A stroke that starts on the ground
+sows as before. The Plant panel has a Seeds | Vines switch (the dock fits one): Vines shows the vine settings and
+Plant / Edit vines (Edit vines: click a vine to pick it, then change, regrow, swap flower or delete; clicks don't
+sow). The switch only shows once the garden has shapes or vines; opening Vines lifts the right-hand tools like a
+side panel does, to make room. Shared brush glow moved to `garden/brushGlow.ts` with the `snap` flag.
+**Why:** owner: "把 vine option 和 plant 合并, 如果有 object 的话笔刷自动吸附在那个 form 上, 像 Blender 然后自动 vine".
+**Alternatives considered:** a vine-or-seed toggle on the brush (the owner asked for it to happen by itself);
+both settings stacked (the dock is too short).
+
 ## 2026-12-10 — The garden's light comes from the Sun direction
 
 **Choice:** with the real-time sun off (as now in the player garden), the key light — in the default and Cinema

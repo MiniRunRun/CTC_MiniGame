@@ -14,6 +14,7 @@ import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { sampleField, windAt } from "./envField";
+import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
 
@@ -99,8 +100,9 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
 
 /**
  * Pointer work for shapes and vines (DOM events, so a stroke can run over shapes and ground alike):
- *   Vine tool, Draw   a stroke on the shapes or the ground, collected as surface points + normals → a new vine
- *   Vine tool, Edit   a click picks the vine whose stroke passes nearest (within 25 cm)
+ *   Plant tool        over a shape the brush sits on its surface (snap); a stroke started there, collected as
+ *                     surface points + normals, becomes a new vine (owner, 2026-12-10: Vine merged into Plant)
+ *   Plant tool, Edit vines   a click picks the vine whose stroke passes nearest (within 25 cm)
  *   Shape tool, Edit  a click picks a shape; dragging moves it over the ground
  * The picked vine's stroke is shown as a green line.
  */
@@ -112,7 +114,15 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
     l.frustumCulled = false;
     return l;
   }, []);
-  const selVine = useGarden((s) => (s.brush.mode === "vine" ? s.vines.find((v) => v.id === s.selVine) : undefined));
+  const selVine = useGarden((s) => (s.brush.mode === "vine" || s.brush.mode === "sow" ? s.vines.find((v) => v.id === s.selVine) : undefined));
+  // the brush on a shape: the same green glow as on the ground, lying on the surface
+  const disc = useMemo(() => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: GLOW_GREEN, map: glowTexture(), transparent: true, opacity: GLOW_OPACITY, toneMapped: false, depthTest: false, depthWrite: false }));
+    m.renderOrder = 10;
+    m.visible = false;
+    m.raycast = () => {};
+    return m;
+  }, []);
   const selProps = useGarden((s) => (selVine?.host !== undefined ? s.props : null));
   const drawLine = useMemo(
     () => (stroke: number[] | null) => {
@@ -144,12 +154,26 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
       const p = ray.ray.intersectPlane(ground, new THREE.Vector3());
       return p ? { s: [p.x, 0, p.z, 0, 1, 0], obj: null } : null;
     };
+    const z = new THREE.Vector3(0, 0, 1);
+    const showSnap = (e: PointerEvent | null) => {
+      const g = useGarden.getState();
+      const h = e && g.brush.mode === "sow" && !g.editing ? hit(e) : null;
+      snap.on = !!h?.obj;
+      disc.visible = snap.on;
+      if (!h?.obj) return;
+      const n = new THREE.Vector3(h.s[3], h.s[4], h.s[5]);
+      disc.position.set(h.s[0], h.s[1], h.s[2]).addScaledVector(n, 0.01);
+      disc.quaternion.setFromUnitVectors(z, n);
+      disc.scale.setScalar(g.brush.radius);
+    };
     const down = (e: PointerEvent) => {
       const g = useGarden.getState();
       if (e.button !== 0) return;
       const mode = g.brush.mode;
-      if (mode !== "vine" && mode !== "prop") return;
+      if (mode !== "vine" && mode !== "prop" && mode !== "sow") return;
       const h = hit(e);
+      // Plant brush: only a stroke that starts on a shape is a vine (or a click while editing vines); else it sows
+      if (mode === "sow" && !g.editing && !h?.obj) return;
       if (mode === "prop") {
         if (!g.editing) return;
         const id = h?.obj ? [...targets.current!.entries()].find(([, m]) => m === h.obj)?.[0] : undefined;
@@ -176,6 +200,8 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
       drawLine(stroke);
     };
     const move = (e: PointerEvent) => {
+      if (e.target === gl.domElement) showSnap(e);
+      else if (snap.on) showSnap(null);
       if (drag) {
         aim(e);
         const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
@@ -198,16 +224,25 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
       drawLine(null);
     };
     const el = gl.domElement;
+    const leave = () => showSnap(null);
     el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerleave", leave);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     return () => {
       el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointerleave", leave);
       window.removeEventListener("pointermove", move);
+      snap.on = false;
       window.removeEventListener("pointerup", up);
     };
-  }, [gl, camera, targets, drawLine]);
-  return <primitive object={line} />;
+  }, [gl, camera, targets, drawLine, disc]);
+  return (
+    <>
+      <primitive object={line} />
+      <primitive object={disc} />
+    </>
+  );
 }
 
 /** One vine: its skeleton (regrown when the shapes change) laid out by PlantView on the garden day. */

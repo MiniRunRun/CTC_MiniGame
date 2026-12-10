@@ -101,12 +101,12 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
 type Tool = "plant" | "select" | "clean" | "thin" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
-function ModeSwitch({ add }: { add: string }) {
+function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
   const editing = useGarden((s) => s.editing);
   return (
     <div className="pl-shape-row">
-      <button type="button" className={editing ? "" : "on"} onClick={() => useGarden.setState({ editing: false })}>{add}</button>
-      <button type="button" className={editing ? "on" : ""} onClick={() => useGarden.setState({ editing: true })}>Edit</button>
+      <button type="button" className={editing ? "" : "on"} onClick={() => useGarden.setState({ editing: false, selVine: null })}>{add}</button>
+      <button type="button" className={editing ? "on" : ""} onClick={() => useGarden.setState({ editing: true })}>{edit}</button>
     </div>
   );
 }
@@ -125,7 +125,7 @@ function PropPanel() {
       <ModeSwitch add="Place" />
       {!editing && (
         <>
-          <p>Click the ground to place a shape, or click a shape to stack on it. Then paint vines over them.</p>
+          <p>Click the ground to place a shape, or click a shape to stack on it. Then brush over them with Plant to grow vines.</p>
           <div className="pl-shape-row pl-wrap">
             {PROP_TYPES.map((t) => (
               <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
@@ -150,25 +150,36 @@ function PropPanel() {
   );
 }
 
-/** Vine brush (owner, 2026-12-09): Draw = drag over the shapes or the ground, the chosen flower grows along it as a
- *  vine. Edit = click a vine to pick it, then change its settings, regrow it, swap its flower or delete it. Clean
- *  erases vines under the brush too. */
-function VinePanel() {
+/** Vines, part of the Plant tool (owner, 2026-12-09; merged into Plant 2026-12-10): with the Plant brush, a stroke that
+ *  starts on a shape grows the chosen flower along it as a vine (the brush sits on the shape's surface). Edit vines =
+ *  click a vine to pick it, then change its settings, regrow it, swap its flower or delete it. Clean erases vines
+ *  under the brush too. Shown once the garden has shapes or vines. */
+function VinePanel({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
+  const shown = useGarden((s) => s.props.length > 0 || s.vines.length > 0);
   const draw = useGarden((s) => s.vineOptions);
   const seedName = useGarden((s) => s.seedName);
   const editing = useGarden((s) => s.editing);
   const sel = useGarden((s) => s.vines.find((v) => v.id === s.selVine));
   const g = useGarden.getState();
   const o = editing && sel ? sel.options : draw;
+  if (!shown) return null;
   const set = (patch: Partial<typeof o>) => {
     if (editing && sel) g.updateVine(sel.id, { options: { ...sel.options, ...patch } });
     else useGarden.setState((s) => ({ vineOptions: { ...s.vineOptions, ...patch } }));
   };
+  // Seeds | Vines: which settings the Plant panel shows (the dock has room for one); the brush does both either way
+  const tabs = (
+    <div className="pl-shape-row">
+      <button type="button" className={open ? "" : "on"} onClick={() => { onOpen(false); useGarden.setState({ editing: false, selVine: null }); }}>Seeds</button>
+      <button type="button" className={open ? "on" : ""} onClick={() => onOpen(true)}>Vines</button>
+    </div>
+  );
+  if (!open) return <div className="pl-float pl-shape pl-plant-tabs">{tabs}</div>;
   return (
     <div className="pl-float pl-shape">
-      <h2>Vine</h2>
-      <ModeSwitch add="Draw" />
-      {!editing && <p>Drag over the shapes: {seedName} grows along your stroke and creeps over them. Pick another flower in Your plants.</p>}
+      {tabs}
+      <ModeSwitch add="Plant" edit="Edit vines" />
+      {!editing && <p>Start a stroke on a shape: the brush snaps to it and {seedName} grows along it as a vine.</p>}
       {editing && !sel && <p>Click a vine to pick it.</p>}
       {(!editing || sel) && (
         <>
@@ -602,6 +613,9 @@ export function Botanical() {
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
   const [tool, setTool] = useState<Tool | null>("plant");
+  // Plant panel: the vine settings in place of the seed brush (only once there are shapes or vines)
+  const [vineTabOn, setVineTab] = useState(false);
+  const vineTab = useGarden((s) => vineTabOn && (s.props.length > 0 || s.vines.length > 0));
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
   // The timeline doesn't start playing by itself (owner, 2026-12-09): the garden opens paused at its day. Its speed
@@ -617,6 +631,7 @@ export function Botanical() {
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
     useGarden.setState({ editing: false, selProp: null, selVine: null });
+    setVineTab(false);
     if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [
@@ -629,7 +644,7 @@ export function Botanical() {
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", side ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />
@@ -638,7 +653,7 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "thin", "select", "clean", "sun", "water", "nutr", "wind", "prop", "vine", "shape"] as const).map((t) => (
+          {(["plant", "thin", "select", "clean", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ plant: "Plant", thin: "Thin", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
@@ -662,13 +677,13 @@ export function Botanical() {
             </div>
           )}
           {tool === "select" && <Inspector />}
-          {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
+          {tool === "plant" && <VinePanel open={vineTab} onOpen={setVineTab} />}
+          {(tool === "clean" || (tool === "plant" && !vineTab)) && <BrushPanel sow={tool === "plant"} />}
           {tool === "thin" && <ThinPanel />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
           {tool === "prop" && <PropPanel />}
-          {tool === "vine" && <VinePanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>

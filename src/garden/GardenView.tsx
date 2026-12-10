@@ -19,6 +19,7 @@ import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
+import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
@@ -474,8 +475,11 @@ function Bed() {
       dab(e.point);
     }
   };
+  // the Plant brush on a shape draws a vine instead (VineView Pointer), and its ring sits on the shape
+  useFrame(() => { if (snap.on && ring.current) ring.current.visible = false; });
   const down = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || brush.mode === "look") return;
+    if (brush.mode === "sow" && (snap.on || useGarden.getState().editing)) return;
     e.stopPropagation();
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
@@ -499,25 +503,6 @@ function Bed() {
   );
 }
 
-const GLOW_GREEN = "#2bff5e", GLOW_OPACITY = 0.9; // the brush and the selection glow (owner, 2026-12-09)
-/** A white radial glow, full in the middle and fading out (a gaussian) to nothing at the edge; tinted by the material. */
-let glow: THREE.CanvasTexture | null = null;
-function glowTexture() {
-  if (glow) return glow;
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (let k = 0; k <= 10; k++) {
-    const t = k / 10, a = Math.exp(-((t * 2.2) ** 2)) * (1 - t * t); // bright core, soft fall-off, 0 at the edge
-    r.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`);
-  }
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  glow = new THREE.CanvasTexture(c);
-  glow.colorSpace = THREE.SRGBColorSpace;
-  return glow;
-}
 
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
 export default function GardenView({ realSun = false, children }: { realSun?: boolean; children?: ReactNode }) {

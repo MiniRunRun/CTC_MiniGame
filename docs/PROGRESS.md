@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Vine merged into Plant
+
+- **Done:** `VineView` Pointer: Plant brush snaps to shapes (surface glow), a stroke starting on a shape draws a vine,
+  Edit vines picks; `GardenView` Bed doesn't sow then and hides its ring; `brushGlow.ts` (glow + `snap`);
+  `Botanical` Vine tool removed, Seeds | Vines switch in the Plant panel, Shape panel hint updated; CSS lets the
+  vine panel scroll in the dock.
+- Checked in the browser (own tab, 1280×860, storage blocked): glow sits on the sphere; a drag across it made one
+  vine hosted on it and sowed nothing; a ground drag sowed 9 plants; Edit vines picked the vine with a click; no
+  console errors (one from a hot reload mid-edit).
+- **Not finished / known issues:** at smaller windows the last vine sliders need a scroll in the panel.
+- **Next:** water spreading / absorbing + Irrigate.
+
 ## 2026-12-10 — Light follows the Sun direction
 
 - **Done:** `GardenView` key light from `env.sunDir` (r 5, height 7) when the real-time sun is off; `CinemaLights`
