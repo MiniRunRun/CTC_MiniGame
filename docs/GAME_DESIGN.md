@@ -238,8 +238,10 @@ Built up in layers; each one ships on its own.
      droopier leaves, a little taller (`environment.ts crowdLook`).
    - **Thin 疏苗** brush (built 2026-12-10): each dab pulls the most crowded plant under it, until the rest have
      room; the ones left get their full look back.
-   - Dead material stays where it fell (dry leaves, fallen stems, petals) until the player cleans it; **Clean**
-     becomes care, not only an eraser.
+   - **Dead material stays** (built 2026-12-10): a plant that died or was pulled with Thin leaves fallen stems, dry
+     leaves and (if it flowered) a few faded petals where it stood, sized by how far it had grown, until **Clean**
+     sweeps them away (`garden/Litter.tsx`). Clean becomes care, not only an eraser. The timeline before a cleaning
+     still shows the remains.
    - Self-sowing: flowers left alone drop seed around them, so a neglected patch fills up and goes wild.
    - The ground remembers: often-watered ground darker, often-walked or weeded ground shows a path.
 3. **Care shapes the plant.** Dry: shorter, drooping, fewer flowers, earlier. Wet and sunny and thinned: taller,

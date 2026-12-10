@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-10 — Care layer 2: litter until cleaned
+
+- **Done:** `GardenPlant.pulled` / `cleared`; `endOf` (now exported) ends a pulled plant on its pull day; `isLitter`;
+  Thin pulls instead of deleting; Clean (erase) also sweeps remains under the brush. New `garden/Litter.tsx`, mounted
+  in `GardenView`. Clean and Thin panels say so.
+- Checked in the browser (own tab, storage blocked): 81 plants sown, 30 thinned young; after their lives every one
+  lay as litter (the thinned patch smaller bits); Clean over one patch left 41; the day before the cleaning still
+  shows all; Top and 3D both draw it; no console errors. Fixed on the way: cleaning on the exact day left the remains
+  drawn until the next quarter day.
+- **Not finished / known issues:** remains never rot, so a long-neglected bed only grows messier (by design for now).
+  Self-sowing and "the ground remembers" are still to do.
+- **Next:** owner tries it; then self-sowing or the always-visible wet ground.
+
 ## 2026-12-10 — Care layer 2: chance sprouting, crowding, Thin
 
 - **Done:** `gardenStore.ts`: `sproutChance` (from the water there) in `sow`, closer sowing (SOW_CLOSEST 0.35),

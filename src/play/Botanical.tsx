@@ -362,6 +362,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
         {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
+        {!sow && <p className="pl-brush-count">Sweeps away fallen leaves and stems, and pulls up what grows here.</p>}
         {sow && <p className="pl-brush-count">Not every seed comes up: about {Math.round(sproutChance(water) * 10)} in 10 here, more on watered ground.</p>}
         {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
@@ -377,7 +378,7 @@ function ThinPanel() {
   return (
     <div className="pl-float pl-tool-panel">
       <h2>Thin</h2>
-      <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers.</p>
+      <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers. Pulled ones lie on the ground until you Clean.</p>
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );

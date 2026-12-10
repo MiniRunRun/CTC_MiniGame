@@ -11,6 +11,17 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Care layer 2: dead plants leave litter until cleaned
+
+**Choice:** a dead plant (after its decline, or pulled with Thin) leaves remains on the ground: 1–3 fallen stems, 2–6
+dry leaves, 5 faded petals if it had flowered, in its own part colors dried toward straw browns. They stay until Clean
+sweeps them (`GardenPlant.cleared`, on the quarter day). Thin now marks a plant `pulled` instead of deleting it. All
+remains are one InstancedMesh of flat boxes (`garden/Litter.tsx`), rebuilt per quarter day.
+**Why:** the professor: a tidy gardener's bed has no dead material, a looser one does, and you can tell whose garden
+is whose. Plants still blow away as they die (the owner's "scatter" death); the remains are what is left on the ground.
+**Alternatives considered:** keeping the dead plant model lying down (heavy: a full plant per corpse); remains that
+rot away by themselves (would erase the difference neglect makes).
+
 ## 2026-12-10 — Care layer 2: seeds come up by chance, crowding, Thin
 
 **Choice:** in the garden, each sown seed comes up with a chance set by the water where it lands (40 % at 50, 10–85 %);

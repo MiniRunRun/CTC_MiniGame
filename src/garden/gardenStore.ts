@@ -28,6 +28,10 @@ export interface GardenPlant {
   sowDay: number;
   /** Age (days) at which its decline began, once it has: a harsher garden later can't undo or skip it. */
   cut?: number;
+  /** Day it was pulled with Thin: it ends there and lies on the ground as litter (care as the picture, layer 2). */
+  pulled?: number;
+  /** Day its remains were cleaned away with Clean; until then a dead plant lies on the ground as litter. */
+  cleared?: number;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
 }
@@ -383,7 +387,16 @@ export const useGarden = create<GardenState>((set, get) => ({
     set((s) => {
       // Only what is standing now or still to come up from this sowing; plants of other times are left alone.
       const r2 = s.brush.radius ** 2;
-      const plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
+      const under = (p: GardenPlant) => (p.x - cx) ** 2 + (p.z - cz) ** 2 <= r2;
+      let plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || !under(p));
+      // Remains on the ground are cleaned away (kept in the history, so the timeline before today still shows them).
+      let cleaned = false;
+      if (plants.some((p) => under(p) && isLitter(s, p, s.day))) {
+        cleaned = true;
+        // on the quarter day, as Litter.tsx draws by quarter days (else it would show until the next quarter)
+        const at = Math.floor(s.day * 4) / 4;
+        plants = plants.map((p) => (under(p) && isLitter(s, p, s.day) ? { ...p, cleared: at } : p));
+      }
       // vines too: one whose stroke passes under the brush (seen from above) goes
       const near = (v: GardenVine) => {
         const st = worldStroke(v, s.props);
@@ -391,7 +404,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         return false;
       };
       const vines = s.vines.some(near) ? s.vines.filter((v) => !near(v)) : s.vines;
-      if (plants.length === s.plants.length && vines === s.vines) return s;
+      if (!cleaned && plants.length === s.plants.length && vines === s.vines) return s;
       return { plants, vines, selVine: vines.some((v) => v.id === s.selVine) ? s.selVine : null };
     }),
   thin: (cx, cz) =>
@@ -408,7 +421,8 @@ export const useGarden = create<GardenState>((set, get) => ({
       }
       if (!worst) return s;
       const id = worst.id;
-      return { plants: s.plants.filter((p) => p.id !== id), selected: s.selected.filter((x) => x !== id) };
+      // Pulled, not deleted: it lies where it stood until cleaned (and is back if the timeline goes before today).
+      return { plants: s.plants.map((p) => (p.id === id ? { ...p, pulled: s.day } : p)), selected: s.selected.filter((x) => x !== id) };
     }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
@@ -460,9 +474,14 @@ export function timelineEnd(s: Pick<GardenState, "kinds" | "env" | "plants" | "d
   return Math.ceil(end / 10) * 10;
 }
 
-function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
+export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = kindInfo(s.kinds[p.kind], s.env).timing;
-  return p.sowDay + (p.cut ?? t.life) + t.decline;
+  const end = p.sowDay + (p.cut ?? t.life) + t.decline;
+  return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
+}
+/** Its remains lie on the ground on `day` (care as the picture, layer 2): from its end until Clean takes them. */
+export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  return !!s.kinds[p.kind] && day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared);
 }
 /** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
  *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */

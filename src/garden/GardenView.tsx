@@ -22,6 +22,7 @@ import Props, { Vines } from "./VineView";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
+import Litter from "./Litter";
 import { crowdLook, lookOf, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
@@ -524,6 +525,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <BreezeDecay />
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
+      <Litter />
       <Shapes />
       <FieldOverlay />
       <Props />
