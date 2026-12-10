@@ -527,7 +527,11 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
   // The garden's Sun: plant colour saturation (one uniform shared by every garden plant material, batchPatch.ts).
   GARDEN_SAT.value = useGarden((s) => saturationOf(s.env));
   const bg = real ? `#${NIGHT.clone().lerp(new THREE.Color("#ffffff"), real.sky).getHexString()}` : "#ffffff";
-  const keyPos: [number, number, number] = real ? [real.dir.x, real.dir.y, real.dir.z] : [4, 7, 3];
+  // Otherwise the key light (and so the drawn shadows) comes from the garden's Sun direction, the same sun the plants
+  // lean toward and the shading is worked out from (owner, 2026-12-10).
+  const sunDir = useGarden((s) => s.env.sunDir);
+  const sa = (sunDir * Math.PI) / 180;
+  const keyPos: [number, number, number] = real ? [real.dir.x, real.dir.y, real.dir.z] : [Math.cos(sa) * 5, 7, Math.sin(sa) * 5];
   const keyColor = real ? `#${new THREE.Color("#fff3e2").lerp(new THREE.Color("#ffb070"), real.low).getHexString()}` : "#fff3e2";
   const night = real ? 1 - real.sky : 0;
   const look = useGarden((s) => s.brush.mode === "look");
@@ -547,7 +551,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
     >
       <color attach="background" args={[bg]} />
       {cinema ? (
-        <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} />
+        <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (
         <>
           <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />

@@ -81,16 +81,20 @@ export function SceneLights({ white, cinema, dark, warm, env = 1 }: { white: boo
  * rim from behind and a cool fill from the other side. `sun` 0 – 1 scales the key and rim (Digital Garden Sun);
  * `extent` = half-size of the shadow area (and how far out the lights sit).
  */
-export function CinemaLights({ white, dark, warm, sun = 1, extent = 2, env = 1 }: { white: boolean; dark: number; warm: number; sun?: number; extent?: number; env?: number }) {
+export function CinemaLights({ white, dark, warm, sun = 1, extent = 2, env = 1, sunDir }: { white: boolean; dark: number; warm: number; sun?: number; extent?: number; env?: number; sunDir?: number }) {
   const fill = 1 - dark; // what is left of the light from all around
   const k = Math.max(1, extent / 2); // lights further out for a bigger area (same directions)
+  // The key light comes from `sunDir` (compass degrees, world x = cos, z = sin; the garden's Sun direction) when given,
+  // at the same height; else from its fixed corner.
+  const a = sunDir === undefined ? 0 : (sunDir * Math.PI) / 180;
+  const key: [number, number, number] = sunDir === undefined ? [3.2 * k, 2.2 * k, 2.2 * k] : [Math.cos(a) * 3.88 * k, 2.2 * k, Math.sin(a) * 3.88 * k];
   return (
     <>
       {/* A little environment stays: glossy parts still need something to reflect. */}
       <SoftEnvironment intensity={lerp(0.04, 0.3, fill) * env} />
       <hemisphereLight args={["#9fb4d8", white ? "#d0d0d0" : "#2a3324", lerp(0.02, 0.3, fill)]} />
       <directionalLight
-        position={[3.2 * k, 2.2 * k, 2.2 * k]}
+        position={key}
         color={mixColor("#fff3e2", "#ffbe7a", warm)}
         intensity={lerp(2.0, 3.0, dark) * (0.15 + 0.85 * sun)}
         castShadow

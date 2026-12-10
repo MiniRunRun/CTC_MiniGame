@@ -13,14 +13,20 @@ Template:
 
 ---
 
+## 2026-12-10 — Light follows the Sun direction
+
+- **Done:** `GardenView` key light from `env.sunDir` (r 5, height 7) when the real-time sun is off; `CinemaLights`
+  takes an optional `sunDir` for its key.
+- Checked in the browser (own tab, storage blocked): at Sun direction 135° and 315° the drawn shadow and the grey
+  shade patch fall on the same side; no console errors.
+- **Next:** water spreading / absorbing + Irrigate.
+
 ## 2026-12-10 — Shading
 
 - **Done:** `gardenStore` `heightOf`, `shadowOf`, `shadeMap`, `SHADE_SUN`; GardenView takes shade off each plant's
   local sun; FieldOverlay draws plant shadows with the Sun brush; Sun panel hint mentions them.
 - Checked in the browser (own tab, storage blocked): a 1.37 m plant behind a 2.73 m one gets shade 0.6, the same
   plant on the sunny side 0; grey shadow patch shows behind the tall plant; no console errors.
-- **Not finished / known issues:** the drawn shadows (real-time clock light) and the shade (garden Sun direction)
-  can point different ways in the player garden.
 - **Next:** water spreading / absorbing + Irrigate.
 
 ## 2026-12-10 — Nutrients + decomposition + Feed

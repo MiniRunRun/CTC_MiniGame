@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — The garden's light comes from the Sun direction
+
+**Choice:** with the real-time sun off (as now in the player garden), the key light — in the default and Cinema
+lights — sits at the garden's Sun direction (`env.sunDir`) at its old height, instead of a fixed corner. One sun:
+the drawn shadows, the plants' lean and the shading all point the same way, and turning the Sun direction dial
+turns the shadows. With the real-time sun on, the light still follows the clock.
+**Why:** owner chose this over a natural / manual light choice or dropping shading (2026-12-10).
+**Alternatives considered:** a Light-panel switch between real-time and manual sun (later, if the real-time sun comes
+back: it would turn `sunDir` with the clock); no shading.
+
 ## 2026-12-10 — Shading from taller neighbours
 
 **Choice:** each standing plant's height = stem design length × size × how grown (`heightOf`). Its shadow is a
@@ -22,8 +32,7 @@ does the rest. The Sun brush overlay adds the shadows in grey.
 **Why:** the owner's Ecosystem design §3 / §5: layers in the garden, and a reason to thin a tall plant.
 **Alternatives considered:** reading the rendered shadow map (GPU readback, follows the real-time clock light
 rather than the garden's sun); ray tests against plant meshes (slow for 150 plants).
-**Known:** in the player garden the drawn shadows follow the real clock, the shade follows `env.sunDir` (the sun the
-plants lean toward), so the two can point different ways.
+**Then:** the key light was fixed at one corner while the shade follows `env.sunDir`; fixed the same day (next entry).
 
 ## 2026-12-10 — Nutrients, decomposition and the Feed brush
 
