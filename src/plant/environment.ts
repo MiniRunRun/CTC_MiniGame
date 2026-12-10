@@ -221,6 +221,14 @@ export function prunedLook(look: PlantLook, cuts: number): PlantLook {
   if (!cuts) return look;
   return { ...look, vigor: look.vigor * (1 + 0.15 * cuts), height: look.height * (1 - 0.05 * cuts) };
 }
+/** Stress (garden survival, 2026-12-10): from `from` it wilts — leaves hang and shrink, colours dry toward brown,
+ *  flowers get smaller — and from 0.6 it makes fewer flowers and buds. */
+export function stressedLook(look: PlantLook, stress: number, from = 0.3): PlantLook {
+  const w = Math.max(0, Math.min(1, (stress - from) / (1 - from)));
+  if (!w) return look;
+  const few = Math.max(0, Math.min(1, (stress - 0.6) / 0.4));
+  return { ...look, wilt: Math.max(look.wilt ?? 0, w), leafDroop: look.leafDroop + 28 * w, leaf: look.leaf * (1 - 0.2 * w), flower: look.flower * (1 - 0.3 * w), vigor: look.vigor * (1 - 0.6 * few) };
+}
 /** Flowers earlier or later in the same life: only the days before flowering change (its life and end stay put). */
 export function variedTiming(t: GrowthTiming, g: Genes): GrowthTiming {
   return { ...t, germinate: t.germinate * g.pace, vegetative: t.vegetative * g.pace, bud: t.bud * g.pace };

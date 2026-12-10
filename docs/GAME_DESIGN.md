@@ -258,9 +258,9 @@ Each plant is an independent agent that develops from its own traits and the con
 | Too few nutrients | smaller, fewer flowers | **built** (`nutrientLook`) |
 | Too little space | growth held back | **built** (`crowdLook`) |
 | Good conditions | grows, flowers, reproduces | **built** |
-| Bad conditions for long | wilts and dies | **planned** (below), owner decided 2026-12-10 |
+| Bad conditions for long | wilts and dies | **built** 2026-12-10 (below: `stressOf`, `stressStep`, `stressedLook`) |
 
-**Plan: stress and death (2026-12-10, not built).**
+**Stress and death (2026-12-10, built as planned).**
 - *Stress* 压力, 0 – 1 per plant, kept with the plant. Every quarter day of played time (like the water) it looks at
   where the plant stands: sun after shading, water after drying and drinking, soil nutrients, crowding (and wind if
   chosen). Each one outside what the plant can bear (its needs from its form, `needsInfo` / `plant/response.ts`)
@@ -300,7 +300,7 @@ Chance is shaped by the environment, not pure randomness.
 - Plants of one kind differ in growth speed, size and form. **Built** (`genesOf` from the plant's id: height ±20 %, flower size ±16 %, flower / leaf count ±35 %, leaf size, stem thickness, leaf droop; plus size and turn at sowing).
 - Flowering time and number of flowers vary. **Built** (`variedTiming`: the days before flowering ×0.82 – 1.18, same life; flower count via vigor).
 - Where seeds land is uncertain. **Built**.
-- A plant may not survive. **Not yet** (see 4).
+- A plant may not survive. **Built** (stress, see 4).
 
 ### 7. Caretaking system / 用户操作
 The ecosystem underneath is complex; the player's tools stay simple. Players control the conditions for growth, not

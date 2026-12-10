@@ -484,7 +484,10 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const rootGeometry: THREE.BufferGeometry | null = ROOTS && g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
   const done = (): PlantLayout => {
     if (look) reshape(look, flowers, buds, leaves);
-    return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, g ? g.wither : 0, g?.dissolve ?? 0, !!g);
+    // Wilting (garden stress): everything dries toward brown by look.wilt, on top of its own age
+    const W = look?.wilt ?? 0;
+    if (W > 0) for (const list of [flowers, buds, leaves, fruits]) for (const pl of list) pl.wither = Math.max(pl.wither ?? 0, W * 0.75);
+    return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, Math.max(g ? g.wither : 0, W * 0.5), g?.dissolve ?? 0, !!g);
   };
 
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {

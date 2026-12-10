@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { isAlive, kindInfo, sproutChance, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -391,12 +391,26 @@ function BrushPanel({ sow }: { sow: boolean }) {
   );
 }
 
-/** Scene: when the plants wear their Styling (garden/bloomStyle.ts). */
+/** Survival (2026-12-10): how the picked plant is doing and why (gardenStore stressOf), so the player knows what to
+ *  fix: Water, Feed, Thin, Prune the plant shading it, a Channel … */
+function PlantHealth({ p }: { p: GardenPlant }) {
+  const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
+  const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
+  const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0]).join(", "));
+  const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
+  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}</p>;
+}
+
+/** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
   const bloomOnly = useGarden((s) => s.bloomOnly);
+  const canDie = useGarden((s) => s.canDie);
   return (
     <>
       <h2>Scene</h2>
+      <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
+        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
+      <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
       <Choice label="Styling shows" value={bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v === "bloom" })}
         options={[{ value: "bloom", label: "In bloom" }, { value: "always", label: "Always" }]} />
       <p>{bloomOnly ? "Plants stay plain while they grow and burst into their Styling when they flower." : "Plants wear their Styling all their life."}</p>
@@ -456,6 +470,7 @@ function Inspector() {
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>{meta?.name ?? "Plant"}</h2>
       <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days</p>
+      <PlantHealth p={p} />
       {actions}
     </div>
   );

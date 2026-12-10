@@ -11,6 +11,20 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Survival built
+
+**Choice:** as planned (entry below), with these details: stress lives in `state.stress` by plant id (not on the
+plant, so small changes don't redraw it; GardenView reads it in steps of 0.05). Each cause is 0 – 1: sun / water from
+how far outside what the plant bears (`rangeFit` 0.8 at the edge → 0 at 30 beyond; "Too dark" only below its best
+sun), poor soil below 25, crowding above 0.8, wind past its tolerance. Total capped at 1.5; seedlings ×1.3; stress
+rises total / 14 a day while total > 0.05, else falls 1 / 7 a day. At 1 its `cut` is set (decline). Look: wilt from
+0.3 dries leaves, flowers, buds (wither ×0.75) and stem (×0.5), leaves droop up to +28° and shrink 20 %, flowers 30 %;
+from 0.6 vigor drops up to 60 % (fewer flowers and buds). Select shows Healthy / Under stress / Wilting / Struggling /
+Dying and the causes. Scene "Plants can die" (On; not saved, like "Styling shows"). Saved with the garden; the days
+away (≤ 30, a day at a time) stress up to 0.6.
+**Why:** owner, 2026-12-10.
+**Known:** global settings count too: the owner's current garden (Sun 24, Water 0, Wind 83) would stress most kinds.
+
 ## 2026-12-10 — Plants can die from long bad conditions (planned)
 
 **Choice:** a per-plant stress (0 – 1) from where it stands, every quarter day of played time: too dark (after

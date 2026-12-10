@@ -10,10 +10,10 @@ import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
-import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
+import { ENV_DEFAULT, fitOf, rangeFit, timingIn, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, type EnvField } from "./envField";
+import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, windAt, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -149,6 +149,11 @@ interface GardenState {
   setLight: (patch: Partial<GardenLight>) => void;
   /** Styling only while in bloom (garden/bloomStyle.ts); off = always, as before 2026-12-10. */
   bloomOnly: boolean;
+  /** Survival (Ecosystem design §4, 2026-12-10): each standing plant's stress 0 – 1 by id (stressStep). Kept apart
+   *  from the plants so a small change doesn't redraw them. */
+  stress: Record<number, number>;
+  /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
+  canDie: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -333,6 +338,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   bloomOnly: true,
+  stress: {},
+  canDie: true,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
   editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
   setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),
@@ -488,6 +495,9 @@ export const useGarden = create<GardenState>((set, get) => ({
       dryDays = 0;
       plants = selfSow(plants, s, day); // also every quarter day
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
+      const st = stressStep({ ...s, plants }, day, stepDays);
+      plants = st.plants;
+      set({ stress: st.stress });
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   },
@@ -753,4 +763,67 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
   }
   shadeCache = { plants: s.plants, kinds: s.kinds, day, sunDir, map };
   return map;
+}
+
+// ── Survival 存活 (Ecosystem design §4, owner 2026-12-10) ──────────────────────────────────────────────────────────
+// Each standing plant reads where it stands every quarter day of played time: too dark (after shading), too dry, too
+// wet, poor soil, crowded, too windy, each against what it can bear (needsInfo). Bad conditions add stress — about
+// DIE_DAYS of one full problem and it dies; several add up — and good ones take it away in about half that. It wilts
+// from WILT_FROM, flowers less from 0.6, and at 1 its decline begins (cut), then litter and rot as for any plant.
+export const DIE_DAYS = 14;
+const MEND_DAYS = 7;
+export const WILT_FROM = 0.3;
+export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
+
+/** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
+export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
+  const kind = s.kinds[p.kind];
+  if (!kind) return { total: 0, causes: [] };
+  const needs = needsInfo(kind).needs;
+  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
+  const water = s.env.water + sampleField(s.field.water, p.x, p.z);
+  const nutr = 50 + sampleField(s.field.nutr, p.x, p.z);
+  const crowd = crowdMap(s).get(p.id) ?? 0;
+  const wind = windAt(s.env, s.field, p.x, p.z).wind;
+  // a range fit is 0.8 at the edge of what it bears and 0 at 30 beyond: only the part outside counts
+  const beyond = (fit: number) => Math.max(0, Math.min(1, (0.8 - fit) / 0.8));
+  const [lo, , hi] = needs.water;
+  const causes: [StressCause, number][] = [
+    ["Too dark", sun < needs.sun[1] ? beyond(rangeFit(needs.sun, sun)) : 0],
+    ["Thirsty", water < lo ? beyond(rangeFit(needs.water, water)) : 0],
+    ["Too wet", water > hi ? beyond(rangeFit(needs.water, water)) : 0],
+    ["Hungry", Math.max(0, Math.min(1, (25 - nutr) / 25))],
+    ["Crowded", Math.max(0, Math.min(1, (crowd - 0.8) / 0.8))],
+    ["Windswept", 1 - windFit(needs.wind, wind)],
+  ];
+  const bad = causes.filter((c) => c[1] > 0.02).sort((a, b) => b[1] - a[1]);
+  return { total: bad.reduce((a, c) => a + c[1], 0), causes: bad };
+}
+
+/** One step of `days` (played time, or the days away with `cap`). Returns the new stress map and the plants, with
+ *  the ones it killed starting their decline. */
+export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; plants: GardenPlant[] } {
+  const stress: Record<number, number> = {};
+  let plants = s.plants;
+  for (const p of s.plants) {
+    if (!isAlive(s, p, day) || p.cut !== undefined) continue;
+    const was = s.stress[p.id] ?? 0;
+    let now: number;
+    if (!s.canDie) now = Math.max(0, was - days / MEND_DAYS);
+    else {
+      const t = kindInfo(s.kinds[p.kind], s.env).timing;
+      const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
+      const { total } = stressOf({ ...s, plants }, p);
+      now = total > 0.05 ? was + (Math.min(1.5, total) * young * days) / DIE_DAYS : was - days / MEND_DAYS;
+      now = Math.max(0, Math.min(Math.max(was, cap), now));
+    }
+    if (now >= 1) {
+      // dead of it: its decline begins now (the same as a plant reaching its life)
+      const age = day - p.sowDay;
+      plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
+      continue;
+    }
+    if (now > 0) stress[p.id] = now;
+  }
+  return { stress, plants };
 }

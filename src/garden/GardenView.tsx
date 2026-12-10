@@ -28,9 +28,9 @@ import { bloomDay, inBloom, quietParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
-import { crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, swayOf, variedLook, variedTiming } from "../plant/environment";
+import { crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, SHADE_SUN, shadeMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, SHADE_SUN, shadeMap, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -253,7 +253,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   const look = useMemo(() => variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes]);
-  const shaped = useMemo(() => prunedLook(look, p.pruned ?? 0), [look, p.pruned]);
+  // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
+  const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
+  const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   const styled = useGarden((s) => !s.bloomOnly || inBloom(timing, s.day - p.sowDay));
   const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);

@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-10 — Survival
+
+- **Done:** `gardenStore` `stress`, `canDie`, `stressOf`, `stressStep` (in the quarter-day tick), `DIE_DAYS` 14;
+  `environment.ts` `stressedLook`; `PlantLook.wilt` and `layout.ts` drying by it; GardenView; Botanical
+  `PlantHealth` in Select, Scene "Plants can die"; `gardenSave` stress + days away (cap 0.6).
+- Checked in the browser (own tab, storage blocked; the owner's save read only): a plant on painted dry ground
+  reached 0.53 in 8 days, recovered to 0 in 7 after watering, died after 15 days dry again; its neighbour on normal
+  ground stayed at 0; switch Off cleared stress; Select said "Struggling · Thirsty, Too dark"; the wilted plant is
+  yellowed, smaller, fewer flowers; no console errors.
+- **Not finished / known issues:** the owner's saved global settings (Sun 24, Water 0, Wind 83) are harsh enough to
+  stress most kinds. Too dark counts below the plant's best sun, so sun just under it adds a little.
+- **Next:** simplify Construct (owner to choose what stays).
+
 ## 2026-12-10 — Death from bad conditions: planned
 
 - **Done:** plan written into GAME_DESIGN §4 with the owner's choices (14 days, all six causes, wilting only,
