@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Water spreading + Irrigate
+
+- **Done:** `envField` `chan`, `spreadWater`, `drinkField`, `paintChannel`; tick spreads after drying; `soilStep`
+  also drinks; `irrigate` brush mode (Channel / Rub out / Clear channels in the Water panel), filled-in strokes;
+  overlay channels; save; taller dock for Sun / Water / Feed / Wind panels.
+- Checked in the browser (own tab, 1280×860, storage blocked): water at one end of a 4 m channel: after 1 day 1.84
+  at 2 m along it vs 0.07 at 1 m through soil; total water conserved; a grown plant drank ~6 in 5 days; a dragged
+  channel is continuous and turns blue where water reaches; ~3 ms a tick; no console errors.
+- **Next:** variation per plant.
+
 ## 2026-12-10 — Vine merged into Plant
 
 - **Done:** `VineView` Pointer: Plant brush snaps to shapes (surface glow), a stroke starting on a shape draws a vine,

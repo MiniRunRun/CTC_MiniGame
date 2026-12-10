@@ -17,12 +17,15 @@ export interface EnvField {
    *  the global wind where a plant stands. 2 × 16 KB more. */
   windX: Float32Array;
   windZ: Float32Array;
+  /** Irrigation channels 灌溉 (Ecosystem design §7 Irrigate, 2026-12-10): 0 – 1 per cell, drawn with the Water brush's
+   *  Channel mode. Water runs along them far faster than it seeps through soil. */
+  chan: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -64,6 +67,59 @@ export function dryWater(a: Float32Array, days: number): boolean {
     changed = true;
   }
   return changed;
+}
+
+/**
+ * Water spreads 水的扩散 (Ecosystem design §3, 2026-12-10): the watered part (above 0) seeps to the cells around it,
+ * slowly through soil and fast along channels (`chan`), and into dry ground too. Painted dryness (below 0) is the soil
+ * itself and doesn't move. Conserves the water. Changes `water` in place; true if anything moved.
+ */
+const SEEP_PER_DAY = 0.6; // soil: share exchanged with the neighbours per day (spreads ~0.5 m in a week)
+const CHAN_STEPS = 40;
+const CHAN_K = 0.24; // along a channel, per step (40 steps a quarter day: about a metre a day, the length of a bed in a week)
+const tmp = new Float32Array(FIELD_N * FIELD_N);
+export function spreadWater(water: Float32Array, chan: Float32Array, days: number): boolean {
+  if (!(days > 0) || !water.some((v) => v > 0.05)) return false;
+  const base = Math.min(0.24, days * SEEP_PER_DAY) / CHAN_STEPS;
+  const N = FIELD_N;
+  for (let step = 0; step < CHAN_STEPS; step++) {
+    tmp.fill(0);
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const k = j * N + i, a = Math.max(0, water[k]);
+        // right and down neighbours; each pair once, flux from the wetter to the drier
+        if (i + 1 < N) { const m = k + 1, b = Math.max(0, water[m]); const f = (a - b) * (base + CHAN_K * Math.min(chan[k], chan[m])); tmp[k] -= f; tmp[m] += f; }
+        if (j + 1 < N) { const m = k + N, b = Math.max(0, water[m]); const f = (a - b) * (base + CHAN_K * Math.min(chan[k], chan[m])); tmp[k] -= f; tmp[m] += f; }
+      }
+    for (let k = 0; k < water.length; k++) if (tmp[k]) water[k] = Math.min(LIMIT, water[k] + tmp[k]);
+  }
+  return true;
+}
+
+/** Plants drinking 吸收: takes up to `amount` × the soft brush weight from the watered part only (never below 0). */
+export function drinkField(a: Float32Array, x: number, z: number, radius: number, amount: number) {
+  const cx = cell(x), cz = cell(z), rc = (radius / (2 * GROUND_HALF)) * FIELD_N;
+  const i0 = Math.max(0, Math.floor(cx - rc * 1.5)), i1 = Math.min(FIELD_N - 1, Math.ceil(cx + rc * 1.5));
+  const j0 = Math.max(0, Math.floor(cz - rc * 1.5)), j1 = Math.min(FIELD_N - 1, Math.ceil(cz + rc * 1.5));
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const k = j * FIELD_N + i;
+      if (a[k] <= 0) continue;
+      const w = Math.exp((-((i - cx) ** 2 + (j - cz) ** 2) / Math.max(0.25, rc * rc)) * 2);
+      a[k] = Math.max(0, a[k] - amount * w);
+    }
+}
+
+/** Channel dab: a narrow soft line piece (0 – 1), or rubbed out with a negative amount. */
+export function paintChannel(a: Float32Array, x: number, z: number, radius: number, amount: number) {
+  const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
+  for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
+    for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
+      const d = Math.hypot(i - cx, j - cz) / rc;
+      if (d >= 1) continue;
+      const k = j * FIELD_N + i;
+      a[k] = Math.max(0, Math.min(1, a[k] + amount * (1 - d * d)));
+    }
 }
 
 /** For saving: whole numbers, or null when the grid is empty. */

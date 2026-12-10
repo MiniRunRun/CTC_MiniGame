@@ -207,9 +207,10 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   const brush = useGarden((s) => s.brush);
   const g = useGarden.getState();
   const sign = brush.sign ?? 1;
+  const chan = brush.mode === "irrigate";
   const t = {
     sun: { title: "Sun brush", hint: "Sunny ground grows lush, shade grows sparse. Tall plants shade the ground behind them (shown in grey).", words: ["More sun", "Shade"], clear: "sun" },
-    water: { title: "Water brush", hint: "Wet ground grows tall and big, dry ground short and thin.", words: ["Wetter", "Drier"], clear: "water" },
+    water: { title: "Water brush", hint: "Wet ground grows tall, dry ground short. Water seeps out, dries in a week, plants drink it. Channel: a groove it runs along.", words: ["Wetter", "Drier"], clear: "water" },
     // Nutrients (Ecosystem design §3 / §7 Fertilize, 2026-12-10)
     nutr: { title: "Feed", hint: "Rich soil grows more and bigger flowers; plants use it up. Fallen plants left to rot feed it back, swept beds grow poor.", words: ["Fertilize", "Deplete"], clear: "soil" },
   }[which];
@@ -217,14 +218,18 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
     <div className="pl-float pl-shape">
       <h2>{t.title}</h2>
       <p>{t.hint}</p>
-      <div className="pl-shape-row">
-        <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>{t.words[0]}</button>
-        <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>{t.words[1]}</button>
+      <div className="pl-shape-row pl-wrap">
+        <button type="button" className={sign > 0 && !chan ? "on" : ""} onClick={() => g.setBrush({ sign: 1, mode: which })}>{t.words[0]}</button>
+        <button type="button" className={sign < 0 && !chan ? "on" : ""} onClick={() => g.setBrush({ sign: -1, mode: which })}>{t.words[1]}</button>
+        {/* Irrigate (Ecosystem design §7): draw channels that guide the water; Rub out takes them away */}
+        {which === "water" && <button type="button" className={chan && sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1, mode: "irrigate" })}>Channel</button>}
+        {which === "water" && chan && <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1, mode: "irrigate" })}>Rub out</button>}
       </div>
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
       <Slider label="Strength" value={brush.strength ?? 0.5} min={0.05} max={1} step={0.05} onChange={(strength) => g.setBrush({ strength })} format={pct} />
-      <div className="pl-shape-row">
+      <div className="pl-shape-row pl-wrap">
         <button type="button" onClick={() => g.clearField(which)}>Clear {t.clear}</button>
+        {which === "water" && <button type="button" onClick={() => g.clearField("chan")}>Clear channels</button>}
       </div>
     </div>
   );
@@ -644,7 +649,7 @@ export function Botanical() {
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />

@@ -11,6 +11,7 @@ const COLORS = {
   water: { add: [40, 130, 255], sub: [150, 100, 50] },
   nutr: { add: [70, 48, 30], sub: [235, 220, 175] }, // rich dark loam / poor pale sand
 } as const;
+const CHANNEL = [176, 182, 192], CHANNEL_WET = [30, 100, 230];
 
 /** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), as long and dark as it is
  *  strong. One LineSegments of 400 arrows (3 lines each), rewritten after each dab. */
@@ -65,7 +66,8 @@ function SunWaterOverlay() {
   const day = useGarden((s) => Math.floor(s.day));
   const plants = useGarden((s) => s.plants);
   const sunDir = useGarden((s) => s.env.sunDir);
-  const which = mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
+  // the Water brush's Channel mode (irrigate) shows the water too
+  const which = mode === "irrigate" ? "water" : mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
   const tex = useMemo(() => {
     const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
     t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -91,6 +93,13 @@ function SunWaterOverlay() {
       const v = a[i] / 50, col = v >= 0 ? c.add : c.sub;
       const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
       d.set([col[0], col[1], col[2], Math.round(Math.min(1, Math.abs(v)) * 150)], o);
+      // channels (Irrigate): a pale grey groove, blue where water runs in it
+      const ch = which === "water" ? field.chan[i] : 0;
+      if (ch > 0.05) {
+        const t = Math.min(1, ch), a0 = d[o + 3] / 255, wet = Math.min(1, Math.max(0, a[i]) / 4);
+        for (let q = 0; q < 3; q++) d[o + q] = Math.round(d[o + q] * (1 - t) + (CHANNEL[q] * (1 - wet) + CHANNEL_WET[q] * wet) * t);
+        d[o + 3] = Math.round(Math.max(a0, t * 0.85) * 255);
+      }
     }
     tex.needsUpdate = true;
   }, [which, field, tex, which === "sun" ? day : 0, which === "sun" ? plants : null, which === "sun" ? sunDir : 0]); // eslint-disable-line react-hooks/exhaustive-deps

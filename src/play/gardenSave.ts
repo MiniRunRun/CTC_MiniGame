@@ -49,7 +49,7 @@ export function startGardenSave() {
       if (s.field) {
         const water = unpackField(s.field.water);
         dryWater(water, away); // the days away dry the watered ground too
-        useGarden.setState({ field: { sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
+        useGarden.setState({ field: { sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
       }
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
@@ -61,7 +61,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

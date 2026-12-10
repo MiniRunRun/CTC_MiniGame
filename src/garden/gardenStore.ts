@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { dryWater, emptyField, paintField, paintWind, sampleField, type EnvField } from "./envField";
+import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -40,7 +40,7 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -135,7 +135,7 @@ interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "nutr" | "wind") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -301,6 +301,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   paintEnv: (x, z) =>
     set((s) => {
       const b = s.brush;
+      // Channel (Irrigate): a narrow groove a third of the brush wide; the other side of the switch rubs it out
+      if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
       if (b.mode !== "sun" && b.mode !== "water" && b.mode !== "nutr") return s;
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
       return { field: { ...s.field, v: s.field.v + 1 } };
@@ -459,7 +461,9 @@ export const useGarden = create<GardenState>((set, get) => ({
     let field = s.field;
     const stepDays = dryDays;
     if (dryDays >= 0.25) {
-      if (dryWater(s.field.water, dryDays)) field = { ...s.field, v: s.field.v + 1 };
+      const dried = dryWater(s.field.water, dryDays);
+      const spread = spreadWater(s.field.water, s.field.chan, dryDays); // seeps out, runs along channels
+      if (dried || spread) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
       plants = selfSow(plants, s, day); // also every quarter day
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
@@ -650,6 +654,8 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
 // poorer; one left to rot stays rich (and messy). Played time only, like the water.
 /** Nutrients a full-grown plant takes per day (in field units at its foot). */
 const USE_PER_DAY = 0.35;
+/** Water a full-grown plant drinks per day from watered ground at its foot (Ecosystem design §3 absorbed by plants). */
+const DRINK_PER_DAY = 1.2;
 /** Nutrients a full-grown plant's litter gives back over its whole rot. */
 const RETURN_TOTAL = 26;
 
@@ -666,6 +672,7 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
       const grown = Math.min(1, (day - p.sowDay) / (t.germinate + t.vegetative));
       if (grown <= 0) continue;
       paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
+      drinkField(s.field.water, p.x, p.z, reach, DRINK_PER_DAY * grown * days); // only the watered part
       changed = true;
     } else if (isLitter(s, p, day)) {
       const end = endOf(s, p);

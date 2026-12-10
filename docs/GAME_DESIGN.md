@@ -243,7 +243,7 @@ Every area of the ground has its own, changing environment. Plants respond to it
 
 | Property | Mechanism | Status |
 | --- | --- | --- |
-| Water | spreads, evaporates, is absorbed by plants | **partly**: painted locally, evaporates (`dryWater`); no spreading or absorption |
+| Water | spreads, evaporates, is absorbed by plants | **done**: painted locally, evaporates (`dryWater`), seeps outward (`spreadWater`, ~0.5 m a week in soil), plants drink the watered part at their foot (1.2/day when grown) |
 | Sunlight | blocked by taller and denser plants | **not yet** (global + Sun brush only) |
 | Nutrients | used up by plants, returned by decomposition | **done** (`field.nutr`, `soilStep`): a grown plant takes 0.35/day at its foot; its litter gives ~26 back over the rot; poor soil = fewer, smaller flowers, a little shorter (`nutrientLook`) |
 | Space | plants compete for it as they grow | **built** (crowding, `crowdMap`) |
@@ -292,7 +292,7 @@ the result.
 | Prune | cut plants back | **not yet** |
 | Weed | remove plants, less competition | **built** (Thin) |
 | Sweep | clear dead plants | **built** (Clean) |
-| Irrigate | guide the water's flow | **not yet** |
+| Irrigate | guide the water's flow | **done**: Water brush → Channel draws grooves (Rub out removes them); water runs along them about a metre a day; shown pale grey, blue where water is in them |
 
 Also built: a **3D | Top** view switch, Top locked straight down for planning water and planting patterns.
 

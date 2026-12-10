@@ -11,6 +11,20 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Water spreads, plants drink it, channels guide it
+
+**Choice:** a fifth field, `chan` (0 – 1, saved ×100). Every quarter day after drying, `spreadWater` moves the
+watered part (above 0) between neighbouring cells, 40 small conservative steps: soil 0.6/day in all (a patch widens
+~0.5 m in a week), plus 0.24 per step between two channel cells, so water poured into a channel runs along it about a
+metre a day. Painted dryness (below 0) is the soil and doesn't move, but water can seep into it. Grown plants drink
+1.2/day from watered ground at their foot (never below 0). Irrigate is a third mode of the Water brush, Channel (with
+Rub out and Clear channels), not its own tool; a channel stroke is filled in between pointer events. The overlay draws
+channels pale grey, blue where water is in them. The env brush panels now get the taller dock (right tools lifted).
+**Why:** the owner's Ecosystem design §3 / §7; a reason to water carefully (it spreads and is used up) and a way to
+water a long bed from one spot.
+**Alternatives considered:** directional flow along the drawn stroke (needs a direction per cell; diffusion along
+the groove reads the same at garden scale); Irrigate as its own toolbar tool (toolbar already long).
+
 ## 2026-12-10 — Vine merged into the Plant tool, brush snaps to shapes
 
 **Choice:** the Vine tool is gone. With the Plant brush, when the pointer is over a shape the green brush glow lies
