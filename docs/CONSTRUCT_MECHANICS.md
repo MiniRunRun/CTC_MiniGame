@@ -292,7 +292,7 @@ Halftone、Dither、Paint、Ink、Toon、Pixel、PS1、Airbrush 这些"画风"�
 | Sheen Color 绒面颜色 | 取色器 | Sheen 大于 0 时出现 |
 | Petal Look 花瓣质感 | 0–1 | 只在花瓣上出现 |
 
-**Pattern 图案**（只有 Natural 有）：从 **55 种**图案里选一种，也可以选 None。分组如下：
+**Pattern 图案**（只有 Natural 有）：从 **54 种**图案里选一种，也可以选 None。分组如下：
 
 | 分组 | 图案 |
 | --- | --- |
@@ -329,7 +329,7 @@ Halftone、Dither、Paint、Ink、Toon、Pixel、PS1、Airbrush 这些"画风"�
 
 | 控件 | 范围 / 选项 | 条件 |
 | --- | --- | --- |
-| Texture 纹理 | None、Along 沿长度、Up 上下，或 55 种图案之一 | |
+| Texture 纹理 | None、Along 沿长度、Up 上下，或 54 种图案之一 | |
 | Scale 密度 | 1–40 | 选的是图案时 |
 | Use as 用作 | Color 颜色 / Lines 等高线 / Glow 发光 | |
 | Amount 强度 | 0–1 | |
