@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Vines grow as they are drawn
+
+- **Done:** gardenStore `addVine(stroke, live)` returns the id, `extendVine`; VineView live vine per stroke
+  (`liveVines`, `useThrottled`, job order instead of discarding), new vine on a shape jump.
+- Checked in the browser (own tab, storage blocked): with the pen still down the vine was already on the sphere and
+  grew with the stroke (11 → 41 points); after lifting it stays, no grow-in; no console errors.
+- **Open:** painting an area with vines (owner asked "or an area?").
+
 ## 2026-12-10 — Vines strictly on surfaces
 
 - **Done:** VineView stroke only on shapes, a new vine per shape jump; `vine.ts` creep wraps edges (no hanging),

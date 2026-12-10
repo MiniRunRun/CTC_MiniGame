@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Vines grow as they are drawn
+
+**Choice:** a vine stroke on a shape makes the vine at its third point (already grown, no grow-in) and extends it
+with the stroke (`addVine(stroke, true)`, `extendVine`); while drawn it regrows at most every 90 ms (the newest
+skeleton wins, a late one still shows if nothing newer came), afterwards only once things settle, as before.
+Vines drawn the old way (with no pen held) still grow in over 4 s.
+**Why:** owner, 2026-12-10: "see it while drawing, not after lifting the pen".
+**Open:** the owner also asked about painting an area (covering a patch of a shape with vines); not built yet.
+
 ## 2026-12-10 — Vines strictly on surfaces
 
 **Choice:** a vine stroke takes points only on shapes: off a shape the pen lifts (it used to fall back to the ground

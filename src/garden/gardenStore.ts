@@ -145,7 +145,10 @@ interface GardenState {
   updateVine: (id: number, patch: Partial<GardenVine>) => void;
   removeProp: (id: number) => void;
   removeVine: (id: number) => void;
-  addVine: (stroke: number[]) => void;
+  /** `live`: drawn as the pen moves (2026-12-10), already grown, then extended by `extendVine`; returns its id. */
+  addVine: (stroke: number[], live?: boolean) => number;
+  /** The stroke of a vine being drawn, grown longer (garden space; kept in its shape's frame). */
+  extendVine: (id: number, stroke: number[]) => void;
   /** Local sun and water painted with the brushes (envField.ts), added to the global ones. */
   field: EnvField;
   paintEnv: (x: number, z: number) => void;
@@ -329,15 +332,26 @@ export const useGarden = create<GardenState>((set, get) => ({
       selProp: s.selProp === id ? null : s.selProp,
     })),
   removeVine: (id) => set((s) => ({ vines: s.vines.filter((v) => v.id !== id), selVine: s.selVine === id ? null : s.selVine })),
-  addVine: (stroke) =>
-    set((s) => {
-      const host = hostOf(stroke, s.props);
-      // Sown so that it is fully grown today on the timeline (it grows in on its own right away, VineView); the
-      // timeline still shows it growing when dragged back (owner, 2026-12-10: "the timeline is for when it's wanted").
-      const v: GardenVine = { id: Date.now() % 1e9, spec: s.seed, stroke: host ? strokeFrame(stroke, host, "local") : stroke, sowDay: s.day - VINE_DAYS, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions, born: Date.now() };
-      if (host) v.host = host.id;
-      return { vines: [...s.vines, v] };
-    }),
+  addVine: (stroke, live = false) => {
+    const s = get();
+    const host = hostOf(stroke, s.props);
+    // Sown so that it is fully grown today on the timeline (it grows in on its own right away, VineView); the
+    // timeline still shows it growing when dragged back (owner, 2026-12-10: "the timeline is for when it's wanted").
+    // A vine drawn live is shown grown as it is drawn (no grow-in after).
+    const v: GardenVine = { id: Date.now() % 1e9, spec: s.seed, stroke: host ? strokeFrame(stroke, host, "local") : stroke, sowDay: s.day - VINE_DAYS, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions };
+    if (!live) v.born = Date.now();
+    if (host) v.host = host.id;
+    set({ vines: [...s.vines, v] });
+    return v.id;
+  },
+  extendVine: (id, stroke) =>
+    set((s) => ({
+      vines: s.vines.map((v) => {
+        if (v.id !== id) return v;
+        const host = v.host !== undefined ? s.props.find((p) => p.id === v.host) : undefined;
+        return { ...v, stroke: host ? strokeFrame(stroke, host, "local") : stroke };
+      }),
+    })),
   field: emptyField(),
   paintEnv: (x, z) =>
     set((s) => {

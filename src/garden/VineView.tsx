@@ -55,6 +55,22 @@ function shownDay(v: GardenVine, start: number): number {
 const PROP_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9 });
 const PICKED_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9, emissive: "#2bff5e", emissiveIntensity: 0.25 });
 
+/** Vines being drawn right now (grown live as the stroke goes; VineView Pointer). */
+const liveVines = new Set<number>();
+
+/** The value, at most once every `ms` (the last one always comes through). */
+function useThrottled<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  const last = useRef(0);
+  useEffect(() => {
+    if (v === value) return;
+    const wait = Math.max(0, last.current + ms - Date.now());
+    const t = window.setTimeout(() => { last.current = Date.now(); setV(value); }, wait);
+    return () => window.clearTimeout(t);
+  }, [value, v, ms]);
+  return v;
+}
+
 /** The value, but only after it has stayed the same for `ms` (vines regrow once a shape stops moving). */
 function useSettled<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -127,6 +143,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     let stroke: number[] | null = null;
     let strokeObj: THREE.Object3D | null = null;
+    let liveId: number | null = null;
     let drag: { id: number; dx: number; dz: number; plane: THREE.Plane } | null = null;
     const aim = (e: PointerEvent) => {
       const r = gl.domElement.getBoundingClientRect();
@@ -210,16 +227,24 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
       const jumped = h.obj !== strokeObj && d > 0.1;
       strokeObj = h.obj;
       if (jumped) {
-        if (stroke.length >= 18) useGarden.getState().addVine(stroke);
         stroke = [...h.s];
+        liveId = null;
       } else stroke.push(...h.s);
+      // the vine shows up as it is drawn (owner, 2026-12-10): made at 3 points, then grown longer with the stroke
+      const g = useGarden.getState();
+      if (stroke.length >= 18) {
+        if (liveId === null) { liveId = g.addVine(stroke, true); liveVines.add(liveId); }
+        else g.extendVine(liveId, stroke);
+      }
       drawLine(stroke);
     };
     const up = () => {
       drag = null;
       if (!stroke) return;
-      if (stroke.length >= 18) useGarden.getState().addVine(stroke);
       stroke = null;
+      liveVines.clear();
+      liveId = null;
+      useGarden.setState({ vines: [...useGarden.getState().vines] }); // the drawn vines leave live mode
       drawLine(null);
     };
     const el = gl.domElement;
@@ -278,17 +303,28 @@ function Vine({ v }: { v: GardenVine }) {
   // 2026-12-10: "the form changes when I use Sun and Water"); the environment decides how far along it is and how
   // full and big its leaves and flowers are (vineLayout).
   const options = v.options;
-  const settledKey = useSettled(key + JSON.stringify(options), 250);
-  const grown = useSettled(v, 250);
+  // while it is being drawn it regrows as the stroke grows (at most every 90 ms), else once things settle
+  const live = liveVines.has(v.id);
+  const settledKey = useSettled(key + JSON.stringify(options), live ? 0 : 250);
+  const throttled = useThrottled(v, 90);
+  const settled = useSettled(v, 250);
+  const grown = live ? throttled : settled;
   // grown in the worker; the old skeleton stays up until the new one arrives, so nothing blinks
   const [skeleton, setSkeleton] = useState<VineSkeleton | null>(null);
+  const jobN = useRef(0), shownN = useRef(0), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
-    let live = true;
     const job = host
       ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options, groundY: -host.y }
       : { stroke: grown.stroke, props: around, seed: grown.seed, options, groundY: 0 };
-    growInWorker(job).then((sk) => { if (live) setSkeleton(sk); });
-    return () => { live = false; };
+    // the newest job's skeleton wins; an older one arriving late is still shown if nothing newer has come (so a
+    // vine drawn faster than it grows keeps showing up)
+    const job_n = ++jobN.current;
+    growInWorker(job).then((sk) => {
+      if (!alive.current || job_n < shownN.current) return;
+      shownN.current = job_n;
+      setSkeleton(sk);
+    });
   }, [grown, settledKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // the grow-in clock starts when its first skeleton arrives (not at the stroke), so it starts from nothing
   const grownAt = useRef(0);
