@@ -28,6 +28,7 @@ export const COLOR_BY = [
   { value: "piece" as const, label: "Piece 每块" },
   { value: "image" as const, label: "Image 图片" },
   { value: "direction" as const, label: "Spectrum 光谱 ⟲" },
+  { value: "texture" as const, label: "Texture 纹理" },
 ];
 
 /** What the ends of the ramp mean for each driver, to label the first and last color. */
@@ -40,6 +41,7 @@ const RAMP_ENDS: Record<ColorBy, [string, string]> = {
   piece: ["", ""],
   image: ["", ""],
   direction: ["start 起点", "end 终点 (handle)"],
+  texture: ["low 低", "high 高"],
 };
 
 /** Reads a picture file and shrinks it to at most 128 px (kept small: it is saved inside the flower's settings). */
@@ -150,6 +152,7 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
       {c.by === "piece" && build === "smooth" && <p className="hint">Piece colors need Form → Build = Pieces or Fused.</p>}
       {c.by === "image" && <ImageControls c={c} set={set} />}
       {c.by === "direction" && <SpectrumControls c={c} set={set} />}
+      {c.by === "texture" && <ColorTextureControls c={c} set={set} />}
       {showRamp && (
         <>
           <RampEditor label="Ramp" colors={c.ramp} names={names} onChange={(ramp) => set({ ramp })} />
@@ -166,7 +169,7 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
               </button>
             )}
           </div>
-          <More id="color" note={changed((c.repeat !== 1 ? 1 : 0) + (c.by === "piece" && c.spread > 0 ? 1 : 0))}>
+          <More id="color" note={changed((c.repeat !== 1 ? 1 : 0) + (c.shift ? 1 : 0) + (c.levels ? 1 : 0) + (c.by === "piece" && c.spread > 0 ? 1 : 0))}>
             <div className="presets">
               <span className="ctl-label">Colors 颜色数 ({c.ramp.length})</span>
               <button type="button" className="ghost" disabled={c.ramp.length >= 5} onClick={() => set({ ramp: [...c.ramp, c.ramp[c.ramp.length - 1]] })}>
@@ -177,6 +180,8 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
               </button>
             </div>
             <Slider label="Repeat 重复" value={c.repeat} min={1} max={6} step={0.1} format={(v) => v.toFixed(1)} onChange={(repeat) => set({ repeat })} />
+            <Slider label="Shift 偏移" value={c.shift ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(shift) => set({ shift })} />
+            <Slider label="Levels 分层" value={c.levels ?? 0} min={0} max={8} step={1} format={(v) => (v < 2 ? "smooth 平滑" : String(v))} onChange={(levels) => set({ levels: levels < 2 ? 0 : levels })} />
             {c.by === "piece" && (
               <Slider label="Spread 每块渐变" value={c.spread} min={0} max={1} step={0.01} format={pct} onChange={(spread) => set({ spread })} />
             )}
@@ -296,6 +301,23 @@ const TEX_EXTRA: { value: MaskBy | "none"; label: string }[] = [
   { value: "up", label: "Up 上下" },
 ];
 
+/** Color by texture (2026-12-10): the shared texture engine picks the spot on the ramp (scene/texture.ts). */
+const COLOR_TEX_DEFAULT: NonNullable<ColorSpec["texture"]> = { tex: "noise", scale: 6, flow: 0 };
+function ColorTextureControls({ c, set }: { c: ColorSpec; set: (patch: Partial<ColorSpec>) => void }) {
+  const t = c.texture ?? COLOR_TEX_DEFAULT;
+  const put = (patch: Partial<typeof t>) => set({ texture: { ...t, ...patch } });
+  const pattern = t.tex !== "along" && t.tex !== "up";
+  return (
+    <>
+      <PatternPicker label="Texture 纹理" value={t.tex} onChange={(tex) => tex !== "none" && put({ tex })} extra={TEX_EXTRA.filter((x) => x.value !== "none")} />
+      {pattern && !TSL[t.tex] && <Slider label="Scale 密度" value={t.scale} min={1} max={40} step={0.5} format={(v) => v.toFixed(1)} onChange={(scale) => put({ scale })} />}
+      {TSL[t.tex] && <TslControls type={t.tex} params={t.params} setParams={(params) => put({ params })} noColors />}
+      {pattern && <Slider label="Flow 流动" value={t.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => put({ flow })} />}
+      {pattern && <Slider label="Sharp 锐利" value={t.sharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(sharp) => put({ sharp })} />}
+    </>
+  );
+}
+
 /** Input 输入 (scene/texInput.ts): a mask texture, picked and tuned like Mix → Mask, that the style draws with. */
 function TexInputControls({ i, type, set }: { i: TexInputSpec; type: MaterialType; set: (patch: Partial<TexInputSpec>) => void }) {
   const pattern = i.tex !== "none" && i.tex !== "along" && i.tex !== "up";
@@ -333,6 +355,8 @@ function TexInputControls({ i, type, set }: { i: TexInputSpec; type: MaterialTyp
             <Choice label="Map 贴法" value={i.map ?? "solid"} onChange={(map) => set({ map })} options={[{ value: "solid", label: "Solid 3D 实体" }, { value: "surface", label: "Surface 沿表面" }]} />
           )}
           {pattern && <Slider label="Flow 流动" value={i.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />}
+          {pattern && <Slider label="Sharp 锐利" value={i.sharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(sharp) => set({ sharp })} />}
+          {pattern && <Slider label="Bleed 扎染渗边" value={i.bleed ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(bleed) => set({ bleed })} />}
         </>
       )}
     </>

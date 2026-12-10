@@ -139,7 +139,7 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
         u.uAnRes.value.copy(bufferSize);
         u.uWdTime.value = t * (m.userData.windSpeed ?? 1);
       }
-      for (const key of ["surfaceTime", "mixTime", "texInTime"]) {
+      for (const key of ["surfaceTime", "mixTime", "texInTime", "colorTexTime"]) {
         const c = m.userData[key] as { value: number } | undefined;
         if (c) c.value = t;
       }
@@ -171,7 +171,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       vertexColors: m.pearl.tint && !!o.vertexColors,
       color: m.pearl.tint && o.color ? o.color : "#ffffff",
     });
-    if (m.pearl.tint) applyPartColor(material, o.paint, o.size, o.bounds); // pearl uses part colors only when tinted
+    if (m.pearl.tint) applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide); // pearl uses part colors only when tinted
     turnMatcap(material);
     if (m.pearl.tint && imageOpt) {
       material.color.set("#ffffff");
@@ -242,7 +242,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
           specularIntensity: 1,
         })
       : new THREE.MeshStandardMaterial(params);
-  applyPartColor(material, o.paint, o.size, o.bounds);
+  applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide);
   if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.

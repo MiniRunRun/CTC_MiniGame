@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — One texture engine and one color mapping
+**Choice:** Pattern, Mask, Input and Color by Texture share `scene/texture.ts` (prefixed GLSL names per user); every
+ramp goes through `colorMap` (shift, levels). New fields optional, defaults change nothing.
+**Why:** three copies drifted (Sharp/Bleed only on Pattern); a fix or feature now lands everywhere, and Color by
+Texture comes almost free. Memory stays about the same.
+**Alternatives considered:** keep the copies (cheaper now, keeps drifting); one big shader per material (harder to
+stack with the existing patches).
+
 ## 2026-12-10 — Styling in four modules over the existing materials
 **Choice:** players style with Surface, Color, Rendering and Texture (play/SimpleStyle.tsx), plus Looks (recipes);
 the full editor stays under Advanced. The modules only write the existing MaterialSpec / ColorSpec; no shader was

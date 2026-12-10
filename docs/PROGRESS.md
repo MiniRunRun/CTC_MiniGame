@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-10 — One texture engine, one color mapping (P0 refactor)
+
+- **Done** (owner: "Keep going" on the P0 suggestion):
+  - New `src/scene/texture.ts`: the one texture engine (coordinates, 3D / Surface / TSL sampling, Flow, Sharp,
+    Bleed). Pattern (`surface.ts`, prefix Sp), Mix Mask (`mix.ts`, Mx) and Input (`texInput.ts`, Ti) all use it;
+    their own copies are gone.
+  - Sharp and Bleed now on Input and Mask too (Advanced editor and Lab).
+  - Shared color mapping `colorMap` (glsl.ts): ColorSpec `shift` and `levels`, used by part color, Dream, Frost,
+    Natural motion and Input. UI: Color → More → Shift / Levels.
+  - Color By "Texture": a texture picks the spot on the ramp per pixel (texInput.ts with prefix Pt, so it can sit
+    with an Input on the same part).
+- **Old saves:** all new fields are optional and default to no change.
+- **Verified:** pixel comparison of old vs new code, 65 scenes (14 patterns × solid/round, surface map,
+  sharp+bleed, bump+holes, depth+glow, TSL depth, 16 Input cases, 16 Mask cases): 0 pixels differ. Shift, Levels,
+  Texture and Texture+Input all change the picture. All 16 styles compile in the editor with no console errors;
+  tsc and build pass.
+- **Not checked by eye:** the new options in the real UI. Known edge: Image → Project with a Surface-map pattern no
+  longer uses the surface position for the image.
+- **Next:** offer Color by Texture in SimpleStyle's Color module if the owner wants it.
+
 ## 2026-12-10 — Styling in four modules
 
 - **Done** (owner: "Yes, build it", after the modular-Styling review). New `src/play/SimpleStyle.tsx`. The Construct

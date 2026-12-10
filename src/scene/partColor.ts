@@ -10,14 +10,19 @@ import * as THREE from "three";
 import type { ColorSpec } from "../plant/spec";
 import { ALONG, PART_COLOR } from "./glsl";
 import { patchShader } from "./shaderPatch";
+import { applyTexInput } from "./texInput";
+import { TEX_INPUT_DEFAULT } from "../plant/spec";
 
 // image (6) is drawn by surface.ts; Dream treats it like facing.
-const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5, image: 6, direction: 7 } as const;
+// texture (8) is drawn per pixel by texInput.ts (prefix "Pt"); Dream and Frost treat it like facing.
+const BY = { part: 0, along: 1, up: 2, facing: 3, noise: 4, piece: 5, image: 6, direction: 7, texture: 8 } as const;
 
 export interface PartColorUniforms {
   uPcRamp: { value: THREE.Color[] };
   uPcN: { value: number };
   uPcRepeat: { value: number };
+  uPcShift: { value: number };
+  uPcLevels: { value: number };
   uPcSpread: { value: number };
   uPcScale: { value: number };
   uPcBy: { value: number };
@@ -40,6 +45,8 @@ export function partColorUniforms(c: ColorSpec, size: number, bounds?: THREE.Sph
     uPcRamp: { value: ramp },
     uPcN: { value: Math.max(2, Math.min(5, c.ramp.length)) },
     uPcRepeat: { value: c.repeat },
+    uPcShift: { value: c.shift ?? 0 },
+    uPcLevels: { value: c.levels ?? 0 },
     uPcSpread: { value: c.spread },
     uPcScale: { value: 2.5 / Math.max(size, 0.02) },
     uPcBy: { value: BY[c.by] },
@@ -94,7 +101,7 @@ const PIECE_PIXEL_FRAG = /* glsl */ `
 #ifdef NM_FLOW
   if (uNmTime > 0.0) {
     float nmRaw = pcRaw - uNmTime * 0.12;
-    pcCol = rampColor(pingpong(1.0 - abs(fract(nmRaw * 0.5) * 2.0 - 1.0), uPcRepeat));
+    pcCol = partColor(1.0 - abs(fract(nmRaw * 0.5) * 2.0 - 1.0));
   }
 #endif
   diffuseColor.rgb *= pcCol;
@@ -106,7 +113,14 @@ const PIECE_PIXEL_FRAG = /* glsl */ `
  * Makes a three.js built-in material (MeshStandardMaterial, MeshMatcapMaterial) take its colors from the part's
  * ramp. Turns vertex colors on, since the ramp result travels in vColor. Does nothing for by = "part".
  */
-export function applyPartColor(material: THREE.Material, c: ColorSpec, size: number, bounds?: THREE.Sphere) {
+export function applyPartColor(material: THREE.Material, c: ColorSpec, size: number, bounds?: THREE.Sphere, round = false) {
+  if (c.by === "texture") {
+    // Color by texture: the texture engine's value picks the spot on the ramp, per pixel — the same code as a style's
+    // Input → Color (texInput.ts), with its own prefix so a part can have both.
+    const t = c.texture ?? { tex: "noise" as const, scale: 6, flow: 0 };
+    applyTexInput(material, { ...TEX_INPUT_DEFAULT, ...t, use: "color", amount: 1, invert: false }, c, size, bounds, round, "Pt");
+    return;
+  }
   if (c.by === "part" || c.by === "image") return;
   const u = partColorUniforms(c, size, bounds);
   (material as THREE.MeshStandardMaterial).vertexColors = true;

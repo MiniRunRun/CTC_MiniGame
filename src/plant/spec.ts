@@ -178,7 +178,7 @@ export function buildPreset(preset: BuildPreset, part: PartName): { build: Parti
  *   piece  = each piece starts at its own random spot, with a gradient across it (Build = Pieces)
  *   image  = a small picture wrapped onto the part as visible pixels (scene/surface.ts); no picture yet → the ramp
  */
-export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece" | "image" | "direction";
+export type ColorBy = "part" | "along" | "up" | "facing" | "noise" | "piece" | "image" | "direction" | "texture";
 
 export interface ColorSpec {
   by: ColorBy;
@@ -193,6 +193,11 @@ export interface ColorSpec {
   dir: [number, number, number];
   // shape 按形状 = straight across the part's shape (position); facing 按朝向 = by which way the surface faces (normal)
   dirBy: "shape" | "facing";
+  // Shared color mapping (2026-12-10, every ramp: part color, Dream, Frost, Input, color by texture):
+  shift?: number; // 0 – 1, slides the colors along the ramp (missing = 0)
+  levels?: number; // 0 = smooth, 2 – 8 = that many flat bands (missing = 0)
+  // by = "texture": the spot on the ramp comes from a texture (the shared texture engine, scene/texture.ts)
+  texture?: { tex: MaskBy; scale: number; params?: Record<string, number[]>; map?: "solid" | "surface"; flow: number; sharp?: number; bleed?: number };
 }
 
 /** Ramp presets (from the user's references). */
@@ -470,6 +475,8 @@ export interface TexInputSpec {
   invert: boolean;
   lines: number; // 2 – 30 contour lines over 0–1
   color: string; // lines color
+  sharp?: number; // 0 – 1, soft → hard edge (the shared texture engine, scene/texture.ts; missing = 0)
+  bleed?: number; // 0 – 1, ikat-smeared edges (missing = 0)
 }
 
 export const TEX_INPUT_DEFAULT: TexInputSpec = {
@@ -737,6 +744,8 @@ export interface MixSpec {
   flow: number; // 0 – 1, the mask drifts through the part
   blend: "cut" | "mix" | "add" | "multiply";
   maskMap?: "solid" | "surface"; // pattern masks: solid 3D 实体 or along the surface 沿表面 (missing = solid)
+  maskSharp?: number; // 0 – 1, soft → hard mask texture (scene/texture.ts; missing = 0)
+  maskBleed?: number; // 0 – 1, ikat-smeared mask texture (missing = 0)
 }
 
 export interface PartSpec<S> {

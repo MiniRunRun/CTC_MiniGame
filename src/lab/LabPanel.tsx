@@ -131,6 +131,8 @@ export function MaskControls({ mix, set }: { mix: ReturnType<typeof useLab.getSt
           ]}
         />
         {pattern && <Slider label="Flow 流动" value={mix.flow} min={0} max={1} step={0.01} format={pct} onChange={(flow) => set({ flow })} />}
+        {pattern && <Slider label="Sharp 锐利" value={mix.maskSharp ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(maskSharp) => set({ maskSharp })} />}
+        {pattern && <Slider label="Bleed 扎染渗边" value={mix.maskBleed ?? 0} min={0} max={1} step={0.01} format={pct} onChange={(maskBleed) => set({ maskBleed })} />}
       </More>
     </>
   );

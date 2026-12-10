@@ -37,6 +37,16 @@ float pingpong(float t, float repeat) {
 }
 float wrap01(float t) { float x = mod(t, 2.0); return x > 1.0 ? 2.0 - x : x; }
 #endif
+#ifndef GLSL_COLOR_MAP
+#define GLSL_COLOR_MAP
+// The shared color mapping (ColorSpec shift / levels), applied to the spot on a ramp after Repeat, by every ramp:
+// shift slides it along (folding back at the ends, so no seam), levels > 1 cuts it into that many flat bands.
+float colorMap(float t, float shift, float levels) {
+  if (shift > 0.0) t = wrap01(t + shift);
+  if (levels > 1.5) t = min(floor(t * levels), levels - 1.0) / (levels - 1.0);
+  return t;
+}
+#endif
 `;
 
 /**
@@ -71,7 +81,7 @@ ${PINGPONG}
 #define GLSL_PART_COLOR
 uniform vec3 uPcRamp[5];
 uniform vec3 uPcDir, uPcCenter;
-uniform float uPcN, uPcRepeat, uPcSpread, uPcScale, uPcDirBy, uPcRadius;
+uniform float uPcN, uPcRepeat, uPcSpread, uPcScale, uPcDirBy, uPcRadius, uPcShift, uPcLevels;
 uniform int uPcBy;
 ${rampN("uPcRamp", "uPcN")}
 float partRaw(float along, vec2 piece, vec3 objN, vec3 objP, float facing) {
@@ -84,7 +94,7 @@ float partRaw(float along, vec2 piece, vec3 objN, vec3 objP, float facing) {
     : dot(objN, uPcDir) * 0.5 + 0.5;                          // by which way the surface faces
   return 1.0 - facing;
 }
-vec3 partColor(float raw) { return rampColor(pingpong(clamp(raw, 0.0, 1.0), uPcRepeat)); }
+vec3 partColor(float raw) { return rampColor(colorMap(pingpong(clamp(raw, 0.0, 1.0), uPcRepeat), uPcShift, uPcLevels)); }
 #endif
 `;
 

@@ -34,7 +34,7 @@ const VERT_FLOW = /* glsl */ `
     float nmFacing = abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz)));
     float nmRaw = partRaw(aAlong, aPiece, normalize(objectNormal), position, nmFacing) - uNmTime * 0.12;
     float nmTri = 1.0 - abs(fract(nmRaw * 0.5) * 2.0 - 1.0); // mirrored: equals raw at time 0, never jumps
-    vColor.rgb = rampColor(pingpong(nmTri, uPcRepeat));
+    vColor.rgb = partColor(nmTri);
   }
 #endif
 }

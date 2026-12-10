@@ -276,14 +276,18 @@ Title → Construct（一排我的花）
 
 | 控件 | 选项 / 范围 | 条件 / 说明 |
 | --- | --- | --- |
-| Color By 颜色依据 | Part 部件色 / Along 沿长度 / Up 上下 / Facing 朝向 / Noise 噪声 / Piece 每块 / Image 图片 / Spectrum 光谱 | 颜色按什么来分布 |
+| Color By 颜色依据 | Part 部件色 / Along 沿长度 / Up 上下 / Facing 朝向 / Noise 噪声 / Piece 每块 / Image 图片 / Spectrum 光谱 / Texture 纹理 | 颜色按什么来分布。Texture（2026-12-10 起）：选一个纹理（和 Mask、Input 同一套 54 种），每个像素按纹理的值取色带上的颜色 |
 | Ramp 色带 | 2–5 个颜色，可以加减 | 从起点到终点的渐变 |
 | Repeat 重复 | 1–6 | 色带来回重复几次，形成条纹或等高环（在 "More" 折叠区里） |
+| Shift 偏移 | 0–100% | 把颜色沿色带滑动（More 里；2026-12-10 起，所有色带通用：部件色、Dream、Frost、Input、Texture） |
+| Levels 分层 | 平滑 / 2–8 | 把渐变切成几块纯色（More 里；同上，所有色带通用） |
 | Spread 每块渐变 | 0–100% | 只在 Piece 时出现：0 = 每块一个纯色，1 = 每块都有完整的渐变 |
 | Follow 依据 | Across shape 按形状 / Facing 按朝向 | 只在 Spectrum 时出现 |
 | Image 图片 | 上传一张图 | 只在 Image 时出现；图片会缩到 128 px 以内 |
 | Pixels 像素 | 4–128 | 同上：越少越像马赛克 |
 | Mapping 贴法 | Wrap 包裹 / Project 三向投影 | 同上 |
+
+纹理引擎（2026-12-10 起）：Pattern、Mix 的 Mask、Input 和 Color By Texture 用同一份纹理代码（`src/scene/texture.ts`），所以 Sharp 锐利 / Bleed 扎染渗边 现在 Input 和 Mask 也有。
 
 选 Piece 但构造方式是 Smooth 时没有效果。代码里有一句提示，但玩家网站隐藏了所有提示（见第 9 节）。
 
