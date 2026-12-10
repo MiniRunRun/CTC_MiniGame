@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Care layer 2: chance sprouting, crowding, Thin
+
+- **Done:** `gardenStore.ts`: `sproutChance` (from the water there) in `sow`, closer sowing (SOW_CLOSEST 0.35),
+  `crowdMap` (cached per plants / kinds / whole day), `thin`. `environment.ts crowdLook` applied in `GardenView`.
+  Player garden: **Thin** tool after Plant with its panel; the Plant panel shows the sprout chance at the global water.
+- Checked in the browser (own tab, storage blocked): 300 seeds at water 50 → 121 came up (40 %); 30 thinned dabs took
+  average crowding 0.42 → 0.01; no console errors. With the owner's current garden water near 0, sowing yields about
+  1 in 10.
+- **Not finished / known issues:** the look difference between crowded and thinned plants was not judged by eye (the
+  test seed was a dense ground cover). Failed seeds leave no trace. Pulled seedlings vanish (dead material is next).
+- **Next:** dead material stays until cleaned; maybe self-sowing.
+
 ## 2026-12-10 — Care as the picture: plan, water dries, Top view
 
 - **Done:**

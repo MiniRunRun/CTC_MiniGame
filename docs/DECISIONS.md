@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Care layer 2: seeds come up by chance, crowding, Thin
+
+**Choice:** in the garden, each sown seed comes up with a chance set by the water where it lands (40 % at 50, 10–85 %);
+the ones that don't are simply not added. Seeds may land at 35 % of the spacing (was 80 %). A plant's crowding (sum of
+1 − d / reach over neighbours standing that day, reach 1.5 × spacing) weakens its look. A new **Thin** tool pulls the
+most crowded plant under the brush per dab, and does nothing once the patch has room.
+**Why:** the professor: most seeds sown straight in the ground don't sprout, and a good gardener thins so the rest
+grow strong. Tying sprouting to water links it to layer 1; Thin gives care a visible reward.
+**Alternatives considered:** a fixed 25 % chance (too harsh with 3 seeds a dab, and ignores watering); showing
+seeds that failed (nothing to see yet); Thin choosing at random (crowding is what a gardener judges).
+Side effect: beds sown densely before now count as crowded and look a little weaker.
+
 ## 2026-12-10 — Care as the picture: watered ground dries, a locked Top view
 
 **Choice:** following the professor's critique, the garden should show how it was cared for. The plan, in layers, is

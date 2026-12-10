@@ -22,9 +22,9 @@ import Props, { Vines } from "./VineView";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
-import { lookOf, saturationOf, swayOf } from "../plant/environment";
+import { crowdLook, lookOf, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -234,7 +234,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z)));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
-  const look = useMemo(() => lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), [here, p.rot, localSun, localWater, resp]);
+  // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
+  const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
+  const look = useMemo(() => crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), [here, p.rot, localSun, localWater, resp, crowd]);
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({
@@ -391,6 +393,7 @@ function Bed() {
     const g = useGarden.getState();
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
+    else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed

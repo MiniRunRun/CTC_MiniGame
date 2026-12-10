@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { dryWater, emptyField, paintField, paintWind, type EnvField } from "./envField";
+import { dryWater, emptyField, paintField, paintWind, sampleField, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -32,7 +32,7 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
+export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -151,6 +151,8 @@ interface GardenState {
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
   sow: (cx: number, cz: number) => void;
   erase: (cx: number, cz: number) => void;
+  /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
+  thin: (cx: number, cz: number) => void;
   clear: () => void;
   setEnv: (patch: Partial<Environment>) => void;
   setBrush: (patch: Partial<Brush>) => void;
@@ -356,15 +358,21 @@ export const useGarden = create<GardenState>((set, get) => ({
       const cycle = kindInfo(s.seed, s.env).cycle * (s.brush.spread ?? 1);
       const dab = s.day + Math.random() * cycle * 0.12;
       const added: GardenPlant[] = [];
+      // Seeds may land close (care as the picture, 2026-12-10: crowded plants grow weak, so thinning matters); only
+      // the same spot is refused (35 % of the spacing; was 80 %, which kept every plant apart).
       const room = (x: number, z: number) =>
-        living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * 0.8);
-      for (let tries = 0; tries < s.brush.density * 6 && added.length < s.brush.density; tries++) {
+        living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * SOW_CLOSEST ** 2);
+      let placed = 0;
+      for (let tries = 0; tries < s.brush.density * 6 && placed < s.brush.density; tries++) {
         if (living.length >= MAX_PLANTS) break;
         const a = Math.random() * Math.PI * 2;
         const r = s.brush.radius * Math.sqrt(Math.random());
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room(x, z)) continue;
+        placed++;
+        // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
+        if (Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
         const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12, staggered: true };
         added.push(p);
         living.push(p);
@@ -385,6 +393,22 @@ export const useGarden = create<GardenState>((set, get) => ({
       const vines = s.vines.some(near) ? s.vines.filter((v) => !near(v)) : s.vines;
       if (plants.length === s.plants.length && vines === s.vines) return s;
       return { plants, vines, selVine: vines.some((v) => v.id === s.selVine) ? s.selVine : null };
+    }),
+  thin: (cx, cz) =>
+    set((s) => {
+      // The most crowded plant standing under the brush, if it is crowded at all; ties: the smaller one. Pulling
+      // stops by itself once the patch has room, so dragging over a thinned bed does nothing more.
+      const crowd = crowdMap(s);
+      const r2 = s.brush.radius ** 2;
+      let worst: GardenPlant | null = null, most = THIN_FROM;
+      for (const p of s.plants) {
+        if (!isAlive(s, p, s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2) continue;
+        const c = (crowd.get(p.id) ?? 0) + (1.1 - p.scale) * 0.1;
+        if (c > most) { most = c; worst = p; }
+      }
+      if (!worst) return s;
+      const id = worst.id;
+      return { plants: s.plants.filter((p) => p.id !== id), selected: s.selected.filter((x) => x !== id) };
     }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
@@ -507,4 +531,42 @@ export const GROUND_RADIUS = GROUND_HALF * Math.SQRT2;
 export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
   const host = v.host !== undefined ? props.find((p) => p.id === v.host) : undefined;
   return host ? strokeFrame(v.stroke, host, "world") : v.stroke;
+}
+
+// ── Care as the picture, layer 2 (2026-12-10): chance sprouting, crowding, thinning ──────────────────────────────
+/** Seeds closer than this × their spacing are refused (the same spot). */
+const SOW_CLOSEST = 0.35;
+/** Chance a seed comes up, from the water where it lands (global + painted): 40 % at 50, 10 % dry, 85 % soaked. */
+export function sproutChance(water: number): number {
+  return Math.max(0.1, Math.min(0.85, 0.4 + ((water - 50) / 50) * 0.45));
+}
+const CROWD_REACH = 1.5;
+/** Thin pulls only plants at least this crowded. */
+const THIN_FROM = 0.15;
+
+/**
+ * How crowded each standing plant is (0 = room all round, 1+ = hemmed in): for each neighbour standing the same day
+ * and nearer than CROWD_REACH × the larger of their two spacings, 1 − distance / reach is added. (Roots and leaves
+ * reach further than the sowing gap, so even a bed sown at the old 80 % gap is a little crowded.) Cached per plants list, kinds
+ * and whole day, so every plant reading it costs one lookup. Rounded to 0.05 so tiny changes don't redraw plants.
+ */
+let crowdCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: number; map: Map<number, number> } | null = null;
+export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
+  const day = Math.floor(s.day);
+  if (crowdCache && crowdCache.plants === s.plants && crowdCache.kinds === s.kinds && crowdCache.day === day) return crowdCache.map;
+  const up = s.plants.filter((p) => s.kinds[p.kind] && isAlive(s, p, day));
+  const gap = up.map((p) => spacingOf(s.kinds[p.kind]));
+  const sum = new Float32Array(up.length);
+  for (let i = 0; i < up.length; i++)
+    for (let j = i + 1; j < up.length; j++) {
+      const r = Math.max(gap[i], gap[j]) * CROWD_REACH;
+      const d = Math.hypot(up[i].x - up[j].x, up[i].z - up[j].z);
+      if (d >= r) continue;
+      const w = 1 - d / r;
+      sum[i] += w; sum[j] += w;
+    }
+  const map = new Map<number, number>();
+  up.forEach((p, i) => map.set(p.id, Math.round(Math.min(2, sum[i]) * 20) / 20));
+  crowdCache = { plants: s.plants, kinds: s.kinds, day, map };
+  return map;
 }

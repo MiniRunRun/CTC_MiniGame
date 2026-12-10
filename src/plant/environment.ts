@@ -98,6 +98,25 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
   };
 }
 
+/**
+ * Crowding (care as the picture, layer 2, 2026-12-10): a hemmed-in plant (crowd 1 = about one neighbour on top of it,
+ * see garden/gardenStore.ts crowdMap) grows weak: smaller and fewer flowers, thinner, a little taller (reaching for
+ * light), leaves smaller. Thinning its neighbours gives the look back. Capped at crowd 1.5.
+ */
+export function crowdLook(look: PlantLook, crowd: number): PlantLook {
+  const c = Math.max(0, Math.min(1.5, crowd));
+  if (!c) return look;
+  return {
+    ...look,
+    flower: look.flower * (1 - 0.3 * c),
+    vigor: look.vigor * (1 - 0.35 * c),
+    thick: look.thick * (1 - 0.3 * c),
+    leaf: look.leaf * (1 - 0.2 * c),
+    height: look.height * (1 + 0.1 * c),
+    leafDroop: look.leafDroop + 8 * c,
+  };
+}
+
 /** 1 at the optimum, 0.8 at the min / max, falling to 0 at 30 beyond them. */
 export function rangeFit(r: Range3, v: number): number {
   const [lo, opt, hi] = r;

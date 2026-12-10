@@ -230,9 +230,14 @@ Built up in layers; each one ships on its own.
    - **Top view** (2026-12-10): a locked view from straight above, for planning water and planting in patterns (the
      professor: irrigation is planned from above; a fixed view lets people make pictures, almost pixel art).
 2. **Care leaves traces.**
-   - Sowing by chance: only some seeds sprout (about a quarter when sown straight in the ground).
-   - **Thin 疏苗** brush: pull the weaker seedlings; thinned spots grow fewer but stronger plants with bigger flowers,
-     crowded ones stay thin with small flowers.
+   - **Sowing by chance** (built 2026-12-10): a seed comes up with a chance from the water where it lands (global +
+     painted): 40 % at 50, 10 % bone dry, 85 % soaked. Watering before sowing pays off. The Plant brush panel says
+     the chance there.
+   - **Crowding** (built 2026-12-10): seeds may now land close (35 % of the spacing; was 80 %). Each plant counts its
+     neighbours within 1.5 × spacing; a crowded plant grows smaller and fewer flowers, a thinner stem, smaller and
+     droopier leaves, a little taller (`environment.ts crowdLook`).
+   - **Thin 疏苗** brush (built 2026-12-10): each dab pulls the most crowded plant under it, until the rest have
+     room; the ones left get their full look back.
    - Dead material stays where it fell (dry leaves, fallen stems, petals) until the player cleans it; **Clean**
      becomes care, not only an eraser.
    - Self-sowing: flowers left alone drop seed around them, so a neglected patch fills up and goes wild.

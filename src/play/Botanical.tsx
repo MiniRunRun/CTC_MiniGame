@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { isAlive, kindInfo, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, sproutChance, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -98,7 +98,7 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
+type Tool = "plant" | "select" | "clean" | "thin" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add }: { add: string }) {
@@ -284,7 +284,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape", sun: "sun", water: "water", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", shape: "shape", sun: "sun", water: "water", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -331,6 +331,7 @@ const BRUSH_DEFAULT = { radius: 0.6, density: 3, spread: 1 };
 const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
+  const water = useGarden((s) => s.env.water);
   const setBrush = useGarden((s) => s.setBrush);
   // the plant cap (gardenStore MAX_PLANTS) counts plants standing now and seeds still to come up, like sow does
   const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
@@ -361,8 +362,23 @@ function BrushPanel({ sow }: { sow: boolean }) {
         {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
+        {sow && <p className="pl-brush-count">Not every seed comes up: about {Math.round(sproutChance(water) * 10)} in 10 here, more on watered ground.</p>}
         {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
+    </div>
+  );
+}
+
+/** Thin 疏苗 (care as the picture, layer 2, 2026-12-10): drag over a patch and the most crowded seedlings are pulled,
+ *  one per dab, until the rest have room; the ones left grow stronger (plant/environment.ts crowdLook). */
+function ThinPanel() {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  return (
+    <div className="pl-float pl-tool-panel">
+      <h2>Thin</h2>
+      <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers.</p>
+      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );
 }
@@ -603,9 +619,9 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "select", "clean", "sun", "water", "wind", "prop", "vine", "shape"] as const).map((t) => (
+          {(["plant", "thin", "select", "clean", "sun", "water", "wind", "prop", "vine", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", select: "Select", clean: "Clean", sun: "Sun", water: "Water", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ plant: "Plant", thin: "Thin", select: "Select", clean: "Clean", sun: "Sun", water: "Water", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -628,6 +644,7 @@ export function Botanical() {
           )}
           {tool === "select" && <Inspector />}
           {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
+          {tool === "thin" && <ThinPanel />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
