@@ -145,6 +145,8 @@ interface GardenState {
   /** Light 光影 of the garden view (looks only; not part of the environment the plants live in). */
   light: GardenLight;
   setLight: (patch: Partial<GardenLight>) => void;
+  /** Styling only while in bloom (garden/bloomStyle.ts); off = always, as before 2026-12-10. */
+  bloomOnly: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -324,6 +326,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   removeShape: (id) => set((s) => ({ shapes: s.shapes.filter((x) => x.id !== id) })),
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
+  bloomOnly: true,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
   editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
   setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),

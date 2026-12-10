@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Ecosystem design saved; Styling only in bloom
+
+- **Done:** owner's Ecosystem System design saved in `GAME_DESIGN.md` (replaces "Care as the picture"; status per
+  item; build order). New `garden/bloomStyle.ts` (inBloom, bloomDay, quietParts); `GardenView` picks the parts by
+  bloom; `SeedWarmup` warms both looks; `gardenStore.bloomOnly`; Scene panel in the player garden (was empty).
+- Checked in the browser (own tab, storage blocked): the owner's Pearl species, two plants side by side: before bloom a
+  plain mauve stem; in bloom pearl chrome; In bloom / Always switch works; no console errors.
+- **Not finished / known issues:** the switch is instant (no fade). Plants in Select / Species previews are not
+  affected (they show the Styling).
+- **Next:** nutrients + decomposition + Fertilize (design build order 2).
+
 ## 2026-12-10 — Care layer 2: self-sowing
 
 - **Done:** `gardenStore.ts selfSow` (run in `tick` every quarter day), `GardenPlant.sowed` / `wild`.

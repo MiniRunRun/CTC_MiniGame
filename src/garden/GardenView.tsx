@@ -23,6 +23,7 @@ import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
+import { bloomDay, inBloom, quietParts } from "./bloomStyle";
 import { crowdLook, lookOf, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
@@ -129,9 +130,11 @@ function SeedWarmup() {
   const specs = useMemo(() => {
     const { timing, cycle } = kindInfo(seed, env);
     const parts = gardenParts(seed.parts);
-    return [0, timing.life * 0.3, timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
+    // quiet look at the other ages, the Styling in bloom (bloomStyle.ts)
+    const quiet = gardenParts(quietParts(seed.parts));
+    return [0, timing.life * 0.3, bloomDay(timing), timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
       ...seed,
-      parts,
+      parts: inBloom(timing, day) ? parts : quiet,
       growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
     }));
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -238,7 +241,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
   const look = useMemo(() => crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), [here, p.rot, localSun, localWater, resp, crowd]);
-  const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
+  // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
+  const styled = useGarden((s) => !s.bloomOnly || inBloom(timing, s.day - p.sowDay));
+  const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,

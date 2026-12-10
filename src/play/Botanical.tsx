@@ -370,6 +370,19 @@ function BrushPanel({ sow }: { sow: boolean }) {
   );
 }
 
+/** Scene: when the plants wear their Styling (garden/bloomStyle.ts). */
+function ScenePanel() {
+  const bloomOnly = useGarden((s) => s.bloomOnly);
+  return (
+    <>
+      <h2>Scene</h2>
+      <Choice label="Styling shows" value={bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v === "bloom" })}
+        options={[{ value: "bloom", label: "In bloom" }, { value: "always", label: "Always" }]} />
+      <p>{bloomOnly ? "Plants stay plain while they grow and burst into their Styling when they flower." : "Plants wear their Styling all their life."}</p>
+    </>
+  );
+}
+
 /** Thin 疏苗 (care as the picture, layer 2, 2026-12-10): drag over a patch and the most crowded seedlings are pulled,
  *  one per dab, until the rest have room; the ones left grow stronger (plant/environment.ts crowdLook). */
 function ThinPanel() {
@@ -639,7 +652,7 @@ export function Botanical() {
             <div className="pl-float pl-side-panel">
               {side === "species" && <SpeciesPanel />}
               {side === "light" && <LightPanel />}
-              {side === "scene" && <h2>Scene</h2>}
+              {side === "scene" && <ScenePanel />}
               {side === "time" && <TimePanel />}
             </div>
           )}

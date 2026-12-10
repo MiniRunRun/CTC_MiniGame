@@ -211,49 +211,118 @@ the plants and their soft shadows.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
-## Care as the picture / 照料即画面 (plan, 2026-12-10)
+## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 
-From the professor's critique (owner's recording, 2026-12-10): the garden should become *an image of how you care*.
-Two players with the same seeds should end up with gardens you can tell apart, one tidy and one left to go wild.
-Today care is mostly global sliders, so gardens come out alike. Three things make care show:
-care is **local** (it happens somewhere), it **adds up and fades** over time, and its **result is visible**.
+Replaces the "Care as the picture" plan (written the same day from the professor's critique). Status per item at
+the end of each section: **built**, **partly**, or **not yet**.
 
-Built up in layers; each one ships on its own.
+### 1. Core concept
+Caretaking as a medium for visual expression. Players make a unique garden by caring for plants, not by directly
+controlling the plants' final form.
 
-1. **Care is painted on the ground (local).** Low-resolution grids over the bed (64 × 64, `garden/envField.ts`):
-   water, sun / shade, wind. Each plant reads the cell it stands on instead of only the global value.
-   - Already built (2026-12-09 / 10): Sun, Water and Wind brushes; the painted field shows on the ground while a
-     brush is in hand; the plant's look follows it (`plant/environment.ts lookOf`).
-   - **Water dries out** (2026-12-10): watered ground loses its extra water over garden days (half in about a week),
-     including the days away. Care has to be repeated, so a well-tended bed and a forgotten one drift apart.
-     Painted dryness and shade stay (they are like the soil and the trees).
-   - **Top view** (2026-12-10): a locked view from straight above, for planning water and planting in patterns (the
-     professor: irrigation is planned from above; a fixed view lets people make pictures, almost pixel art).
-2. **Care leaves traces.**
-   - **Sowing by chance** (built 2026-12-10): a seed comes up with a chance from the water where it lands (global +
-     painted): 40 % at 50, 10 % bone dry, 85 % soaked. Watering before sowing pays off. The Plant brush panel says
-     the chance there.
-   - **Crowding** (built 2026-12-10): seeds may now land close (35 % of the spacing; was 80 %). Each plant counts its
-     neighbours within 1.5 × spacing; a crowded plant grows smaller and fewer flowers, a thinner stem, smaller and
-     droopier leaves, a little taller (`environment.ts crowdLook`).
-   - **Thin 疏苗** brush (built 2026-12-10): each dab pulls the most crowded plant under it, until the rest have
-     room; the ones left get their full look back.
-   - **Dead material stays** (built 2026-12-10): a plant that died or was pulled with Thin leaves fallen stems, dry
-     leaves and (if it flowered) a few faded petals where it stood, sized by how far it had grown, until **Clean**
-     sweeps them away (`garden/Litter.tsx`). Clean becomes care, not only an eraser. The timeline before a cleaning
-     still shows the remains.
-   - **Self-sowing 自播** (built 2026-12-10): a plant that flowered and set seed drops 3–6 seeds within 3 × its
-     spacing when it dies; each comes up by the sowing chance (water there), 5–30 days later. Left alone, a patch fills
-     in and goes wild, up to the garden's plant limit. Clean over it before they come up sweeps the seed away.
-   - The ground remembers: often-watered ground darker, often-walked or weeded ground shows a path.
-3. **Care shapes the plant.** Dry: shorter, drooping, fewer flowers, earlier. Wet and sunny and thinned: taller,
-   bigger flowers. Shaded: stems lean and stretch toward the light. Pruned: compact and bushier.
-   - The bloom is the reward: plants stay quiet most of the time, and only well-tended ones burst into the strong
-     looks when they flower (the professor: "mundane until all of a sudden it's this beautiful burst of color").
-4. **The picture (optional).** A fixed top view plus a replay of the year: "this garden's year" as one image.
+User Behavior → Environmental Changes → Biological Response → Visual Outcome
 
-Smallest version that shows the idea: layer 1 (local water and sun, Water / Shade brushes, top view), then chance
-sprouting with Thin, then dead material that stays until cleaned.
+### 2. Genetic system / 植物基因
+Construct stays. The player designs a **plant variety**, not a fixed plant model. The player controls the visual
+genes; the system derives the biological ones from the plant's structure.
+
+| Visual genetics | Biological genetics |
+| --- | --- |
+| Leaf form | Light needs |
+| Stem form | Water needs |
+| Flower structure | Growth speed |
+| Color and texture | Root range |
+| Branching | Environmental tolerance |
+| | Reproduction |
+
+Status: light and water needs and tolerance are **built** (`needsInfo`, `plant/response.ts`, from the form). Growth
+speed, root range and reproduction are **not yet**.
+
+### 3. Environmental system / 环境系统
+Every area of the ground has its own, changing environment. Plants respond to it and also change it.
+
+| Property | Mechanism | Status |
+| --- | --- | --- |
+| Water | spreads, evaporates, is absorbed by plants | **partly**: painted locally, evaporates (`dryWater`); no spreading or absorption |
+| Sunlight | blocked by taller and denser plants | **not yet** (global + Sun brush only) |
+| Nutrients | used up by plants, returned by decomposition | **not yet** |
+| Space | plants compete for it as they grow | **built** (crowding, `crowdMap`) |
+
+### 4. Biological system / 生物系统
+Each plant is an independent agent that develops from its own traits and the conditions where it stands.
+
+| Change | Plant response | Status |
+| --- | --- | --- |
+| Light direction | grows toward it | **built** (`lookOf` lean / face) |
+| Too little water | grows slower, leaves shrink | **partly** (look only, not speed) |
+| Too few nutrients | smaller, fewer flowers | **not yet** |
+| Too little space | growth held back | **built** (`crowdLook`) |
+| Good conditions | grows, flowers, reproduces | **built** |
+| Bad conditions for long | wilts and dies | **not yet**; conflicts with DECISIONS 2026-12-09 ("the environment shapes plants and doesn't shorten lives"), owner to decide |
+
+### 5. Ecological system / 生态关系
+Plants affect each other.
+
+| Mechanism | Function | Status |
+| --- | --- | --- |
+| Competition | for water, nutrients and space | **partly** (space only) |
+| Shading | tall plants shade others | **not yet** |
+| Reproduction | mature plants make seed | **built** (self-sowing, `selfSow`) |
+| Seed dispersal | seeds spread and form new communities | **built** (3 × spacing, by chance) |
+| Decomposition | dead plants break down and feed the soil | **not yet** (litter never rots) |
+
+### 6. Chance system / 随机性
+Chance is shaped by the environment, not pure randomness.
+- Seeds don't always sprout. **Built** (`sproutChance`, from the water).
+- Plants of one kind differ in growth speed, size and form. **Partly** (size and turn only).
+- Flowering time and number of flowers vary. **Not yet**.
+- Where seeds land is uncertain. **Built**.
+- A plant may not survive. **Not yet** (see 4).
+
+### 7. Caretaking system / 用户操作
+The ecosystem underneath is complex; the player's tools stay simple. Players control the conditions for growth, not
+the result.
+
+| Tool | Function | Status |
+| --- | --- | --- |
+| Sow | sow seeds | **built** (Plant) |
+| Water | add water | **built** |
+| Light | change the light | **built** (Sun brush, More sun / Shade) |
+| Fertilize | add nutrients | **not yet** |
+| Prune | cut plants back | **not yet** |
+| Weed | remove plants, less competition | **built** (Thin) |
+| Sweep | clear dead plants | **built** (Clean) |
+| Irrigate | guide the water's flow | **not yet** |
+
+Also built: a **3D | Top** view switch, Top locked straight down for planning water and planting patterns.
+
+### 8. Life cycle and visual system / 生命周期与视觉
+| State | Visual behaviour |
+| --- | --- |
+| Seed | tiny, hidden |
+| Germination | simple, restrained |
+| Growth | structure gradually richer |
+| Budding | about to open |
+| Bloom | strong color, gradients, complex texture |
+| Wilt | color fades, structure shrinks |
+| Dead | dead form stays (**built**: litter until Clean) |
+| Decomposition | slowly disappears back into the ground (**not yet**) |
+
+The current maximalist styling is concentrated in **Bloom**, for a contrast between austerity and bloom (the
+professor: "very mundane until all of a sudden it's this beautiful burst of color").
+**Built (2026-12-10, `garden/bloomStyle.ts`):** in the garden a plant is plain all its life (every part Realistic,
+in its own Form colors, no Mix B) and wears its Construct Styling only from half-way through budding to the end of
+flowering. Scene panel: "Styling shows: In bloom / Always". The switch is instant per plant for now (no fade).
+
+### 9. Emergence / 涌现
+Players start from the same seeds, ground and tools; different ways of caring slowly make different gardens. The
+garden's order, density, color, plant distribution and overall composition should come from the ecosystem and the
+player's behaviour together, not from a preset visual style.
+
+### Build order (proposed 2026-12-10)
+1. Bloom-only styling (8). 2. Nutrients + decomposition + Fertilize (3, 5, 8). 3. Shading (3, 5). 4. Water spreading
+and absorption + Irrigate (3, 7). 5. Variation per plant (6). 6. Prune (7). 7. Death from long bad conditions (4, 6),
+after the owner decides.
 
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).

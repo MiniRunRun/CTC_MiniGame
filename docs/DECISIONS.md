@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Ecosystem design adopted; Styling only in bloom
+
+**Choice:** the owner's "Digital Garden — Ecosystem System" replaces the "Care as the picture" plan in
+`GAME_DESIGN.md`, with a status per item and a build order. First item built: in the garden a plant wears its
+Construct Styling only while it blooms (from half-way through budding to the end of flowering, `bloomStyle.ts
+inBloom`); the rest of its life every part is Realistic in its own Form colors with Mix off (`quietParts`, cached so
+plants share batches). A store flag `bloomOnly` (default on, not saved) with a Scene panel switch In bloom / Always.
+The seed warm-up compiles both looks.
+**Why:** design §8 and the professor: the strong looks are a moment, the garden moves between austerity and bloom.
+**Alternatives considered:** styling only the flowers (the plant's stem and leaves would stay loud); a cross-fade
+between the looks (needs a blend in every material shader; later if the instant switch feels abrupt).
+
 ## 2026-12-10 — Care layer 2: self-sowing
 
 **Choice:** when a plant that got through half its flowering dies, it drops 3–6 seeds within 3 × its spacing; each
