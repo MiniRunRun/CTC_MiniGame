@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-09 — Research: environment to the limit vs drawing volumes
+
+- **Done:** docs/GROWTH_TOOL_RESEARCH.md compares the two options with memory estimates.
+  - Idea 1 (water → taller and bigger, sun → lusher): most feasible; about 1–1.5 MB more for the whole garden.
+  - Idea 2 (draw a volume, plants fill it): feasible with space colonization; about 0.7–1 MB per filled volume.
+    It is a new plant system, 3–5× the work.
+  - Recommended: idea 1 first, then idea 2 as a prototype that reuses its fields.
+- **Next:** owner picks; step 1 still needs its browser test.
+
 ## 2026-12-09 — Step 1: Sun / Water / Wind shape the plants (not tested in the browser yet)
 
 - **Done (code, type-checks and builds):**
