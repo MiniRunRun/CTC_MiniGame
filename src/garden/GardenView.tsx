@@ -626,8 +626,8 @@ function Bed() {
 }
 
 
-const SKY_TOP = "#9fc7ec";
-const SKY_LOW = "#eef4fa";
+const SKY_TOP = "#86b6e4";
+const SKY_LOW = "#d9e8f6";
 /** The backdrop: a vertical gradient, low colour up to 35 % of the height, then easing to the top colour (PhotoPost's
  *  plain backdrop uses the same curve). */
 function skyGradient(low: string, top: string): THREE.Texture {
@@ -677,7 +677,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
   );
   return (
     <Canvas
-      camera={{ position: [0, 3.2, 5.2], fov: 42 }}
+      camera={{ position: [0, 5.4, 8.2], fov: 42 }} // far enough to see the whole bed (2026-12-10)
       shadows
       dpr={[1, 1.5]}
       // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).

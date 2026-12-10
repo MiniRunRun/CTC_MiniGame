@@ -166,7 +166,7 @@ export function ViewSwitch({ auto = false }: { auto?: boolean }) {
       c.enableRotate = false;
       moveCamera({ polar: 0, azim: 0, dist: TOP_DISTANCE });
     } else {
-      moveCamera(saved ?? { polar: 0.9, azim: 0, dist: 6 }, () => { c.enableRotate = true; });
+      moveCamera(saved ?? { polar: 0.98, azim: 0, dist: 9.8 }, () => { c.enableRotate = true; });
       saved = null;
     }
   };

@@ -18,7 +18,8 @@ Template:
 - **Done:** GardenView `skyGradient`, `BedSlab`, `BED_DEPTH` clipping; PhotoPost `backgroundTop`.
 - Checked in the browser (own tab, storage blocked): sky blue at the top, white near the horizon; zoomed out the
   white bed's edge and side read against it; Top view shows a white square with a soft shadow along its edges; no
-  console errors. At the default camera distance the bed fills the view, so its edge shows only when zoomed out.
+  console errors. Owner could not see the bed: sky made bluer near the horizon and the camera starts farther back;
+  at the default view the white bed now reads as a clear shape on the blue.
 
 ## 2026-12-10 — Plants grow in at once
 
