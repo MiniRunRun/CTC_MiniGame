@@ -800,6 +800,7 @@ export interface PlantLook {
   leanDir: number; // ° compass direction of that lean, in the plant's own space
   sunDir: number; // ° where the sun is, in the plant's own space
   face: number; // 0 – 1, how far flower heads turn to face the sun
+  vigor: number; // × how many leaves, flowers and branches it grows (lush in the sun, sparse in the shade)
 }
 
 /** What layout / assemble need: every part's shape plus the architecture. */

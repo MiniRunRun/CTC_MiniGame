@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-09 — White garden background; local Sun and Water brushes
+**Choice:** the Botanical garden is always white (the real-time sun and night are off for now). Sun and Water
+can also be painted locally: a 64×64 field added to the global values, so the sun makes plants lush or sparse
+(more or fewer leaves, flowers and branches) and the water makes them tall and big or short and thin.
+**Why:** owner, idea 1 of docs/GROWTH_TOOL_RESEARCH.md; a white background is the look the owner wants now.
+**Alternatives considered:** idea 2, a drawn volume filled by space colonization, kept as the Shape tool
+prototype.
+
 ## 2026-12-09 — Sun, Water and Wind shape the plants instead of deciding their life
 **Choice:** the garden's Global Sun / Water / Wind become controls of how plants look, like a growing drawing tool
 (owner: "more sunlight makes larger petals, more water makes the stems thicker"). The environment no longer

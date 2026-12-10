@@ -13,6 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
+import { emptyField, paintField, type EnvField } from "./envField";
 
 export interface GardenPlant {
   id: number;
@@ -28,7 +29,7 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "look" | "select" | "shape";
+export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water";
 
 /** Shape 形状 (prototype, owner 2026-12-09, docs/GROWTH_TOOL_RESEARCH.md idea 2): a volume drawn as spheres, filled
  *  by one plant grown with space colonization (colonize.ts). `spec` = the flower it was grown with (leaves, petals). */
@@ -46,6 +47,9 @@ export interface Brush {
   radius: number; // m
   density: number; // seeds per dab
   spread: number; // 0 – 1, how staggered the start is (1 = the default stagger, 0 = everything comes up at once)
+  /** Sun / Water brushes: how much one dab adds (0 – 1 → up to ±12 per dab) and whether it adds or takes away. */
+  strength?: number;
+  sign?: 1 | -1;
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -85,6 +89,10 @@ interface GardenState {
   /** Grown shapes, and the volume being drawn (not grown yet). */
   shapes: GardenShape[];
   draft: Blob[];
+  /** Local sun and water painted with the brushes (envField.ts), added to the global ones. */
+  field: EnvField;
+  paintEnv: (x: number, z: number) => void;
+  clearField: (which: "sun" | "water") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -213,6 +221,15 @@ export const useGarden = create<GardenState>((set, get) => ({
   brush: { mode: "sow", radius: 0.6, density: 3, spread: 1 },
   shapes: [],
   draft: [],
+  field: emptyField(),
+  paintEnv: (x, z) =>
+    set((s) => {
+      const b = s.brush;
+      if (b.mode !== "sun" && b.mode !== "water") return s;
+      paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
+      return { field: { ...s.field, v: s.field.v + 1 } };
+    }),
+  clearField: (which) => set((s) => { s.field[which].fill(0); return { field: { ...s.field, v: s.field.v + 1 } }; }),
   addBlob: (b) => set((s) => ({ draft: [...s.draft, b] })),
   undoBlob: () => set((s) => ({ draft: s.draft.slice(0, -1) })),
   clearDraft: () => set({ draft: [] }),

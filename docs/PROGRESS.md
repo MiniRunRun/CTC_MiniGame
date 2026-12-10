@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-09 — White background; idea 1: environment pushed to the limit, Sun and Water brushes
+
+- **Done:**
+  - Botanical garden background is white at any hour. The real-time sun and night are off (GardenView without
+    realSun).
+  - lookOf (plant/environment.ts):
+    - water → up to 2× as tall (½× when dry), bigger leaves and flowers, thicker stems;
+    - sun → "vigor" 0.35–1.8×, which multiplies leaf count, flowers, buds and branches (layout shapedBy).
+  - Sun and Water brushes (left tools):
+    - they paint a 64×64 field (garden/envField.ts, 2 × 16 KB, saved with the garden), with More / Less, Size,
+      Strength and Clear;
+    - each plant reads the field where it stands (rounded, so strokes elsewhere don't re-render it);
+    - the field shows on the ground while the brush is in hand (garden/FieldOverlay.tsx).
+- **Measured:** 49 plants with painted sun / shade / wet / dry: frame median 16.8 ms (60 fps vsync), one dab 0.3 ms.
+  The sunny side was visibly lush, the shaded side sparse, the wet side tall, the dry side short.
+- **Not done:** growth speed from water (event log, later); the global sliders don't show the local field.
+
 ## 2026-12-09 — Prototype: Shape tool (draw a volume, a plant fills it)
 
 - **Done:** a new "Shape" tool in the Botanical garden.

@@ -3,6 +3,7 @@
 import { kindInfo, useGarden, type GardenPlant } from "../garden/gardenStore";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
+import { packField, unpackField } from "../garden/envField";
 
 const STORAGE = "ctc-player-garden-v1";
 const DAY_MS = 86_400_000;
@@ -33,6 +34,7 @@ export function startGardenSave() {
         return { ...p, sowDay: p.sowDay + r * kindInfo(kinds[p.kind], env).cycle * 0.24, cut: undefined, staggered: true };
       });
       if (Array.isArray(s.shapes)) useGarden.setState({ shapes: s.shapes });
+      if (s.field) useGarden.setState({ field: { sun: unpackField(s.field.sun), water: unpackField(s.field.water), v: 1 } });
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
   } catch {
@@ -43,7 +45,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, field: { sun: packField(g.field.sun), water: packField(g.field.water) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

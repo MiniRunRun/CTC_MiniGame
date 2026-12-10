@@ -160,8 +160,10 @@ function shapedBy(spec: PlantShapes, look: PlantLook): PlantShapes {
   const lean = Math.min(75, Math.asin(Math.min(1, Math.hypot(x, z))) / DEG);
   return {
     ...spec,
-    stem: { ...s, length: s.length * look.height, thickness: s.thickness * look.thick, lean, leanDirection: (Math.atan2(z, x) / DEG + 360) % 360 },
-    leaves: { ...spec.leaves, angle: Math.max(10, Math.min(120, spec.leaves.angle + look.leafDroop)) },
+    stem: { ...s, length: s.length * look.height, thickness: s.thickness * look.thick, branches: Math.max(1, Math.round(s.branches * look.vigor)), lean, leanDirection: (Math.atan2(z, x) / DEG + 360) % 360 },
+    leaves: { ...spec.leaves, angle: Math.max(10, Math.min(120, spec.leaves.angle + look.leafDroop)), count: Math.round(spec.leaves.count * look.vigor) },
+    sepals: { ...spec.sepals, budCount: Math.round(spec.sepals.budCount * look.vigor) },
+    architecture: { ...spec.architecture, flowers: Math.max(1, Math.round(spec.architecture.flowers * look.vigor)) },
   };
 }
 

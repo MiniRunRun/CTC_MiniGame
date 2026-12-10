@@ -17,6 +17,8 @@ import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import Shapes from "./ShapeView";
+import FieldOverlay from "./FieldOverlay";
+import { sampleField } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { lookOf, saturationOf, swayOf } from "../plant/environment";
@@ -221,7 +223,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const windAmt = swayOf(env);
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: env.windDir }), [kind, windAmt, env.windDir]);
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
-  const look = useMemo(() => lookOf(env, p.rot), [env, p.rot]);
+  // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
+  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z)));
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
+  const look = useMemo(() => lookOf(env, p.rot, { sun: localSun, water: localWater }), [env, p.rot, localSun, localWater]);
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({
@@ -378,6 +383,7 @@ function Bed() {
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
+    else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "shape") {
       // Shape brush (prototype): a sphere sitting on the ground, half the brush size
       const r = g.brush.radius * 0.5;
@@ -392,7 +398,7 @@ function Bed() {
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
-    if (last && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : 0.6)) {
+    if (last && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }
@@ -497,6 +503,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
       <Shapes />
+      <FieldOverlay />
       <SeedWarmup />
       {children}
       <Clock />

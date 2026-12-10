@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
-import GardenView, { useRealSun } from "../garden/GardenView";
+import GardenView from "../garden/GardenView";
 import { isAlive, kindInfo, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -96,7 +96,31 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean" | "shape";
+type Tool = "plant" | "select" | "clean" | "shape" | "sun" | "water";
+
+/** Sun / Water brushes (owner, 2026-12-09, idea 1): paint where it is sunnier or shadier, wetter or drier. Plants there
+ *  grow lush or sparse, tall or short (plant/environment.ts lookOf); the painted field shows on the ground. */
+function EnvBrushPanel({ which }: { which: "sun" | "water" }) {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  const sign = brush.sign ?? 1;
+  const words = which === "sun" ? ["More sun", "Shade"] : ["Wetter", "Drier"];
+  return (
+    <div className="pl-float pl-shape">
+      <h2>{which === "sun" ? "Sun brush" : "Water brush"}</h2>
+      <p>{which === "sun" ? "Sunny ground grows lush, shade grows sparse." : "Wet ground grows tall and big, dry ground short and thin."}</p>
+      <div className="pl-shape-row">
+        <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>{words[0]}</button>
+        <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>{words[1]}</button>
+      </div>
+      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+      <Slider label="Strength" value={brush.strength ?? 0.5} min={0.05} max={1} step={0.05} onChange={(strength) => g.setBrush({ strength })} format={pct} />
+      <div className="pl-shape-row">
+        <button type="button" onClick={() => g.clearField(which)}>Clear {which === "sun" ? "sun" : "water"}</button>
+      </div>
+    </div>
+  );
+}
 
 /** Shape 形状 (prototype, garden/ShapeView.tsx): draw a volume out of spheres, then grow the seed through it. */
 function ShapePanel() {
@@ -134,7 +158,7 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], field: { sun: new Float32Array(g.field.sun.length), water: new Float32Array(g.field.water.length), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
   };
   return (
@@ -144,7 +168,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape", sun: "sun", water: "water" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -449,21 +473,22 @@ export function Botanical() {
     { id: "light" as const, label: "Light" },
     { id: "time" as const, label: "Time" },
   ], []);
-  // Dark sky (real local night): the glass look tints its panels dark with light text (play.css "Glass look").
-  const dark = (useRealSun(true)?.sky ?? 1) < 0.5;
+  // White background, day light at any hour (owner, 2026-12-09): the real-time sun and dark night are off for now
+  // (GardenView realSun), so the panels stay light too.
+  const dark = false;
   return (
     <div className={["pl-screen garden", dark ? "dark" : "", side ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
-        <GardenView realSun>
+        <GardenView>
           <ViewBridge />
         </GardenView>
         <div className="pl-axes"><AxisTile /></div>
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "select", "clean", "shape"] as const).map((t) => (
+          {(["plant", "select", "clean", "sun", "water", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", select: "Select", clean: "Clean", shape: "Shape" }[t]}
+              {{ plant: "Plant", select: "Select", clean: "Clean", sun: "Sun", water: "Water", shape: "Shape" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -487,6 +512,7 @@ export function Botanical() {
           {tool === "select" && <Inspector />}
           {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
           {tool === "shape" && <ShapePanel />}
+          {(tool === "sun" || tool === "water") && <EnvBrushPanel which={tool} />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>

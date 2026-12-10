@@ -40,25 +40,31 @@ export const saturationOf = (env: Environment) => 1 + 0.45 * k(env.sun);
  * How the environment shapes one plant. `rot` = its turn about Y (radians), so world directions (sun, wind) are
  * turned into the plant's own space: an angle a in the world is a + rot in the plant (three's Y rotation).
  */
-export function lookOf(env: Environment, rot: number): PlantLook {
-  const ks = k(env.sun), kw = k(env.water);
+export function lookOf(env: Environment, rot: number, local?: { sun: number; water: number }): PlantLook {
+  // Local brushes (garden/envField.ts) add to the global sun and water where they were painted.
+  const sun = Math.max(0, Math.min(100, env.sun + (local?.sun ?? 0)));
+  const water = Math.max(0, Math.min(100, env.water + (local?.water ?? 0)));
+  const ks = k(sun), kw = k(water);
   // stem lean: pulled toward the sun, pushed downwind (a 2D sum of the two, in degrees)
   const sunA = (env.sunDir * Math.PI) / 180, windA = (env.windDir * Math.PI) / 180;
-  const sunAmt = (Math.max(0, env.sun) / 100) * SUN_LEAN, windAmt = (Math.max(0, env.wind) / 100) * WIND_LEAN;
+  const sunAmt = (sun / 100) * SUN_LEAN, windAmt = (Math.max(0, env.wind) / 100) * WIND_LEAN;
   const lx = Math.cos(sunA) * sunAmt + Math.cos(windA) * windAmt;
   const lz = Math.sin(sunA) * sunAmt + Math.sin(windA) * windAmt;
   const toLocal = (a: number) => (((a + rot) * 180) / Math.PI + 720) % 360;
+  // Pushed to the limit (owner, 2026-12-09, idea 1): water makes plants up to 2× as tall and bigger, sun makes them
+  // lush (more leaves, flowers and branches) or sparse in the shade.
   return {
-    flower: 1 + 0.45 * ks,
+    flower: 1 + 0.45 * ks + 0.15 * kw,
     open: Math.min(1, 1 + 0.5 * ks),
-    leaf: 1 + 0.3 * ks + 0.1 * kw,
+    leaf: 1 + 0.3 * ks + 0.3 * kw,
     thick: 1 + 0.6 * kw,
-    height: 1 + 0.25 * kw,
+    height: kw > 0 ? 1 + kw : 1 + 0.5 * kw,
     leafDroop: -kw * 25,
     lean: Math.min(60, Math.hypot(lx, lz)),
     leanDir: toLocal(Math.atan2(lz, lx)),
     sunDir: toLocal(sunA),
-    face: (Math.max(0, env.sun) / 100) * 0.6,
+    face: (sun / 100) * 0.6,
+    vigor: Math.max(0.35, Math.min(1.8, 1 + 0.65 * ks + 0.2 * kw)),
   };
 }
 
