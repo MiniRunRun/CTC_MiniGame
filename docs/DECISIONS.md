@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Variation per plant from its id
+
+**Choice:** each garden plant has genes made from a hash of its id (`plant/environment.ts` `genesOf`; two hashes
+summed, so most plants sit near the norm and a few stand out): height ±20 %, flower size ±16 %, vigor (how many
+flowers, leaves, branches) ±35 %, leaf size and stem thickness ±12 %, leaf droop ±8°, and pace ±18 % on germinate,
+vegetative and bud. GardenView multiplies them onto the look after sun / water / crowding / nutrients, and uses the
+varied timing for the plant and its bloom styling. Life and decline don't change, so its end, litter and
+self-sowing stay where the store puts them.
+**Why:** the owner's Ecosystem design §6: plants of one kind differ in growth, size and form, and flower at
+different times, so a sown bed doesn't look cloned.
+**Alternatives considered:** genes stored with each plant (more save data, and nothing to gain until breeding);
+varying growth speed over the whole life (every store rule that uses the life would need the per-plant timing).
+
 ## 2026-12-10 — Ground brushes switch to the Top view
 
 **Choice:** picking Sun, Water, Feed or Wind eases the camera to Top (the same 700 ms move as the 3D | Top switch);

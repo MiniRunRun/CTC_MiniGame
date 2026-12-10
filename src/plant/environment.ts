@@ -179,3 +179,44 @@ export function timingIn(t: GrowthTiming, fit: Fit): GrowthTiming {
   const keep = 0.4 + 0.6 * fit.life;
   return { ...t, bloom, life: (t.life + bloom - t.bloom) * keep, decline: t.decline * GARDEN_DECLINE * (0.5 + 0.5 * fit.life) };
 }
+
+// ── Variation 个体差异 (Ecosystem design §6 Chance, 2026-12-10) ────────────────────────────────────────────────────
+// Plants of one kind differ a little, each in its own way: how tall, how big and how many flowers, leaf size, stem
+// thickness, how its leaves hang, and when it flowers. The genes come from the plant's id, so a plant is the same
+// every time the garden opens and nothing more is saved.
+export interface Genes {
+  height: number;
+  flower: number;
+  vigor: number;
+  leaf: number;
+  thick: number;
+  droop: number; // ° added
+  /** × the days before it flowers (germinate, vegetative, bud): < 1 flowers early, > 1 late. */
+  pace: number;
+}
+const unit = (id: number, k: number) => {
+  // a small integer hash → 0 … 1
+  let h = (id * 374761393 + k * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+/** −1 … 1, bunched toward 0 (most plants are near the norm, a few stand out). */
+const spread = (id: number, k: number) => (unit(id, k) + unit(id, k + 50) - 1);
+export function genesOf(id: number): Genes {
+  return {
+    height: 1 + 0.2 * spread(id, 1),
+    flower: 1 + 0.16 * spread(id, 2),
+    vigor: 1 + 0.35 * spread(id, 3),
+    leaf: 1 + 0.12 * spread(id, 4),
+    thick: 1 + 0.12 * spread(id, 5),
+    droop: 8 * spread(id, 6),
+    pace: 1 + 0.18 * spread(id, 7),
+  };
+}
+export function variedLook(look: PlantLook, g: Genes): PlantLook {
+  return { ...look, height: look.height * g.height, flower: look.flower * g.flower, vigor: look.vigor * g.vigor, leaf: look.leaf * g.leaf, thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop };
+}
+/** Flowers earlier or later in the same life: only the days before flowering change (its life and end stay put). */
+export function variedTiming(t: GrowthTiming, g: Genes): GrowthTiming {
+  return { ...t, germinate: t.germinate * g.pace, vegetative: t.vegetative * g.pace, bud: t.bud * g.pace };
+}

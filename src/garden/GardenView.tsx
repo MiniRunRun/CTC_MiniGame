@@ -28,7 +28,7 @@ import { bloomDay, inBloom, quietParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
-import { crowdLook, lookOf, nutrientLook, saturationOf, swayOf } from "../plant/environment";
+import { crowdLook, genesOf, lookOf, nutrientLook, saturationOf, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, SHADE_SUN, shadeMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
@@ -228,7 +228,12 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const info = kindInfo(kind, env);
   const driver = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
-  const timing = useMemo(() => (p.cut === undefined ? info.timing : { ...info.timing, life: p.cut }), [info.timing, p.cut]);
+  // Variation (Ecosystem design §6): its own genes, from its id; it flowers a little earlier or later.
+  const genes = useMemo(() => genesOf(p.id), [p.id]);
+  const timing = useMemo(() => {
+    const t = variedTiming(info.timing, genes);
+    return p.cut === undefined ? t : { ...t, life: p.cut };
+  }, [info.timing, p.cut, genes]);
   // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
   // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
   const resp = useMemo(() => responseOf(kind), [kind]);
@@ -247,7 +252,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
-  const look = useMemo(() => nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), [here, p.rot, localSun, localWater, resp, crowd, nutr]);
+  const look = useMemo(() => variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   const styled = useGarden((s) => !s.bloomOnly || inBloom(timing, s.day - p.sowDay));
   const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);

@@ -274,8 +274,8 @@ Plants affect each other.
 ### 6. Chance system / 随机性
 Chance is shaped by the environment, not pure randomness.
 - Seeds don't always sprout. **Built** (`sproutChance`, from the water).
-- Plants of one kind differ in growth speed, size and form. **Partly** (size and turn only).
-- Flowering time and number of flowers vary. **Not yet**.
+- Plants of one kind differ in growth speed, size and form. **Built** (`genesOf` from the plant's id: height ±20 %, flower size ±16 %, flower / leaf count ±35 %, leaf size, stem thickness, leaf droop; plus size and turn at sowing).
+- Flowering time and number of flowers vary. **Built** (`variedTiming`: the days before flowering ×0.82 – 1.18, same life; flower count via vigor).
 - Where seeds land is uncertain. **Built**.
 - A plant may not survive. **Not yet** (see 4).
 

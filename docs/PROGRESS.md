@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Variation per plant
+
+- **Done:** `environment.ts` `genesOf`, `variedLook`, `variedTiming`; GardenView applies them per plant.
+- Checked in the browser (own tab, storage blocked): six plants of one kind sown the same day: three are flowering
+  (pace 0.91 – 0.94), three still in bud (1.02 – 1.05); heights and flower amounts visibly differ; no console errors.
+- **Not finished / known issues:** shading height and crowding still use the kind's timing (small difference).
+- **Next:** Prune.
+
 ## 2026-12-10 — Ground brushes go to Top view
 
 - **Done:** `AxisTile` `ViewSwitch({ auto })`; Botanical turns it on for Sun / Water / Feed / Wind.
