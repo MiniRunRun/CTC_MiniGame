@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Design doc brought up to date
+- GAME_DESIGN: shading marked done; today's features written in (white bed slab and sky, grow-in at sowing,
+  Formal / Cottage planting, drawn tubes and live vines, wider variation, colour per plant, bloom quality, poor
+  bloomers plain); a new "Open" list of what is still to do (simplify Construct, water slowing growth, steady
+  watering, root range and reproduction, quieter look, vine area painting).
+
 ## 2026-12-10 — Bloom quality varies
 
 - **Done:** `environment.ts` `genes.bloom`, `bloomLook`; GardenView applies it.

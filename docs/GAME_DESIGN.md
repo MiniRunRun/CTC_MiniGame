@@ -199,11 +199,23 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
 ## Digital Garden / 数字花园 (players)
 
 The Garden 花园 page is the owner's tool for making presets (My presets 我的预设). The **Digital Garden** page is the
-drawing tool players use to make their own garden. It is a white world: no soil or grass, white background, only
-the plants and their soft shadows.
+drawing tool players use to make their own garden. It is a white world: no soil or grass, only the plants and
+their soft shadows, on a white bed. Since 2026-12-10 the bed is a white slab 8 × 8 m, 12 cm thick, with a soft
+shadow under it, on a blue-to-white sky, so the player sees where they can plant; the camera starts far enough back
+to see all of it.
 - **Seeds 种子:** a preset per plant family, plus the owner's saved presets.
 - **Advanced 高级设置:** fine-tune the seed's shape; these values decide which family the plant is classified as.
-- **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab.
+- **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab. Sown plants
+  grow in at once, from seed to flowering in about 4 s (2026-12-10); Spread staggers when each one opens.
+  - *Formal planting* (2026-12-10): Seeds = 1 puts the seed exactly under the pointer; Grid (Free / 0.5 m / 1 m)
+    snaps it, with grid lines on the ground; Mirror sows the same again across the centre line.
+  - *Cottage planting* (2026-12-10): Shift-click more flowers in Your plants to mix them; each seed is one of them
+    at random. Different kinds crowd each other less (0.45) than one kind does.
+- **Shapes 形体 and vines 藤蔓:** Place spheres, boxes, rings … or **Draw** a tube: drag from the ground or a shape;
+  dragging up goes into the air, over a surface it follows it (Shift: surfaces only); Thickness, Rise (arch). The
+  Plant brush on a shape draws a vine, which grows as it is drawn and stays strictly on the shapes (a jump to
+  another shape starts a new vine; branches wrap round edges). Sun and Water change how far along and how full a
+  vine is, never its form.
 - **Global environment 全局环境:** sun 阳光, irrigation 灌溉, wind 风 for the whole garden. Each family has its own
   needs, so the same garden makes some families live long and others die young (before flowering if it is bad
   enough). Plants already growing react when the settings change.
@@ -236,7 +248,8 @@ genes; the system derives the biological ones from the plant's structure.
 | | Reproduction |
 
 Status: light and water needs and tolerance are **built** (`needsInfo`, `plant/response.ts`, from the form). Growth
-speed, root range and reproduction are **not yet**.
+speed is **partly**: it varies per plant (genes: flowering pace, life) but not yet from the form. Root range and
+reproduction are **not yet**.
 
 ### 3. Environmental system / 环境系统
 Every area of the ground has its own, changing environment. Plants respond to it and also change it.
@@ -244,7 +257,7 @@ Every area of the ground has its own, changing environment. Plants respond to it
 | Property | Mechanism | Status |
 | --- | --- | --- |
 | Water | spreads, evaporates, is absorbed by plants | **done**: painted locally, evaporates (`dryWater`), seeps outward (`spreadWater`, ~0.5 m a week in soil), plants drink the watered part at their foot (1.2/day when grown) |
-| Sunlight | blocked by taller and denser plants | **not yet** (global + Sun brush only) |
+| Sunlight | blocked by taller and denser plants | **done** (`shadeMap`, see 5): taller neighbours' shadows take up to 55 sun; the key light follows the Sun direction |
 | Nutrients | used up by plants, returned by decomposition | **done** (`field.nutr`, `soilStep`): a grown plant takes 0.35/day at its foot; its litter gives ~26 back over the rot; poor soil = fewer, smaller flowers, a little shorter (`nutrientLook`) |
 | Space | plants compete for it as they grow | **built** (crowding, `crowdMap`) |
 
@@ -254,7 +267,7 @@ Each plant is an independent agent that develops from its own traits and the con
 | Change | Plant response | Status |
 | --- | --- | --- |
 | Light direction | grows toward it | **built** (`lookOf` lean / face) |
-| Too little water | grows slower, leaves shrink | **partly** (look only, not speed) |
+| Too little water | grows slower, leaves shrink | **partly** (look and stress only, not speed) |
 | Too few nutrients | smaller, fewer flowers | **built** (`nutrientLook`) |
 | Too little space | growth held back | **built** (`crowdLook`) |
 | Good conditions | grows, flowers, reproduces | **built** |
@@ -297,8 +310,10 @@ Plants affect each other.
 ### 6. Chance system / 随机性
 Chance is shaped by the environment, not pure randomness.
 - Seeds don't always sprout. **Built** (`sproutChance`, from the water).
-- Plants of one kind differ in growth speed, size and form. **Built** (`genesOf` from the plant's id: height ±20 %, flower size ±16 %, flower / leaf count ±35 %, leaf size, stem thickness, leaf droop; plus size and turn at sowing).
-- Flowering time and number of flowers vary. **Built** (`variedTiming`: the days before flowering ×0.82 – 1.18, same life; flower count via vigor).
+- Plants of one kind differ in growth speed, size and form. **Built**, widened 2026-12-10 (`genesOf` from the plant's id: height ±38 %, flower size ±30 %, flower / leaf count ±50 %, leaf size and stem thickness ±28 %, leaf droop ±16°, flower openness ±15 %, a lean of its own up to 9°; size 0.8 – 1.25 and turn at sowing; each leaf and flower ±15 %).
+- Flowering time, life and number of flowers vary. **Built** (`variedTiming`: the days before flowering ×0.65 – 1.35, life and decline ×0.75 – 1.25, never dying before it flowers; the store uses each plant's own timing, `timingOf`).
+- Colour varies per plant. **Built** 2026-12-10: brightness ±16 % and a warm / cool shift through the per-copy colour (`scene/tint.ts`); material settings (gloss, pattern) stay per kind, so plants still batch.
+- Not every plant blooms its best. **Built** 2026-12-10 (`genes.bloom`, `bloomLook`): about a quarter fall clearly short (smaller, fewer, half-open flowers), one in twenty is poor; below 0.5 (one in six) it never gets its Styling.
 - Where seeds land is uncertain. **Built**.
 - A plant may not survive. **Built** (stress, see 4).
 
@@ -344,10 +359,17 @@ Players start from the same seeds, ground and tools; different ways of caring sl
 garden's order, density, color, plant distribution and overall composition should come from the ecosystem and the
 player's behaviour together, not from a preset visual style.
 
+### Open (2026-12-10)
+- Simplify Construct (the owner to choose what stays).
+- Too little water slows growth (now look and stress only); steady, regular watering gives a steadier plant.
+- Root range and reproduction from the plant's form.
+- A quieter, more austere look outside bloom (partly: plain until budding; poor bloomers plain for life).
+- Vines: paint an area of a shape (offered, not chosen). Drawn tubes: the air sheet sits at the start's depth.
+
 ### Build order (proposed 2026-12-10)
 1. Bloom-only styling (8). 2. Nutrients + decomposition + Fertilize (3, 5, 8). 3. Shading (3, 5). 4. Water spreading
 and absorption + Irrigate (3, 7). 5. Variation per plant (6). 6. Prune (7). 7. Death from long bad conditions (4, 6),
-after the owner decides.
+after the owner decides. All seven built 2026-12-10.
 
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).
