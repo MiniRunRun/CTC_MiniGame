@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Plants sown grown, growing in at once
+
+**Choice:** a seed sown by hand is given the age of a plant in flower today (germinate + vegetative + bud), and it
+grows in on screen from a seed over 4 s, slow in and slow out (`GardenPlant.born`, GardenView `targetDay`), as a
+drawn vine does. The stagger (Spread) now spreads plants within their flowering (a dab and each seed up to 4 % of the
+life cycle each, older only) instead of delaying them: a bed still opens unevenly, nothing waits as a bud. Not every
+seed comes up still; self-sown seedlings still start as seedlings.
+**Why:** owner, 2026-12-10: "after Plant it should grow out right away too".
+**Changed:** the 2026-12-09 staggered start (up to 12 % + 12 % later) no longer applies to sowing by hand.
+
 ## 2026-12-10 — Vines grow as they are drawn
 
 **Choice:** a vine stroke on a shape makes the vine at its third point (already grown, no grow-in) and extends it

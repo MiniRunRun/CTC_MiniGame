@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Plants grow in at once
+
+- **Done:** gardenStore sow gives flowering age + `born`; GardenView scheduler eases a fresh plant's shown day from
+  0 to its age over 4 s.
+- Checked in the browser (own tab, storage blocked): 15 plants sown at ages 160 – 180 days (flowering from 155),
+  seeds at first, all grown and flowering 4 s later; no console errors.
+
 ## 2026-12-10 — Vines grow as they are drawn
 
 - **Done:** gardenStore `addVine(stroke, live)` returns the id, `extendVine`; VineView live vine per stroke

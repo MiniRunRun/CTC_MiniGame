@@ -178,7 +178,16 @@ function SeedWarmup() {
 //    furthest behind the garden's day (measured in parts of their own life), one small batch at a time with
 //    flushSync so the cost is measured, until GROWTH_BUDGET ms are spent. A few plants update every frame; a big
 //    garden shares the budget, the most behind first.
-interface Shown { sowDay: number; cycle: number; day: number; set: (d: number) => void }
+interface Shown { sowDay: number; cycle: number; day: number; born?: number; set: (d: number) => void }
+/** A plant sown by hand grows in over this many seconds, from a seed to its age today, slow in and slow out. */
+const GROW_IN = 4;
+function targetDay(e: Shown, day: number): number {
+  const age = Math.max(0, day - e.sowDay);
+  if (e.born === undefined) return age;
+  const t = (Date.now() - e.born) / 1000 / GROW_IN;
+  if (t >= 1 || t < 0) { e.born = undefined; return age; }
+  return age * t * t * (3 - 2 * t);
+}
 const SHOWN = new Set<Shown>();
 const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
 const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
@@ -187,7 +196,7 @@ function GrowthScheduler() {
     const day = useGarden.getState().day;
     const late: [number, Shown][] = [];
     for (const e of SHOWN) {
-      const lag = Math.abs(day - e.sowDay - e.day) / Math.max(1, e.cycle);
+      const lag = Math.abs(targetDay(e, day) - e.day) / Math.max(1, e.cycle);
       if (lag > MIN_LAG) late.push([lag, e]);
     }
     if (!late.length) return;
@@ -196,7 +205,7 @@ function GrowthScheduler() {
     for (let i = 0; i < late.length && performance.now() - t0 < GROWTH_BUDGET; i += 2) {
       flushSync(() => {
         for (const [, e] of late.slice(i, i + 2)) {
-          e.day = Math.max(0, day - e.sowDay);
+          e.day = targetDay(e, day);
           e.set(e.day);
         }
       });
@@ -206,9 +215,11 @@ function GrowthScheduler() {
 }
 /** The plant's driver (PlantDriver): the scheduler moves its day, and PlantView grows it without a re-render. */
 function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
-  const driver = useMemo<PlantDriver>(() => ({ day: Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // sown by hand just now: starts as a seed and grows in (the scheduler eases it to its age)
+  const fresh = p.born !== undefined && Date.now() - p.born < GROW_IN * 1000;
+  const driver = useMemo<PlantDriver>(() => ({ day: fresh ? 0 : Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useRef<Shown | null>(null);
-  entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
+  entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, born: fresh ? p.born : undefined, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
   entry.current.cycle = cycle;
   entry.current.sowDay = p.sowDay;
   useEffect(() => {

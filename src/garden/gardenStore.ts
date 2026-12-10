@@ -38,6 +38,8 @@ export interface GardenPlant {
   pruned?: number;
   /** Came up from a neighbour's dropped seed, not sown by the player. */
   wild?: boolean;
+  /** When it was sown by hand (ms): it grows in on screen over a few seconds (GardenView), as a drawn vine does. */
+  born?: number;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
 }
@@ -469,7 +471,13 @@ export const useGarden = create<GardenState>((set, get) => ({
           const late = exact ? twin.late : Math.random();
           // mirrored twins face mirrored ways
           const rot = exact ? (ox === centres[0][0] ? twin.rot : 0.5 - twin.rot) * Math.PI * 2 : Math.random() * Math.PI * 2;
-          const p = { id: nextId++, kind, x, z, rot, scale: 0.9 + (exact ? twin.luck : Math.random()) * 0.2, sowDay: s.day + dabAt * cycle * 0.12 + late * cycle * 0.12, staggered: true };
+          // Sown grown (owner, 2026-12-10: "after planting it grows out right away"): old enough to be in bloom
+          // today, and it grows in on screen over a few seconds (born). The stagger (Spread) now spreads them within
+          // their flowering, a dab as a whole and each seed (up to 4 % + 4 % of the life cycle), so a bed still
+          // opens unevenly but nothing is left as a bud.
+          const t = kindInfo(pick.spec, s.env).timing;
+          const grownAge = t.germinate + t.vegetative + t.bud;
+          const p = { id: nextId++, kind, x, z, rot, scale: 0.9 + (exact ? twin.luck : Math.random()) * 0.2, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
