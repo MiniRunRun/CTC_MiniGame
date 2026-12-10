@@ -9,9 +9,44 @@ import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fib
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
 import { propGeometry, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
-import { growVine } from "./vine";
+import type { VineJob } from "./vine.worker";
+import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { swayOf } from "../plant/environment";
 import type { PlantSpec } from "../plant/spec";
+
+// ── vine skeletons, grown in a Web Worker (vine.worker.ts) ─────────────────────────────────────────────────────────
+let vineWorker: Worker | null = null;
+let nextJob = 1;
+const vineJobs = new Map<number, (sk: VineSkeleton) => void>();
+/** Last skeleton build time in the worker (ms), for the test harness. */
+export const vineStats = { ms: 0 };
+function growInWorker(job: Omit<VineJob, "id">): Promise<VineSkeleton> {
+  if (!vineWorker) {
+    vineWorker = new Worker(new URL("./vine.worker.ts", import.meta.url), { type: "module" });
+    vineWorker.onmessage = (e: MessageEvent<{ id: number; sk: VineSkeleton; ms: number }>) => {
+      vineStats.ms = e.data.ms;
+      vineJobs.get(e.data.id)?.(e.data.sk);
+      vineJobs.delete(e.data.id);
+    };
+  }
+  const id = nextJob++;
+  return new Promise((done) => {
+    vineJobs.set(id, done);
+    vineWorker!.postMessage({ id, ...job });
+  });
+}
+
+/** A new vine grows in on its own over this many seconds (the timeline is there when it is wanted). */
+const GROW_IN = 4;
+
+/** The age shown: the timeline's, but a vine drawn just now (born) grows in from nothing, eased, from `start`. */
+function shownDay(v: GardenVine, start: number): number {
+  const d = Math.max(0, useGarden.getState().day - v.sowDay);
+  if (v.born === undefined || Date.now() - v.born > 60_000) return d;
+  const t = Math.min(1, Math.max(0, (Date.now() - Math.max(start, v.born)) / 1000 / GROW_IN));
+  const e = t * t * (3 - 2 * t); // slow in, slow out
+  return Math.min(d, e * VINE_DAYS);
+}
 
 const PROP_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9 });
 const PICKED_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9, emissive: "#2bff5e", emissiveIntensity: 0.25 });
@@ -175,27 +210,37 @@ function Vine({ v }: { v: GardenVine }) {
   const settledKey = useSettled(key, 250);
   const grown = useSettled(v, 250);
   const env = useGarden((s) => s.env);
-  const skeleton = useMemo(
-    () => (host ? growVine(strokeFrame(grown.stroke, host, "metres"), around, grown.seed, grown.options, -host.y) : growVine(grown.stroke, around, grown.seed, grown.options)),
-    [grown, settledKey], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const driver = useMemo<PlantDriver>(() => ({ day: Math.max(0, useGarden.getState().day - v.sowDay) }), [v.sowDay]);
+  // grown in the worker; the old skeleton stays up until the new one arrives, so nothing blinks
+  const [skeleton, setSkeleton] = useState<VineSkeleton | null>(null);
+  useEffect(() => {
+    let live = true;
+    const job = host
+      ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options: grown.options, groundY: -host.y }
+      : { stroke: grown.stroke, props: around, seed: grown.seed, options: grown.options, groundY: 0 };
+    growInWorker(job).then((sk) => { if (live) setSkeleton(sk); });
+    return () => { live = false; };
+  }, [grown, settledKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the grow-in clock starts when its first skeleton arrives (not at the stroke), so it starts from nothing
+  const grownAt = useRef(0);
+  if (skeleton && !grownAt.current) grownAt.current = Date.now();
+  const driver = useMemo<PlantDriver>(() => ({ day: shownDay(v, Date.now()) }), [v.sowDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const wind = swayOf(env);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...grown.spec,
-      vine: skeleton,
+      vine: skeleton ?? undefined,
       plantAnimation: { ...grown.spec.plantAnimation, wind: wind * 0.5, windDir: env.windDir },
       growth: { ...grown.spec.growth, on: true, auto: false, day: driver.day, underground: false },
     }),
     [grown.spec, skeleton, wind, env.windDir, driver],
   );
   useFrame(() => {
-    const d = Math.max(0, useGarden.getState().day - v.sowDay);
+    const d = shownDay(v, grownAt.current);
     if (Math.abs(d - driver.day) < 0.03) return;
     if (driver.apply) flushSync(() => driver.apply!(d));
     else driver.day = d;
   });
+  if (!skeleton) return null;
   const view = <PlantView spec={spec} driver={driver} />;
   return host ? <group position={[host.x, host.y, host.z]} rotation={[0, host.rot, 0]}>{view}</group> : view;
 }

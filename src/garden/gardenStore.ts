@@ -16,6 +16,7 @@ import type { Blob } from "./colonize";
 import { emptyField, paintField, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
+import { VINE_DAYS } from "../plant/vineLayout";
 
 export interface GardenPlant {
   id: number;
@@ -40,6 +41,8 @@ export interface GardenVine {
   stroke: number[]; // x, y, z, nx, ny, nz per sample: garden space, or the host shape's own frame (1 = its size)
   /** The shape it was drawn on: it moves and turns with it (props.ts). */
   host?: number;
+  /** When it was drawn (Date.now()): it grows in by itself for a few seconds (VineView GROW_IN). */
+  born?: number;
   sowDay: number;
   seed: number;
   options: VineOptions;
@@ -274,7 +277,9 @@ export const useGarden = create<GardenState>((set, get) => ({
   addVine: (stroke) =>
     set((s) => {
       const host = hostOf(stroke, s.props);
-      const v: GardenVine = { id: Date.now() % 1e9, spec: s.seed, stroke: host ? strokeFrame(stroke, host, "local") : stroke, sowDay: s.day, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions };
+      // Sown so that it is fully grown today on the timeline (it grows in on its own right away, VineView); the
+      // timeline still shows it growing when dragged back (owner, 2026-12-10: "the timeline is for when it's wanted").
+      const v: GardenVine = { id: Date.now() % 1e9, spec: s.seed, stroke: host ? strokeFrame(stroke, host, "local") : stroke, sowDay: s.day - VINE_DAYS, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions, born: Date.now() };
       if (host) v.host = host.id;
       return { vines: [...s.vines, v] };
     }),

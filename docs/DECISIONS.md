@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Drawn vines grow in by themselves; the timeline is optional
+**Choice:** a vine you draw grows in over 4 s on its own. It is sown 60 days back, so on the timeline it is already
+grown today. Its skeleton is built in a Web Worker.
+**Why:** the owner wants to see the result as soon as they draw ("the timeline is for when it's wanted"), and a
+stroke should not stall the garden.
+**Alternatives considered:** sowing at today and leaving growth to the timeline (needs Play or a drag to see
+anything).
+
 ## 2026-12-09 — White garden background; local Sun and Water brushes
 **Choice:** the Botanical garden is always white (the real-time sun and night are off for now). Sun and Water
 can also be painted locally: a 64×64 field added to the global values, so the sun makes plants lush or sparse

@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-10 — Vines grow in a worker and grow in by themselves
+
+- **Done** (owner: "vine growth to a background thread; when drawn it should grow right away; the timeline is for
+  when it's wanted"):
+  - The vine skeleton (growVine) now runs in a Web Worker (src/garden/vine.worker.ts, one shared worker, jobs by
+    id). The main thread only posts the stroke and gets the skeleton back. 48 ms in the worker for a 1.2 m sphere
+    spiral, nothing on the main thread. While it regrows, the old vine stays up.
+  - A new vine is sown 60 days back, so on the timeline it is already grown today, and it grows in by itself over
+    4 s (eased) from when its skeleton arrives (GardenVine.born). Dragging the timeline back still shows it growing.
+  - vineLayout lists every leaf and flower from the start (unborn ones at a speck), so the copy counts stay. A grow
+    step then only rewrites numbers: 5–14 ms instead of re-building the whole vine on each frame.
+- **Checked in a test tab:** the vine starts from nothing and grows over the sphere. The test tab's own frame rate
+  was throttled (about 1 frame a second, even with nothing growing), so only the per-step times were measured.
+
 ## 2026-12-10 — Vines follow their shape live while it is dragged
 
 - **Done** (owner: "follow live, the most memory-saving way, like the GitHub reference"):

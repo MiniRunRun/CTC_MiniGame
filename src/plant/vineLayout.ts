@@ -69,26 +69,25 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number): 
   const leaves: Placement[] = [];
   const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
   vine.leaves.forEach((o, i) => {
-    const t = (u - o.born) / 0.05;
-    if (t <= 0) return;
+    // every organ is always listed (unborn ones at a speck), so the copy counts stay and growing never rebuilds
+    const t = Math.max(0, (u - o.born) / 0.05);
     const seed = 101 + i * 37;
     x.fromArray(o.d).normalize();
     y.fromArray(o.n).addScaledVector(x, -x.dot(y.fromArray(o.n))).normalize();
     z.crossVectors(x, y);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    const size = easeOut(t) * (0.35 + 0.2 * hash01(seed, 2));
+    const size = Math.max(1e-4, easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)));
     leaves.push({ position: new THREE.Vector3().fromArray(o.p), quaternion: q, scale: size, openness: 0, wither: 0, unfold: smooth((t - 0.15) / 0.7), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
   });
   const flowers: Placement[] = [];
   vine.flowers.forEach((o, i) => {
-    const t = (u - o.born) / 0.08;
-    if (t <= 0) return;
+    const t = Math.max(0, (u - o.born) / 0.08);
     const seed = 11 + i * 977;
     const dir = new THREE.Vector3().fromArray(o.n).addScaledVector(UP, 0.6).normalize();
     flowers.push({
       position: new THREE.Vector3().fromArray(o.p),
       quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
-      scale: (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)),
+      scale: t > 0 ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) : 1e-4,
       openness: smooth((t - 0.3) / 0.7),
       petals: 1, blow: 0, wither: 0, tint: (hash01(seed, 3) - 0.5) * 0.12, seed,
     });
