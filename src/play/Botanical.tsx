@@ -313,6 +313,8 @@ const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", cl
 function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () => void; onPick: () => void }) {
   const flowers = usePlay((s) => s.flowers);
   const seedId = useGarden((s) => s.seedId);
+  const mixList = useGarden((s) => s.mix);
+  const mixIds = useMemo(() => mixList.map((m) => m.id), [mixList]);
   // the key changes when a flower is edited, so its picture is made again
   const items = useMemo(() => flowers.map((f) => ({ key: `${f.id}:${JSON.stringify(f.spec).length}`, name: f.name, spec: f.spec, f })), [flowers]);
   const { thumb, baker } = usePlantThumbs(items);
@@ -327,9 +329,14 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () =>
           {items.map(({ key, f }) => {
             const url = thumb(key);
             return (
-              <span key={f.id} className={seedId === f.id ? "pl-plant on" : "pl-plant"}>
-                <button type="button" tabIndex={open ? 0 : -1} title={f.name}
-                  onClick={() => { useGarden.getState().setSeed(f.spec, f.name, f.id); onPick(); }}>
+              <span key={f.id} className={seedId === f.id ? "pl-plant on" : mixIds.includes(f.id) ? "pl-plant on mixed" : "pl-plant"}>
+                <button type="button" tabIndex={open ? 0 : -1} title={`${f.name} (Shift-click to mix)`}
+                  onClick={(e) => {
+                    // Shift: add to / take from the mix sown with the flower in hand (Cottage planting)
+                    if (e.shiftKey && useGarden.getState().seedId) useGarden.getState().toggleMix(f.spec, f.name, f.id);
+                    else useGarden.getState().setSeed(f.spec, f.name, f.id);
+                    onPick();
+                  }}>
                   {url ? <img src={url} alt={f.name} /> : <i />}
                 </button>
                 <button type="button" className="edit" tabIndex={open ? 0 : -1} title={`Edit ${f.name}`} onClick={() => usePlay.getState().edit(f.id)}>✎</button>
@@ -354,6 +361,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
   const water = useGarden((s) => s.env.water);
   const setBrush = useGarden((s) => s.setBrush);
+  const mix = useGarden((s) => s.mix.length);
   // the plant cap (gardenStore MAX_PLANTS) counts plants standing now and seeds still to come up, like sow does
   const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
   const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
@@ -384,7 +392,18 @@ function BrushPanel({ sow }: { sow: boolean }) {
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
         {!sow && <p className="pl-brush-count">Sweeps away fallen leaves and stems, and pulls up what grows here.</p>}
-        {sow && <p className="pl-brush-count">Not every seed comes up: about {Math.round(sproutChance(water) * 10)} in 10 here, more on watered ground.</p>}
+        {/* Formal planting: one seed lands exactly where you click; Grid snaps it, Mirror repeats it left ↔ right */}
+        {sow && (
+          <div className="pl-brush-opts">
+            <span>{brush.density === 1 ? "Exact" : "Grid"}</span>
+            {[0, 0.5, 1].map((g) => (
+              <button key={g} type="button" className={(brush.grid ?? 0) === g ? "on" : ""}
+                onClick={() => setBrush({ grid: g, ...(g > 0 ? { density: 1 } : {}) })}>{g ? `${g} m` : "Free"}</button>
+            ))}
+            <button type="button" className={brush.mirror ? "on" : ""} onClick={() => setBrush({ mirror: !brush.mirror })}>Mirror</button>
+          </div>
+        )}
+        {sow && <p className="pl-brush-count">{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more in Your plants to mix them. "}About {Math.round(sproutChance(water) * 10)} in 10 seeds come up here.</p>}
         {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
     </div>

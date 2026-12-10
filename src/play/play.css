@@ -978,3 +978,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shape button.on { background: #1d1a24; color: #fff; }
 .pl-shape button:disabled { opacity: 0.4; cursor: default; }
 .pl-shape-row.pl-wrap { flex-wrap: wrap; }
+
+/* Plant brush: Exact / Grid / Mirror (Formal planting, 2026-12-10) */
+.pl-brush-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pl-brush-opts span { margin-right: 4px; }
+.pl-brush-opts button { font: inherit; padding: 3px 9px; border-radius: 999px; border: none; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.pl-brush-opts button.on { background: var(--ink); color: #fff; }
+.pl-brush-opts button:disabled { opacity: 0.35; cursor: default; }
+/* a flower Shift-picked into the mix (Cottage planting) */
+.pl-plant.mixed { outline: 2px dashed var(--ink-soft); outline-offset: 2px; }

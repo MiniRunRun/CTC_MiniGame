@@ -11,6 +11,20 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Formal and Cottage planting
+
+**Choice:** for the owner's garden types (Formal, Wild, Cottage, Minimal, Clustered), two gaps closed in the Plant
+brush. *Formal:* with Seeds = 1 the seed lands exactly under the pointer; Grid (Free / 0.5 m / 1 m) snaps it, with
+grey grid lines on the ground; Mirror sows the same again across the bed's centre line (x = 0, drawn green), and a
+mirrored pair is one decision (same flower, both come up or neither, same start, mirrored turn). *Cottage:*
+Shift-click flowers in Your plants to mix them with the one in hand (dashed outline); each seed is one of them at
+random; picking a flower normally clears the mix. Neighbours of another kind count 0.45 toward crowding
+(`MIXED_CROWD`): at 0.55 m apart a bed of one kind is crowded (1.71, stressed), a mix of three is not (0.59).
+**Why:** owner, 2026-12-10: Formal and Cottage were only partly possible (no exact placing; dense mixes died of
+crowding).
+**Alternatives considered:** a separate Row / Line tool (Grid + Exact covers it); a mixed-seed pick list in the brush
+panel (Your plants is already where flowers are picked).
+
 ## 2026-12-10 — Survival built
 
 **Choice:** as planned (entry below), with these details: stress lives in `state.stress` by plant id (not on the

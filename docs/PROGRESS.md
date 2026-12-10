@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Formal and Cottage planting
+
+- **Done:** `gardenStore` sow rewritten (exact single seed, `brush.grid`, `brush.mirror`, mirrored twins, `mix` +
+  `toggleMix`, kind per seed), `MIXED_CROWD` in crowdMap; Botanical Exact / Grid / Mirror row and mix hint in the
+  brush panel, Shift-click mixing in Your plants; FieldOverlay `PlantingGuide` (grid, centre line); CSS.
+- Checked in the browser (own tab, storage blocked): seeds land on 0.5 m grid points, mirrored (pairs come up
+  together: 10 / 6 / 10 / 8 / 8 of 10); a 3-kind mix sowed all three; crowding same vs mixed as above; Top view
+  shows a 3 × 8 symmetric planting on the grid; no console errors after fixing an infinite re-render (a selector
+  that returned a new array each time).
+- Garden types now: Formal, Wild, Cottage, Minimal, Clustered all reachable.
+- **Next:** simplify Construct (owner to choose what stays).
+
 ## 2026-12-10 — Survival
 
 - **Done:** `gardenStore` `stress`, `canDie`, `stressOf`, `stressStep` (in the quarter-day tick), `DIE_DAYS` 14;

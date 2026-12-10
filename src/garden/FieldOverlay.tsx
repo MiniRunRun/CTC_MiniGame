@@ -56,8 +56,37 @@ function WindArrows() {
 
 export default function FieldOverlay() {
   const windMode = useGarden((s) => s.brush.mode === "wind");
-  return windMode ? <WindArrows /> : <SunWaterOverlay />;
+  return (
+    <>
+      {windMode ? <WindArrows /> : <SunWaterOverlay />}
+      <PlantingGuide />
+    </>
+  );
 }
+
+/** Formal planting guides (2026-12-10), while the Plant brush is in hand: the grid seeds snap to, and the centre line
+ *  Mirror repeats across. Thin grey lines on the ground. */
+function PlantingGuide() {
+  const grid = useGarden((s) => (s.brush.mode === "sow" && s.brush.density === 1 ? s.brush.grid ?? 0 : 0));
+  const mirror = useGarden((s) => s.brush.mode === "sow" && !!s.brush.mirror);
+  const lines = useMemo(() => {
+    const pts: number[] = [];
+    const H = GROUND_HALF;
+    if (grid > 0) for (let v = -Math.floor(H / grid) * grid; v <= H + 1e-6; v += grid) pts.push(v, 0, -H, v, 0, H, -H, 0, v, H, 0, v);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, [grid]);
+  const centre = useMemo(() => new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -GROUND_HALF, 0, 0, GROUND_HALF], 3)), []);
+  useEffect(() => () => lines.dispose(), [lines]);
+  return (
+    <group position={[0, 0.006, 0]} renderOrder={4}>
+      {grid > 0 && <lineSegments geometry={lines} raycast={() => null}><lineBasicMaterial color="#b9bec8" transparent opacity={0.7} depthWrite={false} toneMapped={false} /></lineSegments>}
+      {mirror && <lineSegments geometry={centre} raycast={() => null}><lineBasicMaterial color={GLOW} transparent opacity={0.9} depthWrite={false} toneMapped={false} /></lineSegments>}
+    </group>
+  );
+}
+const GLOW = "#2bff5e";
 
 function SunWaterOverlay() {
   const mode = useGarden((s) => s.brush.mode);

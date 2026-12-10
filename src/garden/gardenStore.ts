@@ -74,6 +74,10 @@ export interface Brush {
   radius: number; // m
   density: number; // seeds per dab
   spread: number; // 0 – 1, how staggered the start is (1 = the default stagger, 0 = everything comes up at once)
+  /** Plant brush, Formal planting (2026-12-10): with Seeds = 1 the seed lands exactly under the pointer; `grid` (m,
+   *  0 = off) snaps it to a grid; `mirror` sows the same again mirrored left ↔ right across the bed's centre line. */
+  grid?: number;
+  mirror?: boolean;
   /** Sun / Water brushes: how much one dab adds (0 – 1 → up to ±12 per dab) and whether it adds or takes away. */
   strength?: number;
   sign?: 1 | -1;
@@ -100,6 +104,9 @@ export interface KindMeta {
 interface GardenState {
   seed: PlantSpec;
   seedName: string;
+  /** Mixed sowing (Cottage planting, 2026-12-10): Shift-picked flowers sown at random together with the seed. */
+  mix: { spec: PlantSpec; name: string; id?: string }[];
+  toggleMix: (spec: PlantSpec, name: string, id?: string) => void;
   /** The player's flower the seed came from (player site, src/play/); missing for family presets. */
   seedId?: string;
   kinds: Record<string, PlantSpec>;
@@ -340,7 +347,14 @@ export const useGarden = create<GardenState>((set, get) => ({
   bloomOnly: true,
   stress: {},
   canDie: true,
-  setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),
+  setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
+  mix: [],
+  toggleMix: (spec, name, id) =>
+    set((s) => {
+      if (id !== undefined && id === s.seedId) return s; // the seed is always in
+      const has = s.mix.some((m) => m.id === id);
+      return { mix: has ? s.mix.filter((m) => m.id !== id) : [...s.mix, { spec, name, id }] };
+    }),
   editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
   setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),
   select: (ids) => set({ selected: ids }),
@@ -365,41 +379,61 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
       let kindMeta = s.kindMeta;
-      if (s.seed !== lastSeed || !kinds[lastKind]) {
-        lastSeed = s.seed;
-        const same = sameKind(kinds, s.seed);
-        if (same) lastKind = same;
-        else {
-          lastKind = `k${nextId++}`;
-          kinds = { ...kinds, [lastKind]: s.seed };
-          kindMeta = { ...kindMeta, [lastKind]: { name: s.seedName, flowerId: s.seedId } };
+      // the kind a flower is sown as (the same settings = the same kind)
+      const kindOf = (spec: PlantSpec, name: string, id?: string) => {
+        if (spec === s.seed && spec === lastSeed && kinds[lastKind]) return lastKind;
+        const same = sameKind(kinds, spec);
+        let k = same;
+        if (!k) {
+          k = `k${nextId++}`;
+          kinds = { ...kinds, [k]: spec };
+          kindMeta = { ...kindMeta, [k]: { name, flowerId: id } };
         }
-      }
-      const gap = spacingOf(s.seed);
+        if (spec === s.seed) { lastSeed = spec; lastKind = k; }
+        return k;
+      };
+      // Mixed sowing: each seed is one of the seed and the Shift-picked flowers, at random
+      const pool = [{ spec: s.seed, name: s.seedName, id: s.seedId }, ...s.mix];
+      const b = s.brush;
+      // Formal planting: one seed exactly under the pointer, snapped to the grid; mirrored left ↔ right
+      const exact = b.density === 1;
+      const g = b.grid ?? 0;
+      const snap = (v: number) => (g > 0 ? Math.round(v / g) * g : v);
+      const centres: [number, number][] = [[exact ? snap(cx) : cx, exact ? snap(cz) : cz]];
+      if (b.mirror && Math.abs(centres[0][0]) > 0.05) centres.push([-centres[0][0], centres[0][1]]);
+      const added: GardenPlant[] = [];
       // Staggered start (owner, 2026-12-09): each dab starts later as a whole (up to 12 % × spread of the plant's life
       // cycle), and each seed in it adds its own delay (up to another 12 % × spread), so patches come up one after
       // another and ragged inside. Spread defaults to 1 (the owner confirmed this is right); 0 = all at once.
-      const cycle = kindInfo(s.seed, s.env).cycle * (s.brush.spread ?? 1);
-      const dab = s.day + Math.random() * cycle * 0.12;
-      const added: GardenPlant[] = [];
-      // Seeds may land close (care as the picture, 2026-12-10: crowded plants grow weak, so thinning matters); only
-      // the same spot is refused (35 % of the spacing; was 80 %, which kept every plant apart).
-      const room = (x: number, z: number) =>
-        living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? s.seed)) ** 2 * SOW_CLOSEST ** 2);
-      let placed = 0;
-      for (let tries = 0; tries < s.brush.density * 6 && placed < s.brush.density; tries++) {
-        if (living.length >= MAX_PLANTS) break;
-        const a = Math.random() * Math.PI * 2;
-        const r = s.brush.radius * Math.sqrt(Math.random());
-        const x = cx + Math.cos(a) * r;
-        const z = cz + Math.sin(a) * r;
-        if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room(x, z)) continue;
-        placed++;
-        // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
-        if (Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
-        const p = { id: nextId++, kind: lastKind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.9 + Math.random() * 0.2, sowDay: dab + Math.random() * cycle * 0.12, staggered: true };
-        added.push(p);
-        living.push(p);
+      const dabAt = Math.random();
+      // a mirrored pair of single seeds is one decision: the same flower, both come up or neither, the same start
+      const twin = { pick: pool[Math.floor(Math.random() * pool.length)], luck: Math.random(), late: Math.random(), rot: Math.random() };
+      for (const [ox, oz] of centres) {
+        let placed = 0;
+        for (let tries = 0; tries < b.density * 6 && placed < b.density; tries++) {
+          if (living.length >= MAX_PLANTS) break;
+          const pick = exact ? twin.pick : pool[Math.floor(Math.random() * pool.length)];
+          const gap = spacingOf(pick.spec);
+          const cycle = kindInfo(pick.spec, s.env).cycle * (b.spread ?? 1);
+          const a = Math.random() * Math.PI * 2;
+          const r = exact ? 0 : b.radius * Math.sqrt(Math.random());
+          const x = ox + Math.cos(a) * r;
+          const z = oz + Math.sin(a) * r;
+          // Seeds may land close (care as the picture, 2026-12-10: crowded plants grow weak, so thinning matters); only
+          // the same spot is refused (35 % of the spacing; was 80 %, which kept every plant apart).
+          const room = living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) ** 2 * SOW_CLOSEST ** 2);
+          if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
+          placed++;
+          // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
+          if ((exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
+          const kind = kindOf(pick.spec, pick.name, pick.id);
+          const late = exact ? twin.late : Math.random();
+          // mirrored twins face mirrored ways
+          const rot = exact ? (ox === centres[0][0] ? twin.rot : 0.5 - twin.rot) * Math.PI * 2 : Math.random() * Math.PI * 2;
+          const p = { id: nextId++, kind, x, z, rot, scale: 0.9 + (exact ? twin.luck : Math.random()) * 0.2, sowDay: s.day + dabAt * cycle * 0.12 + late * cycle * 0.12, staggered: true };
+          added.push(p);
+          living.push(p);
+        }
       }
       return added.length ? { kinds, kindMeta, plants: prune([...s.plants, ...added], kinds, s) } : { kinds, kindMeta };
     }),
@@ -613,6 +647,8 @@ export function sproutChance(water: number): number {
   return Math.max(0.1, Math.min(0.85, 0.4 + ((water - 50) / 50) * 0.45));
 }
 const CROWD_REACH = 1.5;
+/** How much a neighbour of another kind counts toward crowding (1 = as much as one of its own kind). */
+const MIXED_CROWD = 0.45;
 /** Thin pulls only plants at least this crowded. */
 const THIN_FROM = 0.15;
 
@@ -634,7 +670,9 @@ export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
       const r = Math.max(gap[i], gap[j]) * CROWD_REACH;
       const d = Math.hypot(up[i].x - up[j].x, up[i].z - up[j].z);
       if (d >= r) continue;
-      const w = 1 - d / r;
+      // different kinds share ground more easily (other heights, roots, flowering times: Cottage planting,
+      // 2026-12-10); the same kind side by side competes fully
+      const w = (1 - d / r) * (up[i].kind === up[j].kind ? 1 : MIXED_CROWD);
       sum[i] += w; sum[j] += w;
     }
   const map = new Map<number, number>();
