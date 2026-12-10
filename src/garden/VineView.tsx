@@ -13,7 +13,7 @@ import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { sampleField } from "./envField";
+import { sampleField, windAt } from "./envField";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
 
@@ -236,7 +236,10 @@ function Vine({ v }: { v: GardenVine }) {
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, at[0], at[1])));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, at[0], at[1])));
   const resp = useMemo(() => responseOf(v.spec), [v.spec]);
-  const look = useMemo(() => lookOf(env, host?.rot ?? 0, { sun: localSun, water: localWater }, resp), [env, host?.rot, localSun, localWater, resp]);
+  const localWind = useGarden((s) => windAt(s.env, s.field, at[0], at[1]).wind);
+  const localWindDir = useGarden((s) => windAt(s.env, s.field, at[0], at[1]).windDir);
+  const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
+  const look = useMemo(() => lookOf(here, host?.rot ?? 0, { sun: localSun, water: localWater }, resp), [here, host?.rot, localSun, localWater, resp]);
   const options = useMemo(() => grownBy(v.options, look), [v.options, look]);
   const settledKey = useSettled(key + JSON.stringify(options), 250);
   const grown = useSettled(v, 250);
@@ -254,16 +257,16 @@ function Vine({ v }: { v: GardenVine }) {
   const grownAt = useRef(0);
   if (skeleton && !grownAt.current) grownAt.current = Date.now();
   const driver = useMemo<PlantDriver>(() => ({ day: shownDay(v, Date.now()) }), [v.sowDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const wind = swayOf(env) * resp.flex;
+  const wind = swayOf(here) * resp.flex;
   const spec = useMemo<PlantSpec>(
     () => ({
       ...grown.spec,
       vine: skeleton ?? undefined,
       look,
-      plantAnimation: { ...grown.spec.plantAnimation, wind: wind * 0.5, windDir: env.windDir },
+      plantAnimation: { ...grown.spec.plantAnimation, wind: wind * 0.5, windDir: here.windDir },
       growth: { ...grown.spec.growth, on: true, auto: false, day: driver.day, underground: false },
     }),
-    [grown.spec, skeleton, look, wind, env.windDir, driver],
+    [grown.spec, skeleton, look, wind, here.windDir, driver],
   );
   useFrame(() => {
     const d = shownDay(v, grownAt.current);

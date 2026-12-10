@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, paintField, type EnvField } from "./envField";
+import { emptyField, paintField, paintWind, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -32,7 +32,7 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water" | "prop" | "vine";
+export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -125,7 +125,9 @@ interface GardenState {
   /** Local sun and water painted with the brushes (envField.ts), added to the global ones. */
   field: EnvField;
   paintEnv: (x: number, z: number) => void;
-  clearField: (which: "sun" | "water") => void;
+  /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
+  paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
+  clearField: (which: "sun" | "water" | "wind") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -291,7 +293,19 @@ export const useGarden = create<GardenState>((set, get) => ({
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
-  clearField: (which) => set((s) => { s.field[which].fill(0); return { field: { ...s.field, v: s.field.v + 1 } }; }),
+  paintWindAt: (x, z, dx, dz) =>
+    set((s) => {
+      const b = s.brush;
+      // Comb: toward the stroke at the brush strength (100 % = a full Wind slider); Calm: combs it out
+      paintWind(s.field, x, z, b.radius, dx, dz, (b.sign ?? 1) > 0 ? (b.strength ?? 0.5) * 100 : 0);
+      return { field: { ...s.field, v: s.field.v + 1 } };
+    }),
+  clearField: (which) =>
+    set((s) => {
+      if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
+      else s.field[which].fill(0);
+      return { field: { ...s.field, v: s.field.v + 1 } };
+    }),
   addBlob: (b) => set((s) => ({ draft: [...s.draft, b] })),
   undoBlob: () => set((s) => ({ draft: s.draft.slice(0, -1) })),
   clearDraft: () => set({ draft: [] }),

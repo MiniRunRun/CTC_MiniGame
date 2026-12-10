@@ -11,6 +11,7 @@ import { AxisTile, ViewBridge } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
 import { isAlive, kindInfo, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -97,7 +98,7 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean" | "shape" | "sun" | "water" | "prop" | "vine";
+type Tool = "plant" | "select" | "clean" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add }: { add: string }) {
@@ -213,6 +214,30 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" }) {
   );
 }
 
+/** Wind Brush (owner, 2026-12-10): drag over the ground and the wind follows the stroke there; plants lean and sway
+ *  that way (the thin, flexible ones most: plant/response.ts). Calm combs it out. Arrows show the wind while the
+ *  brush is in hand (FieldOverlay). */
+function WindBrushPanel() {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  const sign = brush.sign ?? 1;
+  return (
+    <div className="pl-float pl-shape">
+      <h2>Wind brush</h2>
+      <p>Drag over the ground: the wind blows the way you draw, and the plants there lean with it.</p>
+      <div className="pl-shape-row">
+        <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Blow</button>
+        <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Calm</button>
+      </div>
+      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+      {sign > 0 && <Slider label="Strength" value={brush.strength ?? 0.5} min={0.05} max={1} step={0.05} onChange={(strength) => g.setBrush({ strength })} format={pct} />}
+      <div className="pl-shape-row">
+        <button type="button" onClick={() => g.clearField("wind")}>Clear wind</button>
+      </div>
+    </div>
+  );
+}
+
 /** Shape 形状 (prototype, garden/ShapeView.tsx): draw a volume out of spheres, then grow the seed through it. */
 function ShapePanel() {
   const n = useGarden((s) => s.draft.length);
@@ -249,7 +274,7 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { sun: new Float32Array(g.field.sun.length), water: new Float32Array(g.field.water.length), v: g.field.v + 1 }, day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
   };
   return (
@@ -259,7 +284,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape", sun: "sun", water: "water", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape", sun: "sun", water: "water", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -578,9 +603,9 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "select", "clean", "sun", "water", "prop", "vine", "shape"] as const).map((t) => (
+          {(["plant", "select", "clean", "sun", "water", "wind", "prop", "vine", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", select: "Select", clean: "Clean", sun: "Sun", water: "Water", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ plant: "Plant", select: "Select", clean: "Clean", sun: "Sun", water: "Water", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -605,6 +630,7 @@ export function Botanical() {
           {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water") && <EnvBrushPanel which={tool} />}
+          {tool === "wind" && <WindBrushPanel />}
           {tool === "prop" && <PropPanel />}
           {tool === "vine" && <VinePanel />}
         </div>

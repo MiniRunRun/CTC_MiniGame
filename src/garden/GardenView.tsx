@@ -19,7 +19,7 @@ import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
-import { sampleField } from "./envField";
+import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { lookOf, saturationOf, swayOf } from "../plant/environment";
@@ -224,13 +224,17 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
   // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
   const resp = useMemo(() => responseOf(kind), [kind]);
-  const windAmt = swayOf(env) * resp.flex;
-  const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: env.windDir }), [kind, windAmt, env.windDir]);
+  // The wind where it stands: global plus the Wind Brush (envField.ts windAt, whole numbers).
+  const localWind = useGarden((s) => windAt(s.env, s.field, p.x, p.z).wind);
+  const localWindDir = useGarden((s) => windAt(s.env, s.field, p.x, p.z).windDir);
+  const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
+  const windAmt = swayOf(here) * resp.flex;
+  const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: here.windDir }), [kind, windAmt, here.windDir]);
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z)));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
-  const look = useMemo(() => lookOf(env, p.rot, { sun: localSun, water: localWater }, resp), [env, p.rot, localSun, localWater, resp]);
+  const look = useMemo(() => lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), [here, p.rot, localSun, localWater, resp]);
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const spec = useMemo<PlantSpec>(
     () => ({
@@ -389,6 +393,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
       // Shape brush (prototype): a sphere sitting on the ground, half the brush size
@@ -404,6 +409,14 @@ function Bed() {
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
+    if (last && brush.mode === "wind") {
+      // the wind follows the stroke: each dab combs toward the way the brush is moving
+      if (last.distanceTo(e.point) > Math.max(0.05, brush.radius * 0.15)) {
+        useGarden.getState().paintWindAt(e.point.x, e.point.z, e.point.x - last.x, e.point.z - last.z);
+        painting.current = e.point.clone();
+      }
+      return;
+    }
     if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);

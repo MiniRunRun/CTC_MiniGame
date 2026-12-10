@@ -46,7 +46,7 @@ export function startGardenSave() {
         });
         useGarden.setState({ vines });
       }
-      if (s.field) useGarden.setState({ field: { sun: unpackField(s.field.sun), water: unpackField(s.field.water), v: 1 } });
+      if (s.field) useGarden.setState({ field: { sun: unpackField(s.field.sun), water: unpackField(s.field.water), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
   } catch {
@@ -57,7 +57,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, field: { sun: packField(g.field.sun), water: packField(g.field.water) }, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, field: { sun: packField(g.field.sun), water: packField(g.field.water), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

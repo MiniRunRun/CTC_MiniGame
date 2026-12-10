@@ -4,14 +4,60 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGarden, GROUND_HALF } from "./gardenStore";
-import { FIELD_N } from "./envField";
+import { FIELD_N, windAt } from "./envField";
 
 const COLORS = {
   sun: { add: [255, 196, 40], sub: [90, 80, 140] },
   water: { add: [40, 130, 255], sub: [150, 100, 50] },
 } as const;
 
+/** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), as long and dark as it is
+ *  strong. One LineSegments of 400 arrows (3 lines each), rewritten after each dab. */
+const ARROWS = 20;
+function WindArrows() {
+  const env = useGarden((s) => s.env);
+  const field = useGarden((s) => s.field);
+  const lines = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ARROWS * ARROWS * 6 * 3), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(ARROWS * ARROWS * 6 * 3), 3));
+    const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, toneMapped: false }));
+    l.renderOrder = 6;
+    l.frustumCulled = false;
+    l.raycast = () => {};
+    return l;
+  }, []);
+  useEffect(() => () => { lines.geometry.dispose(); (lines.material as THREE.Material).dispose(); }, [lines]);
+  useEffect(() => {
+    const pos = lines.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const col = lines.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const step = (GROUND_HALF * 2) / ARROWS, y = 0.01;
+    let k = 0;
+    const put = (x: number, z: number, c: number) => { pos.setXYZ(k, x, y, z); col.setXYZ(k, c, c, c); k++; };
+    for (let j = 0; j < ARROWS; j++)
+      for (let i = 0; i < ARROWS; i++) {
+        const cx = -GROUND_HALF + (i + 0.5) * step, cz = -GROUND_HALF + (j + 0.5) * step;
+        const w = windAt(env, field, cx, cz);
+        const a = (w.windDir * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a);
+        const len = step * 0.85 * Math.min(1, w.wind / 100), h = Math.min(0.08, len * 0.35);
+        // darker = stronger; white (invisible on white ground) when still
+        const c = 1 - 0.85 * Math.min(1, w.wind / 70);
+        const tx = cx + dx * len * 0.5, tz = cz + dz * len * 0.5;
+        put(cx - dx * len * 0.5, cz - dz * len * 0.5, c); put(tx, tz, c);
+        put(tx, tz, c); put(tx - dx * h - dz * h * 0.6, tz - dz * h + dx * h * 0.6, c);
+        put(tx, tz, c); put(tx - dx * h + dz * h * 0.6, tz - dz * h - dx * h * 0.6, c);
+      }
+    pos.needsUpdate = col.needsUpdate = true;
+  }, [env, field, lines]);
+  return <primitive object={lines} />;
+}
+
 export default function FieldOverlay() {
+  const windMode = useGarden((s) => s.brush.mode === "wind");
+  return windMode ? <WindArrows /> : <SunWaterOverlay />;
+}
+
+function SunWaterOverlay() {
   const mode = useGarden((s) => s.brush.mode);
   const field = useGarden((s) => s.field);
   const which = mode === "sun" || mode === "water" ? mode : null;

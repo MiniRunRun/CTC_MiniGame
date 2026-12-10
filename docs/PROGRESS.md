@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-10 — Wind Brush
+
+- **Done:**
+  - New **Wind** tool (between Water and Shape).
+  - **Blow:** drag over the ground and the wind follows the stroke. Each dab combs the cells under the brush part of
+    the way toward the stroke's direction at the brush strength (100 % = a full Wind slider), so curves stay smooth
+    and crossing strokes blend.
+  - **Calm:** combs it out. **Clear wind** clears it.
+  - The field stores the wind as two more 64 × 64 channels (windX, windZ, +32 KB), saved with the garden.
+  - **windAt (envField.ts):** global wind plus the painted wind. The global wind fades out where the painted one
+    reaches 50, so drawing against the global wind does not cancel it: it blows the way you draw.
+  - Every plant and vine reads the wind where it stands: lean (lookOf), and sway amount and direction (per plant
+    already). Flexible plants lean most (plant/response.ts).
+  - While the brush is in hand, a 20 × 20 grid of arrows on the ground shows the wind, as long and dark as it is
+    strong.
+- **Checked in a test tab** (counter-clockwise arc stroke, radius 1.6 m, global wind 15 toward 40°):
+  - the arrows show the swirl, with the global wind outside it;
+  - at the arc's four sides the wind points 105° / 191° / 281° / 348° (the tangents: 90 / 180 / 270 / 0), and the
+    plants there lean 114° / 176° / 263° / 11° (the sun at 135° pulls a little);
+  - outside the arc: wind 15 toward 40° as before.
+- **Not seen:** the leaning plants on screen. The test tab was throttled to about one frame a second, so the 60
+  test plants never finished building.
+
 ## 2026-12-10 — Each plant responds to the environment in its own way
 
 - **Done** (owner chose: worked out from the form, with an optional Adjust):
