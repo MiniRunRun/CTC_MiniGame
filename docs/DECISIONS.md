@@ -5,18 +5,18 @@ Why the project is built the way it is. Newest first. Add one entry per real cho
 Template:
 
 ```
+## YYYY-MM-DD — decision
+**Choice:** what was picked
+**Why:** reason
+**Alternatives considered:** ...
+```
+
 ## 2026-12-10 — Thirst slows growth
 A thirsty plant grows slower until its first flower opens: its age runs at 1 − 0.7 × thirst of its pace (30 % when
 as dry as it gets), done every quarter day in `stressStep` by moving `sowDay` on, as Prune does. It works whether
 "Plants can die" is on or off; once in flower thirst only stresses it (slowing then would just lengthen flowering).
 The Select panel says "Thirsty, growing slowly". The timeline before today shows the slowed plant the new way.
 **Why:** owner, 2026-12-10: "做缺水时长得慢" (the professor's "Too little water → grows slower").
-
-## YYYY-MM-DD — decision
-**Choice:** what was picked
-**Why:** reason
-**Alternatives considered:** ...
-```
 
 ## 2026-12-10 — Not every plant blooms its best
 
