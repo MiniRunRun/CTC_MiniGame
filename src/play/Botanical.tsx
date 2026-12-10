@@ -128,7 +128,7 @@ function PropPanel() {
       {!editing && (
         <>
           <p>{type === "tube"
-            ? "Drag on the ground or a shape: the path becomes a tube."
+            ? "Drag from the ground or a shape: up into the air, or along surfaces (Shift: surfaces only)."
             : "Click the ground to place, or a shape to stack on it. Brush Plant over shapes to grow vines."}</p>
           <div className="pl-shape-types">
             {PROP_TYPES.map((t) => (

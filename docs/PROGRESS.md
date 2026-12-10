@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Draw in the air
+
+- **Done:** GardenView `DrawPen` (sheet facing the camera through the start, nearest of shapes / bed / sheet, Shift =
+  surfaces only, window pointer); Bed no longer moves the pen; Shapes help text.
+- Checked in the browser (own tab, storage blocked): a real upward drag from the ground drew a pole from 0 to 1.6 m;
+  no console errors. Synthetic pointer events give r3f a wrong start point (offsetX), so test with real drags.
+
 ## 2026-12-10 — Drawn tubes; vine form fixed
 
 - **Done:** `props.ts` tube type, `buildTube`, `propGeometryOf`, `propBounds`, `pathProp`; store `drawing`,

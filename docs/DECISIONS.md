@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Draw in the air and on surfaces, one mode
+
+**Choice:** Draw has no separate air mode. A stroke starts on the ground or a shape; the pen then sits on a
+see-through sheet facing the camera at the start's depth, unless a surface (shape or bed) is nearer under the
+pointer, where it follows that surface. Dragging up rises into the air; over the ground or a shape it follows them;
+in the Top view the sheet lies flat. Shift: surfaces only. The pen follows the window's pointer, so it keeps going
+over the sky. Rise still arches the whole stroke.
+**Why:** owner, 2026-12-10: "why only on the ground", then "why not one mode".
+**Alternatives considered:** a separate Air mode (owner preferred one); Shift to lift (vertical mouse = height).
+
 ## 2026-12-10 — Drawn shapes (tubes), and vines keep their form
 
 **Choice:** Shape → Draw (owner picked Tube only of Tube / Extrude / Lathe / Lift): drag on the ground or over a

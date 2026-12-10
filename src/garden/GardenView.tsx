@@ -19,6 +19,7 @@ import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
+import { propMeshes } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
@@ -436,6 +437,54 @@ function Clock() {
 /** Scene light strength: the old default Sun 65, kept when the Sun slider stopped lighting the scene. */
 const SCENE_SUN = 0.65;
 
+/** Draw (Shape tool): one mode on surfaces and in the air (owner, 2026-12-10). A stroke starts on the ground or a
+ *  shape; then the pen sits on a see-through sheet facing the camera at the start's depth, unless a surface (a shape,
+ *  the ground) is nearer under the pointer, where it follows that surface. So dragging up rises into the air, dragging
+ *  over the ground or a shape follows it; in the Top view the sheet lies flat. Shift: surfaces only. Followed on the
+ *  window, so the pen keeps going over the sky. */
+function DrawPen() {
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    let sheet: THREE.Plane | null = null;
+    let meshes: THREE.Mesh[] = [];
+    const ray = new THREE.Raycaster();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const ndc = new THREE.Vector2(), p = new THREE.Vector3(), q = new THREE.Vector3(), dir = new THREE.Vector3();
+    const unsub = useGarden.subscribe((s, prev) => {
+      if (s.drawing && !prev.drawing) {
+        const d = s.drawing;
+        camera.getWorldDirection(dir);
+        sheet = new THREE.Plane().setFromNormalAndCoplanarPoint(dir.clone().negate(), new THREE.Vector3(d[0], d[1], d[2]));
+        meshes = propMeshes(s.props);
+      } else if (!s.drawing) sheet = null;
+    });
+    const move = (e: PointerEvent) => {
+      const g = useGarden.getState();
+      if (!g.drawing || !sheet) return;
+      const r = gl.domElement.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      // nearest surface: a shape, or the bed
+      let best = Infinity;
+      const hit = ray.intersectObjects(meshes, false)[0];
+      if (hit) { best = hit.distance; p.copy(hit.point); }
+      if (ray.ray.intersectPlane(ground, q) && Math.abs(q.x) <= GROUND_HALF && Math.abs(q.z) <= GROUND_HALF) {
+        const d = q.distanceTo(ray.ray.origin);
+        if (d < best) { best = d; p.copy(q); }
+      }
+      // or the sheet, if it is nearer
+      if (!e.shiftKey && ray.ray.intersectPlane(sheet, q)) {
+        const d = q.distanceTo(ray.ray.origin);
+        if (d < best) { best = d; p.copy(q); }
+      }
+      if (best < Infinity) g.drawAt(p.x, Math.max(0, p.y), p.z);
+    };
+    window.addEventListener("pointermove", move);
+    return () => { unsub(); window.removeEventListener("pointermove", move); };
+  }, [camera, gl]);
+  return null;
+}
+
 function Bed() {
   const brush = useGarden((s) => s.brush);
   const sun = SCENE_SUN;
@@ -468,12 +517,7 @@ function Bed() {
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
-    // drawing a tube: follow the first surface under the pointer (a shape, or the ground)
-    if (useGarden.getState().drawing) {
-      const hit = e.intersections[0]?.point ?? e.point;
-      useGarden.getState().drawAt(hit.x, Math.max(0, hit.y), hit.z);
-      return;
-    }
+    if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       ring.current.visible = true;
@@ -588,6 +632,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
         </>
       )}
       <Bed />
+      <DrawPen />
       <BreezeDecay />
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
