@@ -11,6 +11,20 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Shading from taller neighbours
+
+**Choice:** each standing plant's height = stem design length × size × how grown (`heightOf`). Its shadow is a
+soft disc 0.6 × height away from the garden's Sun direction (`env.sunDir`), radius 0.55 × height (`shadowOf`). A
+plant gets shade from every neighbour taller than 1.1 × itself whose shadow covers it, weighted by how far inside it
+stands and how much the other towers over it, capped at 1 (`shadeMap`, whole days, steps of 0.05, cached like
+crowding). Shade takes up to `SHADE_SUN` 55 off its local sun, so the existing sun response (sparse, fewer flowers)
+does the rest. The Sun brush overlay adds the shadows in grey.
+**Why:** the owner's Ecosystem design §3 / §5: layers in the garden, and a reason to thin a tall plant.
+**Alternatives considered:** reading the rendered shadow map (GPU readback, follows the real-time clock light
+rather than the garden's sun); ray tests against plant meshes (slow for 150 plants).
+**Known:** in the player garden the drawn shadows follow the real clock, the shade follows `env.sunDir` (the sun the
+plants lean toward), so the two can point different ways.
+
 ## 2026-12-10 — Nutrients, decomposition and the Feed brush
 
 **Choice:** a fourth 64×64 field, `nutr` (offset from 50, like sun / water). Each quarter day (`soilStep`) every

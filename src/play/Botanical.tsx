@@ -197,7 +197,7 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   const g = useGarden.getState();
   const sign = brush.sign ?? 1;
   const t = {
-    sun: { title: "Sun brush", hint: "Sunny ground grows lush, shade grows sparse.", words: ["More sun", "Shade"], clear: "sun" },
+    sun: { title: "Sun brush", hint: "Sunny ground grows lush, shade grows sparse. Tall plants shade the ground behind them (shown in grey).", words: ["More sun", "Shade"], clear: "sun" },
     water: { title: "Water brush", hint: "Wet ground grows tall and big, dry ground short and thin.", words: ["Wetter", "Drier"], clear: "water" },
     // Nutrients (Ecosystem design §3 / §7 Fertilize, 2026-12-10)
     nutr: { title: "Feed", hint: "Rich soil grows more and bigger flowers; plants use it up. Fallen plants left to rot feed it back, swept beds grow poor.", words: ["Fertilize", "Deplete"], clear: "soil" },

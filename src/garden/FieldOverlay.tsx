@@ -3,8 +3,8 @@
 // was taken away. One 64 × 64 texture, rebuilt after each dab.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { useGarden, GROUND_HALF } from "./gardenStore";
-import { FIELD_N, windAt } from "./envField";
+import { heightOf, shadowOf, useGarden, GROUND_HALF } from "./gardenStore";
+import { FIELD_N, paintField, windAt } from "./envField";
 
 const COLORS = {
   sun: { add: [255, 196, 40], sub: [90, 80, 140] },
@@ -61,6 +61,10 @@ export default function FieldOverlay() {
 function SunWaterOverlay() {
   const mode = useGarden((s) => s.brush.mode);
   const field = useGarden((s) => s.field);
+  // With the Sun brush: the plants' shadows too (Shading), redrawn each whole day or when the plants / sun move.
+  const day = useGarden((s) => Math.floor(s.day));
+  const plants = useGarden((s) => s.plants);
+  const sunDir = useGarden((s) => s.env.sunDir);
   const which = mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
   const tex = useMemo(() => {
     const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
@@ -71,14 +75,25 @@ function SunWaterOverlay() {
   useEffect(() => () => tex.dispose(), [tex]);
   useEffect(() => {
     if (!which) return;
-    const a = field[which], d = tex.image.data as Uint8Array, c = COLORS[which];
+    let a = field[which];
+    if (which === "sun") {
+      a = a.slice();
+      const g = useGarden.getState();
+      for (const p of plants) {
+        const h = heightOf(g, p, day);
+        if (h <= 0) continue;
+        const sh = shadowOf(sunDir, p.x, p.z, h);
+        paintField(a, sh.x, sh.z, sh.r, -Math.min(30, h * 30));
+      }
+    }
+    const d = tex.image.data as Uint8Array, c = COLORS[which];
     for (let i = 0; i < a.length; i++) {
       const v = a[i] / 50, col = v >= 0 ? c.add : c.sub;
       const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
       d.set([col[0], col[1], col[2], Math.round(Math.min(1, Math.abs(v)) * 150)], o);
     }
     tex.needsUpdate = true;
-  }, [which, field, tex]);
+  }, [which, field, tex, which === "sun" ? day : 0, which === "sun" ? plants : null, which === "sun" ? sunDir : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!which) return null;
   // grid row j = z, column i = x; the flat plane maps texture rows to −z, so rows are written flipped above
   return (

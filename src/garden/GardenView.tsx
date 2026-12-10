@@ -29,7 +29,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { crowdLook, lookOf, nutrientLook, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, SHADE_SUN, shadeMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -239,7 +239,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: here.windDir }), [kind, windAmt, here.windDir]);
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
-  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z)));
+  // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
+  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);

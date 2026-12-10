@@ -676,3 +676,49 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
   }
   return changed;
 }
+
+// ── Shading 遮荫 (Ecosystem design §3 / §5, 2026-12-10) ─────────────────────────────────────────────────────────────
+// Every standing plant casts a soft shadow on the ground away from the sun (env.sunDir; the sun ~45° up, so about as
+// long as the plant is tall). A shorter plant standing in a taller one's shadow gets less sun (GardenView takes
+// SHADE_SUN × shade off its sun), so it grows sparse and flowers less; thin or lose the tall one and it comes back.
+/** Sun (0 – 100 scale) a plant in full shade loses. */
+export const SHADE_SUN = 55;
+
+/** How tall a plant stands on `day` (m, its stem's design length × size × how grown; 0 if not up). */
+export function heightOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): number {
+  const kind = s.kinds[p.kind];
+  if (!kind || !isAlive(s, p, day)) return 0;
+  const t = kindInfo(kind, s.env).timing;
+  const grown = Math.max(0, Math.min(1, (day - p.sowDay - t.germinate * 0.5) / (t.germinate * 0.5 + t.vegetative)));
+  return kind.parts.stem.shape.length * p.scale * grown;
+}
+
+/** A plant's shadow on the ground: a soft disc this far from its foot, away from the sun. */
+export function shadowOf(sunDir: number, x: number, z: number, h: number) {
+  const a = (sunDir * Math.PI) / 180;
+  return { x: x - Math.cos(a) * h * 0.6, z: z - Math.sin(a) * h * 0.6, r: Math.max(0.15, h * 0.55) };
+}
+
+let shadeCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: number; sunDir: number; map: Map<number, number> } | null = null;
+/** Shade on each standing plant from taller neighbours, 0 – 1 (in steps of 0.05; whole days; cached like crowdMap). */
+export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
+  const day = Math.floor(s.day);
+  const sunDir = s.env.sunDir;
+  if (shadeCache && shadeCache.plants === s.plants && shadeCache.kinds === s.kinds && shadeCache.day === day && shadeCache.sunDir === sunDir) return shadeCache.map;
+  const up = s.plants.map((p) => ({ p, h: heightOf(s, p, day) })).filter((u) => u.h > 0);
+  const map = new Map<number, number>();
+  for (const a of up) {
+    let shade = 0;
+    for (const b of up) {
+      if (b === a || b.h <= a.h * 1.1) continue;
+      const sh = shadowOf(sunDir, b.p.x, b.p.z, b.h);
+      const d = Math.hypot(a.p.x - sh.x, a.p.z - sh.z);
+      if (d >= sh.r * 1.4) continue;
+      // deeper in the middle of the shadow, and the more the neighbour towers over it
+      shade += (1 - d / (sh.r * 1.4)) * Math.min(1, (b.h - a.h) / b.h * 1.6);
+    }
+    map.set(a.p.id, Math.round(Math.min(1, shade) * 20) / 20);
+  }
+  shadeCache = { plants: s.plants, kinds: s.kinds, day, sunDir, map };
+  return map;
+}

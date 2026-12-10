@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Shading
+
+- **Done:** `gardenStore` `heightOf`, `shadowOf`, `shadeMap`, `SHADE_SUN`; GardenView takes shade off each plant's
+  local sun; FieldOverlay draws plant shadows with the Sun brush; Sun panel hint mentions them.
+- Checked in the browser (own tab, storage blocked): a 1.37 m plant behind a 2.73 m one gets shade 0.6, the same
+  plant on the sunny side 0; grey shadow patch shows behind the tall plant; no console errors.
+- **Not finished / known issues:** the drawn shadows (real-time clock light) and the shade (garden Sun direction)
+  can point different ways in the player garden.
+- **Next:** water spreading / absorbing + Irrigate.
+
 ## 2026-12-10 — Nutrients + decomposition + Feed
 
 - **Done:** `envField` `nutr` grid (saved); `gardenStore` `soilStep` in the tick, `ROT_DAYS` 60 (`isLitter` ends
