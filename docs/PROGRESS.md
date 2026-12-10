@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Vines strictly on surfaces
+
+- **Done:** VineView stroke only on shapes, a new vine per shape jump; `vine.ts` creep wraps edges (no hanging),
+  main stem skips off-surface gap points and stops at air jumps.
+- Checked in the browser (own tab, storage blocked; the owner's save read only): the owner's 3 vines regrown as the
+  app grows them (host frame) all lie within a few cm of a shape; the one with 8 air jumps in its stroke now stops at
+  the first; no console errors.
+
 ## 2026-12-10 — Draw in the air
 
 - **Done:** GardenView `DrawPen` (sheet facing the camera through the start, nearest of shapes / bed / sheet, Shift =

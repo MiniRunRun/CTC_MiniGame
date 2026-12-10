@@ -73,6 +73,8 @@ export function growVine(stroke: number[], props: GardenProp[], seed: number, o:
   }
   const mainP: THREE.Vector3[] = [], mainN: THREE.Vector3[] = [];
   for (let i = 0; i < sp.length; i++) {
+    // a stroke that jumped across the air (older vines drawn before 2026-12-10) stops at the jump
+    if (i > 0 && sp[i].distanceTo(sp[i - 1]) > 0.3 && !project(sp[i].clone().lerp(sp[i - 1], 0.5), sn[i].clone().lerp(sn[i - 1], 0.5).normalize())) break;
     if (i > 0) {
       // fill gaps (a fast stroke) with points on the straight line, re-attached to the surface
       const gap = sp[i].distanceTo(sp[i - 1]);
@@ -80,8 +82,9 @@ export function growVine(stroke: number[], props: GardenProp[], seed: number, o:
         const t = (k * STEP) / gap;
         const p = sp[i - 1].clone().lerp(sp[i], t), n = sn[i - 1].clone().lerp(sn[i], t).normalize();
         const hit = project(p, n);
-        mainP.push(hit ? hit.p.clone().addScaledVector(hit.n, LIFT) : p.clone().addScaledVector(n, LIFT));
-        mainN.push(hit ? hit.n : n);
+        if (!hit) continue; // only on a surface
+        mainP.push(hit.p.clone().addScaledVector(hit.n, LIFT));
+        mainN.push(hit.n);
       }
     }
     mainP.push(sp[i].clone().addScaledVector(sn[i], LIFT));
@@ -123,28 +126,32 @@ export function growVine(stroke: number[], props: GardenProp[], seed: number, o:
   /** A branch creeping from `start` along `dir` over the surface. */
   const creep = (start: THREE.Vector3, n0: THREE.Vector3, dir0: THREE.Vector3, len: number, born0: number, depth: number) => {
     const P = [start.clone()], N = [n0.clone()], B = [born0];
-    let pos = start.clone(), n = n0.clone(), dir = dir0.clone(), hanging = false;
+    let pos = start.clone(), n = n0.clone();
+    const dir = dir0.clone();
     const steps = Math.round(len / STEP);
     for (let s = 0; s < steps && total + P.length < MAX_POINTS; s++) {
       // wander a little in the surface plane
       const side = new THREE.Vector3().crossVectors(n, dir).normalize();
       dir.addScaledVector(side, (R() - 0.5) * o.wild * 0.8).normalize();
       const next = pos.clone().addScaledVector(dir, STEP);
-      const hit = hanging ? null : project(next, n);
-      if (hit) {
-        pos = hit.p.clone().addScaledVector(hit.n, LIFT);
-        n = hit.n.clone();
-        dir.addScaledVector(n, -dir.dot(n)).normalize(); // keep moving along the surface
-      } else {
-        // walked off an edge: hang down, and catch on a surface below if there is one
-        hanging = true;
-        dir.y -= 0.45;
-        dir.normalize();
-        pos = next;
-        const below = project(pos, up);
-        if (below && pos.y - below.p.y < LIFT * 1.5) { pos = below.p.clone().addScaledVector(below.n, LIFT); n = below.n.clone(); hanging = false; dir.addScaledVector(n, -dir.dot(n)).normalize(); }
-        if (pos.y < groundY + LIFT) { pos.y = groundY + LIFT; n = up.clone(); hanging = false; dir.y = 0; dir.normalize(); }
+      let hit = project(next, n);
+      let turned: THREE.Vector3 | null = null;
+      if (!hit) {
+        // over an edge: turn down around it (a tube, a box's corner) and stay on the surface (owner, 2026-12-10:
+        // "strictly on the surface", no hanging strands)
+        for (const deg of [45, 90, 135]) {
+          const a = (deg * Math.PI) / 180;
+          const d2 = dir.clone().multiplyScalar(Math.cos(a)).addScaledVector(n, -Math.sin(a)).normalize();
+          const n2 = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(dir, Math.sin(a)).normalize();
+          hit = project(pos.clone().addScaledVector(d2, STEP), n2);
+          if (hit) { turned = d2; break; }
+        }
       }
+      if (!hit) break; // nothing to hold on to: the branch ends here
+      if (turned) dir.copy(turned);
+      pos = hit.p.clone().addScaledVector(hit.n, LIFT);
+      n = hit.n.clone();
+      dir.addScaledVector(n, -dir.dot(n)).normalize(); // keep moving along the surface
       if (!Number.isFinite(dir.x)) break;
       P.push(pos.clone());
       N.push(n.clone());

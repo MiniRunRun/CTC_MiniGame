@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Vines strictly on surfaces
+
+**Choice:** a vine stroke takes points only on shapes: off a shape the pen lifts (it used to fall back to the ground
+plane, unbounded, so a stroke slipping off a tube jumped far away and the vine crossed the air to it). Moving onto
+another shape (> 10 cm away) ends that vine and starts a new one there. The main stem drops gap points with no surface
+under them and stops at an old jump through the air (gap > 30 cm whose middle is on nothing). Branches no longer hang
+off edges: they turn down around the edge (45 / 90 / 135°) to stay on the surface, or end.
+**Why:** owner, 2026-12-10: "a strand appears far away; I want it strictly on the surface".
+
 ## 2026-12-10 — Draw in the air and on surfaces, one mode
 
 **Choice:** Draw has no separate air mode. A stroke starts on the ground or a shape; the pen then sits on a

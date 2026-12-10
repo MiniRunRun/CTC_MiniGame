@@ -126,6 +126,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), nm = new THREE.Matrix3();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     let stroke: number[] | null = null;
+    let strokeObj: THREE.Object3D | null = null;
     let drag: { id: number; dx: number; dz: number; plane: THREE.Plane } | null = null;
     const aim = (e: PointerEvent) => {
       const r = gl.domElement.getBoundingClientRect();
@@ -186,6 +187,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
         return;
       }
       stroke = [...h.s];
+      strokeObj = h.obj;
       drawLine(stroke);
     };
     const move = (e: PointerEvent) => {
@@ -198,11 +200,19 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
         return;
       }
       if (!stroke) return;
+      // strictly on the shapes (owner, 2026-12-10): off a shape the pen lifts (no point on the ground far behind);
+      // a jump to another shape ends this vine and starts the next one there
       const h = hit(e);
-      if (!h) return;
+      if (!h?.obj) return;
       const n = stroke.length;
-      if (Math.hypot(h.s[0] - stroke[n - 6], h.s[1] - stroke[n - 5], h.s[2] - stroke[n - 4]) < 0.015) return;
-      stroke.push(...h.s);
+      const d = Math.hypot(h.s[0] - stroke[n - 6], h.s[1] - stroke[n - 5], h.s[2] - stroke[n - 4]);
+      if (d < 0.015) return;
+      const jumped = h.obj !== strokeObj && d > 0.1;
+      strokeObj = h.obj;
+      if (jumped) {
+        if (stroke.length >= 18) useGarden.getState().addVine(stroke);
+        stroke = [...h.s];
+      } else stroke.push(...h.s);
       drawLine(stroke);
     };
     const up = () => {
