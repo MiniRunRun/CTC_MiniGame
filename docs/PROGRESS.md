@@ -22,7 +22,8 @@ Template:
 - Checked in the browser (own tab, storage blocked; the owner's save read only): a mouse drag drew a tube; a wavy
   arch (Rise 1 m) and a flat spiral drawn; a vine on the arch hosts on it and grows (50 paths, 271 leaves); the
   owner's vine on the spheres keeps its form when Sun and Water are painted under it; no console errors.
-- **Known:** the Shapes panel still scrolls a little on an 860 px high window.
+- Shapes panel fits without scrolling (types in a 4-column grid, 300 px wide, shorter help): at 860 px high Draw
+  333 px, other shapes 296, Edit 341 of 368.
 
 ## 2026-12-10 — Formal and Cottage planting
 

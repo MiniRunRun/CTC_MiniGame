@@ -128,9 +128,9 @@ function PropPanel() {
       {!editing && (
         <>
           <p>{type === "tube"
-            ? "Drag to draw a path on the ground or a shape; it becomes a tube."
-            : "Click the ground to place a shape, or click a shape to stack on it. Then brush over them with Plant to grow vines."}</p>
-          <div className="pl-shape-row pl-wrap">
+            ? "Drag on the ground or a shape: the path becomes a tube."
+            : "Click the ground to place, or a shape to stack on it. Brush Plant over shapes to grow vines."}</p>
+          <div className="pl-shape-types">
             {PROP_TYPES.map((t) => (
               <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
             ))}

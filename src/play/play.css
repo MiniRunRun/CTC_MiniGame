@@ -969,7 +969,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-dial svg { display: block; }
 
 /* Shape tool (prototype) */
-.pl-shape { position: static; width: 260px; }
+.pl-shape { position: static; width: 300px; }
 /* a tall panel over the brush (Plant's vines) scrolls inside the dock rather than running off the bottom */
 .pl-dock > .pl-shape { overflow-y: auto; box-sizing: border-box; }
 .pl-shape p { margin: 0; font-size: 12px; opacity: 0.7; }
@@ -978,6 +978,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shape button.on { background: #1d1a24; color: #fff; }
 .pl-shape button:disabled { opacity: 0.4; cursor: default; }
 .pl-shape-row.pl-wrap { flex-wrap: wrap; }
+/* the shape types in a tight 4-column grid (2 rows), so the Shapes panel fits without scrolling (owner, 2026-12-10) */
+.pl-shape .pl-shape-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.pl-shape .pl-shape-types button { padding: 4px 0; }
 
 /* Plant brush: Exact / Grid / Mirror (Formal planting, 2026-12-10) */
 .pl-brush-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
