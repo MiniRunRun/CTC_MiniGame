@@ -917,3 +917,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-env-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; }
 .pl-env-reset { font: inherit; font-size: 11px; padding: 2px 8px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.06); cursor: pointer; }
 .pl-dial svg { display: block; }
+
+/* Shape tool (prototype) */
+.pl-shape { position: static; width: 260px; }
+.pl-shape p { margin: 0; font-size: 12px; opacity: 0.7; }
+.pl-shape-row { display: flex; gap: 6px; }
+.pl-shape button { font: inherit; padding: 4px 12px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.06); cursor: pointer; }
+.pl-shape button.on { background: #1d1a24; color: #fff; }
+.pl-shape button:disabled { opacity: 0.4; cursor: default; }

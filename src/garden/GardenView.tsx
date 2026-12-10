@@ -16,6 +16,7 @@ import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
+import Shapes from "./ShapeView";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import { lookOf, saturationOf, swayOf } from "../plant/environment";
@@ -377,6 +378,11 @@ function Bed() {
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
+    else if (g.brush.mode === "shape") {
+      // Shape brush (prototype): a sphere sitting on the ground, half the brush size
+      const r = g.brush.radius * 0.5;
+      g.addBlob({ x: pt.x, y: r * 0.6, z: pt.z, r });
+    }
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
@@ -490,6 +496,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <BreezeDecay />
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
+      <Shapes />
       <SeedWarmup />
       {children}
       <Clock />

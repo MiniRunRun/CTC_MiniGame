@@ -32,6 +32,7 @@ export function startGardenSave() {
         const r = Math.abs(Math.sin(p.id * 12.9898 + 78.233) * 43758.5453) % 1;
         return { ...p, sowDay: p.sowDay + r * kindInfo(kinds[p.kind], env).cycle * 0.24, cut: undefined, staggered: true };
       });
+      if (Array.isArray(s.shapes)) useGarden.setState({ shapes: s.shapes });
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
   } catch {
@@ -42,7 +43,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

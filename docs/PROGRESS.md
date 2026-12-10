@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-09 — Prototype: Shape tool (draw a volume, a plant fills it)
+
+- **Done:** a new "Shape" tool in the Botanical garden.
+  - Clicking the ground places a sphere; clicking a sphere stacks a new one on it; dragging leaves a ridge of them.
+  - Grow fills the volume with the current seed by space colonization: garden/colonize.ts, run in a Web Worker
+    (colonize.worker.ts).
+  - garden/ShapeView.tsx draws it. Branches stretch from their parent and thicken in the vertex shader by birth
+    step, so the timeline drags with no rebuild. The shape fills over SHAPE_DAYS = 60 garden days.
+  - Leaves and flowers use the seed's own leaf and petal shapes and colours (not its material styles yet).
+  - Shapes are saved with the garden; Clear all removes them.
+- **Measured** (an 8-sphere arch, ~1 500 nodes): colonization 5.5 ms in the worker; geometry ≈ 1.0 MB per shape.
+- **Not done:**
+  - material looks (Lab styles), wind sway and batching for shapes;
+  - per-shape erase (only "Remove last grown");
+  - undo beyond the sphere being drawn.
+
 ## 2026-12-09 — Research: environment to the limit vs drawing volumes
 
 - **Done:** docs/GROWTH_TOOL_RESEARCH.md compares the two options with memory estimates.

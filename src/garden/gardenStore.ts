@@ -12,6 +12,7 @@ import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../pl
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
+import type { Blob } from "./colonize";
 
 export interface GardenPlant {
   id: number;
@@ -27,7 +28,19 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "look" | "select";
+export type BrushMode = "sow" | "erase" | "look" | "select" | "shape";
+
+/** Shape 形状 (prototype, owner 2026-12-09, docs/GROWTH_TOOL_RESEARCH.md idea 2): a volume drawn as spheres, filled
+ *  by one plant grown with space colonization (colonize.ts). `spec` = the flower it was grown with (leaves, petals). */
+export interface GardenShape {
+  id: number;
+  spec: PlantSpec;
+  blobs: Blob[];
+  sowDay: number;
+  seed: number;
+}
+/** Garden days a shape takes to fill its volume. */
+export const SHAPE_DAYS = 60;
 export interface Brush {
   mode: BrushMode;
   radius: number; // m
@@ -69,6 +82,15 @@ interface GardenState {
   afterJump: "play" | "stay"; // after jumping to a day: keep playing from there, or stay paused
   env: Environment;
   brush: Brush;
+  /** Grown shapes, and the volume being drawn (not grown yet). */
+  shapes: GardenShape[];
+  draft: Blob[];
+  addBlob: (b: Blob) => void;
+  undoBlob: () => void;
+  clearDraft: () => void;
+  /** Grow the drawn volume with the current seed. */
+  growShape: () => void;
+  removeShape: (id: number) => void;
   /** Light 光影 of the garden view (looks only; not part of the environment the plants live in). */
   light: GardenLight;
   setLight: (patch: Partial<GardenLight>) => void;
@@ -189,6 +211,14 @@ export const useGarden = create<GardenState>((set, get) => ({
   afterJump: "stay",
   env: ENV_DEFAULT,
   brush: { mode: "sow", radius: 0.6, density: 3, spread: 1 },
+  shapes: [],
+  draft: [],
+  addBlob: (b) => set((s) => ({ draft: [...s.draft, b] })),
+  undoBlob: () => set((s) => ({ draft: s.draft.slice(0, -1) })),
+  clearDraft: () => set({ draft: [] }),
+  growShape: () =>
+    set((s) => (s.draft.length ? { draft: [], shapes: [...s.shapes, { id: Date.now() % 1e9, spec: s.seed, blobs: s.draft, sowDay: s.day, seed: Math.floor(Math.random() * 1e9) }] } : s)),
+  removeShape: (id) => set((s) => ({ shapes: s.shapes.filter((x) => x.id !== id) })),
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id }),

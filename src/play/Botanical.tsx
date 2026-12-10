@@ -96,7 +96,30 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean";
+type Tool = "plant" | "select" | "clean" | "shape";
+
+/** Shape 形状 (prototype, garden/ShapeView.tsx): draw a volume out of spheres, then grow the seed through it. */
+function ShapePanel() {
+  const n = useGarden((s) => s.draft.length);
+  const shapes = useGarden((s) => s.shapes.length);
+  const seedName = useGarden((s) => s.seedName);
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  return (
+    <div className="pl-float pl-shape">
+      <h2>Shape</h2>
+      <p>Click the ground to place a sphere, click a sphere to stack on it. Then grow {seedName} through the volume.</p>
+      <Slider label="Size" value={brush.radius} min={0.2} max={1.5} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${(v * 0.5).toFixed(2)} m`} />
+      <div className="pl-shape-row">
+        <button type="button" disabled={!n} onClick={() => g.undoBlob()}>Undo</button>
+        <button type="button" disabled={!n} onClick={() => g.clearDraft()}>Clear</button>
+        <button type="button" className="on" disabled={!n} onClick={() => g.growShape()}>Grow</button>
+      </div>
+      <p>{n} spheres · {shapes} grown</p>
+      {shapes > 0 && <button type="button" onClick={() => useGarden.setState({ shapes: useGarden.getState().shapes.slice(0, -1) })}>Remove last grown</button>}
+    </div>
+  );
+}
 
 /** Clear all 清空 (owner, 2026-12-09): removes every plant from the player's garden. No pop-up (the owner doesn't
  *  want window.confirm): the first click asks "Sure?" on the button itself, a second click within 3 s clears. */
@@ -111,7 +134,7 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], day: g.day });
     setAsking(false);
   };
   return (
@@ -121,7 +144,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", shape: "shape" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -438,9 +461,9 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "select", "clean"] as const).map((t) => (
+          {(["plant", "select", "clean", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", select: "Select", clean: "Clean" }[t]}
+              {{ plant: "Plant", select: "Select", clean: "Clean", shape: "Shape" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -463,6 +486,7 @@ export function Botanical() {
           )}
           {tool === "select" && <Inspector />}
           {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
+          {tool === "shape" && <ShapePanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
