@@ -27,7 +27,7 @@ import { bloomDay, inBloom, quietParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
-import { crowdLook, lookOf, saturationOf, swayOf } from "../plant/environment";
+import { crowdLook, lookOf, nutrientLook, saturationOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
@@ -243,7 +243,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
-  const look = useMemo(() => crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), [here, p.rot, localSun, localWater, resp, crowd]);
+  // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
+  const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
+  const look = useMemo(() => nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), [here, p.rot, localSun, localWater, resp, crowd, nutr]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   const styled = useGarden((s) => !s.bloomOnly || inBloom(timing, s.day - p.sowDay));
   const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);
@@ -441,7 +443,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
-    else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
@@ -466,7 +468,7 @@ function Bed() {
       }
       return;
     }
-    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" ? 0.25 : 0.6)) {
+    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }

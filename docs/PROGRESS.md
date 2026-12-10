@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Nutrients + decomposition + Feed
+
+- **Done:** `envField` `nutr` grid (saved); `gardenStore` `soilStep` in the tick, `ROT_DAYS` 60 (`isLitter` ends
+  then); `Litter.tsx` darkens and shrinks rotting remains; `environment.ts` `nutrientLook`; GardenView applies it;
+  Feed tool (`nutr` brush) with its panel and ground colors in `FieldOverlay`.
+- Checked in the browser (own tab, storage blocked): 10 days of a grown plant took the soil at its foot to −3.4,
+  litter gave +4.3; litter is gone after 60 days; a plant on painted rich soil is clearly bigger and fuller than one
+  on poor soil; no console errors.
+- **Not finished / known issues:** poor soil doesn't yet pale the leaves (colors untouched). Nutrients don't spread
+  or wash away.
+- **Next:** shading (plants shade the ones below them).
+
 ## 2026-12-10 — Bloom look change as a coating
 
 - **Done:** `scene/fade.ts` rewritten (front from the top, film, `encodeFade`, vertex height after

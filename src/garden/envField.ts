@@ -10,6 +10,9 @@ const LIMIT = 50;
 export interface EnvField {
   sun: Float32Array;
   water: Float32Array;
+  /** Nutrients 养分 (Ecosystem design §3, 2026-12-10): the soil's richness, as an offset from 50 (−50 … +50, so a
+   *  fresh bed is all 0). Plants use it up, rotting litter gives it back, the Fertilize brush adds it. */
+  nutr: Float32Array;
   /** Wind Brush (owner, 2026-12-10): a painted wind as a vector per cell (x, z; 100 = a full Wind slider), added to
    *  the global wind where a plant stands. 2 × 16 KB more. */
   windX: Float32Array;
@@ -19,7 +22,7 @@ export interface EnvField {
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), windX: grid(), windZ: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;

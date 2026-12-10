@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Nutrients, decomposition and the Feed brush
+
+**Choice:** a fourth 64×64 field, `nutr` (offset from 50, like sun / water). Each quarter day (`soilStep`) every
+standing plant takes 0.35/day × how grown it is around its foot (reach 1.5 × spacing), and every piece of litter
+gives back 26 × its size spread over its 60-day rot. Litter darkens, flattens and shrinks to nothing over those 60
+days. Plants read the soil in steps of 5 (`nutrientLook`): poor soil −40 % flower size, −45 % flower count, a little
+shorter and fewer leaves; rich soil up to +20 / +25 %. The Feed tool paints it (Fertilize / Deplete) and shows it on
+the ground. Saved with the garden; old saves start at 50.
+**Why:** the owner's Ecosystem design (§3, §5, §7, §8): what the player does with the dead (sweep or leave) should
+show in how the next plants grow, so tidiness has a cost and neglect a gift.
+**Alternatives considered:** per-plant nutrient stores (no picture on the ground, and nothing to paint); litter that
+feeds the soil all at once when it dies (no reason to leave it lying).
+
 ## 2026-12-10 — Bloom look change is a coating from the flower down
 
 **Choice:** replaces the pixel dither. The two views (old look frozen, new look) meet at a front that sweeps from the

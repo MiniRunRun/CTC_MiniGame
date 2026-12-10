@@ -40,7 +40,7 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
+export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -135,7 +135,7 @@ interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "wind") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -301,7 +301,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   paintEnv: (x, z) =>
     set((s) => {
       const b = s.brush;
-      if (b.mode !== "sun" && b.mode !== "water") return s;
+      if (b.mode !== "sun" && b.mode !== "water" && b.mode !== "nutr") return s;
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
@@ -457,10 +457,12 @@ export const useGarden = create<GardenState>((set, get) => ({
     // plants aren't redrawn every frame.
     dryDays += dt * s.speed;
     let field = s.field;
+    const stepDays = dryDays;
     if (dryDays >= 0.25) {
       if (dryWater(s.field.water, dryDays)) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
       plants = selfSow(plants, s, day); // also every quarter day
+      if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   },
@@ -489,8 +491,12 @@ export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): nu
 }
 /** Its remains lie on the ground on `day` (care as the picture, layer 2): from its end until Clean takes them. */
 export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
-  return !!s.kinds[p.kind] && day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared);
+  if (!s.kinds[p.kind]) return false;
+  const end = endOf(s, p);
+  return day >= end && day < end + ROT_DAYS && (p.cleared === undefined || day < p.cleared);
 }
+/** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
+export const ROT_DAYS = 60;
 /** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
  *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */
 export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">): { from: number; to: number } | null {
@@ -636,4 +642,37 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
   }
   const ids = new Set(ready.map((p) => p.id));
   return [...plants.map((p) => (ids.has(p.id) ? { ...p, sowed: true } : p)), ...added];
+}
+
+// ── Nutrients 养分 (Ecosystem design §3 / §5, 2026-12-10) ──────────────────────────────────────────────────────────
+// Every standing plant draws nutrients from the soil around its foot (more when grown); litter rotting away gives
+// back what its plant had, spread a little round where it lay. A bed that is swept clean every time slowly gets
+// poorer; one left to rot stays rich (and messy). Played time only, like the water.
+/** Nutrients a full-grown plant takes per day (in field units at its foot). */
+const USE_PER_DAY = 0.35;
+/** Nutrients a full-grown plant's litter gives back over its whole rot. */
+const RETURN_TOTAL = 26;
+
+/** One step of `days` on the nutrient grid; true if it changed. Changes the grid in place. */
+export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number, days: number): boolean {
+  if (!(days > 0)) return false;
+  let changed = false;
+  for (const p of plants) {
+    const kind = s.kinds[p.kind];
+    if (!kind || day < p.sowDay) continue;
+    const t = kindInfo(kind, s.env).timing;
+    const reach = spacingOf(kind) * 1.5;
+    if (isAlive(s, p, day)) {
+      const grown = Math.min(1, (day - p.sowDay) / (t.germinate + t.vegetative));
+      if (grown <= 0) continue;
+      paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
+      changed = true;
+    } else if (isLitter(s, p, day)) {
+      const end = endOf(s, p);
+      const size = Math.min(1, Math.max(0.08, (end - p.sowDay) / (t.germinate + t.vegetative)));
+      paintField(s.field.nutr, p.x, p.z, reach, (RETURN_TOTAL * size * days) / ROT_DAYS);
+      changed = true;
+    }
+  }
+  return changed;
 }

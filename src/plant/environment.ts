@@ -117,6 +117,18 @@ export function crowdLook(look: PlantLook, crowd: number): PlantLook {
   };
 }
 
+/**
+ * Nutrients (Ecosystem design §4, 2026-12-10): `nutr` = the soil where it stands, 0 – 100 (50 = a fresh bed). Poor
+ * soil: smaller and fewer flowers, fewer leaves, a little shorter, paler leaves are left to the color system; rich
+ * soil: a little more of each.
+ */
+export function nutrientLook(look: PlantLook, nutr: number): PlantLook {
+  const k = Math.max(-1, Math.min(1, (nutr - 50) / 50));
+  if (!k) return look;
+  const f = (down: number, up: number) => 1 + (k < 0 ? down : up) * k;
+  return { ...look, flower: look.flower * f(0.4, 0.2), vigor: look.vigor * f(0.45, 0.25), leaf: look.leaf * f(0.2, 0.1), height: look.height * f(0.15, 0.08) };
+}
+
 /** 1 at the optimum, 0.8 at the min / max, falling to 0 at 30 beyond them. */
 export function rangeFit(r: Range3, v: number): number {
   const [lo, opt, hi] = r;

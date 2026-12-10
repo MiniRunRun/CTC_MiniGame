@@ -245,7 +245,7 @@ Every area of the ground has its own, changing environment. Plants respond to it
 | --- | --- | --- |
 | Water | spreads, evaporates, is absorbed by plants | **partly**: painted locally, evaporates (`dryWater`); no spreading or absorption |
 | Sunlight | blocked by taller and denser plants | **not yet** (global + Sun brush only) |
-| Nutrients | used up by plants, returned by decomposition | **not yet** |
+| Nutrients | used up by plants, returned by decomposition | **done** (`field.nutr`, `soilStep`): a grown plant takes 0.35/day at its foot; its litter gives ~26 back over the rot; poor soil = fewer, smaller flowers, a little shorter (`nutrientLook`) |
 | Space | plants compete for it as they grow | **built** (crowding, `crowdMap`) |
 
 ### 4. Biological system / 生物系统
@@ -269,7 +269,7 @@ Plants affect each other.
 | Shading | tall plants shade others | **not yet** |
 | Reproduction | mature plants make seed | **built** (self-sowing, `selfSow`) |
 | Seed dispersal | seeds spread and form new communities | **built** (3 × spacing, by chance) |
-| Decomposition | dead plants break down and feed the soil | **not yet** (litter never rots) |
+| Decomposition | dead plants break down and feed the soil | **done**: litter darkens, flattens and shrinks away over 60 days (`ROT_DAYS`), feeding the soil as it goes; Clean takes it away before it can |
 
 ### 6. Chance system / 随机性
 Chance is shaped by the environment, not pure randomness.
@@ -288,7 +288,7 @@ the result.
 | Sow | sow seeds | **built** (Plant) |
 | Water | add water | **built** |
 | Light | change the light | **built** (Sun brush, More sun / Shade) |
-| Fertilize | add nutrients | **not yet** |
+| Fertilize | add nutrients | **done**: Feed tool (Fertilize / Deplete brush, ground shows rich dark loam / poor pale sand while in hand) |
 | Prune | cut plants back | **not yet** |
 | Weed | remove plants, less competition | **built** (Thin) |
 | Sweep | clear dead plants | **built** (Clean) |
@@ -306,7 +306,7 @@ Also built: a **3D | Top** view switch, Top locked straight down for planning wa
 | Bloom | strong color, gradients, complex texture |
 | Wilt | color fades, structure shrinks |
 | Dead | dead form stays (**built**: litter until Clean) |
-| Decomposition | slowly disappears back into the ground (**not yet**) |
+| Decomposition | slowly disappears back into the ground (done, 60 days) |
 
 The current maximalist styling is concentrated in **Bloom**, for a contrast between austerity and bloom (the
 professor: "very mundane until all of a sudden it's this beautiful burst of color").

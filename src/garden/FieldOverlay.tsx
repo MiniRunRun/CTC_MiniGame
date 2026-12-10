@@ -1,4 +1,4 @@
-// The painted sun and water on the ground (envField.ts), shown while a Sun or Water brush is in hand: warm yellow
+// The painted sun and water (and the soil's nutrients) on the ground (envField.ts), shown while their brush is in hand: warm yellow
 // where the sun was added, grey-violet shade where it was taken away; blue where water was added, dry brown where it
 // was taken away. One 64 × 64 texture, rebuilt after each dab.
 import { useEffect, useMemo } from "react";
@@ -9,6 +9,7 @@ import { FIELD_N, windAt } from "./envField";
 const COLORS = {
   sun: { add: [255, 196, 40], sub: [90, 80, 140] },
   water: { add: [40, 130, 255], sub: [150, 100, 50] },
+  nutr: { add: [70, 48, 30], sub: [235, 220, 175] }, // rich dark loam / poor pale sand
 } as const;
 
 /** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), as long and dark as it is
@@ -60,7 +61,7 @@ export default function FieldOverlay() {
 function SunWaterOverlay() {
   const mode = useGarden((s) => s.brush.mode);
   const field = useGarden((s) => s.field);
-  const which = mode === "sun" || mode === "water" ? mode : null;
+  const which = mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
   const tex = useMemo(() => {
     const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
     t.magFilter = t.minFilter = THREE.LinearFilter;

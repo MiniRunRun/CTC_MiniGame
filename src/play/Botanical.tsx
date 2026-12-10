@@ -98,7 +98,7 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean" | "thin" | "shape" | "sun" | "water" | "wind" | "prop" | "vine";
+type Tool = "plant" | "select" | "clean" | "thin" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add }: { add: string }) {
@@ -192,23 +192,28 @@ function VinePanel() {
 
 /** Sun / Water brushes (owner, 2026-12-09, idea 1): paint where it is sunnier or shadier, wetter or drier. Plants there
  *  grow lush or sparse, tall or short (plant/environment.ts lookOf); the painted field shows on the ground. */
-function EnvBrushPanel({ which }: { which: "sun" | "water" }) {
+function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   const brush = useGarden((s) => s.brush);
   const g = useGarden.getState();
   const sign = brush.sign ?? 1;
-  const words = which === "sun" ? ["More sun", "Shade"] : ["Wetter", "Drier"];
+  const t = {
+    sun: { title: "Sun brush", hint: "Sunny ground grows lush, shade grows sparse.", words: ["More sun", "Shade"], clear: "sun" },
+    water: { title: "Water brush", hint: "Wet ground grows tall and big, dry ground short and thin.", words: ["Wetter", "Drier"], clear: "water" },
+    // Nutrients (Ecosystem design §3 / §7 Fertilize, 2026-12-10)
+    nutr: { title: "Feed", hint: "Rich soil grows more and bigger flowers; plants use it up. Fallen plants left to rot feed it back, swept beds grow poor.", words: ["Fertilize", "Deplete"], clear: "soil" },
+  }[which];
   return (
     <div className="pl-float pl-shape">
-      <h2>{which === "sun" ? "Sun brush" : "Water brush"}</h2>
-      <p>{which === "sun" ? "Sunny ground grows lush, shade grows sparse." : "Wet ground grows tall and big, dry ground short and thin."}</p>
+      <h2>{t.title}</h2>
+      <p>{t.hint}</p>
       <div className="pl-shape-row">
-        <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>{words[0]}</button>
-        <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>{words[1]}</button>
+        <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>{t.words[0]}</button>
+        <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>{t.words[1]}</button>
       </div>
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
       <Slider label="Strength" value={brush.strength ?? 0.5} min={0.05} max={1} step={0.05} onChange={(strength) => g.setBrush({ strength })} format={pct} />
       <div className="pl-shape-row">
-        <button type="button" onClick={() => g.clearField(which)}>Clear {which === "sun" ? "sun" : "water"}</button>
+        <button type="button" onClick={() => g.clearField(which)}>Clear {t.clear}</button>
       </div>
     </div>
   );
@@ -284,7 +289,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", shape: "shape", sun: "sun", water: "water", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -633,9 +638,9 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "thin", "select", "clean", "sun", "water", "wind", "prop", "vine", "shape"] as const).map((t) => (
+          {(["plant", "thin", "select", "clean", "sun", "water", "nutr", "wind", "prop", "vine", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", thin: "Thin", select: "Select", clean: "Clean", sun: "Sun", water: "Water", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ plant: "Plant", thin: "Thin", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -660,7 +665,7 @@ export function Botanical() {
           {(tool === "plant" || tool === "clean") && <BrushPanel sow={tool === "plant"} />}
           {tool === "thin" && <ThinPanel />}
           {tool === "shape" && <ShapePanel />}
-          {(tool === "sun" || tool === "water") && <EnvBrushPanel which={tool} />}
+          {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
           {tool === "prop" && <PropPanel />}
           {tool === "vine" && <VinePanel />}

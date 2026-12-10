@@ -1,22 +1,26 @@
 // Litter 残骸 (care as the picture, layer 2, 2026-12-10): a plant that has died, or was pulled with Thin, leaves its
-// remains on the ground (fallen stems, dry leaves, a few faded petals) until the player cleans them away with Clean.
+// remains on the ground (fallen stems, dry leaves, a few faded petals). They rot away into the soil over ROT_DAYS,
+// giving it nutrients back (gardenStore soilStep), unless the player sweeps them away first with Clean.
 // A tended bed stays clean; a neglected one gathers layers of them, so you can tell whose garden it is.
 // Drawn as one InstancedMesh of flat boxes for the whole garden, rebuilt when the plants or the (quarter) day change.
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
-import { endOf, isLitter, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { endOf, isLitter, kindInfo, ROT_DAYS, useGarden, type GardenPlant } from "./gardenStore";
 import type { PlantSpec } from "../plant/spec";
 
 const DRY_STEM = new THREE.Color("#9c8761");
 const DRY_LEAF = new THREE.Color("#86704d");
 const DRY_PETAL = new THREE.Color("#b8a58c");
+/** What rotting remains turn into before they are gone: a soft soil grey-brown. */
+const ROTTEN = new THREE.Color("#6f6556");
 /** Days the remains take to settle in (they grow from nothing as the plant goes). */
 const SETTLE_DAYS = 1.5;
 
 interface Piece { x: number; z: number; yaw: number; tilt: number; w: number; h: number; d: number; color: THREE.Color }
 
 const hash = (id: number, k: number) => Math.abs(Math.sin(id * 12.9898 + k * 78.233) * 43758.5453) % 1;
-const dry = (c: string, to: THREE.Color, k: number) => new THREE.Color(c).lerp(to, k);
+let rotNow = 0; // set per plant in piecesOf, so dry() also darkens toward ROTTEN as it rots
+const dry = (c: string, to: THREE.Color, k: number) => new THREE.Color(c).lerp(to, k).lerp(ROTTEN, Math.min(1, rotNow * 1.4));
 
 /** The pieces one plant leaves, from its id (the same every time), sized by how far it had grown. */
 function piecesOf(p: GardenPlant, kind: PlantSpec, env: Parameters<typeof kindInfo>[1], day: number, out: Piece[]) {
@@ -26,8 +30,12 @@ function piecesOf(p: GardenPlant, kind: PlantSpec, env: Parameters<typeof kindIn
   const grownAt = t.germinate + t.vegetative;
   const frac = Math.max(0.08, Math.min(1, ageEnd / grownAt));
   const settle = Math.min(1, (day - end) / SETTLE_DAYS);
-  const k = settle * settle * (3 - 2 * settle) * p.scale; // slow in, slow out
+  // rotting (Ecosystem design §8 Decomposition): darker and flatter, then smaller, then gone into the soil
+  const rot = Math.max(0, Math.min(1, (day - end) / ROT_DAYS));
+  const shrink = 1 - Math.max(0, (rot - 0.4) / 0.6) ** 1.5;
+  const k = settle * settle * (3 - 2 * settle) * p.scale * shrink; // slow in, slow out
   if (k <= 0.01) return;
+  rotNow = rot;
   const h = (i: number) => hash(p.id, i);
   const parts = kind.parts;
   // fallen stems: from the foot outward, the way it fell
