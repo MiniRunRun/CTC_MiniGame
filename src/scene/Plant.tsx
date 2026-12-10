@@ -617,6 +617,15 @@ export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDri
   if (!cur.assembly || cur.assembleOn !== assembleOn || cur.laidFor !== cur.layout) Object.assign(cur, { assembleOn, laidFor: cur.layout, assembly: assembleOn(cur.layout!) });
   const layout = cur.layout!;
   const assembly = cur.assembly!;
+  // Garden look change (fade.ts): the front starts at the top of the plant as it stands now.
+  const fadeCtx = useContext(FadeContext);
+  if (fadeCtx) {
+    let top = 0.05;
+    for (const t of layout.stemTubes) top = Math.max(top, t.curve.getPoint(1).y);
+    for (const f of layout.flowers) top = Math.max(top, f.position.y);
+    for (const b of layout.buds) top = Math.max(top, b.position.y);
+    fadeCtx.top = top;
+  }
 
   // Growth without re-rendering (PlantDriver): lay out the new day and hand it to every part; re-render only if one
   // of them can't take it as it is.

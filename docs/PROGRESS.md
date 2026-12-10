@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-10 — Bloom look change as a coating
+
+- **Done:** `scene/fade.ts` rewritten (front from the top, film, `encodeFade`, vertex height after
+  `project_vertex`); `Plant.tsx` writes the plant's top into the fade; `GardenView` packs height + progress,
+  FADE_S 2.2. Fixed a shader error: the film's glow was added to Matcap shaders (the check matched the dissolve's own
+  text; now it looks for the declaration).
+- Checked in the browser (own tab, storage blocked; a 60 s run to see it slowly): the front starts at the buds and
+  goes down; at 2.2 s frames show top Pearl / bottom plain with the film between; no new console errors (the ones
+  listed are from earlier page loads).
+- **Not finished / known issues:** the owner's open tab still lists the old errors until it is reloaded. Leaves
+  that hang below their own node change when the front reaches their height, not with their node.
+- **Next:** nutrients + decomposition + Fertilize.
+
 ## 2026-12-10 — Bloom look change fades
 
 - **Done:** `scene/fade.ts` (FadeContext, fadeDiscard, applyFade); `batchPatch.ts` reads the fade from the plant

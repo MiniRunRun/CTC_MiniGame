@@ -15,7 +15,7 @@
 // the old name and sets it at the start of main(), in the vertex shader and (through varyings) the fragment shader.
 import type * as THREE from "three";
 import { patchShader } from "./shaderPatch";
-import { fadeDiscard } from "./fade";
+import { patchFadeShader } from "./fade";
 
 const VERT_HEAD = /* glsl */ `
 attribute float iSl;
@@ -96,7 +96,8 @@ function patchOne(material: THREE.Material, times: Set<object>, dissolve: object
 
     const f = redeclare(shader.fragmentShader, all);
     const fSet = f.found.map((n) => (timeNames.has(n) ? `${n} = ${n}_k * vbT;` : `${n} = vbDs;`)).join("\n  ");
-    shader.fragmentShader = FRAG_HEAD + f.src.replace(MAIN, (m) => `${m}\n${fadeDiscard("vbFd")}\n  ${fSet}`);
+    shader.fragmentShader = FRAG_HEAD + f.src.replace(MAIN, (m) => `${m}\n  ${fSet}`);
+    patchFadeShader(shader, "vbFd"); // the plant's look change, a front from the flower down (fade.ts)
   });
 }
 

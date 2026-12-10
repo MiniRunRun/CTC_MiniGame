@@ -312,8 +312,9 @@ The current maximalist styling is concentrated in **Bloom**, for a contrast betw
 professor: "very mundane until all of a sudden it's this beautiful burst of color").
 **Built (2026-12-10, `garden/bloomStyle.ts`):** in the garden a plant is plain all its life (every part Realistic,
 in its own Form colors, no Mix B) and wears its Construct Styling only from half-way through budding to the end of
-flowering. Scene panel: "Styling shows: In bloom / Always". The change cross-fades over 1.6 s, slow in and slow out: both looks are drawn
-and each pixel shows one of them, so the new look dusts in as the old one dusts out (`scene/fade.ts`).
+flowering. Scene panel: "Styling shows: In bloom / Always". The change is a coating that spreads from the flower down over 2.2 s, slow in and slow
+out: above a slightly wavy front the new look, below it the old one, with a thin pearly film along the front
+(`scene/fade.ts`; owner: "从花开始蜕变 … 动态覆膜的感觉", not pixel grain).
 
 ### 9. Emergence / 涌现
 Players start from the same seeds, ground and tools; different ways of caring slowly make different gardens. The

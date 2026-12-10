@@ -11,7 +11,22 @@ Template:
 **Alternatives considered:** ...
 ```
 
-## 2026-12-10 — Bloom look change cross-fades with a pixel dither
+## 2026-12-10 — Bloom look change is a coating from the flower down
+
+**Choice:** replaces the pixel dither. The two views (old look frozen, new look) meet at a front that sweeps from the
+top of the plant to the ground over 2.2 s (in-out cubic): above it the new look, below it the old one; the front
+wobbles a little (two sines of the world x / z) and the incoming look carries a thin pearly film (cosine palette,
+also a little glow on MeshStandard / Physical) along it. Height is the drawn point's world y (after
+`project_vertex`, so stems built in the shader and copies are right), measured against the plant's real height:
+PlantView writes its layout's top (stem tips, flowers, buds) into the fade object, and GardenView packs height (cm)
+and progress into the one float the shaders get (`encodeFade`: ±(2 × cm + progress)).
+**Why:** owner: the dither "flashes" and should be a metamorphosis starting at the flower, like a coating. Using the
+stem's design length as the height made the first half of the change show nothing (a curved plant is half as tall).
+**Alternatives considered:** the dissolve's `uDsTop` (the design stem length, wrong for curved / young plants);
+measuring in the mesh's local space (wrong for shader-built stems and batched copies).
+The flashing error the owner saw was `FadeContext is not defined` from a hot reload mid-edit, not in the code.
+
+## 2026-12-10 — Bloom look change cross-fades with a pixel dither (replaced the same day, see the coating entry)
 
 **Choice:** when a garden plant's look flips (plain ↔ Styling), its old view stays mounted (frozen on its last day,
 own driver) beside the new one for 1.6 s with an in-out cubic ease. Each pixel shows one look: a screen-space hash
