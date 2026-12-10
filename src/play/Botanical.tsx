@@ -654,7 +654,7 @@ export function Botanical() {
         <GardenView>
           <ViewBridge />
         </GardenView>
-        <div className="pl-axes"><AxisTile /><ViewSwitch /></div>
+        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /></div>
         <Clock />
         <Weather />
         <nav className="pl-tools">

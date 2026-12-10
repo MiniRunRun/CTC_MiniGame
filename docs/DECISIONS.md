@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Ground brushes switch to the Top view
+
+**Choice:** picking Sun, Water, Feed or Wind eases the camera to Top (the same 700 ms move as the 3D | Top switch);
+leaving them for another tool eases back to 3D. If the player picks a view themselves meanwhile, that choice stays
+(`ViewSwitch` `auto`, remembers whether Top came from a brush).
+**Why:** owner: these four paint the ground, which reads best from above.
+**Alternatives considered:** stay in Top after leaving (the owner's plants are best seen in 3D).
+
 ## 2026-12-10 — Water spreads, plants drink it, channels guide it
 
 **Choice:** a fifth field, `chan` (0 – 1, saved ×100). Every quarter day after drying, `spreadWater` moves the

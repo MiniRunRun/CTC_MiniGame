@@ -150,11 +150,15 @@ function moveCamera(to: { polar: number; azim: number; dist: number }, done?: ()
   step();
 }
 
-export function ViewSwitch() {
+/** `auto` (owner, 2026-12-10): while true the view goes to Top on its own (the Sun / Water / Feed / Wind brushes paint
+ *  the ground, best seen from above), and back to 3D when it ends, unless the player picked a view in between. */
+export function ViewSwitch({ auto = false }: { auto?: boolean }) {
   const [top, setTop] = useState(false);
+  const autoTop = useRef(false); // the view is Top because of `auto`, not the player
   useEffect(() => () => { cancelAnimationFrame(easing); if (view.controls) view.controls.enableRotate = true; saved = null; }, []);
-  const go = (next: boolean) => {
+  const go = (next: boolean, byAuto = false) => {
     const c = view.controls, cam = view.camera;
+    autoTop.current = byAuto && next;
     if (!c || !cam || next === top) return;
     setTop(next);
     if (next) {
@@ -166,6 +170,10 @@ export function ViewSwitch() {
       saved = null;
     }
   };
+  useEffect(() => {
+    if (auto && !top) go(true, true);
+    else if (!auto && top && autoTop.current) go(false, true);
+  }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="pl-view" role="group" aria-label="View">
       <button type="button" className={top ? "" : "on"} aria-pressed={!top} onClick={() => go(false)}>3D</button>

@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Ground brushes go to Top view
+
+- **Done:** `AxisTile` `ViewSwitch({ auto })`; Botanical turns it on for Sun / Water / Feed / Wind.
+- Checked in the browser (own tab, storage blocked): 3D → Feed Top → Wind Top → Plant 3D; a Top the player picked
+  stays after a brush; camera looks straight down; no console errors.
+- **Next:** variation per plant.
+
 ## 2026-12-10 — Water spreading + Irrigate
 
 - **Done:** `envField` `chan`, `spreadWater`, `drinkField`, `paintChannel`; tick spreads after drying; `soilStep`
