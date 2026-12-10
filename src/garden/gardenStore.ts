@@ -32,6 +32,10 @@ export interface GardenPlant {
   pulled?: number;
   /** Day its remains were cleaned away with Clean; until then a dead plant lies on the ground as litter. */
   cleared?: number;
+  /** It has dropped its seed (self-sowing, care as the picture, layer 2), so it does it only once. */
+  sowed?: boolean;
+  /** Came up from a neighbour's dropped seed, not sown by the player. */
+  wild?: boolean;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
 }
@@ -445,7 +449,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     const s = get();
     if (!s.playing) return;
     const day = s.day + dt * s.speed;
-    const plants = settle(s.plants, s, s.day, day);
+    let plants = settle(s.plants, s, s.day, day);
     // Watered ground dries as the days pass (envField.ts dryWater), in steps of a quarter day so the ground and the
     // plants aren't redrawn every frame.
     dryDays += dt * s.speed;
@@ -453,6 +457,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     if (dryDays >= 0.25) {
       if (dryWater(s.field.water, dryDays)) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
+      plants = selfSow(plants, s, day); // also every quarter day
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   },
@@ -588,4 +593,44 @@ export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
   up.forEach((p, i) => map.set(p.id, Math.round(Math.min(2, sum[i]) * 20) / 20));
   crowdCache = { plants: s.plants, kinds: s.kinds, day, map };
   return map;
+}
+
+// ── Self-sowing 自播 (care as the picture, layer 2, 2026-12-10) ──────────────────────────────────────────────────
+// A plant that flowered and set seed drops 3–6 seeds around it when it dies; each comes up by the same chance as a
+// sown seed (sproutChance, the water there), 5–30 days later. Left alone, a patch fills in and goes wild; Clean over
+// it before they come up sweeps the seed away (erase takes plants still to come). Only played time sows (not timeline
+// jumps), only plants that died in the last SOW_WINDOW days (so older gardens don't all sow at once), and only while
+// the garden has room (MAX_PLANTS, the same spacing as sowing).
+const SOW_WINDOW = 30;
+const DROP_REACH = 3; // × the plant's spacing
+
+function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number): GardenPlant[] {
+  const ready = plants.filter((p) => {
+    if (p.sowed || !s.kinds[p.kind]) return false;
+    const end = endOf(s, p);
+    if (end > day || end < day - SOW_WINDOW) return false;
+    const t = kindInfo(s.kinds[p.kind], s.env).timing;
+    return end - p.sowDay >= t.germinate + t.vegetative + t.flowering * 0.5; // it flowered and set seed
+  });
+  if (!ready.length) return plants;
+  const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
+  const added: GardenPlant[] = [];
+  for (const parent of ready) {
+    const spec = s.kinds[parent.kind];
+    const gap = spacingOf(spec), end = endOf(s, parent);
+    const drops = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
+      const a = Math.random() * Math.PI * 2, r = gap * (0.6 + Math.random() * (DROP_REACH - 0.6));
+      const x = parent.x + Math.cos(a) * r, z = parent.z + Math.sin(a) * r;
+      if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
+      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * SOW_CLOSEST) ** 2)) continue;
+      if (Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
+      const p: GardenPlant = { id: nextId++, kind: parent.kind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.25,
+        sowDay: end + 5 + Math.random() * 25, staggered: true, wild: true };
+      added.push(p);
+      living.push(p);
+    }
+  }
+  const ids = new Set(ready.map((p) => p.id));
+  return [...plants.map((p) => (ids.has(p.id) ? { ...p, sowed: true } : p)), ...added];
 }

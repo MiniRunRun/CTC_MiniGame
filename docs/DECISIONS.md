@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Care layer 2: self-sowing
+
+**Choice:** when a plant that got through half its flowering dies, it drops 3–6 seeds within 3 × its spacing; each
+comes up with the sowing chance (`sproutChance`, the water there) 5–30 days after. The new plants are marked `wild`;
+the parent `sowed` (once only). Only played time sows (in `tick`, every quarter day), not timeline jumps, and only
+plants that died within the last 30 days, so an older garden doesn't sow all its history at once. MAX_PLANTS and the
+sowing spacing still apply. Clean removes seeds still to come up under the brush.
+**Why:** the professor's untended half of the garden "went crazier"; self-sowing is how neglect spreads, and
+cleaning (deadheading) is how a gardener keeps order.
+**Alternatives considered:** a per-flower setting to turn it off (later, if wanted); offspring as a new species with
+variations (later: would need spec mutation).
+
 ## 2026-12-10 — Care layer 2: dead plants leave litter until cleaned
 
 **Choice:** a dead plant (after its decline, or pulled with Thin) leaves remains on the ground: 1–3 fallen stems, 2–6

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Care layer 2: self-sowing
+
+- **Done:** `gardenStore.ts selfSow` (run in `tick` every quarter day), `GardenPlant.sowed` / `wild`.
+- Checked in the browser (own tab, storage blocked): 10 plants played through their end → 32 wild seedlings around
+  them, the parents' litter in the middle; cleaning (radius 2) right after the drop removed all 10 seeds of another
+  run; no console errors.
+- **Not finished / known issues:** with good water a bed fills to the 150-plant cap within a few generations. Wild
+  plants are exact copies of their parent's species.
+- **Next:** owner tries it; "the ground remembers" (always-visible wet ground, paths).
+
 ## 2026-12-10 — Care layer 2: litter until cleaned
 
 - **Done:** `GardenPlant.pulled` / `cleared`; `endOf` (now exported) ends a pulled plant on its pull day; `isLitter`;

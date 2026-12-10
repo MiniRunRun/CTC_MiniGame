@@ -242,7 +242,9 @@ Built up in layers; each one ships on its own.
      leaves and (if it flowered) a few faded petals where it stood, sized by how far it had grown, until **Clean**
      sweeps them away (`garden/Litter.tsx`). Clean becomes care, not only an eraser. The timeline before a cleaning
      still shows the remains.
-   - Self-sowing: flowers left alone drop seed around them, so a neglected patch fills up and goes wild.
+   - **Self-sowing 自播** (built 2026-12-10): a plant that flowered and set seed drops 3–6 seeds within 3 × its
+     spacing when it dies; each comes up by the sowing chance (water there), 5–30 days later. Left alone, a patch fills
+     in and goes wild, up to the garden's plant limit. Clean over it before they come up sweeps the seed away.
    - The ground remembers: often-watered ground darker, often-walked or weeded ground shows a path.
 3. **Care shapes the plant.** Dry: shorter, drooping, fewer flowers, earlier. Wet and sunny and thinned: taller,
    bigger flowers. Shaded: stems lean and stretch toward the light. Pruned: compact and bushier.
