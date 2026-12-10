@@ -267,7 +267,7 @@ Each plant is an independent agent that develops from its own traits and the con
 | Change | Plant response | Status |
 | --- | --- | --- |
 | Light direction | grows toward it | **built** (`lookOf` lean / face) |
-| Too little water | grows slower, leaves shrink | **partly** (look and stress only, not speed) |
+| Too little water | grows slower, leaves shrink | **built** 2026-12-10: until its first flower opens a thirsty plant grows slower, down to 30 % of its pace when as dry as it gets (`stressStep`, `THIRST_SLOW`), with or without "Plants can die"; Select says "Thirsty, growing slowly"; leaves shrink with the look |
 | Too few nutrients | smaller, fewer flowers | **built** (`nutrientLook`) |
 | Too little space | growth held back | **built** (`crowdLook`) |
 | Good conditions | grows, flowers, reproduces | **built** |
@@ -361,7 +361,7 @@ player's behaviour together, not from a preset visual style.
 
 ### Open (2026-12-10)
 - Simplify Construct (the owner to choose what stays).
-- Too little water slows growth (now look and stress only); steady, regular watering gives a steadier plant.
+- Steady, regular watering gives a steadier plant.
 - Root range and reproduction from the plant's form.
 - A quieter, more austere look outside bloom (partly: plain until budding; poor bloomers plain for life).
 - Vines: paint an area of a shape (offered, not chosen). Drawn tubes: the air sheet sits at the start's depth.

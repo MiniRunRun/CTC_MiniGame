@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { growUntil, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -427,7 +427,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
 function PlantHealth({ p }: { p: GardenPlant }) {
   const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
   const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
-  const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0]).join(", "));
+  const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
   const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
   return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}</p>;
 }

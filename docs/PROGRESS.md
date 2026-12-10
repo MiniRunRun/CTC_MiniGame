@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Thirst slows growth
+- A thirsty plant grows slower until it flowers (down to 30 % of its pace), dying or not; Select says "Thirsty,
+  growing slowly".
+- Checked in the page with the store: over 10 days a plant ages 10 days when watered, 5.6 at water 10, 3.2 at
+  water 0; no console errors.
+
 ## 2026-12-10 — Design doc brought up to date
 - GAME_DESIGN: shading marked done; today's features written in (white bed slab and sky, grow-in at sowing,
   Formal / Cottage planting, drawn tubes and live vines, wider variation, colour per plant, bloom quality, poor

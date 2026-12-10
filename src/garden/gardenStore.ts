@@ -606,6 +606,11 @@ export function timelineEnd(s: Pick<GardenState, "kinds" | "env" | "plants" | "d
 export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): GrowthTiming {
   return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
 }
+/** Age at which a plant's first flower opens: until then thirst slows it (stressStep). */
+export function growUntil(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
+  const t = timingOf(s, p);
+  return t.germinate + t.vegetative + t.bud;
+}
 export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = timingOf(s, p);
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
@@ -864,6 +869,8 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
 export const DIE_DAYS = 14;
 const MEND_DAYS = 7;
 export const WILT_FROM = 0.3;
+/** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
+export const THIRST_SLOW = 0.3;
 export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
@@ -899,12 +906,21 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
   for (const p of s.plants) {
     if (!isAlive(s, p, day) || p.cut !== undefined) continue;
     const was = s.stress[p.id] ?? 0;
+    const { total, causes } = stressOf({ ...s, plants }, p);
+    // Too little water slows growth (with or without death): until its first flower opens, a thirsty plant's age
+    // runs slower, down to THIRST_SLOW of the pace when as dry as it gets. Done by moving sowDay on, as Prune does.
+    const thirst = causes.find((c) => c[0] === "Thirsty")?.[1] ?? 0;
+    if (thirst > 0) {
+      if (day - p.sowDay < growUntil(s, p)) {
+        const lag = days * Math.min(1, thirst) * (1 - THIRST_SLOW);
+        plants = plants.map((q) => (q.id === p.id ? { ...q, sowDay: q.sowDay + lag } : q));
+      }
+    }
     let now: number;
     if (!s.canDie) now = Math.max(0, was - days / MEND_DAYS);
     else {
       const t = kindInfo(s.kinds[p.kind], s.env).timing;
       const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
-      const { total } = stressOf({ ...s, plants }, p);
       now = total > 0.05 ? was + (Math.min(1.5, total) * young * days) / DIE_DAYS : was - days / MEND_DAYS;
       now = Math.max(0, Math.min(Math.max(was, cap), now));
     }
