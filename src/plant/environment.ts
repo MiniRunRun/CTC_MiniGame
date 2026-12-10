@@ -26,6 +26,20 @@ export const ENV_DEFAULT: Environment = { sun: 50, water: 50, wind: 50, sunDir: 
 /** −1 at 0, 0 at 50, +1 at 100. */
 const k = (v: number) => Math.max(-1, Math.min(1, (v - 50) / 50));
 
+/**
+ * How far each effect goes: [at 0, at 100] (1 = as designed at 50). Tuned 2026-12-09 (owner: "tune the ranges"):
+ * the first version reached 2× height with 1.8× as many organs, so a wet, sunny bed became a wall of foliage;
+ * now the ends stay readable as the same plant, and the middle of the slider still changes it clearly.
+ */
+export const RANGES = {
+  height: [0.6, 1.6], // water: stem length
+  thick: [0.6, 1.5], // water: stem thickness
+  leaf: [0.7, 1.35], // water (60 %) and sun (40 %): leaf size
+  flower: [0.7, 1.4], // sun (75 %) and water (25 %): flower and bud size
+  open: [0.55, 1], // sun: how open the flowers are
+  vigor: [0.45, 1.6], // sun (80 %) and water (20 %): how many leaves, flowers, buds and branches
+} as const;
+
 /** Most the sun pulls a stem toward it (°, at sun 100) and the wind pushes it downwind (°, at wind 100). */
 const SUN_LEAN = 22, WIND_LEAN = 32;
 /** How much sway the wind gives (plant animation wind amount at wind 100). */
@@ -51,20 +65,24 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
   const lx = Math.cos(sunA) * sunAmt + Math.cos(windA) * windAmt;
   const lz = Math.sin(sunA) * sunAmt + Math.sin(windA) * windAmt;
   const toLocal = (a: number) => (((a + rot) * 180) / Math.PI + 720) % 360;
-  // Pushed to the limit (owner, 2026-12-09, idea 1): water makes plants up to 2× as tall and bigger, sun makes them
-  // lush (more leaves, flowers and branches) or sparse in the shade.
+  const r = (key: keyof typeof RANGES, x: number) => {
+    const [lo, hi] = RANGES[key];
+    return x < 0 ? 1 + (1 - lo) * x : 1 + (hi - 1) * x; // lo at 0, 1 at 50, hi at 100
+  };
+  // each effect mixes its main driver with a little of the other (weights add up to 1, so 0 / 100 hit lo / hi)
+  const both = (main: number, other: number, w: number) => Math.max(-1, Math.min(1, main * (1 - w) + other * w));
   return {
-    flower: 1 + 0.45 * ks + 0.15 * kw,
-    open: Math.min(1, 1 + 0.5 * ks),
-    leaf: 1 + 0.3 * ks + 0.3 * kw,
-    thick: 1 + 0.6 * kw,
-    height: kw > 0 ? 1 + kw : 1 + 0.5 * kw,
+    flower: r("flower", both(ks, kw, 0.25)),
+    open: Math.min(1, r("open", ks)),
+    leaf: r("leaf", both(kw, ks, 0.4)),
+    thick: r("thick", kw),
+    height: r("height", kw),
     leafDroop: -kw * 25,
     lean: Math.min(60, Math.hypot(lx, lz)),
     leanDir: toLocal(Math.atan2(lz, lx)),
     sunDir: toLocal(sunA),
     face: (sun / 100) * 0.6,
-    vigor: Math.max(0.35, Math.min(1.8, 1 + 0.65 * ks + 0.2 * kw)),
+    vigor: r("vigor", both(ks, kw, 0.2)),
   };
 }
 

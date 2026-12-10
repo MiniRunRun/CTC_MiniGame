@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-09 — Environment ranges tuned
+
+- **Done:** all ranges are in one table, RANGES in plant/environment.ts ([at 0, at 100]; 1 at 50). Each effect
+  mixes its main driver with some of the other.
+  - height 0.6–1.6 (was 0.5–2), thick 0.6–1.5, leaf 0.7–1.35, flower 0.7–1.4, open 0.55–1;
+  - vigor 0.45–1.6 (was 0.35–1.8).
+  - Corners:
+    - dry shade: height 0.6, vigor 0.45;
+    - dry sun: height 0.6, flower 1.2, vigor 1.36;
+    - wet shade: height 1.6, vigor 0.67;
+    - wet sun: height 1.6, leaf 1.35, flower 1.4, vigor 1.6.
+  - Checked in a test tab with 49 plants; the wettest, sunniest plants still read as the same plant.
+
 ## 2026-12-09 — White background; idea 1: environment pushed to the limit, Sun and Water brushes
 
 - **Done:**
