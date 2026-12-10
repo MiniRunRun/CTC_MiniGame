@@ -386,7 +386,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
-    else if (g.brush.mode === "prop") g.addProp(pt.x, 0, pt.z);
+    else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
       // Shape brush (prototype): a sphere sitting on the ground, half the brush size
       const r = g.brush.radius * 0.5;

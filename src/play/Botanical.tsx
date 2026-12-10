@@ -99,46 +99,92 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
 
 type Tool = "plant" | "select" | "clean" | "shape" | "sun" | "water" | "prop" | "vine";
 
-/** Shapes for vines (owner, 2026-12-09): pick a shape, click the ground or another shape to place it. */
-function PropPanel() {
-  const type = useGarden((s) => s.propType);
-  const size = useGarden((s) => s.propSize);
-  const n = useGarden((s) => s.props.length);
+/** Place | Edit switch for the Shape and Vine tools. */
+function ModeSwitch({ add }: { add: string }) {
+  const editing = useGarden((s) => s.editing);
   return (
-    <div className="pl-float pl-shape">
-      <h2>Shapes</h2>
-      <p>Click the ground to place a shape, or click a shape to stack on it. Then paint vines over them.</p>
-      <div className="pl-shape-row pl-wrap">
-        {PROP_TYPES.map((t) => (
-          <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
-        ))}
-      </div>
-      <Slider label="Size" value={size} min={0.3} max={2.5} step={0.05} onChange={(propSize) => useGarden.setState({ propSize })} format={(v) => `${v.toFixed(2)} m`} />
-      <div className="pl-shape-row">
-        <button type="button" disabled={!n} onClick={() => useGarden.setState((s) => ({ props: s.props.slice(0, -1) }))}>Remove last</button>
-      </div>
+    <div className="pl-shape-row">
+      <button type="button" className={editing ? "" : "on"} onClick={() => useGarden.setState({ editing: false })}>{add}</button>
+      <button type="button" className={editing ? "on" : ""} onClick={() => useGarden.setState({ editing: true })}>Edit</button>
     </div>
   );
 }
 
-/** Vine brush (owner, 2026-12-09): drag over the shapes or the ground; the chosen flower grows along it as a vine. */
+/** Shapes for vines (owner, 2026-12-09): Place puts the chosen shape where you click (on the ground or stacked on a
+ *  shape); Edit picks one to move (drag it), resize, raise, turn or delete. Vines on it regrow when it settles. */
+function PropPanel() {
+  const type = useGarden((s) => s.propType);
+  const size = useGarden((s) => s.propSize);
+  const editing = useGarden((s) => s.editing);
+  const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
+  const g = useGarden.getState();
+  return (
+    <div className="pl-float pl-shape">
+      <h2>Shapes</h2>
+      <ModeSwitch add="Place" />
+      {!editing && (
+        <>
+          <p>Click the ground to place a shape, or click a shape to stack on it. Then paint vines over them.</p>
+          <div className="pl-shape-row pl-wrap">
+            {PROP_TYPES.map((t) => (
+              <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
+            ))}
+          </div>
+          <Slider label="Size" value={size} min={0.3} max={2.5} step={0.05} onChange={(propSize) => useGarden.setState({ propSize })} format={(v) => `${v.toFixed(2)} m`} />
+        </>
+      )}
+      {editing && !sel && <p>Click a shape to pick it, then drag to move it.</p>}
+      {editing && sel && (
+        <>
+          <p>{PROP_TYPES.find((t) => t.id === sel.type)?.label}: drag it to move.</p>
+          <Slider label="Size" value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => `${v.toFixed(2)} m`} />
+          <Slider label="Height" value={sel.y} min={0} max={3} step={0.05} onChange={(y) => g.updateProp(sel.id, { y })} format={(v) => `${v.toFixed(2)} m`} />
+          <Slider label="Turn" value={Math.round(((sel.rot * 180) / Math.PI + 360) % 360)} min={0} max={360} step={5} onChange={(d) => g.updateProp(sel.id, { rot: (d * Math.PI) / 180 })} format={(v) => `${v}°`} />
+          <div className="pl-shape-row">
+            <button type="button" onClick={() => g.removeProp(sel.id)}>Delete shape</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Vine brush (owner, 2026-12-09): Draw = drag over the shapes or the ground, the chosen flower grows along it as a
+ *  vine. Edit = click a vine to pick it, then change its settings, regrow it, swap its flower or delete it. Clean
+ *  erases vines under the brush too. */
 function VinePanel() {
-  const o = useGarden((s) => s.vineOptions);
+  const draw = useGarden((s) => s.vineOptions);
   const seedName = useGarden((s) => s.seedName);
-  const n = useGarden((s) => s.vines.length);
-  const set = (patch: Partial<typeof o>) => useGarden.setState((s) => ({ vineOptions: { ...s.vineOptions, ...patch } }));
+  const editing = useGarden((s) => s.editing);
+  const sel = useGarden((s) => s.vines.find((v) => v.id === s.selVine));
+  const g = useGarden.getState();
+  const o = editing && sel ? sel.options : draw;
+  const set = (patch: Partial<typeof o>) => {
+    if (editing && sel) g.updateVine(sel.id, { options: { ...sel.options, ...patch } });
+    else useGarden.setState((s) => ({ vineOptions: { ...s.vineOptions, ...patch } }));
+  };
   return (
     <div className="pl-float pl-shape">
       <h2>Vine</h2>
-      <p>Drag over the shapes: {seedName} grows along your stroke and creeps over them. Pick another flower in Your plants.</p>
-      <Slider label="Branches" value={o.branches} min={0} max={12} step={1} onChange={(branches) => set({ branches })} />
-      <Slider label="Branch length" value={o.length} min={0.1} max={1.2} step={0.05} onChange={(length) => set({ length })} format={(v) => `${v.toFixed(2)} m`} />
-      <Slider label="Wildness" value={o.wild} min={0} max={1} step={0.05} onChange={(wild) => set({ wild })} format={pct} />
-      <Slider label="Leaves" value={o.leaves} min={4} max={40} step={1} onChange={(leaves) => set({ leaves })} format={(v) => `${v} / m`} />
-      <Slider label="Flowers" value={o.flowers} min={0} max={1} step={0.05} onChange={(flowers) => set({ flowers })} format={pct} />
-      <div className="pl-shape-row">
-        <button type="button" disabled={!n} onClick={() => useGarden.setState((s) => ({ vines: s.vines.slice(0, -1) }))}>Remove last vine</button>
-      </div>
+      <ModeSwitch add="Draw" />
+      {!editing && <p>Drag over the shapes: {seedName} grows along your stroke and creeps over them. Pick another flower in Your plants.</p>}
+      {editing && !sel && <p>Click a vine to pick it.</p>}
+      {(!editing || sel) && (
+        <>
+          <Slider label="Branches" value={o.branches} min={0} max={12} step={1} onChange={(branches) => set({ branches })} />
+          <Slider label="Branch length" value={o.length} min={0.1} max={1.2} step={0.05} onChange={(length) => set({ length })} format={(v) => `${v.toFixed(2)} m`} />
+          <Slider label="Wildness" value={o.wild} min={0} max={1} step={0.05} onChange={(wild) => set({ wild })} format={pct} />
+          <Slider label="Leaves" value={o.leaves} min={4} max={40} step={1} onChange={(leaves) => set({ leaves })} format={(v) => `${v} / m`} />
+          <Slider label="Flowers" value={o.flowers} min={0} max={1} step={0.05} onChange={(flowers) => set({ flowers })} format={pct} />
+        </>
+      )}
+      {editing && sel && (
+        <div className="pl-shape-row pl-wrap">
+          <button type="button" onClick={() => g.updateVine(sel.id, { seed: Math.floor(Math.random() * 1e9) })}>Regrow</button>
+          <button type="button" onClick={() => g.updateVine(sel.id, { spec: useGarden.getState().seed })}>Use {seedName}</button>
+          <button type="button" onClick={() => g.removeVine(sel.id)}>Delete vine</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -510,6 +556,7 @@ export function Botanical() {
   }, []);
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
+    useGarden.setState({ editing: false, selProp: null, selVine: null });
     if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [

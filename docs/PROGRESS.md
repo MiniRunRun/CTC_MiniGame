@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-09 — Edit and erase shapes and vines
+
+- **Done:**
+  - **Shape tool, Place | Edit:**
+    - Edit picks a shape with a click; dragging moves it over the ground.
+    - Size, Height and Turn sliders, and Delete shape.
+    - Vines drawn on a shape (60 % of their stroke within its reach) move with it.
+  - **Vine tool, Draw | Edit:**
+    - Edit picks the vine whose stroke passes nearest the click (within 25 cm) and shows its stroke in green.
+    - Its own Branches, Branch length, Wildness, Leaves and Flowers sliders.
+    - Regrow (a new random), "Use <flower>" (swap in the flower chosen in Your plants), and Delete vine.
+  - **Clean:** erases a vine whose stroke passes under the brush.
+  - Vines regrow only once the shapes or their settings stop changing for 250 ms (useSettled), so dragging and
+    sliders don't regrow them on every step.
+  - Leaving a tool ends editing.
+- **Checked in a test tab:**
+  - a click on the stroke picks the vine;
+  - Branches 2 regrows it sparser;
+  - moving the sphere by −0.8 m moved its vine with it;
+  - Clean removed the ground vine and kept the sphere vine.
+- **Not done:** the skeleton still builds on the main thread (~80 ms); while a shape is dragged its vine jumps
+  after the drag rather than following it live.
+
 ## 2026-12-09 — Shapes and vines: Construct plants grow as vines over drawn shapes
 
 - **Done** (owner: "plants become vines"; reference: VegetationGeneratorThreeJS ivy):

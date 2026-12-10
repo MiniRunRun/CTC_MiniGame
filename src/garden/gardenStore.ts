@@ -108,6 +108,14 @@ interface GardenState {
   propSize: number;
   vineOptions: VineOptions;
   addProp: (x: number, y: number, z: number) => void;
+  /** Editing (Shape and Vine tools): Edit picks an existing one instead of adding; the picked one. */
+  editing: boolean;
+  selProp: number | null;
+  selVine: number | null;
+  updateProp: (id: number, patch: Partial<GardenProp>) => void;
+  updateVine: (id: number, patch: Partial<GardenVine>) => void;
+  removeProp: (id: number) => void;
+  removeVine: (id: number) => void;
   addVine: (stroke: number[]) => void;
   /** Local sun and water painted with the brushes (envField.ts), added to the global ones. */
   field: EnvField;
@@ -247,6 +255,34 @@ export const useGarden = create<GardenState>((set, get) => ({
   propSize: 1,
   vineOptions: VINE_DEFAULT,
   addProp: (x, y, z) => set((s) => ({ props: [...s.props, { id: Date.now() % 1e9, type: s.propType, x, y, z, size: s.propSize, rot: Math.random() * Math.PI * 2 }] })),
+  editing: false,
+  selProp: null,
+  selVine: null,
+  // Moving a shape carries the vines drawn on it (most of their stroke within the shape's reach) along with it.
+  updateProp: (id, patch) =>
+    set((s) => {
+      const old = s.props.find((p) => p.id === id);
+      if (!old) return s;
+      const props = s.props.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      const dx = (patch.x ?? old.x) - old.x, dy = (patch.y ?? old.y) - old.y, dz = (patch.z ?? old.z) - old.z;
+      if (!dx && !dy && !dz) return { props };
+      const cy = old.y + old.size * 0.5, reach2 = (old.size * 0.8) ** 2;
+      const onIt = (v: GardenVine) => {
+        let n = 0;
+        for (let i = 0; i < v.stroke.length; i += 6) if ((v.stroke[i] - old.x) ** 2 + (v.stroke[i + 1] - cy) ** 2 + (v.stroke[i + 2] - old.z) ** 2 <= reach2) n++;
+        return n * 6 > v.stroke.length * 0.6;
+      };
+      const vines = s.vines.map((v) => {
+        if (!onIt(v)) return v;
+        const stroke = v.stroke.slice();
+        for (let i = 0; i < stroke.length; i += 6) { stroke[i] += dx; stroke[i + 1] += dy; stroke[i + 2] += dz; }
+        return { ...v, stroke };
+      });
+      return { props, vines };
+    }),
+  updateVine: (id, patch) => set((s) => ({ vines: s.vines.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
+  removeProp: (id) => set((s) => ({ props: s.props.filter((p) => p.id !== id), selProp: s.selProp === id ? null : s.selProp })),
+  removeVine: (id) => set((s) => ({ vines: s.vines.filter((v) => v.id !== id), selVine: s.selVine === id ? null : s.selVine })),
   addVine: (stroke) => set((s) => ({ vines: [...s.vines, { id: Date.now() % 1e9, spec: s.seed, stroke, sowDay: s.day, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions }] })),
   field: emptyField(),
   paintEnv: (x, z) =>
@@ -327,7 +363,14 @@ export const useGarden = create<GardenState>((set, get) => ({
       // Only what is standing now or still to come up from this sowing; plants of other times are left alone.
       const r2 = s.brush.radius ** 2;
       const plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
-      return plants.length === s.plants.length ? s : { plants };
+      // vines too: one whose stroke passes under the brush (seen from above) goes
+      const near = (v: GardenVine) => {
+        for (let i = 0; i < v.stroke.length; i += 6) if ((v.stroke[i] - cx) ** 2 + (v.stroke[i + 2] - cz) ** 2 <= r2) return true;
+        return false;
+      };
+      const vines = s.vines.some(near) ? s.vines.filter((v) => !near(v)) : s.vines;
+      if (plants.length === s.plants.length && vines === s.vines) return s;
+      return { plants, vines, selVine: vines.some((v) => v.id === s.selVine) ? s.selVine : null };
     }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
