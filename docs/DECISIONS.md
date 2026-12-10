@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Not every plant blooms its best
+
+**Choice:** a bloom-quality gene (`genes.bloom` = hash ^ 0.4: 5 % below 0.3, 28 % below 0.6, 22 % above 0.9).
+Short of 1 by `s`: flowers −45 % × s in size, −40 % × s as open, vigor −35 % × s (fewer flowers and buds), slightly
+darker, and below 0.6 a light fade (wilt up to 0.18). Applied after the other genes (`bloomLook`), before pruning
+and stress, so care can still make a poor bloomer worse but not better than its best.
+**Why:** owner, 2026-12-10: "not every plant can bloom into its most beautiful form".
+
 ## 2026-12-10 — Wider individual variation, colour per plant
 
 **Choice:** genes (from the plant id) widened: height ±0.38, flower ±0.3, vigor ±0.5, leaf / thick ±0.28, droop ±16°,

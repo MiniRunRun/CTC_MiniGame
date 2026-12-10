@@ -201,6 +201,9 @@ export interface Genes {
   /** Colour (2026-12-10): brightness (−… +) and warm / cool shift (−1 cool … 1 warm) of the whole plant. */
   tint: number;
   hue: number;
+  /** How well it blooms (2026-12-10: "not every plant reaches its most beautiful"), 0 – 1: most near 1, about a
+   *  quarter clearly short of it, one in twenty poor (few, small, half-open, faded flowers). */
+  bloom: number;
 }
 const unit = (id: number, k: number) => {
   // a small integer hash → 0 … 1
@@ -227,6 +230,7 @@ export function genesOf(id: number): Genes {
     leanDir: 360 * unit(id, 11),
     tint: 0.16 * spread(id, 12),
     hue: spread(id, 13),
+    bloom: unit(id, 14) ** 0.4,
   };
 }
 export function variedLook(look: PlantLook, g: Genes): PlantLook {
@@ -239,6 +243,19 @@ export function variedLook(look: PlantLook, g: Genes): PlantLook {
     thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop, open: look.open * g.open,
     lean: Math.hypot(lx, lz), leanDir: (Math.atan2(lz, lx) * 180) / Math.PI,
     tint: (look.tint ?? 0) + g.tint, hue: (look.hue ?? 0) + g.hue,
+  };
+}
+/** Short of its best bloom (genes.bloom): smaller, fewer, less open flowers, a little faded. 1 = its best. */
+export function bloomLook(look: PlantLook, q: number): PlantLook {
+  if (q >= 0.98) return look;
+  const short = 1 - q;
+  return {
+    ...look,
+    flower: look.flower * (1 - 0.45 * short),
+    open: look.open * (1 - 0.4 * short),
+    vigor: look.vigor * (1 - 0.35 * short),
+    wilt: Math.max(look.wilt ?? 0, 0.3 * Math.max(0, short - 0.4)),
+    tint: (look.tint ?? 0) - 0.08 * short,
   };
 }
 /** Pruned plants come back bushier and a little lower (Ecosystem design §7 Prune): per cut, +15 % vigor, −5 % height. */

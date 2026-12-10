@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Bloom quality varies
+
+- **Done:** `environment.ts` `genes.bloom`, `bloomLook`; GardenView applies it.
+- Checked in the browser (own tab, storage blocked): three plants at bloom 0.98 – 0.99 beside three at 0.11 – 0.16,
+  same kind and age: the poor ones have smaller, fewer, half-open flowers; no console errors.
+
 ## 2026-12-10 — Wider individual variation
 
 - **Done:** `environment.ts` genes widened + life, open, lean, tint, hue; `variedTiming` life / decline;
