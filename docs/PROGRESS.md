@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-10 — Construct mechanics in full detail
+
+- **Done** (owner: "very detailed: what can be controlled"): docs/CONSTRUCT_MECHANICS.md rewritten to list every
+  control, with its range or options and when it appears:
+  - every part's shape sliders, leaf pose (9 presets, 11 sliders), Build (3 modes, 3 presets, piece settings);
+  - Color (8 modes), all 16 materials with their own controls, the 55 patterns by group, leaf look and photo,
+    texture input, Mix masks, Motion;
+  - the environment response with its ranges, Classification, the timeline, saving.
+- **Gaps added:**
+  - the player site hides every hint and slider value (play.css);
+  - control labels are half Chinese;
+  - material B can only be changed in the Lab;
+  - Classification replaces the whole plant with no undo.
+
 ## 2026-12-10 — Construct mechanics written down
 
 - **Done:** docs/CONSTRUCT_MECHANICS.md (in Chinese, for the owner) describes everything a player can do in
