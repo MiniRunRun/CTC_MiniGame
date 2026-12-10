@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-10 — Motion removed from the player's Styling
+
+- **Done:** owner chose to remove Motion (review point F). PartStyle (Advanced) has no Animation; Randomizer Keep is
+  Color · Material; applyRecipe no longer sets a part's animation. Data, shaders, Builder and Lab untouched. Checked in
+  the browser: Keep shows Color · Material, no Animation in Styling, no console errors.
+- **Not finished / known issues:** a part that already has an animation (old save, or a Look applied before) keeps
+  playing it, and the player can't turn it off.
+- **Next:** none for this.
+
 ## 2026-12-10 — Styling second review: no duplicates, no silent overwrites
 
 - **Done** (owner pasted a second review, points A–F):

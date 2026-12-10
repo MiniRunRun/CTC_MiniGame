@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — No Motion in the player's Styling
+
+**Choice:** the player's Styling has no Motion. It is gone from Advanced, from the Randomizer's Keep chips (now
+Color · Material), and from recipe application (a Look no longer sets `animation`). AnimationSpec, the shaders and the
+Builder / Lab controls stay, and a saved plant's animation still plays.
+**Why:** owner chose "Remove it" after the second Styling review (point F).
+**Alternatives considered:** keep Motion (the earlier choice); delete the animation data too (would break old saves
+and the Lab).
+
 ## 2026-12-10 — Simple Styling keeps the player's choices apart from what is drawn
 **Choice:** material.simple stores surface / rendering / texture choices; one read and one write function derive
 the material fields from them. Effects are their own row; unsupported combinations are greyed with a note, never
@@ -43,7 +52,8 @@ merged or removed.
 effect, color mapping). The player-facing split helps at once. The suggested shader merges would bring risk with
 nothing players can see, and were not render-tested.
 **Alternatives considered:** grouping the 16 styles by mood (only reorganizes the menu); the full modular shader
-refactor (later, if needed); removing Motion (kept: per-part animation is not the garden wind).
+refactor (later, if needed); removing Motion (kept at first; removed
+the same day, see "No Motion in the player's Styling").
 
 ## 2026-12-10 — Planted plants follow their flower; response fixed per flower, as curves
 **Choice:**

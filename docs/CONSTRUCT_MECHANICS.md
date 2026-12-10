@@ -268,8 +268,8 @@ Title → Construct（一排我的花）
 ### 5.1 Recipes 配方和 Randomizer
 
 - **配方图块**：内置的起始配方，加上站长在 Lab 里保存的配方。
-- 点一个图块，就把这个配方的 **Color、Material、Mix 和 Motion** 套到当前部位上；部位是 Whole 时套到所有部位上。
-- **Randomizer**（右侧底部）：随机套用一个配方。上面一行 **Keep: Color · Material · Motion**，锁住的那几层不会被随机改掉（Material 同时包括 Mix）。直接点配方图块时，锁不起作用。
+- 点一个图块，就把这个配方的 **Color、Material 和 Mix** 套到当前部位上；部位是 Whole 时套到所有部位上。
+- **Randomizer**（右侧底部）：随机套用一个配方。上面一行 **Keep: Color · Material**，锁住的那几层不会被随机改掉（Material 同时包括 Mix）。直接点配方图块时，锁不起作用。
 - 选中具体部位后，配方下面会出现这个部位的详细风格，依次是 5.2 到 5.5 节的四组。
 
 ### 5.2 Color 颜色
@@ -476,6 +476,8 @@ Glow、Strength 亮度、Light 光照、Background 背景、Patch、Amount 色�
 | **Edit in Lab →** | 跳到 Lab 去编辑材质 B，再送回来 | 材质 B 的风格和颜色在 Construct 里**不能直接改** |
 
 ### 5.5 Motion 动态（每个部位一种）
+
+> 2026-12-10 起玩家的 Styling 里没有 Motion；下表只在 Builder / Lab 里还用。配方也不再套用 Motion。
 
 | 控件 | 范围 / 选项 | 条件 |
 | --- | --- | --- |

@@ -287,7 +287,8 @@ export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
   );
 }
 
-/** A Lab recipe → one part (or every part): color, material, mix, motion (like the Lab's Send). */
+/** A Lab recipe → one part (or every part): color, material, mix. A recipe's motion is not applied: the player's
+ *  Styling has no Motion (owner, 2026-12-10), so a Look never starts an animation the player can't turn off. */
 /** keepStyle: the Styling Randomizer, which leaves the locked layers alone (a picked recipe sets everything). */
 function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
   const parts = target === "whole" ? PART_SECTIONS.map((s) => s.part) : [target];
@@ -299,7 +300,6 @@ function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
       setPart(part, "material", { ...r.a.material, simple: undefined }); // a Look starts the simple choices afresh
       setPart(part, "mix", r.mix);
     }
-    if (r.animation && !lock.includes("motion")) setPart(part, "animation", r.animation);
   }
 }
 
@@ -430,9 +430,9 @@ function EditorPlant() {
 
 // ── Randomizer locks (owner, 2026-12-10) ────────────────────────────────────────────────────────────────────
 // Chips under each Randomizer: what it must leave alone. Form: Structure, Stem, Leaves, Flower (petals, center,
-// sepals and buds). Styling: Color, Material, Motion. The environment response and growth are always kept.
+// sepals and buds). Styling: Color, Material. The environment response and growth are always kept.
 type FormLock = "structure" | "stem" | "leaves" | "flower";
-type StyleLock = "color" | "material" | "motion";
+type StyleLock = "color" | "material";
 const useLocks = create<{ form: FormLock[]; style: StyleLock[] }>(() => ({ form: [], style: [] }));
 function LockRow<T extends string>({ which, items }: { which: "form" | "style"; items: [T, string][] }) {
   const on = useLocks((s) => s[which]) as T[];
@@ -896,7 +896,7 @@ export function FlowerEditor() {
           {sel === "whole" && <p className="ed-style-note">Pick a part on the flower for its advanced settings.</p>}
           </div>
         </div>
-        <LockRow which="style" items={[["color", "Color"], ["material", "Material"], ["motion", "Motion"]]} />
+        <LockRow which="style" items={[["color", "Color"], ["material", "Material"]]} />
         <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
       </aside>
 

@@ -776,14 +776,14 @@ export function PartForm({ part }: { part: PartName }) {
   );
 }
 
-/** Player site (src/play/): one part's Styling 风格 (color, material, mix, motion). */
+/** Player site (src/play/): one part's Styling 风格 (color, material, mix). No Motion here (owner, 2026-12-10):
+ *  per-part animation stays a Builder / Lab tool; a saved plant's animation still plays. */
 export function PartStyle({ part }: { part: PartName }) {
   return (
     <>
       <ColorControls part={part} />
       <MaterialControls part={part} />
       <MixControls part={part} />
-      <AnimationControls part={part} />
     </>
   );
 }
