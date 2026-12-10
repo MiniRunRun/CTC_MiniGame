@@ -272,12 +272,17 @@ export function ConstructRow() {
 
 type Pick = PartName | "whole";
 
+/** Player names for the owner's saved Looks that were saved with only a number (owner, 2026-12-10: names should say
+ *  how it looks). Display only: the Lab rewrites recipes.json from its own list on every save. */
+const LOOK_NAME: Record<string, string> = { "1": "Pearl Chrome Scales", "4": "Retro Chrome Wood" };
+const lookName = (r: Recipe) => LOOK_NAME[r.name] ?? r.name.replace(/^In · /, "");
+
 /** A recipe as a picture tile: the saved thumbnail, or the A color ramp for starters (shared with the garden). */
 export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
   return (
-    <button type="button" className="pl-recipe" onClick={onClick} title={r.name}>
+    <button type="button" className="pl-recipe" onClick={onClick} title={lookName(r)}>
       {r.thumb ? <img src={r.thumb} alt="" /> : <i style={{ background: `linear-gradient(135deg, ${r.a.color.ramp.join(",")})` }} />}
-      <span>{r.name.replace(/^In · /, "")}</span>
+      <span>{lookName(r)}</span>
     </button>
   );
 }

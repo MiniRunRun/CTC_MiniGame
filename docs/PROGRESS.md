@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-10 — Styling names say how it looks
+
+- **Done** (owner: some names were confusing). Labels only; stored values unchanged, so saves, recipes and the
+  garden are untouched.
+  - Styles, one list in `src/ui/styleNames.ts` (simple Rendering and Advanced → Style): Natural → Realistic,
+    Dream → Soft Haze, Hydra → Video Synth, Frost → Frosted Grain, Heat → Thermal, Halftone → Halftone Dots,
+    Dither → Grain Print, Paint → Flat Paint, Ink → Ink Outline, Toon → Woodcut Cartoon, Pixel → Pixel Art,
+    PS1 → Retro 3D, Airbrush → Airbrush Chrome. Pearl, Glitch, Aura stay. Group Special → Effects.
+  - Color spread (simple and Advanced Color By): Solid, Base to tip, Bottom to top, Center to rim, Blotchy,
+    Patterned; Advanced also Per piece, Rainbow sweep.
+  - Texture: Wood → Wood grain, Noise → Blotches; uses Relief → Bumps, Cutout → Holes, Lines → Contours.
+    Surface Velvet slider Softness → Fuzz.
+  - Looks: built-in starters renamed by look (e.g. Default → Pearl Cells, Glow veins → Glowing Cells, which really
+    is cells). The owner's saved "1" and "4" show as Pearl Chrome Scales and Retro Chrome Wood (display map in
+    Construct.tsx; recipes.json is rewritten by the Lab, so not renamed there).
+  - Illustration variants in 2 columns so the longer names fit.
+- **Checked** in a test tab: all chip and Look names show, none clipped.
+- **Not renamed:** the 54 pattern names and the deep Advanced sliders.
+
 ## 2026-12-10 — One texture engine, one color mapping (P0 refactor)
 
 - **Done** (owner: "Keep going" on the P0 suggestion):

@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import SpectrumBall from "./SpectrumBall";
 import LeafPhotoControls from "./LeafPhotoControls";
 import { PatternPicker, TslControls } from "./PatternPicker";
+import { STYLE_NAME } from "./styleNames";
 import { TSL } from "../scene/tslTextures";
 import { isSurfacePattern } from "../scene/patterns";
 import { Choice, ColorPicker, More, RampEditor, Slider, changed, deg, pct } from "./controls";
@@ -20,15 +21,15 @@ import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
-  { value: "part" as const, label: "Part 部件色" },
-  { value: "along" as const, label: "Along 沿长度" },
-  { value: "up" as const, label: "Up 上下" },
-  { value: "facing" as const, label: "Facing 朝向" },
-  { value: "noise" as const, label: "Noise 噪声" },
-  { value: "piece" as const, label: "Piece 每块" },
+  { value: "part" as const, label: "Solid 部件色" },
+  { value: "along" as const, label: "Base to tip 沿长度" },
+  { value: "up" as const, label: "Bottom to top 上下" },
+  { value: "facing" as const, label: "Center to rim 朝向" },
+  { value: "noise" as const, label: "Blotchy 噪声" },
+  { value: "piece" as const, label: "Per piece 每块" },
   { value: "image" as const, label: "Image 图片" },
-  { value: "direction" as const, label: "Spectrum 光谱 ⟲" },
-  { value: "texture" as const, label: "Texture 纹理" },
+  { value: "direction" as const, label: "Rainbow sweep 光谱 ⟲" },
+  { value: "texture" as const, label: "Patterned 纹理" },
 ];
 
 /** What the ends of the ramp mean for each driver, to label the first and last color. */
@@ -219,22 +220,22 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
         value={m.type}
         onChange={setType}
         options={[
-          { value: "natural", label: "Natural 自然" },
-          { value: "pearl", label: "Pearl 珍珠" },
-          { value: "dream", label: "Dream 梦境" },
-          { value: "glitch", label: "Glitch 故障" },
-          { value: "hydra", label: "Hydra 故障纹理" },
-          { value: "frost", label: "Frost 磨砂梦幻" },
-          { value: "heat", label: "Heat 热感" },
-          { value: "aura", label: "Aura 光晕" },
-          { value: "halftone", label: "Halftone 网点" },
-          { value: "dither", label: "Dither 抖动" },
-          { value: "paint", label: "Paint 绘画" },
-          { value: "ink", label: "Ink 水墨" },
-          { value: "toon", label: "Toon 木刻卡通" },
-          { value: "pixel", label: "Pixel 像素" },
-          { value: "ps1", label: "PS1" },
-          { value: "airbrush", label: "Airbrush 喷枪" },
+          { value: "natural", label: `${STYLE_NAME.natural} 自然` },
+          { value: "pearl", label: `${STYLE_NAME.pearl} 珍珠` },
+          { value: "dream", label: `${STYLE_NAME.dream} 梦境` },
+          { value: "glitch", label: `${STYLE_NAME.glitch} 故障` },
+          { value: "hydra", label: `${STYLE_NAME.hydra} 故障纹理` },
+          { value: "frost", label: `${STYLE_NAME.frost} 磨砂梦幻` },
+          { value: "heat", label: `${STYLE_NAME.heat} 热感` },
+          { value: "aura", label: `${STYLE_NAME.aura} 光晕` },
+          { value: "halftone", label: `${STYLE_NAME.halftone} 网点` },
+          { value: "dither", label: `${STYLE_NAME.dither} 抖动` },
+          { value: "paint", label: `${STYLE_NAME.paint} 绘画` },
+          { value: "ink", label: `${STYLE_NAME.ink} 水墨` },
+          { value: "toon", label: `${STYLE_NAME.toon} 木刻卡通` },
+          { value: "pixel", label: `${STYLE_NAME.pixel} 像素` },
+          { value: "ps1", label: `${STYLE_NAME.ps1}` },
+          { value: "airbrush", label: `${STYLE_NAME.airbrush} 喷枪` },
         ]}
       />
       {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}

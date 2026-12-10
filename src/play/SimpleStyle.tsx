@@ -3,7 +3,7 @@
 // styling by how it is drawn (docs/DECISIONS.md "Styling in four modules"):
 //   Surface   how it takes light: Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl
 //   Color     a palette for the whole plant, one chip per part, and how color spreads (Solid · Gradient · …)
-//   Rendering how it is drawn: Realistic · Illustration · Print · Digital · Special
+//   Rendering how it is drawn: Realistic · Illustration · Print · Digital · Effects
 //   Texture   one of 8 patterns, applied as Color · Relief · Glow · Cutout (Lines on drawn looks)
 // Nothing new underneath: every control writes the same MaterialSpec / ColorSpec / shape color the full editor
 // (Advanced) writes, so old flowers, Lab recipes and the garden are unchanged. With Whole picked, a control sets
@@ -12,6 +12,7 @@
 import { usePlant } from "../state/store";
 import { PART_SECTIONS } from "../ui/Panel";
 import { Slider } from "../ui/controls";
+import { STYLE_NAME } from "../ui/styleNames";
 import type { ColorBy, ColorSpec, MaterialSpec, MaterialType, PartName, PatternType, PlantSpec } from "../plant/spec";
 import { TEX_INPUT_DEFAULT } from "../plant/spec";
 
@@ -86,7 +87,7 @@ const SURFACE_SLIDER: Partial<Record<Surface, { label: string; get: (m: Material
   glossy: { label: "Shine", get: (m) => 1 - (m.gloss ?? 0.5), set: (v) => ({ gloss: 1 - v }) },
   metal: { label: "Shine", get: (m) => 1 - (m.gloss ?? 0.5), set: (v) => ({ gloss: 1 - v }) },
   glass: { label: "Clearness", get: (m) => m.glass ?? 0, set: (v) => ({ glass: v }) },
-  velvet: { label: "Softness", get: (m) => m.sheen, set: (v) => ({ sheen: v }) },
+  velvet: { label: "Fuzz", get: (m) => m.sheen, set: (v) => ({ sheen: v }) },
   iridescent: { label: "Rainbow", get: (m) => m.iridescence, set: (v) => ({ iridescence: v }) },
   translucent: { label: "Light through", get: (m) => m.translucency, set: (v) => ({ translucency: v }) },
 };
@@ -118,7 +119,8 @@ const PALETTES: [string, Pal][] = [
 ];
 const CHIP_PARTS: [PartName, string][] = [["petals", "Petals"], ["center", "Center"], ["leaves", "Leaves"], ["stem", "Stem"], ["sepals", "Buds"], ["fruit", "Fruit"]];
 type Spread = "part" | "along" | "up" | "facing" | "noise" | "texture";
-const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Gradient"], ["up", "Up"], ["facing", "Facing"], ["noise", "Noise"], ["texture", "Texture"]];
+// named by what the two colors do on the part
+const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Base to tip"], ["up", "Bottom to top"], ["facing", "Center to rim"], ["noise", "Blotchy"], ["texture", "Patterned"]];
 // Color by texture (the shared texture engine): which texture spreads the two colors
 type ColorTex = "spots" | "stripes" | "veins" | "marble" | "cells" | "camouflage";
 const COLOR_TEXTURES: [ColorTex, string][] = [["spots", "Spots"], ["stripes", "Stripes"], ["veins", "Veins"], ["marble", "Marble"], ["cells", "Cells"], ["camouflage", "Camo"]];
@@ -212,12 +214,13 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
 
 // ── Rendering ───────────────────────────────────────────────────────────────────────────────────────────────
 type Group = "realistic" | "illustration" | "print" | "digital" | "special";
+const v = (types: MaterialType[]) => types.map((t) => [t, STYLE_NAME[t]] as [MaterialType, string]);
 const GROUPS: [Group, string, [MaterialType, string][]][] = [
   ["realistic", "Realistic", []],
-  ["illustration", "Illustration", [["paint", "Paint"], ["ink", "Ink"], ["toon", "Toon"], ["airbrush", "Airbrush"]]],
-  ["print", "Print", [["halftone", "Halftone"], ["dither", "Dither"]]],
-  ["digital", "Digital", [["pixel", "Pixel"], ["ps1", "PS1"]]],
-  ["special", "Special", [["dream", "Dream"], ["frost", "Frost"], ["aura", "Aura"], ["heat", "Heat"], ["glitch", "Glitch"], ["hydra", "Hydra"]]],
+  ["illustration", "Illustration", v(["paint", "ink", "toon", "airbrush"])],
+  ["print", "Print", v(["halftone", "dither"])],
+  ["digital", "Digital", v(["pixel", "ps1"])],
+  ["special", "Effects", v(["dream", "frost", "aura", "heat", "glitch", "hydra"])],
 ];
 const groupOf = (t: MaterialType): Group => GROUPS.find(([, , v]) => v.some(([x]) => x === t))?.[0] ?? "realistic";
 function RenderingModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
@@ -247,7 +250,7 @@ function RenderingModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
     <Module title="Rendering">
       <Chips value={g} options={GROUPS.map(([v, l]) => [v, l] as [Group, string])} cols={3}
         onPick={(v) => setType(v === "realistic" ? (t === "pearl" ? "pearl" : "natural") : GROUPS.find(([x]) => x === v)![2][0][0])} />
-      {variants.length > 0 && <Chips value={t} options={variants} cols={variants.length > 4 ? 3 : variants.length} onPick={setType} />}
+      {variants.length > 0 && <Chips value={t} options={variants} cols={variants.length > 4 ? 3 : variants.length === 4 ? 2 : variants.length} onPick={setType} />}
       {(t === "halftone" || t === "dither" || t === "pixel") && (
         <Slider label={t === "pixel" ? "Pixel size" : t === "halftone" ? "Dot size" : "Grain size"} value={m.look.size} min={2} max={24} step={1} onChange={(size) => look({ size })} />
       )}
@@ -262,7 +265,7 @@ function RenderingModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
 // ── Texture ─────────────────────────────────────────────────────────────────────────────────────────────────
 const TEXTURES: [PatternType | "none", string][] = [
   ["none", "None"], ["spots", "Spots"], ["stripes", "Stripes"], ["veins", "Veins"], ["marble", "Marble"],
-  ["cells", "Cells"], ["dots", "Dots"], ["wood", "Wood"], ["noise", "Noise"],
+  ["cells", "Cells"], ["dots", "Dots"], ["wood", "Wood grain"], ["noise", "Blotches"],
 ];
 type Apply = "color" | "relief" | "glow" | "cutout" | "lines";
 /** Realistic surfaces draw the texture as a Pattern (color, relief, glow, cut out); other looks read it as an
@@ -303,8 +306,8 @@ function TextureModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const m = spec.parts[shownPart(spec, scope)].material;
   const t = textureOf(m);
   const applies: [Apply, string][] = usesPattern(m)
-    ? [["color", "Color"], ["relief", "Relief"], ["glow", "Glow"], ["cutout", "Cutout"]]
-    : [["color", "Color"], ["glow", "Glow"], ["lines", "Lines"]];
+    ? [["color", "Color"], ["relief", "Bumps"], ["glow", "Glow"], ["cutout", "Holes"]]
+    : [["color", "Color"], ["glow", "Glow"], ["lines", "Contours"]];
   const known = TEXTURES.some(([v]) => v === t.tex);
   return (
     <Module title="Texture">

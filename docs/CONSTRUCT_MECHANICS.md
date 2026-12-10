@@ -259,10 +259,10 @@ Title → Construct（一排我的花）
 | 模块 | 控件 | 底层写的是什么 |
 | --- | --- | --- |
 | **Looks** | 先显示 6 个配方图块，点 "All looks" 展开全部 | 同 5.1 |
-| **Surface** | Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl。大部分会多出一个滑杆：Shine、Clearness、Softness、Rainbow 或 Light through（Matte 和 Pearl 没有） | Natural 的粗糙度、金属、玻璃、绒面、虹彩、透光，或者 Pearl 材质。画风材质（Paint 等）下面也用这组设定；选了 Special 时，点任何 Surface 都回到 Realistic |
-| **Color** | 8 个配色方案（Garden、Sunset、Pastel、Forest、Ocean、Autumn、Neon、Mono），一次给整株或选中的部位配色。色块：选 Whole 时每个部位一个（Petals · Center · Leaves · Stem · Buds · Fruit），选部位时是 Main，渐变时还有 Second。分布：Solid · Gradient · Up · Facing · Noise · Texture（选 Texture 时多出 6 种纹理 Spots / Stripes / Veins / Marble / Cells / Camo 和 Scale 滑杆，按纹理把两种颜色铺开）。**Shuffle colors** 随机换一套配色 | 部位的 Form 颜色和 Color 的 Ramp、Color By |
-| **Rendering** | Realistic · Illustration（Paint / Ink / Toon / Airbrush）· Print（Halftone / Dither）· Digital（Pixel / PS1）· Special（Dream / Frost / Aura / Heat / Glitch / Hydra）。网点、抖动、像素会多出一个大小滑杆；Paint、Ink、Toon 有 Bands；Ink、Toon 还有 Outline | 材质的 Style |
-| **Texture** | None + 8 种：Spots、Stripes、Veins、Marble、Cells、Dots、Wood、Noise。用法：Realistic 时是 Color · Relief · Glow · Cutout，其他画风时是 Color · Glow · Lines；还有 Amount、Scale 两个滑杆 | Realistic 时写进 Pattern，其他画风时写进 Input 纹理。切换画风时，纹理会自动搬过去 |
+| **Surface** | Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl。大部分会多出一个滑杆：Shine、Clearness、Fuzz、Rainbow 或 Light through（Matte 和 Pearl 没有） | Natural 的粗糙度、金属、玻璃、绒面、虹彩、透光，或者 Pearl 材质。画风材质（Paint 等）下面也用这组设定；选了 Effects 时，点任何 Surface 都回到 Realistic |
+| **Color** | 8 个配色方案（Garden、Sunset、Pastel、Forest、Ocean、Autumn、Neon、Mono），一次给整株或选中的部位配色。色块：选 Whole 时每个部位一个（Petals · Center · Leaves · Stem · Buds · Fruit），选部位时是 Main，渐变时还有 Second。分布：Solid · Base to tip · Bottom to top · Center to rim · Blotchy · Patterned（选 Patterned 时多出 6 种纹理 Spots / Stripes / Veins / Marble / Cells / Camo 和 Scale 滑杆，按纹理把两种颜色铺开）。**Shuffle colors** 随机换一套配色 | 部位的 Form 颜色和 Color 的 Ramp、Color By |
+| **Rendering** | Realistic · Illustration（Flat Paint / Ink Outline / Woodcut Cartoon / Airbrush Chrome）· Print（Halftone Dots / Grain Print）· Digital（Pixel Art / Retro 3D）· Effects（Soft Haze / Frosted Grain / Aura / Thermal / Glitch / Video Synth）。网点、抖动、像素会多出一个大小滑杆；Paint、Ink、Toon 有 Bands；Ink、Toon 还有 Outline | 材质的 Style |
+| **Texture** | None + 8 种：Spots、Stripes、Veins、Marble、Cells、Dots、Wood grain、Blotches。用法：Realistic 时是 Color · Bumps · Glow · Holes，其他画风时是 Color · Glow · Contours；还有 Amount、Scale 两个滑杆 | Realistic 时写进 Pattern，其他画风时写进 Input 纹理。切换画风时，纹理会自动搬过去 |
 | **Advanced** | 只在选了部位时出现：下面 5.1 到 5.5 节的全部参数 | |
 
 ### 5.1 Recipes 配方和 Randomizer
@@ -296,6 +296,8 @@ Title → Construct（一排我的花）
 先在 **Style 风格** 里选一种：
 
 Natural 自然、Pearl 珍珠、Dream 梦境、Glitch 故障、Hydra 故障纹理、Frost 磨砂梦幻、Heat 热感、Aura 光晕、Halftone 网点、Dither 抖动、Paint 绘画、Ink 水墨、Toon 木刻卡通、Pixel 像素、PS1、Airbrush 喷枪。
+
+玩家看到的名字（2026-12-10 起，`src/ui/styleNames.ts`，只改显示，存档里的值不变）：Natural = Realistic，Dream = Soft Haze，Hydra = Video Synth，Frost = Frosted Grain，Heat = Thermal，Halftone = Halftone Dots，Dither = Grain Print，Paint = Flat Paint，Ink = Ink Outline，Toon = Woodcut Cartoon，Pixel = Pixel Art，PS1 = Retro 3D，Airbrush = Airbrush Chrome；Pearl、Glitch、Aura 不变。本文其余地方仍用代码里的名字。
 
 每种材质会出现自己的一组参数。
 

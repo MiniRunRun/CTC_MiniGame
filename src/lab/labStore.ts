@@ -109,36 +109,36 @@ function heat(name: string, h: Partial<HeatSpec>): Recipe {
  * View back to plain (no Mono, default background). B&W print is separate: it also changes the View (monoPrint).
  */
 export const STARTERS: Recipe[] = [
-  { name: "Default 默认", ...start() },
-  starter("Pearl spots 珍珠斑点", { type: "natural", color: { by: "along", ramp: ["#f6d6e4", "#e98bb0"], repeat: 1 } }, { type: "pearl" }, { mask: "spots", blend: "cut", scale: 8, balance: 0.45, softness: 0, invert: false }),
-  starter("Dream clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
-  starter("Glitch cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
-  { ...starter("Hydra mint 故障纹理", { type: "hydra" }, { type: "natural" }, {}), mix: { ...start().mix, on: false } },
+  { name: "Pearl Cells 默认", ...start() },
+  starter("Pearl Spots 珍珠斑点", { type: "natural", color: { by: "along", ramp: ["#f6d6e4", "#e98bb0"], repeat: 1 } }, { type: "pearl" }, { mask: "spots", blend: "cut", scale: 8, balance: 0.45, softness: 0, invert: false }),
+  starter("Hazy Clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
+  starter("Glitch Cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
+  { ...starter("Mint Video Synth 故障纹理", { type: "hydra" }, { type: "natural" }, {}), mix: { ...start().mix, on: false } },
   // After the owner's Blender examples (docs/BLENDER_SHADERS_RESEARCH.md): Glossy, Voronoi → Power → Bump → Glossy,
   // Glass Dispersion, Noise → Bump → Glass.
   // Input 输入 (texInput.ts): a mask texture the style draws with.
-  solo("In · Heat clouds 热度云", ["#ffffff", "#ffffff"], { type: "heat", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 2.5, use: "tone", amount: 0.85 } }),
-  solo("In · Halftone noise 网点噪声", ["#ffe0ec", "#c8d4ff"], { type: "halftone", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 3, use: "tone", amount: 1 } }),
-  solo("In · Zebra color 斑马色", ["#ffd36e", "#5468e0"], { input: { ...TEX_INPUT_DEFAULT, tex: "zebra", use: "color", amount: 1 } }),
-  solo("In · Contours 等高线", ["#f6d6e4", "#e98bb0"], { input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 1.2, use: "lines", lines: 20, amount: 1 } }),
-  solo("In · Toon spots 卡通斑点", ["#ffd36e", "#e0546e"], { type: "toon", input: { ...TEX_INPUT_DEFAULT, tex: "spots", scale: 5, use: "color", amount: 1 } }),
-  solo("In · Glow veins 发光脉络", ["#3a2a7a", "#4ff0d0"], { input: { ...TEX_INPUT_DEFAULT, tex: "cells", scale: 5, use: "glow", amount: 0.9 } }),
+  solo("In · Thermal Clouds 热度云", ["#ffffff", "#ffffff"], { type: "heat", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 2.5, use: "tone", amount: 0.85 } }),
+  solo("In · Halftone Clouds 网点噪声", ["#ffe0ec", "#c8d4ff"], { type: "halftone", input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 3, use: "tone", amount: 1 } }),
+  solo("In · Zebra 斑马色", ["#ffd36e", "#5468e0"], { input: { ...TEX_INPUT_DEFAULT, tex: "zebra", use: "color", amount: 1 } }),
+  solo("In · Contour Lines 等高线", ["#f6d6e4", "#e98bb0"], { input: { ...TEX_INPUT_DEFAULT, tex: "noise", scale: 1.2, use: "lines", lines: 20, amount: 1 } }),
+  solo("In · Cartoon Spots 卡通斑点", ["#ffd36e", "#e0546e"], { type: "toon", input: { ...TEX_INPUT_DEFAULT, tex: "spots", scale: 5, use: "color", amount: 1 } }),
+  solo("In · Glowing Cells 发光细胞", ["#3a2a7a", "#4ff0d0"], { input: { ...TEX_INPUT_DEFAULT, tex: "cells", scale: 5, use: "glow", amount: 0.9 } }),
   solo("Glossy 光滑球", ["#9a9a9a", "#b4b4b4"], { gloss: 0.08, wear: 0, translucency: 0 }),
-  solo("Hammered metal 锤纹金属", ["#d9d9d9", "#f0f0f0"], { gloss: 0.4, metal: 1, translucency: 0 }, { type: "hammered", scale: 5, amount: 0, bump: 1 }),
+  solo("Hammered Metal 锤纹金属", ["#d9d9d9", "#f0f0f0"], { gloss: 0.4, metal: 1, translucency: 0 }, { type: "hammered", scale: 5, amount: 0, bump: 1 }),
   solo("Glass 玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0.1, glass: 1, ior: 1.45, dispersion: 0.4, translucency: 0 }),
-  solo("Wavy glass 波纹玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0, glass: 1, ior: 1.45, translucency: 0 }, { type: "noise", scale: 3, amount: 0, bump: 0.35 }),
+  solo("Wavy Glass 波纹玻璃", ["#ffffff", "#f4f8ff"], { gloss: 0, glass: 1, ior: 1.45, translucency: 0 }, { type: "noise", scale: 3, amount: 0, bump: 0.35 }),
   // Frosted Dream 磨砂梦幻, after the owner's four grainy tubes; meant for a white tray.
-  frost("Frost pink teal 粉青磨砂", ["#f3a6c8", "#f4ecec", "#c9d3d0", "#163c44"], {}),
-  frost("Frost flecks blue 碎点蓝", ["#f4f2f6", "#d9dcf2", "#4b4fd8", "#1a1a3a"], { pattern: "flecks", patColor: "#b04a7a", patScale: 10, patWidth: 0.35, patFrom: 0.15, patTo: 1, patFade: 0.1 }),
-  frost("Frost sunset 日落橙", ["#2a1410", "#e8632a", "#f08a6a", "#e4f6f0"], { edge: 0.7 }),
-  frost("Frost stripes 条纹磨砂", ["#10282e", "#1a3a40", "#e83a8a", "#f2a03a"], { pattern: "stripes", patColor: "#8a8f98", patScale: 9, patWidth: 0.35, patTwist: 0.6, patFrom: 0.45, patTo: 1, patFade: 0.12 }),
+  frost("Frosted Pink Teal 粉青磨砂", ["#f3a6c8", "#f4ecec", "#c9d3d0", "#163c44"], {}),
+  frost("Frosted Blue Flecks 碎点蓝", ["#f4f2f6", "#d9dcf2", "#4b4fd8", "#1a1a3a"], { pattern: "flecks", patColor: "#b04a7a", patScale: 10, patWidth: 0.35, patFrom: 0.15, patTo: 1, patFade: 0.1 }),
+  frost("Frosted Sunset 日落橙", ["#2a1410", "#e8632a", "#f08a6a", "#e4f6f0"], { edge: 0.7 }),
+  frost("Frosted Stripes 条纹磨砂", ["#10282e", "#1a3a40", "#e83a8a", "#f2a03a"], { pattern: "stripes", patColor: "#8a8f98", patScale: 9, patWidth: 0.35, patTwist: 0.6, patFrom: 0.45, patTo: 1, patFade: 0.12 }),
   // Heat 热感, after the owner's Heatfield tool (Photo heat look); meant for a black tray.
-  heat("Heat solarize 热感曝光", { bands: 2.2 }),
-  heat("Heat thermal 热像仪", { palette: "thermal", bands: 2.6, light: 0.6, warp: 0.25, rings: 0.3 }),
+  heat("Solarized Heat 热感曝光", { bands: 2.2 }),
+  heat("Thermal Camera 热像仪", { palette: "thermal", bands: 2.6, light: 0.6, warp: 0.25, rings: 0.3 }),
   // Airbrush 喷枪, after the owner's airbrush poster (chrome: grey, and red bands).
-  { ...solo("Airbrush grey 喷枪灰", ["#d8d8d8", "#8a8a8a"], { type: "airbrush" }), background: "#000000" },
-  { ...solo("Airbrush red frame 喷枪红框", ["#d9d9d6", "#c8231c", "#e8e8e4", "#c8231c", "#d9d9d6"], { type: "airbrush" }), background: "#000000" },
-  starter("Toon stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
+  { ...solo("Grey Chrome 喷枪灰", ["#d8d8d8", "#8a8a8a"], { type: "airbrush" }), background: "#000000" },
+  { ...solo("Red Band Chrome 喷枪红框", ["#d9d9d6", "#c8231c", "#e8e8e4", "#c8231c", "#d9d9d6"], { type: "airbrush" }), background: "#000000" },
+  starter("Woodcut Stripes 木刻条纹", { type: "toon", color: { by: "along", ramp: ["#e98bb0", "#5468e0"], repeat: 1 } }, { type: "ink" }, { mask: "stripes", blend: "cut", scale: 6, balance: 0.5, softness: 0, invert: false }),
 ];
 
 /** No motion: the tray starts still (pick a Motion in the panel). */

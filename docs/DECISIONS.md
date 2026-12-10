@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Player names describe the look, data ids stay
+**Choice:** rename labels only (styleNames.ts, chip lists, starter names, a display map for owner looks named by
+number); MaterialType / ColorBy values unchanged.
+**Why:** owner found names confusing; changing ids would break old saves and recipes.
+**Alternatives considered:** renaming the stored values with a migration (risky, no visible gain).
+
 ## 2026-12-10 — One texture engine and one color mapping
 **Choice:** Pattern, Mask, Input and Color by Texture share `scene/texture.ts` (prefixed GLSL names per user); every
 ramp goes through `colorMap` (shift, levels). New fields optional, defaults change nothing.
