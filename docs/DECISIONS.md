@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Blue-white sky, white bed slab
+
+**Choice:** the garden's backdrop is a gradient (`#eef4fa` low up to 35 % of the height, easing to `#9fc7ec` at the
+top; dark at night with the real sun); PhotoPost's plain backdrop follows the same curve (`backgroundTop`). The bed is
+a white slab 8 × 8 m, 12 cm thick (pure white top, `#dfe5ed` sides, not tone mapped) with a soft blurred shadow under
+it, offset a little; plant shadows still fall on the invisible plane on top. The clipping plane that hid roots under
+the floor moved down below the slab (the slab hides what is just under the surface).
+**Why:** owner, 2026-12-10: "so the player knows where they can plant".
+**Changed:** the 2026-12-09 all-white world (white background, invisible floor).
+
 ## 2026-12-10 — Plants sown grown, growing in at once
 
 **Choice:** a seed sown by hand is given the age of a plant in flower today (germinate + vegetative + bud), and it

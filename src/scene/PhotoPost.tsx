@@ -66,7 +66,7 @@ const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform mat4 uCamWorld;
 uniform float uFocus, uAperture, uMaxBlur, uTime, uGarden, uHaze, uVignette, uGrain, uBackDim, uKeepWhite;
-uniform vec3 uBg;
+uniform vec3 uBg, uBgTop;
 ${COMMON}
 ${HASH}
 ${NOISE}
@@ -108,7 +108,8 @@ void main() {
   vec3 back = uGarden > 0.5 ? garden(dir) * uBackDim : uBg; // what lies beyond this pixel (cinema light: darker garden)
   vec3 col;
   if (sky) {
-    col = back;
+    // a plain backdrop may be a gradient, the same as the scene's (sky blue at the top, white below; garden 2026-12-10)
+    col = uGarden > 0.5 ? back : mix(uBg, uBgTop, smoothstep(0.35, 1.0, vUv.y));
   } else {
     // Gather: a golden-spiral disk; a neighbour counts when its own blur reaches this pixel (a blurry foreground
     // still spreads over what is behind it), or when it lies behind this pixel (our own blur). So a sharp flower
@@ -157,9 +158,10 @@ function makeTarget(depth: boolean) {
  * soft light): the "stage 3" finish — harder ambient occlusion in crevices, a stronger vignette, more film grain and
  * a darker out-of-focus garden, growing with the scene's Darkness.
  */
-export default function PhotoPost({ garden, background, vignette = 1, cinema = 0, dof = true, haze = true, keepWhite = false }: {
+export default function PhotoPost({ garden, background, backgroundTop, vignette = 1, cinema = 0, dof = true, haze = true, keepWhite = false }: {
   garden: boolean;
   background: string;
+  backgroundTop?: string; // the top of a gradient backdrop (bottom = background)
   vignette?: number;
   cinema?: number;
   dof?: boolean; // depth of field (off for a wide view such as the Digital Garden bed)
@@ -207,6 +209,7 @@ export default function PhotoPost({ garden, background, vignette = 1, cinema = 0
         uKeepWhite: { value: 0 },
         uHaze: { value: 0.45 },
         uBg: { value: new THREE.Color() },
+        uBgTop: { value: new THREE.Color() },
       },
       depthTest: false,
       depthWrite: false,
@@ -253,7 +256,8 @@ export default function PhotoPost({ garden, background, vignette = 1, cinema = 0
     chain.final.uniforms.uKeepWhite.value = keepWhite ? 1 : 0;
     // The plain background is shown as picked (sRGB), not tone mapped.
     (chain.final.uniforms.uBg.value as THREE.Color).set(background);
-  }, [chain, garden, background, vignette, cinema, dof, haze, keepWhite]);
+    (chain.final.uniforms.uBgTop.value as THREE.Color).set(backgroundTop ?? background);
+  }, [chain, garden, background, backgroundTop, vignette, cinema, dof, haze, keepWhite]);
 
   useFrame((state) => {
     const cam = camera as THREE.PerspectiveCamera;

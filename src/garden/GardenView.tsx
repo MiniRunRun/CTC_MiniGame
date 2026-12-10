@@ -1,4 +1,4 @@
-// Digital Garden 数字花园 3D view: a white world (owner's choice: no soil, no grass, white background), an invisible
+// Digital Garden 数字花园 3D view: a white world (owner's choice: no soil, no grass; since 2026-12-10 a white bed slab on a blue-white sky), an invisible
 // flat floor that only catches the plants' shadows and the brush, a brush ring that follows the pointer, and every
 // sown plant drawn with the Flower Builder's own plant renderer (scene/Plant.tsx PlantView), grown to its own age.
 //   Left drag on the floor → sow 播种 / erase 擦除 with the brush (Look 视角 mode: left drag orbits instead)
@@ -496,6 +496,43 @@ function DrawPen() {
   return null;
 }
 
+/** The bed (owner, 2026-12-10): a white slab where things can be planted, a little thick, with a soft shadow under
+ *  it on the sky, so the player sees where the garden is. Plant shadows still fall on the invisible plane on top. */
+const BED_DEPTH = -0.12;
+function BedSlab() {
+  const H = GROUND_HALF;
+  const mats = useMemo(() => {
+    // not tone mapped: the top is pure white, as the old white world was
+    const side = new THREE.MeshBasicMaterial({ color: "#dfe5ed", toneMapped: false });
+    const top = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
+    return [side, side, top, side, side, side]; // box faces: +x −x +y −y +z −z
+  }, []);
+  const shadow = useMemo(() => {
+    // a soft-edged rectangle: dark in the middle, fading out over the margin
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const x = c.getContext("2d")!;
+    x.filter = "blur(10px)";
+    x.fillStyle = "rgba(40, 60, 90, 1)";
+    x.fillRect(24, 24, 80, 80);
+    const t = new THREE.CanvasTexture(c);
+    return t;
+  }, []);
+  useEffect(() => () => { mats[0].dispose(); mats[2].dispose(); shadow.dispose(); }, [mats, shadow]);
+  const S = H * 2 * (128 / 80); // the texture's rectangle covers the bed, its blur spreads past the edges
+  return (
+    <>
+      <mesh position={[0, BED_DEPTH / 2 - 0.001, 0]} material={mats} raycast={() => null}>
+        <boxGeometry args={[H * 2, -BED_DEPTH, H * 2]} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.25, BED_DEPTH + 0.012, 0.35]} raycast={() => null} renderOrder={-1}>
+        <planeGeometry args={[S, S]} />
+        <meshBasicMaterial map={shadow} transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </>
+  );
+}
+
 function Bed() {
   const brush = useGarden((s) => s.brush);
   const sun = SCENE_SUN;
@@ -575,6 +612,7 @@ function Bed() {
   const ringColor = brush.mode === "erase" ? "#ff4a3a" : GLOW_GREEN;
   return (
     <>
+      <BedSlab />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
         <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
@@ -588,6 +626,27 @@ function Bed() {
 }
 
 
+const SKY_TOP = "#9fc7ec";
+const SKY_LOW = "#eef4fa";
+/** The backdrop: a vertical gradient, low colour up to 35 % of the height, then easing to the top colour (PhotoPost's
+ *  plain backdrop uses the same curve). */
+function skyGradient(low: string, top: string): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 2; c.height = 256;
+  const x = c.getContext("2d")!;
+  const lo = new THREE.Color(low), hi = new THREE.Color(top), m = new THREE.Color();
+  for (let y = 0; y < 256; y++) {
+    const v = 1 - y / 255; // 1 at the top
+    const t = Math.min(1, Math.max(0, (v - 0.35) / 0.65));
+    m.copy(lo).lerp(hi, t * t * (3 - 2 * t));
+    x.fillStyle = `#${m.getHexString()}`;
+    x.fillRect(0, y, 2, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
 export default function GardenView({ realSun = false, children }: { realSun?: boolean; children?: ReactNode }) {
   const real = useRealSun(realSun);
@@ -595,7 +654,13 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
   const sun = SCENE_SUN * (real ? real.light : 1);
   // The garden's Sun: plant colour saturation (one uniform shared by every garden plant material, batchPatch.ts).
   GARDEN_SAT.value = useGarden((s) => saturationOf(s.env));
-  const bg = real ? `#${NIGHT.clone().lerp(new THREE.Color("#ffffff"), real.sky).getHexString()}` : "#ffffff";
+  // Sky: blue at the top fading to white toward the horizon (owner, 2026-12-10), so the white bed stands out; at night
+  // (real sun) both go dark.
+  const dayK = real ? real.sky : 1;
+  const bg = `#${NIGHT.clone().lerp(new THREE.Color(SKY_LOW), dayK).getHexString()}`;
+  const bgTop = `#${NIGHT.clone().lerp(new THREE.Color(SKY_TOP), dayK).getHexString()}`;
+  const skyTex = useMemo(() => skyGradient(bg, bgTop), [bg, bgTop]);
+  useEffect(() => () => skyTex.dispose(), [skyTex]);
   // Otherwise the key light (and so the drawn shadows) comes from the garden's Sun direction, the same sun the plants
   // lean toward and the shading is worked out from (owner, 2026-12-10).
   const sunDir = useGarden((s) => s.env.sunDir);
@@ -616,9 +681,10 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       shadows
       dpr={[1, 1.5]}
       // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).
-      onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.0005)])}
+      // (Below the bed's slab, which hides what is just under the surface: BED_DEPTH.)
+      onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BED_DEPTH + 0.01))])}
     >
-      <color attach="background" args={[bg]} />
+      <primitive object={skyTex} attach="background" />
       {cinema ? (
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (
@@ -654,7 +720,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <SeedWarmup />
       {children}
       <Clock />
-      {cinema && photo && <PhotoPost garden={false} background={bg} vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
+      {cinema && photo && <PhotoPost garden={false} background={bg} backgroundTop={bgTop} vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
       <OrbitControls
         makeDefault
         target={[0, 0.3, 0]}

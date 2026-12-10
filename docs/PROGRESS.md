@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Sky and bed
+
+- **Done:** GardenView `skyGradient`, `BedSlab`, `BED_DEPTH` clipping; PhotoPost `backgroundTop`.
+- Checked in the browser (own tab, storage blocked): sky blue at the top, white near the horizon; zoomed out the
+  white bed's edge and side read against it; Top view shows a white square with a soft shadow along its edges; no
+  console errors. At the default camera distance the bed fills the view, so its edge shows only when zoomed out.
+
 ## 2026-12-10 — Plants grow in at once
 
 - **Done:** gardenStore sow gives flowering age + `born`; GardenView scheduler eases a fresh plant's shown day from
