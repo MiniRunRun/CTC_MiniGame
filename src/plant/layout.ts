@@ -47,7 +47,7 @@ export interface StemTube {
   radial: number;
   pinch: number;
 }
-const tube = (curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number, segments = 64, radial = 10, pinch = 0): StemTube => ({ curve, r0, r1, segments, radial, pinch });
+export const tube = (curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number, segments = 64, radial = 10, pinch = 0): StemTube => ({ curve, r0, r1, segments, radial, pinch });
 
 /** Built stems, per layout (so freeing a layout never builds its stem just to free it). */
 const BUILT = new WeakMap<PlantLayout, { stem: THREE.BufferGeometry | null }>();
@@ -55,6 +55,36 @@ const BUILT = new WeakMap<PlantLayout, { stem: THREE.BufferGeometry | null }>();
 export function disposeLayout(layout: PlantLayout) {
   BUILT.get(layout)?.stem?.dispose();
   layout.rootGeometry?.dispose();
+}
+
+/** A layout from its tubes and placements; the stem is built only when read (and freed by disposeLayout). */
+export function makeLayout(
+  tubes: StemTube[],
+  parts: Pick<PlantLayout, "flowers" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds">,
+  rootGeometry: THREE.BufferGeometry | null,
+  stemWither: number,
+  dissolve: number,
+  growing: boolean,
+): PlantLayout {
+  const built: { stem: THREE.BufferGeometry | null } = { stem: null };
+  const layout: PlantLayout = {
+    get stemGeometry() {
+      if (!built.stem) {
+        const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch));
+        built.stem = mergeGeometries(geos);
+        geos.forEach((t) => t.dispose());
+      }
+      return built.stem;
+    },
+    stemTubes: tubes,
+    ...parts,
+    rootGeometry,
+    stemWither,
+    dissolve,
+    growing,
+  };
+  BUILT.set(layout, built);
+  return layout;
 }
 
 export interface PlantLayout {
@@ -454,23 +484,9 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const rootGeometry: THREE.BufferGeometry | null = ROOTS && g && g.root > 0.002 ? growRoots(L, stem.thickness, g) : null;
   const done = (): PlantLayout => {
     if (look) reshape(look, flowers, buds, leaves);
-    const built: { stem: THREE.BufferGeometry | null } = { stem: null };
-    const layout: PlantLayout = {
-      get stemGeometry() {
-        if (!built.stem) {
-          const parts = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch));
-          built.stem = mergeGeometries(parts);
-          parts.forEach((t) => t.dispose());
-        }
-        return built.stem;
-      },
-      stemTubes: tubes,
-      flowers, buds, leaves, fruits, cotyledons, seeds, rootGeometry,
-      stemWither: g ? g.wither : 0, dissolve: g?.dissolve ?? 0, growing: !!g,
-    };
-    BUILT.set(layout, built);
-    return layout;
+    return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, g ? g.wither : 0, g?.dissolve ?? 0, !!g);
   };
+
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
     // Rosette 莲座: every leaf at the base; Crown 顶生叶冠: every leaf at the top of the stem (palms). Both spiral out
     // by the golden angle. Outer (first) leaves are the largest and open at Angle; inner leaves are smaller and more

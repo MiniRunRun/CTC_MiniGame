@@ -18,6 +18,7 @@ import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
+import Props, { Vines } from "./VineView";
 import { sampleField } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
@@ -351,6 +352,7 @@ function Plants() {
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}
+      <Vines />
       <BatchRunner batcher={batcher} />
     </BatchContext.Provider>
   );
@@ -384,6 +386,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "prop") g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
       // Shape brush (prototype): a sphere sitting on the ground, half the brush size
       const r = g.brush.radius * 0.5;
@@ -398,7 +401,7 @@ function Bed() {
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
-    if (last && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" ? 0.25 : 0.6)) {
+    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "sun" || brush.mode === "water" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }
@@ -504,6 +507,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <Plants />
       <Shapes />
       <FieldOverlay />
+      <Props />
       <SeedWarmup />
       {children}
       <Clock />

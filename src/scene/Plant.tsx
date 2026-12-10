@@ -17,6 +17,7 @@ import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
 import { applyPieceInstancing } from "./pieceInstances";
 import { applyGardenSat } from "./batchPatch";
+import { vineLayout } from "../plant/vineLayout";
 import { applyStemRings, disposeStemRings, makeStemRings, releaseTemplate, retainTemplate, templateFor, tubeBounds, tubesKey, writeStemRings } from "./stemRings";
 import { BatchContext, type BatchSlice } from "./gardenBatch";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
@@ -582,9 +583,12 @@ export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDri
   // The plant on a day: layout, then assembly. Kept apart so a change that doesn't move anything (petal look, …)
   // doesn't lay the plant out again. With a driver (garden) the day comes from it, not from the settings.
   const layoutOn = useMemo(
-    () => (day: number) => layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look),
+    () => (day: number) =>
+      spec.vine
+        ? vineLayout(shapesOf(spec), spec.vine, day)
+        : layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
-    [gr.on, timing, gr.death, blowDays, spec.look, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
+    [gr.on, timing, gr.death, blowDays, spec.look, spec.vine, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const fusedFlower = flowerFused(spec);
   const windSpec = spec.plantAnimation.wind ?? WIND_DEFAULT.wind;

@@ -14,6 +14,8 @@ import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../pla
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, paintField, type EnvField } from "./envField";
+import type { GardenProp, PropType } from "./props";
+import { VINE_DEFAULT, type VineOptions } from "./vine";
 
 export interface GardenPlant {
   id: number;
@@ -29,7 +31,17 @@ export interface GardenPlant {
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water";
+export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | "water" | "prop" | "vine";
+
+/** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
+export interface GardenVine {
+  id: number;
+  spec: PlantSpec;
+  stroke: number[]; // x, y, z, nx, ny, nz per sample
+  sowDay: number;
+  seed: number;
+  options: VineOptions;
+}
 
 /** Shape 形状 (prototype, owner 2026-12-09, docs/GROWTH_TOOL_RESEARCH.md idea 2): a volume drawn as spheres, filled
  *  by one plant grown with space colonization (colonize.ts). `spec` = the flower it was grown with (leaves, petals). */
@@ -89,6 +101,14 @@ interface GardenState {
   /** Grown shapes, and the volume being drawn (not grown yet). */
   shapes: GardenShape[];
   draft: Blob[];
+  /** Shapes for vines to climb, and the vines. */
+  props: GardenProp[];
+  vines: GardenVine[];
+  propType: PropType;
+  propSize: number;
+  vineOptions: VineOptions;
+  addProp: (x: number, y: number, z: number) => void;
+  addVine: (stroke: number[]) => void;
   /** Local sun and water painted with the brushes (envField.ts), added to the global ones. */
   field: EnvField;
   paintEnv: (x: number, z: number) => void;
@@ -221,6 +241,13 @@ export const useGarden = create<GardenState>((set, get) => ({
   brush: { mode: "sow", radius: 0.6, density: 3, spread: 1 },
   shapes: [],
   draft: [],
+  props: [],
+  vines: [],
+  propType: "sphere",
+  propSize: 1,
+  vineOptions: VINE_DEFAULT,
+  addProp: (x, y, z) => set((s) => ({ props: [...s.props, { id: Date.now() % 1e9, type: s.propType, x, y, z, size: s.propSize, rot: Math.random() * Math.PI * 2 }] })),
+  addVine: (stroke) => set((s) => ({ vines: [...s.vines, { id: Date.now() % 1e9, spec: s.seed, stroke, sowDay: s.day, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions }] })),
   field: emptyField(),
   paintEnv: (x, z) =>
     set((s) => {

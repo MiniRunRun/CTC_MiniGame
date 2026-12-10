@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-09 — Shapes and vines: Construct plants grow as vines over drawn shapes
+
+- **Done** (owner: "plants become vines"; reference: VegetationGeneratorThreeJS ivy):
+  - **Shape tool** (garden/props.ts, VineView.tsx):
+    - seven white shapes: sphere, box, cylinder, cone, ring, arch, wall;
+    - click the ground to place one, or click a shape to stack on it; Size slider; Remove last.
+  - **Vine tool:** drag over the shapes or the ground. garden/vine.ts grows the skeleton up front:
+    - the main stem follows the stroke;
+    - branches leave it to both sides and creep over the surface, re-attaching with a ray after every step;
+    - past an edge they hang down until they catch a surface or the ground;
+    - every point, leaf and flower has a birth time.
+  - **Drawn with the Construct plant itself:** plant/vineLayout.ts turns the skeleton into a normal PlantLayout on
+    the garden day (PlantSpec.vine), so the plant's own stem, leaves, flowers, Lab looks, batching, shader stems
+    and wind all work.
+    - The tube list never changes, each tube is only trimmed to its grown length, so growth updates in place.
+    - A vine grows out over VINE_DAYS = 60 garden days.
+  - **Vine panel:** Branches, Branch length, Wildness, Leaves, Flowers; Remove last vine.
+  - The old space-colonization tool is now called "Fill".
+  - Shapes and vines are saved with the garden; Clear all removes them.
+- **Measured:** a spiral stroke around a 1.5 m sphere: 70 paths, ~1 000 points, 438 leaves at 22/m (default is now
+  14/m), 36 flowers; skeleton 82 ms on the main thread.
+- **Not done:**
+  - move the skeleton build to a worker (82 ms is a small hitch per stroke);
+  - move, turn or delete one chosen shape or vine (only "Remove last");
+  - environment brushes and look effects on vines;
+  - erasing vines with Clean.
+
 ## 2026-12-09 — Environment ranges tuned
 
 - **Done:** all ranges are in one table, RANGES in plant/environment.ts ([at 0, at 100]; 1 at 50). Each effect

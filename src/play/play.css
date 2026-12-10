@@ -925,3 +925,4 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shape button { font: inherit; padding: 4px 12px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.06); cursor: pointer; }
 .pl-shape button.on { background: #1d1a24; color: #fff; }
 .pl-shape button:disabled { opacity: 0.4; cursor: default; }
+.pl-shape-row.pl-wrap { flex-wrap: wrap; }

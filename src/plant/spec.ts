@@ -777,6 +777,7 @@ export interface GrowthSpec {
   habit?: FlowerHabit; // flowering habit (habit.ts); missing = the plant class's own
 }
 
+import type { VineSkeleton } from "./vineLayout";
 export interface PlantSpec {
   parts: PartsSpec;
   architecture: ArchitectureSpec;
@@ -786,6 +787,8 @@ export interface PlantSpec {
   growth: GrowthSpec;
   /** Garden only, never saved: how the garden's sun, water and wind shape this plant (plant/environment.ts). */
   look?: PlantLook;
+  /** Garden only, never saved: grown as a vine along this skeleton (plant/vineLayout.ts) instead of standing. */
+  vine?: VineSkeleton;
 }
 
 /** Environment shaping (garden): multipliers are 1 and angles 0 for the plant as designed. */
