@@ -289,7 +289,7 @@ the result.
 | Water | add water | **built** |
 | Light | change the light | **built** (Sun brush, More sun / Shade) |
 | Fertilize | add nutrients | **done**: Feed tool (Fertilize / Deplete brush, ground shows rich dark loam / poor pale sand while in hand) |
-| Prune | cut plants back | **not yet** |
+| Prune | cut plants back | **done**: Prune tool; a plant in bud, flower or going over is cut back to a leafy plant just before budding, regrows, flowers again and lives that much longer; each cut +15 % bushier, −5 % height; 3 cuts a plant |
 | Weed | remove plants, less competition | **built** (Thin) |
 | Sweep | clear dead plants | **built** (Clean) |
 | Irrigate | guide the water's flow | **done**: Water brush → Channel draws grooves (Rub out removes them); water runs along them about a metre a day; shown pale grey, blue where water is in them |

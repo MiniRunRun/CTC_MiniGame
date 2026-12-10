@@ -34,13 +34,15 @@ export interface GardenPlant {
   cleared?: number;
   /** It has dropped its seed (self-sowing, care as the picture, layer 2), so it does it only once. */
   sowed?: boolean;
+  /** Times it was cut back with Prune (Ecosystem design §7, 2026-12-10): each makes it bushier and a little lower. */
+  pruned?: number;
   /** Came up from a neighbour's dropped seed, not sown by the player. */
   wild?: boolean;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
 }
 
-export type BrushMode = "sow" | "erase" | "thin" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -163,6 +165,8 @@ interface GardenState {
   erase: (cx: number, cz: number) => void;
   /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
   thin: (cx: number, cz: number) => void;
+  /** Prune 修剪: cut back the plants under the brush that are budding or past it; they regrow and flower again. */
+  cutBack: (cx: number, cz: number) => void;
   clear: () => void;
   setEnv: (patch: Partial<Environment>) => void;
   setBrush: (patch: Partial<Brush>) => void;
@@ -433,6 +437,23 @@ export const useGarden = create<GardenState>((set, get) => ({
       // Pulled, not deleted: it lies where it stood until cleaned (and is back if the timeline goes before today).
       return { plants: s.plants.map((p) => (p.id === id ? { ...p, pulled: s.day } : p)), selected: s.selected.filter((x) => x !== id) };
     }),
+  cutBack: (cx, cz) =>
+    set((s) => {
+      const r2 = s.brush.radius ** 2;
+      let changed = false;
+      const plants = s.plants.map((p) => {
+        if ((p.x - cx) ** 2 + (p.z - cz) ** 2 > r2 || !isAlive(s, p, s.day) || p.cut !== undefined) return p;
+        if ((p.pruned ?? 0) >= MAX_PRUNES) return p;
+        const t = kindInfo(s.kinds[p.kind], s.env).timing;
+        const age = s.day - p.sowDay, back = t.germinate + t.vegetative * PRUNE_TO;
+        if (age < t.germinate + t.vegetative - t.bud) return p; // nothing to cut yet: no buds or flowers
+        changed = true;
+        // cut back to a leafy plant just before budding: its clock goes back, so it regrows, buds and flowers
+        // again, and lives on that much longer (sowDay moves; the timeline before today shows it the new way)
+        return { ...p, sowDay: s.day - back, pruned: (p.pruned ?? 0) + 1, sowed: undefined };
+      });
+      return changed ? { plants } : s;
+    }),
   clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
@@ -558,6 +579,10 @@ function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<
   const st = { kinds, env: s.env };
   return [...plants].sort((a, b) => endOf(st, b) - endOf(st, a)).slice(0, KEEP);
 }
+
+/** Prune: how far back a cut takes a plant (share of its growing time before flowering), and how often it can be cut. */
+const PRUNE_TO = 0.78; // leafy and nearly full height, just before its buds come
+export const MAX_PRUNES = 3;
 
 /** The bed is a square, GROUND_HALF from the centre to each side (owner, 2026-12-09: 8 × 8 m; was a 5 m circle). */
 export const GROUND_HALF = 4;

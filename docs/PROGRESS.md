@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Prune
+
+- **Done:** `gardenStore` `cutBack`, `pruned`, `PRUNE_TO` 0.78, `MAX_PRUNES` 3, `prune` brush mode;
+  `environment.ts` `prunedLook`; GardenView applies it and dabs; Botanical Prune tool + panel.
+- Checked in the browser (own tab, storage blocked): two flowering plants; the cut one became a leafy plant with no
+  flowers; 25 days later it was in full flower while the uncut one was dropping its petals; end moved from 69 to
+  112 days ahead; no console errors.
+- **Not finished / known issues:** the timeline before a cut shows the plant as if sown later. No clippings on the
+  ground.
+- **Next:** death from long bad conditions (needs the owner's decision first).
+
 ## 2026-12-10 — Variation per plant
 
 - **Done:** `environment.ts` `genesOf`, `variedLook`, `variedTiming`; GardenView applies them per plant.

@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { isAlive, kindInfo, sproutChance, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
+import { isAlive, kindInfo, sproutChance, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -98,7 +98,7 @@ function Dial({ label, value, icon, onChange }: { label: string; value: number; 
   );
 }
 
-type Tool = "plant" | "select" | "clean" | "thin" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
+type Tool = "plant" | "select" | "clean" | "thin" | "prune" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
@@ -305,7 +305,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", prune: "prune", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -413,6 +413,21 @@ function ThinPanel() {
     <div className="pl-float pl-tool-panel">
       <h2>Thin</h2>
       <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers. Pulled ones lie on the ground until you Clean.</p>
+      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+    </div>
+  );
+}
+
+/** Prune 修剪 (Ecosystem design §7, 2026-12-10): drag over plants that are budding, flowering or going over; they are
+ *  cut back to a leafy plant, regrow, flower again and live that much longer, each time a little bushier and lower.
+ *  Up to MAX_PRUNES times a plant. */
+function PrunePanel() {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  return (
+    <div className="pl-float pl-tool-panel">
+      <h2>Prune</h2>
+      <p>Drag over plants in bud, in flower or going over to cut them back. They regrow bushier and flower again, and live longer. A plant takes {MAX_PRUNES} cuts.</p>
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );
@@ -658,9 +673,9 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "thin", "select", "clean", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
+          {(["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", thin: "Thin", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -685,6 +700,7 @@ export function Botanical() {
           {tool === "plant" && <VinePanel open={vineTab} onOpen={setVineTab} />}
           {(tool === "clean" || (tool === "plant" && !vineTab)) && <BrushPanel sow={tool === "plant"} />}
           {tool === "thin" && <ThinPanel />}
+          {tool === "prune" && <PrunePanel />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}

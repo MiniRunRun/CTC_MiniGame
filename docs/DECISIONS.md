@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Prune cuts a plant back in time
+
+**Choice:** a Prune tool (after Thin). A dab cuts back every standing plant under the brush that is at least
+budding (age ≥ germinate + vegetative − bud) and not yet declining: its `sowDay` moves so its age becomes
+germinate + 0.78 × vegetative (leafy, nearly full height, just before buds), so it regrows, buds, flowers again and
+its end moves that much later. `pruned` counts cuts (max 3); GardenView makes it +15 % vigor and −5 % height per
+cut (`prunedLook`). A cut also lets it drop seed again.
+**Why:** the owner's Ecosystem design §7: care that keeps a bed flowering; deadheading is what gardeners do.
+**Alternatives considered:** cutting off only spent flowers (the growth model draws flowers from the plant's age,
+not a list to remove); cutting to half grown (looked like a seedling).
+**Known:** moving `sowDay` rewrites the past: going back on the timeline shows the pruned plant as if sown later.
+
 ## 2026-12-10 — Variation per plant from its id
 
 **Choice:** each garden plant has genes made from a hash of its id (`plant/environment.ts` `genesOf`; two hashes

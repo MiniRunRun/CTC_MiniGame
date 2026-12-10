@@ -216,6 +216,11 @@ export function genesOf(id: number): Genes {
 export function variedLook(look: PlantLook, g: Genes): PlantLook {
   return { ...look, height: look.height * g.height, flower: look.flower * g.flower, vigor: look.vigor * g.vigor, leaf: look.leaf * g.leaf, thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop };
 }
+/** Pruned plants come back bushier and a little lower (Ecosystem design §7 Prune): per cut, +15 % vigor, −5 % height. */
+export function prunedLook(look: PlantLook, cuts: number): PlantLook {
+  if (!cuts) return look;
+  return { ...look, vigor: look.vigor * (1 + 0.15 * cuts), height: look.height * (1 - 0.05 * cuts) };
+}
 /** Flowers earlier or later in the same life: only the days before flowering change (its life and end stay put). */
 export function variedTiming(t: GrowthTiming, g: Genes): GrowthTiming {
   return { ...t, germinate: t.germinate * g.pace, vegetative: t.vegetative * g.pace, bud: t.bud * g.pace };
