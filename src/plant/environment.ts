@@ -5,7 +5,7 @@
 // So the same garden suits some families and starves others: a cactus thrives in strong sun with little water, a
 // fern wilts there. Pure logic, no three.js.
 import type { GrowthTiming, PlantLook } from "./spec";
-import type { EnvResponse } from "./response";
+import { suitOf, type EnvResponse } from "./response";
 import type { PlantNeeds, Range3 } from "./taxonomy";
 
 export interface Environment {
@@ -41,6 +41,9 @@ export const RANGES = {
   vigor: [0.45, 1.6], // sun (80 %) and water (20 %): how many leaves, flowers, buds and branches
 } as const;
 
+/** How far a change in suitability moves the look (−1 … 1): from a plant's optimum to far out of its range is about
+ *  1.8 × the suitability difference (tuned so 25 and 0 still differ), so far-off ends reach the RANGES. */
+const SUIT_GAIN = 1.8;
 /** Most the sun pulls a stem toward it (°, at sun 100) and the wind pushes it downwind (°, at wind 100). */
 const SUN_LEAN = 22, WIND_LEAN = 32;
 /** How much sway the wind gives (plant animation wind amount at wind 100). */
@@ -61,7 +64,12 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
   const sun = Math.max(0, Math.min(100, env.sun + (local?.sun ?? 0)));
   const water = Math.max(0, Math.min(100, env.water + (local?.water ?? 0)));
   const cl = (x: number) => Math.max(-1, Math.min(1, x));
-  const ks = cl(k(sun) * (resp?.sun ?? 1)), kw = cl(k(water) * (resp?.water ?? 1));
+  // Lushness from how well the level suits this plant (optimum-range curves, plant/response.ts, 2026-12-10): toward
+  // its optimum it grows lusher, beyond its range smaller and sparser. Measured against 50, so at 50 every plant is
+  // as designed. Without a response (Builder, Lab): the old straight line, more sun / water = lusher.
+  const lush = (v: number, opt: number, range: number) => cl(SUIT_GAIN * (suitOf(v, opt, range) - suitOf(50, opt, range)));
+  const ks = resp ? lush(sun, resp.sunOpt, resp.sunRange) : k(sun);
+  const kw = resp ? lush(water, resp.waterOpt, resp.waterRange) : k(water);
   const turn = resp?.turn ?? 1, flex = resp?.flex ?? 1;
   // stem lean: pulled toward the sun, pushed downwind (a 2D sum of the two, in degrees)
   const sunA = (env.sunDir * Math.PI) / 180, windA = (env.windDir * Math.PI) / 180;
@@ -77,7 +85,7 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
   const both = (main: number, other: number, w: number) => Math.max(-1, Math.min(1, main * (1 - w) + other * w));
   return {
     flower: r("flower", both(ks, kw, 0.25)),
-    open: Math.min(1, r("open", ks)),
+    open: Math.min(1, r("open", k(sun))), // how open the flowers are follows the light itself
     leaf: r("leaf", both(kw, ks, 0.4)),
     thick: r("thick", kw),
     height: r("height", kw),

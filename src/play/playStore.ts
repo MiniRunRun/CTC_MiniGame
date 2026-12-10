@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { PlantSpec } from "../plant/spec";
 import { CLASSES } from "../plant/taxonomy";
 import { usePlant } from "../state/store";
+import { withResponse } from "../plant/response";
 import STARTERS from "./starters.json";
 
 export type Screen = "title" | "construct" | "edit" | "garden";
@@ -26,10 +27,12 @@ interface Saved {
 
 const newId = () => `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
 /** A flower is stored finished (growth off); the editor and the garden switch growth on themselves. */
-const clean = (spec: PlantSpec): PlantSpec => ({ ...spec, growth: { ...spec.growth, on: false, day: 0, death: "scatter" } });
+/** It also carries its full environment response (plant/response.ts withResponse, 2026-12-10): fixed when the
+ *  flower is made, so editing its form no longer changes how it takes sun and water. No preview look is kept. */
+const clean = (spec: PlantSpec): PlantSpec => ({ ...withResponse(spec), look: undefined, growth: { ...spec.growth, on: false, day: 0, death: "scatter" } });
 /** Players don't choose how a plant dies: on the player site every flower blows away (飘散, owner 2026-12-09),
  *  also the ones saved before, which carry "wither". */
-const scatter = (f: Flower): Flower => ({ ...f, spec: { ...f.spec, growth: { ...f.spec.growth, death: "scatter" } } });
+const scatter = (f: Flower): Flower => ({ ...f, spec: { ...withResponse(f.spec), growth: { ...f.spec.growth, death: "scatter" } } });
 
 /** First visit: the owner's default flowers (starters.json, set from the Builder's "My presets"), so the
  *  Construct row isn't empty. If that file is empty, one example per family: asteraceae, orchidaceae, liliaceae. */
@@ -88,6 +91,9 @@ interface PlayState extends Saved {
   addFlower: (name: string, spec: PlantSpec) => string;
   updateFlower: (id: string, spec: PlantSpec) => void;
   removeFlower: (id: string) => void;
+  /** A copy of a flower, placed right after it and made current (owner, 2026-12-10). Planted flowers follow
+   *  their flower when it is edited, so Duplicate is how to change one and keep the old one too. */
+  duplicateFlower: (id: string) => void;
   seeTip: (key: string) => void;
 }
 
@@ -140,6 +146,17 @@ export const usePlay = create<PlayState>((set, get) => {
     removeFlower: (id) => {
       keep({ flowers: get().flowers.filter((f) => f.id !== id) });
       set({ current: Math.max(0, Math.min(get().current, get().flowers.length - 1)) });
+    },
+    duplicateFlower: (id) => {
+      const fl = get().flowers, i = fl.findIndex((f) => f.id === id);
+      if (i < 0) return;
+      const names = new Set(fl.map((f) => f.name));
+      const base = fl[i].name.replace(/ copy( \d+)?$/, "");
+      let name = `${base} copy`;
+      for (let n = 2; names.has(name); n++) name = `${base} copy ${n}`;
+      const copy: Flower = { id: newId(), name, spec: fl[i].spec };
+      keep({ flowers: [...fl.slice(0, i + 1), copy, ...fl.slice(i + 1)] });
+      set({ current: i + 1 });
     },
     seeTip: (key) => keep({ seen: { ...get().seen, [key]: true } }),
   };

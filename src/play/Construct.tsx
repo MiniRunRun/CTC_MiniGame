@@ -10,11 +10,13 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
 import PartFocus from "../scene/PartFocus";
-import Plant, { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
+import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { CLASSES, classify } from "../plant/taxonomy";
-import { RESPONSE_RANGES, responseOf, responseWords, type EnvResponse } from "../plant/response";
+import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
+import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
+import { create } from "zustand";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
 import { usePlant } from "../state/store";
@@ -234,6 +236,7 @@ export function ConstructRow() {
         <div className="pl-row-actions">
           {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
           <button type="button" className="pl-pill" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
+          {mid && <button type="button" className="pl-pill quiet" onClick={() => { setPicking(false); setAsking(null); usePlay.getState().duplicateFlower(mid.id); }}>Duplicate</button>}
           {mid && <button type="button" className={asking === mid.id ? "pl-pill quiet on" : "pl-pill quiet"} onClick={() => { setPicking(false); setAsking(asking === mid.id ? null : mid.id); }}>Delete</button>}
           <span className="pl-count">{flowers.length ? `${current + 1} / ${flowers.length}` : ""}</span>
         </div>
@@ -279,14 +282,18 @@ export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
 }
 
 /** A Lab recipe → one part (or every part): color, material, mix, motion (like the Lab's Send). */
-function applyRecipe(r: Recipe, target: Pick) {
+/** keepStyle: the Styling Randomizer, which leaves the locked layers alone (a picked recipe sets everything). */
+function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
   const parts = target === "whole" ? PART_SECTIONS.map((s) => s.part) : [target];
   const setPart = usePlant.getState().setPart;
+  const lock = keepStyle ? useLocks.getState().style : [];
   for (const part of parts) {
-    setPart(part, "color", r.a.color);
-    setPart(part, "material", r.a.material);
-    setPart(part, "mix", r.mix);
-    if (r.animation) setPart(part, "animation", r.animation);
+    if (!lock.includes("color")) setPart(part, "color", r.a.color);
+    if (!lock.includes("material")) {
+      setPart(part, "material", r.a.material);
+      setPart(part, "mix", r.mix);
+    }
+    if (r.animation && !lock.includes("motion")) setPart(part, "animation", r.animation);
   }
 }
 
@@ -338,44 +345,119 @@ function WholeForm({ spec }: { spec: PlantSpec }) {
 /** Family and environment response (owner, 2026-12-10): how this plant takes the garden's sun, water and wind, worked
  *  out from its form (plant/response.ts) and shown as a few words. Adjust opens sliders; a moved slider overrides
  *  only that value (the others keep following the form), Auto clears them all. */
-const RESP_ROWS: { key: keyof EnvResponse; label: string; lo: string; hi: string; at: [number, number] }[] = [
-  { key: "sun", label: "Sun", lo: "Shade-loving", hi: "Sun-loving", at: [0.6, 1.3] },
-  { key: "water", label: "Water", lo: "Drought-hardy", hi: "Thirsty", at: [0.75, 1.25] },
-  { key: "flex", label: "Wind bend", lo: "Sturdy", hi: "Flexible", at: [0.7, 1.3] },
-  { key: "turn", label: "Sun tracking", lo: "Little", hi: "Strong", at: [0.6, 1.35] },
+const RESP_ROWS: { key: keyof EnvResponse; label: string; step: number; word: (v: number) => string }[] = [
+  { key: "sunOpt", label: "Best sun", step: 1, word: (v) => (v >= 70 ? "Full sun" : v <= 38 ? "Shade" : "Part sun") },
+  { key: "sunRange", label: "Sun range", step: 1, word: (v) => (v >= 32 ? "Wide" : v <= 16 ? "Narrow" : "Medium") },
+  { key: "waterOpt", label: "Best water", step: 1, word: (v) => (v >= 68 ? "Wet" : v <= 35 ? "Dry" : "Moist") },
+  { key: "waterRange", label: "Water range", step: 1, word: (v) => (v >= 32 ? "Hardy" : v <= 16 ? "Sensitive" : "Medium") },
+  { key: "flex", label: "Wind bend", step: 0.05, word: (v) => (v >= 1.3 ? "Flexible" : v <= 0.7 ? "Sturdy" : "Medium") },
+  { key: "turn", label: "Sun tracking", step: 0.05, word: (v) => (v >= 1.3 ? "Strong" : v <= 0.5 ? "Little" : "Medium") },
 ];
+/** Family and environment response (owner, 2026-12-10). The response is saved with the flower when it is made (its
+ *  family's values) and stays put while the form is edited; Adjust changes it by hand, Auto works it out again
+ *  from the current form. Try opens the environment test (TryEnvPanel). */
 function DataTile({ spec }: { spec: PlantSpec }) {
   const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
   const resp = useMemo(() => responseOf(spec), [spec]);
-  const [open, setOpen] = useState(false);
-  const own = spec.response ?? {};
-  const setResp = (patch: Partial<EnvResponse>) => usePlant.setState((st) => ({ spec: { ...st.spec, response: { ...(st.spec.response ?? {}), ...patch } } }));
+  const [open, setOpen] = useState<"adjust" | "try" | null>(null);
+  const setResp = (patch: Partial<EnvResponse>) => usePlant.setState((st) => ({ spec: { ...st.spec, response: { ...responseOf(st.spec), ...patch } } }));
+  const auto = derivedResponse(spec);
+  const isAuto = (Object.keys(auto) as (keyof EnvResponse)[]).every((k) => auto[k] === resp[k]);
+  useEffect(() => () => useTryEnv.setState({ on: false }), []);
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
       <b>{matches[0].cls.en}</b>
       <span className="ed-resp-words">{responseWords(resp).map((w) => <span key={w}>{w}</span>)}</span>
-      <button type="button" className={open ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(!open)}>Adjust</button>
-      {open && (
+      <span className="ed-resp-btns">
+        <button type="button" className={open === "adjust" ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(open === "adjust" ? null : "adjust")}>Adjust</button>
+        <button type="button" className={open === "try" ? "ed-resp-btn on" : "ed-resp-btn"}
+          onClick={() => { const o = open === "try" ? null : "try"; setOpen(o); useTryEnv.setState({ on: o === "try" }); }}>Try</button>
+      </span>
+      {open === "adjust" && (
         <div className="ed-resp">
-          <p>How it takes the garden's sun, water and wind. Worked out from its form; move a slider to set it yourself.</p>
+          <p>How it takes the garden's sun, water and wind. It grows best near its best sun and water, and less well outside its range.</p>
           {RESP_ROWS.map((r) => {
             const [lo, hi] = RESPONSE_RANGES[r.key];
             const v = resp[r.key];
-            const word = v >= r.at[1] ? r.hi : v <= r.at[0] ? r.lo : "Medium";
-            return (
-              // the word sits in the label (Construct hides slider values); "· set" = the player's own value
-              <Slider key={r.key} label={`${r.label}: ${word}${own[r.key] !== undefined ? " · set" : ""}`} value={v} min={lo} max={hi} step={0.05}
-                onChange={(x) => setResp({ [r.key]: x })} format={() => word} />
-            );
+            // the word sits in the label (Construct hides slider values)
+            return <Slider key={r.key} label={`${r.label}: ${r.word(v)}`} value={v} min={lo} max={hi} step={r.step} onChange={(x) => setResp({ [r.key]: x })} format={() => r.word(v)} />;
           })}
           <div className="ed-ask-row">
-            <button type="button" disabled={!spec.response || !Object.keys(spec.response).length}
-              onClick={() => usePlant.setState((st) => ({ spec: { ...st.spec, response: undefined } }))}>Auto</button>
+            <button type="button" disabled={isAuto} title="Work it out again from the current form" onClick={() => usePlant.setState((st) => ({ spec: { ...st.spec, response: derivedResponse(st.spec) } }))}>Auto</button>
           </div>
         </div>
       )}
+      {open === "try" && <TryEnvPanel />}
     </div>
   );
+}
+
+// ── Environment test (owner, 2026-12-10) ────────────────────────────────────────────────────────────────────
+// Try the flower in sun, water and wind right here: the preview plant takes the look the garden would give it
+// (environment.ts lookOf with this flower's response). Only a preview: nothing here is saved with the flower.
+const useTryEnv = create<{ on: boolean; env: Environment }>(() => ({ on: false, env: { ...ENV_DEFAULT } }));
+function TryEnvPanel() {
+  const env = useTryEnv((s) => s.env);
+  const set = (patch: Partial<Environment>) => useTryEnv.setState({ env: { ...useTryEnv.getState().env, ...patch } });
+  const word = (v: number, lo: string, hi: string) => (v <= 30 ? lo : v >= 70 ? hi : "Medium");
+  return (
+    <div className="ed-resp">
+      <p>Try it in the garden's conditions. Only a preview: nothing here is saved.</p>
+      <Slider label={`Sun: ${word(env.sun, "Shade", "Full sun")}`} value={env.sun} min={0} max={100} step={1} onChange={(sun) => set({ sun })} />
+      <Slider label="Sun from" value={env.sunDir} min={0} max={360} step={1} onChange={(sunDir) => set({ sunDir })} />
+      <Slider label={`Water: ${word(env.water, "Dry", "Wet")}`} value={env.water} min={0} max={100} step={1} onChange={(water) => set({ water })} />
+      <Slider label={`Wind: ${word(env.wind, "Calm", "Strong")}`} value={env.wind} min={0} max={100} step={1} onChange={(wind) => set({ wind })} />
+      <Slider label="Wind toward" value={env.windDir} min={0} max={360} step={1} onChange={(windDir) => set({ windDir })} />
+      <div className="ed-ask-row">
+        <button type="button" onClick={() => useTryEnv.setState({ env: { ...ENV_DEFAULT } })}>Reset</button>
+      </div>
+    </div>
+  );
+}
+/** The editor's plant, with the test environment's look while Try is open. */
+function EditorPlant() {
+  const spec = usePlant((s) => s.spec);
+  const { on, env } = useTryEnv();
+  const shown = useMemo(() => (on ? { ...spec, look: lookOf(env, 0, undefined, responseOf(spec)) } : spec), [on, env, spec]);
+  return <PlantView spec={shown} />;
+}
+
+// ── Randomizer locks (owner, 2026-12-10) ────────────────────────────────────────────────────────────────────
+// Chips under each Randomizer: what it must leave alone. Form: Structure, Stem, Leaves, Flower (petals, center,
+// sepals and buds). Styling: Color, Material, Motion. The environment response and growth are always kept.
+type FormLock = "structure" | "stem" | "leaves" | "flower";
+type StyleLock = "color" | "material" | "motion";
+const useLocks = create<{ form: FormLock[]; style: StyleLock[] }>(() => ({ form: [], style: [] }));
+function LockRow<T extends string>({ which, items }: { which: "form" | "style"; items: [T, string][] }) {
+  const on = useLocks((s) => s[which]) as T[];
+  const flip = (k: T) => {
+    const cur = useLocks.getState()[which] as T[]; // the store's, not this render's: two quick clicks both count
+    useLocks.setState({ [which]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] });
+  };
+  return (
+    <div className="ed-locks" role="group" aria-label="Keep when randomizing">
+      <span>Keep</span>
+      {items.map(([k, label]) => (
+        <button key={k} type="button" aria-pressed={on.includes(k)} className={on.includes(k) ? "on" : ""} onClick={() => flip(k)}>{label}</button>
+      ))}
+    </div>
+  );
+}
+function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSpec {
+  const out = randomizeLevel(spec, level);
+  const lock = useLocks.getState().form;
+  const parts = { ...out.parts };
+  const keep = (p: PartName) => { parts[p] = { ...parts[p], shape: spec.parts[p].shape, build: spec.parts[p].build } as never; };
+  if (lock.includes("stem")) keep("stem");
+  if (lock.includes("leaves")) keep("leaves");
+  if (lock.includes("flower")) { keep("petals"); keep("center"); keep("sepals"); }
+  return {
+    ...out,
+    parts,
+    architecture: lock.includes("structure") ? spec.architecture : out.architecture,
+    response: spec.response,
+    growth: spec.growth,
+  };
 }
 
 /** Navigation pill + menu (☰), top right. Owner, 2026-12-09: "the top-right panel must really work; nothing can be
@@ -652,7 +734,7 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
   const pick = (f: ClassItem) => {
     setPicked(f.key);
     const prev = usePlant.getState().spec;
-    const applied = { ...f.spec, growth: prev.growth };
+    const applied = withResponse({ ...f.spec, growth: prev.growth }); // the family's response comes with it
     usePlant.setState({ spec: applied });
     setUndo({ prev: undo && current === undo.applied ? undo.prev : prev, applied });
   };
@@ -723,7 +805,7 @@ export function FlowerEditor() {
   const recipes = useRecipes();
   const randomStyle = () => {
     const all = recipes;
-    applyRecipe(all[Math.floor(Math.random() * all.length)], sel);
+    applyRecipe(all[Math.floor(Math.random() * all.length)], sel, true);
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
@@ -735,7 +817,7 @@ export function FlowerEditor() {
         <color attach="background" args={["#ffffff"]} />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
-          <Plant />
+          <EditorPlant />
           <PartFocus />
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
@@ -772,9 +854,10 @@ export function FlowerEditor() {
         </Sec>
         {/* Form Randomizer in three strengths (owner, 2026-12-09): Mild keeps the family, Medium goes partway, Wild
             changes everything (plant/randomize.ts) */}
+        <LockRow which="form" items={[["structure", "Structure"], ["stem", "Stem"], ["leaves", "Leaves"], ["flower", "Flower"]]} />
         <div className="ed-rand-row">
           {(["mild", "medium", "wild"] as const).map((lv) => (
-            <button key={lv} type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomizeLevel(st.spec, lv) }))}>
+            <button key={lv} type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomForm(st.spec, lv) }))}>
               {{ mild: "Mild", medium: "Medium", wild: "Wild" }[lv]}
             </button>
           ))}
@@ -799,6 +882,7 @@ export function FlowerEditor() {
           {sel === "whole" && <p className="ed-style-note">Pick a part on the flower to fine-tune its color and material.</p>}
           </div>
         </div>
+        <LockRow which="style" items={[["color", "Color"], ["material", "Material"], ["motion", "Motion"]]} />
         <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>
       </aside>
 

@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-10 — Living brush, part 1: response, Try, Duplicate, locks
+
+- **Done** (owner picked 5 items from a design review):
+  - **Garden link:** owner chose to **keep planted plants in sync** with their flower. Added **Duplicate** on the
+    Construct page to keep an old version.
+  - **Response fixed at creation:** saved with the flower (`withResponse`, playStore `clean` and load). Editing the
+    form no longer changes it; Auto recomputes it once. Sun tracking now comes from the family table in
+    plant/response.ts.
+  - **Optimum-range curves:** EnvResponse is sunOpt/sunRange/waterOpt/waterRange plus flex/turn. lookOf grows
+    lusher toward the optimum and smaller beyond the range, measured against 50 (SUIT_GAIN 1.8). Flower opening and
+    sun lean still follow the light itself.
+  - **Try panel:** a button on the data tile with Sun, Sun from, Water, Wind, Wind toward and Reset. Only the
+    preview plant (EditorPlant) changes; nothing is saved.
+  - **Randomizer locks:** form locks Structure, Stem, Leaves, Flower; style locks Color, Material, Motion. The
+    response and growth are always kept.
+- **Verified** in a test tab:
+  - family values look right (fern shade, cactus dry, sunflower tracking);
+  - vigor curves for aster and fern;
+  - response unchanged after a leaf edit;
+  - Duplicate inserts "1 copy" and every flower carries a full response;
+  - Try leaves the spec untouched;
+  - each lock holds.
+- **Old saves:** the old sun/water multipliers are ignored. Those flowers get their family's curve values the first
+  time they load.
+- **Not checked by eye:** the preview plant changing under Try, since the test tab's rendering is throttled.
+
 ## 2026-12-10 — Construct gaps fixed (6 of 7)
 
 - **Done** (owner: "the first one stays, fix the rest"):

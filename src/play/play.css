@@ -273,6 +273,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
 .ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
 /* the Form Randomizer's three strengths sit in one row where the single button was */
+/* Randomizer locks: "Keep" chips above each Randomizer (Construct.tsx LockRow) */
+.ed-locks { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px 0 18px; font-size: 11px; color: var(--ink-soft); }
+.ed-locks button { height: 22px; padding: 0 8px; border: 0; border-radius: 11px; background: var(--ed-on); font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease-in-out; }
+.ed-locks button.on { background: var(--ink); color: #fff; }
+.ed-resp-btns { display: flex; gap: 4px; }
+.ed-resp-btns .ed-resp-btn { flex: 1; }
 .ed-rand-row { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; display: flex; gap: 6px; }
 .ed-rand-row .ed-rand { position: static; translate: none; width: 86px; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }

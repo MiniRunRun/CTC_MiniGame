@@ -11,6 +11,24 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Planted plants follow their flower; response fixed per flower, as curves
+**Choice:**
+- Garden plants keep pointing at their flower: editing a flower changes every plant of it. Duplicate is the way to
+  keep an old version.
+- The environment response is saved with the flower when it is made, from its family. It no longer follows form
+  edits; Auto recomputes it once.
+- Sun and water use an optimum plus a range (a bell), not a multiplier.
+- Sun tracking comes from the family.
+**Why:**
+- Owner chose to keep the sync: it is simple, adds no data, and the garden is always drawn with the latest brush.
+- A design review found that a leaf edit could turn a plant from sun-loving to shade-loving.
+- Real plants have a best range: too much is as bad as too little.
+- Petal size has nothing to do with phototropism.
+**Alternatives considered:**
+- Frozen copies per planted plant (bigger saves, edits don't reach the garden).
+- Asking on save.
+- Separate requirement / storage / tolerance / sensitivity sliders (too many for players).
+
 ## 2026-12-10 — Construct Styling: recipes first, Fine-tune for the rest
 **Choice:** with a part picked, the right panel shows only the recipe tiles; the full color, material, mix and motion
 settings open behind a Fine-tune button (closed by default). Material B is edited in place under Mix. A Classification
