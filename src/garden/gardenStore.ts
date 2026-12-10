@@ -14,7 +14,7 @@ import { ENV_DEFAULT, fitOf, rangeFit, timingIn, windFit, type Environment, type
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, windAt, type EnvField } from "./envField";
-import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
+import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
 
@@ -130,6 +130,13 @@ interface GardenState {
   propSize: number;
   vineOptions: VineOptions;
   addProp: (x: number, y: number, z: number) => void;
+  /** Draw (Shape tool, 2026-12-10): the stroke being drawn (garden x, y, z of the surface under the pointer), the
+   *  tube's radius and arch height; `endDraw` turns the stroke into a tube shape. */
+  drawing: number[] | null;
+  tubeThick: number;
+  tubeRise: number;
+  drawAt: (x: number, y: number, z: number) => void;
+  endDraw: () => void;
   /** Editing (Shape and Vine tools): Edit picks an existing one instead of adding; the picked one. */
   editing: boolean;
   selProp: number | null;
@@ -290,6 +297,24 @@ export const useGarden = create<GardenState>((set, get) => ({
   propSize: 1,
   vineOptions: VINE_DEFAULT,
   addProp: (x, y, z) => set((s) => ({ props: [...s.props, { id: Date.now() % 1e9, type: s.propType, x, y, z, size: s.propSize, rot: Math.random() * Math.PI * 2 }] })),
+  drawing: null,
+  tubeThick: 0.05,
+  tubeRise: 0,
+  drawAt: (x, y, z) =>
+    set((s) => {
+      const d = s.drawing;
+      if (d && d.length >= 3) {
+        const n = d.length;
+        if (Math.hypot(x - d[n - 3], z - d[n - 1], y - d[n - 2]) < DRAW_STEP) return s;
+      }
+      return { drawing: d ? [...d, x, y, z] : [x, y, z] };
+    }),
+  endDraw: () =>
+    set((s) => {
+      if (!s.drawing) return s;
+      const made = pathProp(s.drawing, s.tubeThick, s.tubeRise);
+      return made ? { drawing: null, props: [...s.props, { ...made, id: Date.now() % 1e9 }] } : { drawing: null };
+    }),
   editing: false,
   selProp: null,
   selVine: null,

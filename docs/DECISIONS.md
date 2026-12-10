@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Drawn shapes (tubes), and vines keep their form
+
+**Choice:** Shape → Draw (owner picked Tube only of Tube / Extrude / Lathe / Lift): drag on the ground or over a
+shape; the stroke (the first surface under the pointer, a point every 4 cm, kept every 8 cm) becomes a smoothed tube
+with round ends (`GardenProp.type "tube"`, `path`, `thick`). Thickness 1 – 40 cm; Rise 0 – 2 m lifts the middle into
+an arch (sin along its length, ends stay where drawn). A green preview follows while drawing. Edit: move, Scale,
+Thickness, Height, Turn, Delete, as other shapes. Vines climb it like any shape (host by its bounding sphere).
+Vines: the skeleton now grows from the vine's own settings only. Sun / Water / wind no longer regrow it (that
+re-laid every branch: owner, "the form changes when I use Sun and Water"). They set how far along it is (35 – 100 %),
+how many leaves / flowers show (the same ones each time) and their size.
+**Why:** owner, 2026-12-10: shapes were "not free"; vines jumped to a new form.
+
 ## 2026-12-10 — Formal and Cottage planting
 
 **Choice:** for the owner's garden types (Formal, Wild, Cottage, Minimal, Clustered), two gaps closed in the Plant

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
-import { propGeometry, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
+import { buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
@@ -38,19 +38,6 @@ function growInWorker(job: Omit<VineJob, "id">): Promise<VineSkeleton> {
     vineJobs.set(id, done);
     vineWorker!.postMessage({ id, ...job });
   });
-}
-
-/** The vine's own settings (as at 50 / 50) as the environment grows them (rounded, so small changes don't regrow). */
-function grownBy(o: VineOptions, look: PlantLook): VineOptions {
-  const q = (x: number) => Math.round(x * 20) / 20;
-  return {
-    ...o,
-    // softened (these multiply: more branches × longer × denser), so 0 / 100 give about 0.3× / 2.5× the leaves
-    length: q(o.length * look.height ** 0.6),
-    branches: Math.round(o.branches * look.vigor ** 0.6),
-    leaves: Math.max(2, Math.round(o.leaves * look.vigor ** 0.5)),
-    flowers: Math.min(1, q(o.flowers * look.vigor)),
-  };
 }
 
 /** A new vine grows in on its own over this many seconds (the timeline is there when it is wanted). */
@@ -93,9 +80,11 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     const g = useGarden.getState();
     if (e.button !== 0 || g.brush.mode !== "prop") return;
     e.stopPropagation();
-    if (!g.editing) g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape (Edit picks it: Pointer below)
+    if (g.editing) return; // Edit picks it: Pointer below
+    if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
+    else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometry(p.type)} material={picked ? PICKED_MAT : PROP_MAT} matrixAutoUpdate={false} castShadow receiveShadow onPointerDown={down} />;
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={picked ? PICKED_MAT : PROP_MAT} matrixAutoUpdate={false} castShadow receiveShadow onPointerDown={down} />;
 }
 
 /**
@@ -255,7 +244,7 @@ function Vine({ v }: { v: GardenVine }) {
   const props = useGarden((s) => s.props);
   const around = useMemo(() => (host ? propsAround(props, host) : props), [props, host]);
   const key = useMemo(
-    () => JSON.stringify([host?.y ?? 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
+    () => JSON.stringify([host?.y ?? 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z, p.thick ?? 0, p.path?.length ?? 0].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
     [around, host],
   );
   // The environment shapes vines as it shapes plants (owner, 2026-12-10), sampled where the vine is (its shape, or the
@@ -275,7 +264,10 @@ function Vine({ v }: { v: GardenVine }) {
   const localWindDir = useGarden((s) => windAt(s.env, s.field, at[0], at[1]).windDir);
   const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
   const look = useMemo(() => lookOf(here, host?.rot ?? 0, { sun: localSun, water: localWater }, resp), [here, host?.rot, localSun, localWater, resp]);
-  const options = useMemo(() => grownBy(v.options, look), [v.options, look]);
+  // The skeleton grows from the vine's own settings only, so its form stays when Sun / Water change (owner,
+  // 2026-12-10: "the form changes when I use Sun and Water"); the environment decides how far along it is and how
+  // full and big its leaves and flowers are (vineLayout).
+  const options = v.options;
   const settledKey = useSettled(key + JSON.stringify(options), 250);
   const grown = useSettled(v, 250);
   // grown in the worker; the old skeleton stays up until the new one arrives, so nothing blinks
@@ -329,7 +321,22 @@ export default function Props() {
   return (
     <>
       {props.map((p) => <Prop key={p.id} p={p} register={register} />)}
+      <DrawPreview />
       <Pointer targets={targets} />
     </>
   );
+}
+
+/** The tube being drawn (Shape → Draw), as it will be when the pointer lets go. */
+function DrawPreview() {
+  const drawing = useGarden((s) => s.drawing);
+  const thick = useGarden((s) => s.tubeThick);
+  const rise = useGarden((s) => s.tubeRise);
+  const shown = useMemo(() => {
+    const made = drawing && pathProp(drawing, thick, rise);
+    return made && made.path ? { geo: buildTube(made.path, thick), x: made.x, z: made.z } : null;
+  }, [drawing, thick, rise]);
+  useEffect(() => () => shown?.geo.dispose(), [shown]);
+  if (!shown) return null;
+  return <mesh geometry={shown.geo} position={[shown.x, 0, shown.z]} material={PICKED_MAT} raycast={() => null} />;
 }

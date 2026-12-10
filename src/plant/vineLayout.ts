@@ -47,7 +47,11 @@ const curves = new WeakMap<VinePath, THREE.CatmullRomCurve3>();
 /** look: the environment (environment.ts lookOf), as for plants: stem thickness, leaf and flower size, how open the
  *  flowers are and how far they turn to the sun. How long and full it grows is the skeleton's (VineView). */
 export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, look?: PlantLook): PlantLayout {
-  const u = day / VINE_DAYS;
+  // how far it gets (the same skeleton, less of it grown): poor conditions keep it shorter, never a different form
+  const reach = Math.min(1, Math.max(0.35, (look?.height ?? 1) ** 0.6 * (look?.vigor ?? 1) ** 0.3));
+  const u = (day / VINE_DAYS) * reach;
+  // how full: with little vigor some leaves and flowers stay away (the same ones each time)
+  const fullK = Math.min(1, look?.vigor ?? 1);
   const th = spec.stem.thickness * (look?.thick ?? 1);
   const leafK = look?.leaf ?? 1, flowerK = look?.flower ?? 1, openK = look?.open ?? 1, face = look?.face ?? 0;
   const sa = ((look?.sunDir ?? 0) * Math.PI) / 180;
@@ -81,7 +85,8 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
     y.fromArray(o.n).addScaledVector(x, -x.dot(y.fromArray(o.n))).normalize();
     z.crossVectors(x, y);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    const size = Math.max(1e-4, easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)) * leafK);
+    const shown = hash01(seed, 5) < 0.4 + 0.6 * fullK ? 1 : 0;
+    const size = Math.max(1e-4, shown * easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)) * leafK);
     leaves.push({ position: new THREE.Vector3().fromArray(o.p), quaternion: q, scale: size, openness: 0, wither: 0, unfold: smooth((t - 0.15) / 0.7), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
   });
   const flowers: Placement[] = [];
@@ -93,7 +98,7 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
     flowers.push({
       position: new THREE.Vector3().fromArray(o.p),
       quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
-      scale: t > 0 ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) * flowerK : 1e-4,
+      scale: t > 0 && hash01(seed, 5) < 0.3 + 0.7 * fullK ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) * flowerK : 1e-4,
       openness: smooth((t - 0.3) / 0.7) * openK,
       petals: 1, blow: 0, wither: 0, tint: (hash01(seed, 3) - 0.5) * 0.12, seed,
     });

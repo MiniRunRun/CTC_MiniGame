@@ -116,6 +116,8 @@ function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
 function PropPanel() {
   const type = useGarden((s) => s.propType);
   const size = useGarden((s) => s.propSize);
+  const thick = useGarden((s) => s.tubeThick);
+  const rise = useGarden((s) => s.tubeRise);
   const editing = useGarden((s) => s.editing);
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
@@ -125,20 +127,30 @@ function PropPanel() {
       <ModeSwitch add="Place" />
       {!editing && (
         <>
-          <p>Click the ground to place a shape, or click a shape to stack on it. Then brush over them with Plant to grow vines.</p>
+          <p>{type === "tube"
+            ? "Drag to draw a path on the ground or a shape; it becomes a tube."
+            : "Click the ground to place a shape, or click a shape to stack on it. Then brush over them with Plant to grow vines."}</p>
           <div className="pl-shape-row pl-wrap">
             {PROP_TYPES.map((t) => (
               <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
             ))}
           </div>
-          <Slider label="Size" value={size} min={0.3} max={2.5} step={0.05} onChange={(propSize) => useGarden.setState({ propSize })} format={(v) => `${v.toFixed(2)} m`} />
+          {type === "tube" ? (
+            <>
+              <Slider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />
+              <Slider label="Rise" value={rise} min={0} max={2} step={0.05} onChange={(tubeRise) => useGarden.setState({ tubeRise })} format={(v) => `${v.toFixed(2)} m`} />
+            </>
+          ) : (
+            <Slider label="Size" value={size} min={0.3} max={2.5} step={0.05} onChange={(propSize) => useGarden.setState({ propSize })} format={(v) => `${v.toFixed(2)} m`} />
+          )}
         </>
       )}
       {editing && !sel && <p>Click a shape to pick it, then drag to move it.</p>}
       {editing && sel && (
         <>
-          <p>{PROP_TYPES.find((t) => t.id === sel.type)?.label}: drag it to move.</p>
-          <Slider label="Size" value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => `${v.toFixed(2)} m`} />
+          <p>{sel.type === "tube" ? "Drawn tube" : PROP_TYPES.find((t) => t.id === sel.type)?.label}: drag it to move.</p>
+          <Slider label={sel.type === "tube" ? "Scale" : "Size"} value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => (sel.type === "tube" ? `${Math.round(v * 100)}%` : `${v.toFixed(2)} m`)} />
+          {sel.type === "tube" && <Slider label="Thickness" value={sel.thick ?? 0.05} min={0.01} max={0.2} step={0.005} onChange={(t) => g.updateProp(sel.id, { thick: t })} format={(v) => `${Math.round(v * 200 * sel.size)} cm`} />}
           <Slider label="Height" value={sel.y} min={0} max={3} step={0.05} onChange={(y) => g.updateProp(sel.id, { y })} format={(v) => `${v.toFixed(2)} m`} />
           <Slider label="Turn" value={Math.round(((sel.rot * 180) / Math.PI + 360) % 360)} min={0} max={360} step={5} onChange={(d) => g.updateProp(sel.id, { rot: (d * Math.PI) / 180 })} format={(v) => `${v}°`} />
           <div className="pl-shape-row">
@@ -698,7 +710,7 @@ export function Botanical() {
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />

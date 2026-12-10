@@ -443,7 +443,10 @@ function Bed() {
   const ring = useRef<THREE.Mesh>(null);
   const painting = useRef<THREE.Vector3 | null>(null);
   useEffect(() => {
-    const up = () => (painting.current = null);
+    const up = () => {
+      painting.current = null;
+      if (useGarden.getState().drawing) useGarden.getState().endDraw();
+    };
     window.addEventListener("pointerup", up);
     return () => window.removeEventListener("pointerup", up);
   }, []);
@@ -465,6 +468,12 @@ function Bed() {
   };
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
+    // drawing a tube: follow the first surface under the pointer (a shape, or the ground)
+    if (useGarden.getState().drawing) {
+      const hit = e.intersections[0]?.point ?? e.point;
+      useGarden.getState().drawAt(hit.x, Math.max(0, hit.y), hit.z);
+      return;
+    }
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       ring.current.visible = true;
@@ -499,6 +508,8 @@ function Bed() {
     if (e.button !== 0 || brush.mode === "look") return;
     if (brush.mode === "sow" && (snap.on || useGarden.getState().editing)) return;
     e.stopPropagation();
+    const g0 = useGarden.getState();
+    if (brush.mode === "prop" && !g0.editing && g0.propType === "tube") { g0.drawAt(e.point.x, 0, e.point.z); return; }
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();

@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Drawn tubes; vine form fixed
+
+- **Done:** `props.ts` tube type, `buildTube`, `propGeometryOf`, `propBounds`, `pathProp`; store `drawing`,
+  `tubeThick`, `tubeRise`, `drawAt`, `endDraw`; GardenView / VineView pointer drawing and `DrawPreview`; Shapes panel
+  Draw + Thickness / Rise, edit Scale / Thickness; Shape tool gets the docked room. Vines: no env regrow
+  (`grownBy` removed), `vineLayout` reach and fullness.
+- Checked in the browser (own tab, storage blocked; the owner's save read only): a mouse drag drew a tube; a wavy
+  arch (Rise 1 m) and a flat spiral drawn; a vine on the arch hosts on it and grows (50 paths, 271 leaves); the
+  owner's vine on the spheres keeps its form when Sun and Water are painted under it; no console errors.
+- **Known:** the Shapes panel still scrolls a little on an 860 px high window.
+
 ## 2026-12-10 — Formal and Cottage planting
 
 - **Done:** `gardenStore` sow rewritten (exact single seed, `brush.grid`, `brush.mirror`, mirrored twins, `mix` +
