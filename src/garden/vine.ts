@@ -32,7 +32,8 @@ function rng(seed: number) {
 }
 
 /** stroke: x, y, z, nx, ny, nz per sample (surface points and normals, in garden space). */
-export function growVine(stroke: number[], props: GardenProp[], seed: number, o: VineOptions = VINE_DEFAULT): VineSkeleton {
+/** groundY: the ground's height in the frame the stroke and props are in (a hosted vine grows in its shape's frame). */
+export function growVine(stroke: number[], props: GardenProp[], seed: number, o: VineOptions = VINE_DEFAULT, groundY = 0): VineSkeleton {
   const R = rng(seed);
   const meshes = propMeshes(props);
   const ray = new THREE.Raycaster();
@@ -55,7 +56,7 @@ export function growVine(stroke: number[], props: GardenProp[], seed: number, o:
     }
     // the ground (y = 0)
     if (dir.y < -1e-3) {
-      const d = -origin.y / dir.y;
+      const d = (groundY - origin.y) / dir.y;
       if (d >= 0 && d <= ray.far && (!best || d < best.d)) best = { p: origin.clone().addScaledVector(dir, d), n: up.clone(), d };
     }
     return best;
@@ -142,7 +143,7 @@ export function growVine(stroke: number[], props: GardenProp[], seed: number, o:
         pos = next;
         const below = project(pos, up);
         if (below && pos.y - below.p.y < LIFT * 1.5) { pos = below.p.clone().addScaledVector(below.n, LIFT); n = below.n.clone(); hanging = false; dir.addScaledVector(n, -dir.dot(n)).normalize(); }
-        if (pos.y < LIFT) { pos.y = LIFT; n = up.clone(); hanging = false; dir.y = 0; dir.normalize(); }
+        if (pos.y < groundY + LIFT) { pos.y = groundY + LIFT; n = up.clone(); hanging = false; dir.y = 0; dir.normalize(); }
       }
       if (!Number.isFinite(dir.x)) break;
       P.push(pos.clone());

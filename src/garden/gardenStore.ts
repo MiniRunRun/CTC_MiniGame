@@ -14,7 +14,7 @@ import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../pla
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, paintField, type EnvField } from "./envField";
-import type { GardenProp, PropType } from "./props";
+import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 
 export interface GardenPlant {
@@ -37,7 +37,9 @@ export type BrushMode = "sow" | "erase" | "look" | "select" | "shape" | "sun" | 
 export interface GardenVine {
   id: number;
   spec: PlantSpec;
-  stroke: number[]; // x, y, z, nx, ny, nz per sample
+  stroke: number[]; // x, y, z, nx, ny, nz per sample: garden space, or the host shape's own frame (1 = its size)
+  /** The shape it was drawn on: it moves and turns with it (props.ts). */
+  host?: number;
   sowDay: number;
   seed: number;
   options: VineOptions;
@@ -258,32 +260,24 @@ export const useGarden = create<GardenState>((set, get) => ({
   editing: false,
   selProp: null,
   selVine: null,
-  // Moving a shape carries the vines drawn on it (most of their stroke within the shape's reach) along with it.
-  updateProp: (id, patch) =>
-    set((s) => {
-      const old = s.props.find((p) => p.id === id);
-      if (!old) return s;
-      const props = s.props.map((p) => (p.id === id ? { ...p, ...patch } : p));
-      const dx = (patch.x ?? old.x) - old.x, dy = (patch.y ?? old.y) - old.y, dz = (patch.z ?? old.z) - old.z;
-      if (!dx && !dy && !dz) return { props };
-      const cy = old.y + old.size * 0.5, reach2 = (old.size * 0.8) ** 2;
-      const onIt = (v: GardenVine) => {
-        let n = 0;
-        for (let i = 0; i < v.stroke.length; i += 6) if ((v.stroke[i] - old.x) ** 2 + (v.stroke[i + 1] - cy) ** 2 + (v.stroke[i + 2] - old.z) ** 2 <= reach2) n++;
-        return n * 6 > v.stroke.length * 0.6;
-      };
-      const vines = s.vines.map((v) => {
-        if (!onIt(v)) return v;
-        const stroke = v.stroke.slice();
-        for (let i = 0; i < stroke.length; i += 6) { stroke[i] += dx; stroke[i + 1] += dy; stroke[i + 2] += dz; }
-        return { ...v, stroke };
-      });
-      return { props, vines };
-    }),
+  // A vine on a shape is drawn in the shape's own frame (props.ts strokeFrame), so moving it needs nothing here.
+  updateProp: (id, patch) => set((s) => ({ props: s.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
   updateVine: (id, patch) => set((s) => ({ vines: s.vines.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
-  removeProp: (id) => set((s) => ({ props: s.props.filter((p) => p.id !== id), selProp: s.selProp === id ? null : s.selProp })),
+  // Deleting a shape leaves its vines where they are, in garden space.
+  removeProp: (id) =>
+    set((s) => ({
+      vines: s.vines.map((v) => (v.host === id ? { ...v, stroke: worldStroke(v, s.props), host: undefined } : v)),
+      props: s.props.filter((p) => p.id !== id),
+      selProp: s.selProp === id ? null : s.selProp,
+    })),
   removeVine: (id) => set((s) => ({ vines: s.vines.filter((v) => v.id !== id), selVine: s.selVine === id ? null : s.selVine })),
-  addVine: (stroke) => set((s) => ({ vines: [...s.vines, { id: Date.now() % 1e9, spec: s.seed, stroke, sowDay: s.day, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions }] })),
+  addVine: (stroke) =>
+    set((s) => {
+      const host = hostOf(stroke, s.props);
+      const v: GardenVine = { id: Date.now() % 1e9, spec: s.seed, stroke: host ? strokeFrame(stroke, host, "local") : stroke, sowDay: s.day, seed: Math.floor(Math.random() * 1e9), options: s.vineOptions };
+      if (host) v.host = host.id;
+      return { vines: [...s.vines, v] };
+    }),
   field: emptyField(),
   paintEnv: (x, z) =>
     set((s) => {
@@ -365,7 +359,8 @@ export const useGarden = create<GardenState>((set, get) => ({
       const plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || (p.x - cx) ** 2 + (p.z - cz) ** 2 > r2);
       // vines too: one whose stroke passes under the brush (seen from above) goes
       const near = (v: GardenVine) => {
-        for (let i = 0; i < v.stroke.length; i += 6) if ((v.stroke[i] - cx) ** 2 + (v.stroke[i + 2] - cz) ** 2 <= r2) return true;
+        const st = worldStroke(v, s.props);
+        for (let i = 0; i < st.length; i += 6) if ((st[i] - cx) ** 2 + (st[i + 2] - cz) ** 2 <= r2) return true;
         return false;
       };
       const vines = s.vines.some(near) ? s.vines.filter((v) => !near(v)) : s.vines;
@@ -476,3 +471,9 @@ function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<
 export const GROUND_HALF = 4;
 /** Centre to corner: how far the lights, shadows and motes have to reach. */
 export const GROUND_RADIUS = GROUND_HALF * Math.SQRT2;
+
+/** A vine's stroke in garden space (from its host shape's frame when it has one). */
+export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
+  const host = v.host !== undefined ? props.find((p) => p.id === v.host) : undefined;
+  return host ? strokeFrame(v.stroke, host, "world") : v.stroke;
+}

@@ -1,6 +1,7 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
 // on the next visit. Growth runs in real time (owner, 2026-12-08), so the days the player was away are added.
-import { kindInfo, useGarden, type GardenPlant } from "../garden/gardenStore";
+import { kindInfo, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
+import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
 import { packField, unpackField } from "../garden/envField";
@@ -35,7 +36,16 @@ export function startGardenSave() {
       });
       if (Array.isArray(s.shapes)) useGarden.setState({ shapes: s.shapes });
       if (Array.isArray(s.props)) useGarden.setState({ props: s.props });
-      if (Array.isArray(s.vines)) useGarden.setState({ vines: s.vines });
+      if (Array.isArray(s.vines)) {
+        // vines saved before they were attached to their shape (2026-12-10) are attached now
+        const props: GardenProp[] = Array.isArray(s.props) ? s.props : [];
+        const vines = (s.vines as GardenVine[]).map((v) => {
+          if (v.host !== undefined) return v;
+          const host = hostOf(v.stroke, props);
+          return host ? { ...v, host: host.id, stroke: strokeFrame(v.stroke, host, "local") } : v;
+        });
+        useGarden.setState({ vines });
+      }
       if (s.field) useGarden.setState({ field: { sun: unpackField(s.field.sun), water: unpackField(s.field.water), v: 1 } });
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }

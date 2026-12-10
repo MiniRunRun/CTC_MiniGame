@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-10 — Vines follow their shape live while it is dragged
+
+- **Done** (owner: "follow live, the most memory-saving way, like the GitHub reference"):
+  - A vine drawn mostly on one shape is attached to it (GardenVine.host). Its stroke is kept in the shape's own
+    frame (props.ts strokeFrame: turned back, divided by size). The vine grows in that frame and is drawn inside a
+    group with the shape's place and turn.
+  - So moving or turning a shape moves its vines every frame with no regrowing and no new memory: the batch reads
+    each plant's matrix every frame. This is how the reference keeps ivy on its model.
+  - A vine regrows (after 250 ms of calm) only when something changes as seen from its shape: its size or height,
+    another shape around it, or the vine's settings.
+  - Picking, the green stroke line and Clean use the garden-space stroke (worldStroke).
+  - Deleting a shape leaves its vines where they were.
+  - Vines saved before today are attached to their shape on load.
+- **Measured** (6 s scripted drag with turning of a 1.2 m sphere with its vine): frame median 8.3 ms, p95 9.5 ms,
+  max 15 ms. No regrow hitch (one is ~80 ms); the vine stays on the sphere every frame.
+
 ## 2026-12-09 — Edit and erase shapes and vines
 
 - **Done:**

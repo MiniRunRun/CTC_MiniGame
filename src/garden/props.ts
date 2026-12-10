@@ -55,3 +55,56 @@ export function propMeshes(props: GardenProp[]): THREE.Mesh[] {
     return m;
   });
 }
+
+// ── Vines hosted on a shape (owner, 2026-12-10: "vines follow the shape live while it is dragged", as the reference
+// VegetationGeneratorThreeJS keeps ivy on its model) ─────────────────────────────────────────────────────────────
+// A vine drawn mostly on one shape keeps its stroke in that shape's own frame: turned back by its rotation and divided
+// by its size. It is then drawn inside the shape's transform (place + turn), so moving or turning the shape moves the
+// vine with no regrowing and no new memory; only a new size regrows it (branch spacing is in metres).
+
+/** The shape most of this stroke lies on (x, y, z, nx, ny, nz per sample), if any. */
+export function hostOf(stroke: number[], props: GardenProp[]): GardenProp | undefined {
+  let best: GardenProp | undefined, most = 0;
+  for (const p of props) {
+    const cy = p.y + p.size * 0.5, reach2 = (p.size * 0.8) ** 2;
+    let n = 0;
+    for (let i = 0; i < stroke.length; i += 6) if ((stroke[i] - p.x) ** 2 + (stroke[i + 1] - cy) ** 2 + (stroke[i + 2] - p.z) ** 2 <= reach2) n++;
+    if (n > most) { most = n; best = p; }
+  }
+  return most * 6 > stroke.length * 0.6 ? best : undefined;
+}
+
+/** Garden-space samples → the host's frame (1 = its size), or back (`toWorld`), or to its unscaled frame (`metres`). */
+export function strokeFrame(stroke: number[], host: GardenProp, to: "local" | "world" | "metres"): number[] {
+  const out = stroke.slice();
+  const c = Math.cos(host.rot), s = Math.sin(host.rot);
+  for (let i = 0; i < out.length; i += 6) {
+    for (const o of [0, 3]) {
+      let x = out[i + o], y = out[i + o + 1], z = out[i + o + 2];
+      const point = o === 0;
+      if (to === "local") {
+        if (point) { x -= host.x; y -= host.y; z -= host.z; }
+        // turn by −rot about Y (three: x' = x cos + z sin, z' = −x sin + z cos turns by +rot)
+        [x, z] = [x * c - z * s, x * s + z * c];
+        if (point) { x /= host.size; y /= host.size; z /= host.size; }
+      } else {
+        if (point) { x *= host.size; y *= host.size; z *= host.size; }
+        if (to === "world") {
+          [x, z] = [x * c + z * s, -x * s + z * c];
+          if (point) { x += host.x; y += host.y; z += host.z; }
+        }
+      }
+      out[i + o] = x; out[i + o + 1] = y; out[i + o + 2] = z;
+    }
+  }
+  return out;
+}
+
+/** The shapes as seen from the host's unscaled frame (the host at the origin, unturned). */
+export function propsAround(props: GardenProp[], host: GardenProp): GardenProp[] {
+  const c = Math.cos(host.rot), s = Math.sin(host.rot);
+  return props.map((p) => {
+    const x = p.x - host.x, z = p.z - host.z;
+    return { ...p, x: x * c - z * s, y: p.y - host.y, z: x * s + z * c, rot: p.rot - host.rot };
+  });
+}

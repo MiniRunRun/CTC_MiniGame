@@ -7,8 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
-import { useGarden, type GardenVine } from "./gardenStore";
-import { propGeometry, propMatrix, type GardenProp } from "./props";
+import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
+import { propGeometry, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import { growVine } from "./vine";
 import { swayOf } from "../plant/environment";
 import type { PlantSpec } from "../plant/spec";
@@ -62,6 +62,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
     return l;
   }, []);
   const selVine = useGarden((s) => (s.brush.mode === "vine" ? s.vines.find((v) => v.id === s.selVine) : undefined));
+  const selProps = useGarden((s) => (selVine?.host !== undefined ? s.props : null));
   const drawLine = useMemo(
     () => (stroke: number[] | null) => {
       const pts: THREE.Vector3[] = [];
@@ -70,7 +71,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
     },
     [line],
   );
-  useEffect(() => drawLine(selVine?.stroke ?? null), [selVine, drawLine]);
+  useEffect(() => drawLine(selVine ? worldStroke(selVine, selProps ?? []) : null), [selVine, selProps, drawLine]);
   useEffect(() => {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), nm = new THREE.Matrix3();
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -110,11 +111,13 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
       if (g.editing) {
         // pick the vine whose stroke passes nearest the click
         let best: number | null = null, bd = 0.25 ** 2;
-        for (const v of g.vines)
-          for (let i = 0; i < v.stroke.length; i += 6) {
-            const d = (v.stroke[i] - h.s[0]) ** 2 + (v.stroke[i + 1] - h.s[1]) ** 2 + (v.stroke[i + 2] - h.s[2]) ** 2;
+        for (const v of g.vines) {
+          const st = worldStroke(v, g.props);
+          for (let i = 0; i < st.length; i += 6) {
+            const d = (st[i] - h.s[0]) ** 2 + (st[i + 1] - h.s[1]) ** 2 + (st[i + 2] - h.s[2]) ** 2;
             if (d < bd) { bd = d; best = v.id; }
           }
+        }
         useGarden.setState({ selVine: best });
         return;
       }
@@ -158,11 +161,24 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
 
 /** One vine: its skeleton (regrown when the shapes change) laid out by PlantView on the garden day. */
 function Vine({ v }: { v: GardenVine }) {
-  // regrown once the shapes or its settings stop changing (a skeleton takes ~80 ms)
-  const props = useSettled(useGarden((s) => s.props), 250);
+  // A vine on a shape grows in the shape's own frame and is drawn inside its transform (props.ts strokeFrame), so
+  // moving or turning the shape carries it live with nothing rebuilt: the batch reads each plant's matrix every
+  // frame. It regrows (once things settle, 250 ms; a skeleton takes ~80 ms) only when something changes as seen
+  // from the shape: its size or height, another shape around it, the vine's own settings.
+  const host = useGarden((s) => (v.host !== undefined ? s.props.find((p) => p.id === v.host) : undefined));
+  const props = useGarden((s) => s.props);
+  const around = useMemo(() => (host ? propsAround(props, host) : props), [props, host]);
+  const key = useMemo(
+    () => JSON.stringify([host?.y ?? 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
+    [around, host],
+  );
+  const settledKey = useSettled(key, 250);
   const grown = useSettled(v, 250);
   const env = useGarden((s) => s.env);
-  const skeleton = useMemo(() => growVine(grown.stroke, props, grown.seed, grown.options), [grown, props]);
+  const skeleton = useMemo(
+    () => (host ? growVine(strokeFrame(grown.stroke, host, "metres"), around, grown.seed, grown.options, -host.y) : growVine(grown.stroke, around, grown.seed, grown.options)),
+    [grown, settledKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const driver = useMemo<PlantDriver>(() => ({ day: Math.max(0, useGarden.getState().day - v.sowDay) }), [v.sowDay]);
   const wind = swayOf(env);
   const spec = useMemo<PlantSpec>(
@@ -180,7 +196,8 @@ function Vine({ v }: { v: GardenVine }) {
     if (driver.apply) flushSync(() => driver.apply!(d));
     else driver.day = d;
   });
-  return <PlantView spec={spec} driver={driver} />;
+  const view = <PlantView spec={spec} driver={driver} />;
+  return host ? <group position={[host.x, host.y, host.z]} rotation={[0, host.rot, 0]}>{view}</group> : view;
 }
 
 /** Vines; drawn inside the garden's batch provider (GardenView Plants), so their parts batch with the plants. */
