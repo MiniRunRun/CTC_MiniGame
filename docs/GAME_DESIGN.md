@@ -255,17 +255,40 @@ Each plant is an independent agent that develops from its own traits and the con
 | --- | --- | --- |
 | Light direction | grows toward it | **built** (`lookOf` lean / face) |
 | Too little water | grows slower, leaves shrink | **partly** (look only, not speed) |
-| Too few nutrients | smaller, fewer flowers | **not yet** |
+| Too few nutrients | smaller, fewer flowers | **built** (`nutrientLook`) |
 | Too little space | growth held back | **built** (`crowdLook`) |
 | Good conditions | grows, flowers, reproduces | **built** |
-| Bad conditions for long | wilts and dies | **not yet**; conflicts with DECISIONS 2026-12-09 ("the environment shapes plants and doesn't shorten lives"), owner to decide |
+| Bad conditions for long | wilts and dies | **planned** (below), owner decided 2026-12-10 |
+
+**Plan: stress and death (2026-12-10, not built).**
+- *Stress* 压力, 0 – 1 per plant, kept with the plant. Every quarter day of played time (like the water) it looks at
+  where the plant stands: sun after shading, water after drying and drinking, soil nutrients, crowding (and wind if
+  chosen). Each one outside what the plant can bear (its needs from its form, `needsInfo` / `plant/response.ts`)
+  adds stress; all of them fine lets it fall again. Seedlings feel it a little more.
+- *Pace*: from healthy to dead in about **D days** of steady bad conditions, back to healthy in about half that once
+  they are put right. Several problems at once add up.
+- *What it looks like*, so the player can act before it is too late:
+  - from 0.3: wilting — leaves hang lower, colours fade toward yellow-brown (the dry tint already used by decline);
+  - from 0.6: it stops making new buds, open flowers drop early;
+  - at 1: its decline starts (the existing `cut`), it dries, dies, falls as litter and rots back into the soil.
+- *What saves it*: whatever fixes the cause — Water, Feed, Thin the neighbours, Prune the tall plant shading it, a
+  Channel to a dry corner.
+- *Telling the player*: the Select panel shows the plant's state and the cause (Thirsty, Too wet, Too shady,
+  Hungry, Crowded, Windswept); optionally a small marker over plants in trouble.
+- *A switch*: Scene panel "Plants can die" On / Off, so a demo garden can stay safe.
+- Played time only: dragging the timeline doesn't stress anyone; the days away do (like the water drying), capped
+  so a long absence wilts a neglected garden but doesn't wipe it out.
+- Owner's choices (2026-12-10): **D = 14 days** (recovery ~7); causes: too dark (with shade), too dry, **too
+  wet**, poor soil, crowding, **too windy**; **wilting only**, no marker (the Select panel says why); the switch
+  **starts On**. Proposed default for the days away: stress from them stops at 0.6 (a neglected garden comes back
+  wilted, not dead).
 
 ### 5. Ecological system / 生态关系
 Plants affect each other.
 
 | Mechanism | Function | Status |
 | --- | --- | --- |
-| Competition | for water, nutrients and space | **partly** (space only) |
+| Competition | for water, nutrients and space | **built** (crowding, shading; plants drink the water and use the soil at their foot) |
 | Shading | tall plants shade others | **done** (`shadeMap`): a plant's shadow falls away from the garden's Sun direction, about as long as it is tall; a shorter plant in it loses up to 55 sun and grows sparse; the Sun brush shows the shadows in grey |
 | Reproduction | mature plants make seed | **built** (self-sowing, `selfSow`) |
 | Seed dispersal | seeds spread and form new communities | **built** (3 × spacing, by chance) |

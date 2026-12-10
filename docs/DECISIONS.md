@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Plants can die from long bad conditions (planned)
+
+**Choice:** a per-plant stress (0 – 1) from where it stands, every quarter day of played time: too dark (after
+shading), too dry, too wet, poor soil, crowded, too windy, each against what the plant can bear. About 14 days of
+steady bad conditions kill it; it recovers in about 7 once they are fixed. Wilting (lower leaves, yellowing) from
+0.3, no new buds and early flower drop from 0.6, decline (`cut`) at 1, then litter and rot as usual. No marker; the
+Select panel names the cause. A Scene switch "Plants can die", On by default. Days away stress at most to 0.6.
+Plan in GAME_DESIGN §4; not built yet.
+**Why:** owner, 2026-12-10, with the Ecosystem design §4 ("bad conditions for long: wilts and dies"). This replaces
+2026-12-09's "the environment shapes plants and doesn't shorten lives" for local conditions.
+**Alternatives considered:** 7 days (harsh) or 30 (only long neglect); a floating marker over plants in trouble;
+the switch Off by default.
+
 ## 2026-12-10 — Prune cuts a plant back in time
 
 **Choice:** a Prune tool (after Thin). A dab cuts back every standing plant under the brush that is at least

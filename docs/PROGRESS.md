@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Death from bad conditions: planned
+
+- **Done:** plan written into GAME_DESIGN §4 with the owner's choices (14 days, all six causes, wilting only,
+  switch On); DECISIONS entry; §4 / §5 rows for nutrients and competition brought up to date.
+- **Next:** build it (stress in the tick, wilting look, Select panel cause, Scene switch, days-away cap).
+
 ## 2026-12-10 — Prune
 
 - **Done:** `gardenStore` `cutBack`, `pruned`, `PRUNE_TO` 0.78, `MAX_PRUNES` 3, `prune` brush mode;
