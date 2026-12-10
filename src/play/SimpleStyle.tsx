@@ -12,7 +12,7 @@
 import { usePlant } from "../state/store";
 import { PART_SECTIONS } from "../ui/Panel";
 import { Slider } from "../ui/controls";
-import type { ColorBy, MaterialSpec, MaterialType, PartName, PatternType, PlantSpec } from "../plant/spec";
+import type { ColorBy, ColorSpec, MaterialSpec, MaterialType, PartName, PatternType, PlantSpec } from "../plant/spec";
 import { TEX_INPUT_DEFAULT } from "../plant/spec";
 
 type Scope = PartName | "whole";
@@ -117,8 +117,11 @@ const PALETTES: [string, Pal][] = [
   ["Mono", { petals: ["#f2f2f2", "#9a9a9a"], center: ["#2a2a2a", "#6a6a6a"], leaves: ["#5a5a5a", "#b0b0b0"], stem: ["#3a3a3a", "#7a7a7a"], sepals: ["#6a6a6a", "#c0c0c0"], fruit: ["#1a1a1a", "#8a8a8a"] }],
 ];
 const CHIP_PARTS: [PartName, string][] = [["petals", "Petals"], ["center", "Center"], ["leaves", "Leaves"], ["stem", "Stem"], ["sepals", "Buds"], ["fruit", "Fruit"]];
-type Spread = "part" | "along" | "up" | "facing" | "noise";
-const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Gradient"], ["up", "Up"], ["facing", "Facing"], ["noise", "Noise"]];
+type Spread = "part" | "along" | "up" | "facing" | "noise" | "texture";
+const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Gradient"], ["up", "Up"], ["facing", "Facing"], ["noise", "Noise"], ["texture", "Texture"]];
+// Color by texture (the shared texture engine): which texture spreads the two colors
+type ColorTex = "spots" | "stripes" | "veins" | "marble" | "cells" | "camouflage";
+const COLOR_TEXTURES: [ColorTex, string][] = [["spots", "Spots"], ["stripes", "Stripes"], ["veins", "Veins"], ["marble", "Marble"], ["cells", "Cells"], ["camouflage", "Camo"]];
 
 /** A part's main color: its Form color when solid, else the first color of its ramp. */
 const mainOf = (spec: PlantSpec, p: PartName) => {
@@ -159,7 +162,15 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
       const s = usePlant.getState().spec.parts[p], main = mainOf(usePlant.getState().spec, p);
       // keep a second color the part already has; otherwise a lighter one
       const second = s.color.by !== "part" && s.color.ramp.length > 1 ? s.color.ramp[s.color.ramp.length - 1] : lighter(main);
-      setPart(p, "color", v === "part" ? { by: v as ColorBy } : { by: v as ColorBy, ramp: [main, second] });
+      const texture = v === "texture" && !s.color.texture ? { texture: { tex: "spots" as const, scale: 6, flow: 0 } } : {};
+      setPart(p, "color", v === "part" ? { by: v as ColorBy } : { by: v as ColorBy, ramp: [main, second], ...texture });
+    }
+  };
+  const colorTex = spec.parts[shown].color.texture;
+  const setColorTex = (patch: Partial<NonNullable<ColorSpec["texture"]>>) => {
+    for (const p of partsOf(scope)) {
+      const c = usePlant.getState().spec.parts[p].color;
+      if (c.by === "texture") usePlant.getState().setPart(p, "color", { texture: { ...(c.texture ?? { tex: "spots", scale: 6, flow: 0 }), ...patch } });
     }
   };
   const chips = scope === "whole" ? CHIP_PARTS.filter(([p]) => p !== "fruit" || spec.parts.fruit.shape.count > 0) : [[scope, "Main"] as [PartName, string]];
@@ -187,7 +198,13 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           </label>
         )}
       </div>
-      <Chips value={SPREADS.some(([v]) => v === by) ? (by as Spread) : null} options={SPREADS} onPick={setSpread} cols={5} />
+      <Chips value={SPREADS.some(([v]) => v === by) ? (by as Spread) : null} options={SPREADS} onPick={setSpread} cols={3} />
+      {by === "texture" && (
+        <>
+          <Chips value={COLOR_TEXTURES.some(([v]) => v === colorTex?.tex) ? (colorTex!.tex as ColorTex) : null} options={COLOR_TEXTURES} onPick={(tex) => setColorTex({ tex })} cols={3} />
+          <Slider label="Scale" value={colorTex?.scale ?? 6} min={1} max={20} step={0.5} onChange={(scale) => setColorTex({ scale })} />
+        </>
+      )}
       <button type="button" className="ss-ghost" onClick={() => shuffleColors(scope)}>Shuffle colors</button>
     </Module>
   );

@@ -31,7 +31,10 @@ Template:
   tsc and build pass.
 - **Not checked by eye:** the new options in the real UI. Known edge: Image → Project with a Surface-map pattern no
   longer uses the surface position for the image.
-- **Next:** offer Color by Texture in SimpleStyle's Color module if the owner wants it.
+- **Added after** (owner: "Yes, add it"): SimpleStyle Color has a 6th spread, **Texture**. It shows 6 textures
+  (Spots, Stripes, Veins, Marble, Cells, Camo) and a Scale slider, and spreads the part's two colors by that
+  texture. Checked in a test tab: Whole sets every part, picking Marble changes it, the plant shows marble
+  coloring, no console errors.
 
 ## 2026-12-10 — Styling in four modules
 
