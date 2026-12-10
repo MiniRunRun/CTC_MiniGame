@@ -211,5 +211,40 @@ the plants and their soft shadows.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
+## Care as the picture / 照料即画面 (plan, 2026-12-10)
+
+From the professor's critique (owner's recording, 2026-12-10): the garden should become *an image of how you care*.
+Two players with the same seeds should end up with gardens you can tell apart, one tidy and one left to go wild.
+Today care is mostly global sliders, so gardens come out alike. Three things make care show:
+care is **local** (it happens somewhere), it **adds up and fades** over time, and its **result is visible**.
+
+Built up in layers; each one ships on its own.
+
+1. **Care is painted on the ground (local).** Low-resolution grids over the bed (64 × 64, `garden/envField.ts`):
+   water, sun / shade, wind. Each plant reads the cell it stands on instead of only the global value.
+   - Already built (2026-12-09 / 10): Sun, Water and Wind brushes; the painted field shows on the ground while a
+     brush is in hand; the plant's look follows it (`plant/environment.ts lookOf`).
+   - **Water dries out** (2026-12-10): watered ground loses its extra water over garden days (half in about a week),
+     including the days away. Care has to be repeated, so a well-tended bed and a forgotten one drift apart.
+     Painted dryness and shade stay (they are like the soil and the trees).
+   - **Top view** (2026-12-10): a locked view from straight above, for planning water and planting in patterns (the
+     professor: irrigation is planned from above; a fixed view lets people make pictures, almost pixel art).
+2. **Care leaves traces.**
+   - Sowing by chance: only some seeds sprout (about a quarter when sown straight in the ground).
+   - **Thin 疏苗** brush: pull the weaker seedlings; thinned spots grow fewer but stronger plants with bigger flowers,
+     crowded ones stay thin with small flowers.
+   - Dead material stays where it fell (dry leaves, fallen stems, petals) until the player cleans it; **Clean**
+     becomes care, not only an eraser.
+   - Self-sowing: flowers left alone drop seed around them, so a neglected patch fills up and goes wild.
+   - The ground remembers: often-watered ground darker, often-walked or weeded ground shows a path.
+3. **Care shapes the plant.** Dry: shorter, drooping, fewer flowers, earlier. Wet and sunny and thinned: taller,
+   bigger flowers. Shaded: stems lean and stretch toward the light. Pruned: compact and bushier.
+   - The bloom is the reward: plants stay quiet most of the time, and only well-tended ones burst into the strong
+     looks when they flower (the professor: "mundane until all of a sudden it's this beautiful burst of color").
+4. **The picture (optional).** A fixed top view plus a replay of the year: "this garden's year" as one image.
+
+Smallest version that shows the idea: layer 1 (local water and sun, Water / Shade brushes, top view), then chance
+sprouting with Thin, then dead material that stays until cleaned.
+
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).

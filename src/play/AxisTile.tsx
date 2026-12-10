@@ -8,6 +8,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 type Orbit = {
+  enableRotate: boolean; target: THREE.Vector3;
   getAzimuthalAngle(): number; getPolarAngle(): number;
   setAzimuthalAngle(a: number): void; setPolarAngle(a: number): void; update(): void;
   addEventListener(t: string, f: () => void): void; removeEventListener(t: string, f: () => void): void;
@@ -79,7 +80,7 @@ export function AxisTile() {
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current, c = view.controls;
-    if (!d || !c) return;
+    if (!d || !c || !c.enableRotate) return; // the Top view is locked
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     drag.current = { x: e.clientX, y: e.clientY };
     c.setAzimuthalAngle(c.getAzimuthalAngle() - dx * 0.012);
@@ -114,6 +115,61 @@ export function AxisTile() {
           })}
         </g>
       </svg>
+    </div>
+  );
+}
+
+// ── View switch (owner, 2026-12-10, "care as the picture"): 3D (turn freely) or Top (locked, straight down) ──────
+// Top is for planning water and planting in patterns (the professor: irrigation is planned from above; a fixed view
+// lets people make pictures). The camera eases there and back (slow in, slow out); 3D returns to where it was.
+const TOP_DISTANCE = 10.5; // the whole 8 m bed in view at fov 42
+const EASE_MS = 700;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+let saved: { polar: number; azim: number; dist: number } | null = null;
+let easing = 0;
+
+function moveCamera(to: { polar: number; azim: number; dist: number }, done?: () => void) {
+  const c = view.controls, cam = view.camera;
+  if (!c || !cam) return;
+  cancelAnimationFrame(easing);
+  const off = cam.position.clone().sub(c.target);
+  const from = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: off.length() };
+  let da = to.azim - from.azim;
+  da = ((da + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; // the short way round
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now();
+  const step = () => {
+    const t = still ? 1 : Math.min(1, (performance.now() - t0) / EASE_MS), k = ease(t);
+    const sph = new THREE.Spherical(from.dist + (to.dist - from.dist) * k, Math.max(1e-4, from.polar + (to.polar - from.polar) * k), from.azim + da * k);
+    cam.position.copy(c.target).add(new THREE.Vector3().setFromSpherical(sph));
+    cam.lookAt(c.target);
+    c.update();
+    if (t < 1) easing = requestAnimationFrame(step);
+    else done?.();
+  };
+  step();
+}
+
+export function ViewSwitch() {
+  const [top, setTop] = useState(false);
+  useEffect(() => () => { cancelAnimationFrame(easing); if (view.controls) view.controls.enableRotate = true; saved = null; }, []);
+  const go = (next: boolean) => {
+    const c = view.controls, cam = view.camera;
+    if (!c || !cam || next === top) return;
+    setTop(next);
+    if (next) {
+      saved = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: cam.position.distanceTo(c.target) };
+      c.enableRotate = false;
+      moveCamera({ polar: 0, azim: 0, dist: TOP_DISTANCE });
+    } else {
+      moveCamera(saved ?? { polar: 0.9, azim: 0, dist: 6 }, () => { c.enableRotate = true; });
+      saved = null;
+    }
+  };
+  return (
+    <div className="pl-view" role="group" aria-label="View">
+      <button type="button" className={top ? "" : "on"} aria-pressed={!top} onClick={() => go(false)}>3D</button>
+      <button type="button" className={top ? "on" : ""} aria-pressed={top} onClick={() => go(true)}>Top</button>
     </div>
   );
 }

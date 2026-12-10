@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, timingIn, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, paintField, paintWind, type EnvField } from "./envField";
+import { dryWater, emptyField, paintField, paintWind, type EnvField } from "./envField";
 import { hostOf, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -408,9 +408,21 @@ export const useGarden = create<GardenState>((set, get) => ({
     if (!s.playing) return;
     const day = s.day + dt * s.speed;
     const plants = settle(s.plants, s, s.day, day);
-    set(plants === s.plants ? { day } : { day, plants });
+    // Watered ground dries as the days pass (envField.ts dryWater), in steps of a quarter day so the ground and the
+    // plants aren't redrawn every frame.
+    dryDays += dt * s.speed;
+    let field = s.field;
+    if (dryDays >= 0.25) {
+      if (dryWater(s.field.water, dryDays)) field = { ...s.field, v: s.field.v + 1 };
+      dryDays = 0;
+    }
+    set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   },
 }));
+
+/** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
+ *  today's ground, not a history. */
+let dryDays = 0;
 
 /** Day when a plant's decline is over (it stops being drawn); before cut is known, from its life in this garden. */
 /**

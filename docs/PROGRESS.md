@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-10 — Care as the picture: plan, water dries, Top view
+
+- **Done:**
+  - Read the professor's critique (owner's recording) and wrote the "Care as the picture 照料即画面" plan into
+    `GAME_DESIGN.md` (four layers, smallest version first).
+  - Layer 1: local Sun / Water / Wind brushes already existed. New: watered ground dries
+    (`envField.ts dryWater`, half every 7 garden days, in `tick` and for the days away on load). New: **3D | Top**
+    view switch (`AxisTile.tsx ViewSwitch`, eased, rotation locked in Top; the axes tile drag is ignored there).
+  - Checked in the browser: water at a point went 23.6 → 11.8 after 7 days played; Top shows the bed from straight
+    above, 3D returns; no console errors.
+- **Not finished / known issues:** the water on the ground shows only while the Water brush is in hand, so the player
+  can't see it drying otherwise. Dragging the timeline doesn't dry or re-wet the ground.
+- **Next:** layer 2: chance sprouting plus a Thin brush, then dead material that stays until cleaned. Maybe a faint
+  always-on tint for wet ground.
+
 ## 2026-12-10 — Motion removed from the player's Styling
 
 - **Done:** owner chose to remove Motion (review point F). PartStyle (Advanced) has no Animation; Randomizer Keep is

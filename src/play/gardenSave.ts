@@ -4,7 +4,7 @@ import { kindInfo, useGarden, type GardenPlant, type GardenVine } from "../garde
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
-import { packField, unpackField } from "../garden/envField";
+import { dryWater, packField, unpackField } from "../garden/envField";
 
 const STORAGE = "ctc-player-garden-v1";
 const DAY_MS = 86_400_000;
@@ -46,7 +46,11 @@ export function startGardenSave() {
         });
         useGarden.setState({ vines });
       }
-      if (s.field) useGarden.setState({ field: { sun: unpackField(s.field.sun), water: unpackField(s.field.water), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
+      if (s.field) {
+        const water = unpackField(s.field.water);
+        dryWater(water, away); // the days away dry the watered ground too
+        useGarden.setState({ field: { sun: unpackField(s.field.sun), water, windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
+      }
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
     }
   } catch {

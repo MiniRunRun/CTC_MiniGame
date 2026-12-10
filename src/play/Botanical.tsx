@@ -7,7 +7,7 @@
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { useEffect, useMemo, useState } from "react";
-import { AxisTile, ViewBridge } from "./AxisTile";
+import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
 import { isAlive, kindInfo, lapsePace, MAX_PLANTS, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode } from "../garden/gardenStore";
@@ -599,7 +599,7 @@ export function Botanical() {
         <GardenView>
           <ViewBridge />
         </GardenView>
-        <div className="pl-axes"><AxisTile /></div>
+        <div className="pl-axes"><AxisTile /><ViewSwitch /></div>
         <Clock />
         <Weather />
         <nav className="pl-tools">

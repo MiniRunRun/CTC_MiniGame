@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Care as the picture: watered ground dries, a locked Top view
+
+**Choice:** following the professor's critique, the garden should show how it was cared for. The plan, in layers, is
+in `GAME_DESIGN.md` "Care as the picture". First step, built: the water a Water brush adds halves every 7 garden days
+(also over the days away), while painted dryness and shade stay; and a **3D | Top** switch under the axes tile eases
+the camera to straight above and locks turning there (zoom still works), then back to where it was.
+**Why:** a stroke that waters forever is a setting, not care; fading water makes repeated care visible. The Top view is
+where irrigation is planned and where planting can make pictures.
+**Alternatives considered:** local water shortening a plant's life (no: since 2026-12-09 the environment shapes the
+plants and doesn't shorten lives); drying while dragging the timeline (no: the field is today's ground, not a
+history, so only played time and days away dry it); dry ground recovering too (no: dryness is like the soil).
+
 ## 2026-12-10 — No Motion in the player's Styling
 
 **Choice:** the player's Styling has no Motion. It is gone from Advanced, from the Randomizer's Keep chips (now

@@ -47,6 +47,22 @@ export function paintField(a: Float32Array, x: number, z: number, radius: number
     }
 }
 
+/** Watered ground dries out (owner, 2026-12-10, "care as the picture" layer 1): the extra water a Water brush added
+ *  halves every WATER_HALF_DAYS garden days, so care has to be repeated. Painted dryness (below 0) stays, like the
+ *  soil itself. Returns whether anything changed. */
+export const WATER_HALF_DAYS = 7;
+export function dryWater(a: Float32Array, days: number): boolean {
+  if (!(days > 0)) return false;
+  const f = Math.pow(0.5, days / WATER_HALF_DAYS);
+  let changed = false;
+  for (let k = 0; k < a.length; k++) {
+    if (a[k] <= 0) continue;
+    a[k] = a[k] * f < 0.25 ? 0 : a[k] * f;
+    changed = true;
+  }
+  return changed;
+}
+
 /** For saving: whole numbers, or null when the grid is empty. */
 export function packField(a: Float32Array): number[] | null {
   return a.some((v) => Math.abs(v) >= 0.5) ? Array.from(a, (v) => Math.round(v)) : null;
