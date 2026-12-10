@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-10 — Construct gaps fixed (6 of 7)
+
+- **Done** (owner: "the first one stays, fix the rest"):
+  - **English labels:** the player site's English-only cleaner (PlayApp.tsx) no longer leaves "( )" spaces or a
+    trailing "/". The part buttons are now **Center** and **Buds** instead of pinyin.
+  - **Fruit** is in Parts; the grid is 4 per row.
+  - **Mix:** a Material B fold styles the second material in Construct (style, settings, color).
+  - **Classification:** an Undo under the tab brings back the replaced flower. It disappears once anything changes.
+  - **Styling:** with a part picked, only the recipes show; Fine-tune opens the full settings.
+  - **Whole Advanced:** Height, Lean, Lean direction, Branches, Flowers, Leaves, Leaf size, Flower size
+    (the same values as in each part).
+- **Left as is (owner):** slider values and hints stay hidden.
+- **Verified** in a test tab: labels, the Fruit controls, B switches to Pearl while A stays Natural, Undo restores the
+  same spec object, the Whole sliders, no Chinese in the panels.
+- **Not checked by eye:** how the 4-per-row grid and the Undo button look in a normal window.
+
 ## 2026-12-10 — Construct mechanics in full detail
 
 - **Done** (owner: "very detailed: what can be controlled"): docs/CONSTRUCT_MECHANICS.md rewritten to list every

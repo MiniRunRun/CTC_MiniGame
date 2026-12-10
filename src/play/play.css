@@ -289,6 +289,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.right .ed-body { position: relative; flex: 1; overflow: visible; margin-top: var(--m); padding: 0; display: flex; flex-direction: column; }
 .ed-style-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--m) * 2) var(--m) calc(var(--m) * 4); display: grid; gap: calc(var(--m) * 2); align-content: start; }
 .ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
+.ed-grid.four { grid-template-columns: repeat(4, 1fr); } /* Parts: 7 buttons (Fruit added 2026-12-10) */
 .ed-grid button { height: var(--block); border: 0; border-radius: var(--r); background: none; font-size: var(--fs); font-weight: 500; transition: background-color 0.15s; }
 .ed-grid button.on { background: var(--ed-on); }
 /* Styling: one column of big recipe squares */
@@ -416,6 +417,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-drawer > * { pointer-events: auto; }
 .ed-drawer-body { height: var(--drawer-h); box-sizing: border-box; padding: 0 var(--m); display: flex; align-items: center; background: var(--ed-bg); border-radius: 0 0 var(--r) var(--r); }
 .ed-class-row { height: 80px; flex: 1; min-width: 0; }
+/* Styling: Fine-tune opens a part's full style settings under the recipes */
+.ed-fine { display: block; width: 100%; height: 32px; margin: var(--m) 0; border: 0; border-radius: var(--r); background: var(--ed-on); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; }
+.ed-fine.on { background: var(--ink); color: #fff; }
+.ed-style-note { margin: var(--m) 4px; font-size: 12px; color: var(--ink-soft); }
+/* Undo after a Classification pick replaced the flower (Construct.tsx Classification) */
+.ed-undo { display: block; margin: 6px auto 0; height: 28px; padding: 0 16px; border: 0; border-radius: var(--r); background: var(--ink); color: #fff;
+  font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; pointer-events: auto; }
 .ed-drawer-tab { position: relative; display: block; margin: 0 auto; width: 240px; height: var(--block); border: 0; border-radius: 0 0 var(--ed-r) var(--ed-r);
   background: var(--ed-bg); color: var(--ink-soft); cursor: pointer; }
 /* concave shoulders where the tab leaves the drawer */

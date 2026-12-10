@@ -101,7 +101,7 @@ const ATTRS = ["title", "placeholder", "aria-label"];
 function strip(t: string) {
   if (!CJK.test(t)) return t;
   CJK.lastIndex = 0;
-  return t.replace(CJK, " ").replace(/\(\s*\)|\[\s*\]/g, "").replace(/\s*·\s*(?=$|·)/g, "").replace(/\s{2,}/g, " ").trim();
+  return t.replace(CJK, " ").replace(/\(\s*\)|\[\s*\]/g, "").replace(/\s*·\s*(?=$|·)/g, "").replace(/\s{2,}/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/\s*\/\s*$/, "").trim();
 }
 function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
   useEffect(() => {

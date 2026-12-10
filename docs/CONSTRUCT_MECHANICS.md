@@ -27,9 +27,9 @@
    - 4.2 Stem 茎
    - 4.3 Leaves 叶
    - 4.4 Petals 花瓣
-   - 4.5 Huaxin 花心
-   - 4.6 Hualei 萼片与花蕾
-   - 4.7 Fruit 果实（编辑器里没有入口）
+   - 4.5 Center 花心
+   - 4.6 Buds 萼片与花蕾
+   - 4.7 Fruit 果实
    - 4.8 Build 构造方式（每个部位都有）
    - 4.9 随机 Mild / Medium / Wild
 5. 风格（Styling）
@@ -88,7 +88,7 @@ Title → Construct（一排我的花）
 
 - **选部位**有两种方式：
   - 鼠标移到花上，对应的部位会发光，点一下选中；点空白处回到 Whole。
-  - 在 **Parts** 里直接点：Whole · Leaves · Petals · Stem · Huaxin · Hualei。
+  - 在 **Parts** 里直接点：Whole · Leaves · Petals · Stem · Center · Buds · Fruit。
 - **选中的部位决定两边显示什么：**
   - 左边 Advanced 显示这个部位的造型参数；
   - 右边的风格作用在这个部位上；选 Whole 时，配方作用在所有部位上。
@@ -170,7 +170,7 @@ Title → Construct（一排我的花）
 | Spread 张开角度 | 10–120° | 10° 几乎闭合，120° 下垂 |
 | Color 颜色 | 取色器 | |
 
-### 4.5 Huaxin 花心
+### 4.5 Center 花心
 
 | 控件 | 范围 / 选项 | 说明 |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ Title → Construct（一排我的花）
 | Density 密度 | 0–400 | 小花或雄蕊的数量 |
 | Color 中心颜色 | 取色器 | |
 
-### 4.6 Hualei 萼片与花蕾
+### 4.6 Buds 萼片与花蕾
 
 | 控件 | 范围 / 选项 | 说明 |
 | --- | --- | --- |
@@ -190,9 +190,9 @@ Title → Construct（一排我的花）
 | Bud Count 花蕾数量 | 0–8 | 植株上还没开的花蕾 |
 | Color 颜色 | 取色器 | |
 
-### 4.7 Fruit 果实（编辑器里没有入口）
+### 4.7 Fruit 果实
 
-参数在代码里都有，但 Construct 编辑器的 Parts 里没有 Fruit，所以玩家没法直接调。果实只能来自植物科的预设、Classification 或随机。参数如下：
+在 Parts 里点 Fruit：
 
 - Number 0–20；
 - Shape：Round 圆果 / Pepper 辣椒形 / Long 长条；
@@ -520,12 +520,17 @@ Glow、Strength 亮度、Light 光照、Background 背景、Patch、Amount 色�
 
 ---
 
-## 9. 发现的问题和缺口（只记下来，没有改）
+## 9. 问题和缺口
 
-1. **界面上有中文。** 造型和风格的控件标签是中英双语，例如 "Bend 弯曲度"、"Translucency 透光"；部位按钮用了拼音 "Huaxin"、"Hualei"。这些都和"玩家界面只用英文"的规则不一致。
-2. **果实不能在编辑器里调。** Parts 里没有 Fruit，第 4.7 节的参数玩家都碰不到。
-3. **滑杆不显示数值，也不显示任何提示。** 玩家网站的样式（play.css 的 `.pl-app :is(.hint, .zh, .dim, .ctl-value …) { display: none }`）隐藏了数值和所有说明文字。玩家看不到现在是多少 cm 或多少 °，也看不到 "Piece colors need Pieces or Fused"、"Material B is … change it in the Lab" 这类提示。
-4. **Styling 太专业。** 16 种材质、55 种图案、纹理输入、遮罩……对普通玩家来说是专业软件级别的面板。可以考虑默认只显示配方图块，详细参数收进 "More"。
-5. **第二材质只能去 Lab 改。** Mix 打开后，材质 B 在 Construct 里只能调遮罩。
-6. **选 Whole 时 Advanced 几乎是空的。** 只有 Spike 和 Cluster 时有 Flowers 滑杆。
-7. **Classification 会覆盖整株。** 点一下就把当前的造型和风格全部换掉，不能撤销，也没有确认。
+2026-12-10 修好了 6 条：
+
+1. **界面上的中文**：玩家网站本来就会在显示时去掉中文（PlayApp.tsx 的 English only）。这次修了去掉后留下的空格和斜杠，例如 "Build (also husks )"、"Glow /"；部位按钮的拼音改成 **Center**、**Buds**。
+2. **果实**：Parts 里加了 **Fruit**，按钮变成每行 4 个。
+3. **第二材质**：Mix 打开后，下面有 **Material B** 折叠区，可以直接改材质 B 的风格、参数和颜色；Lab 仍然可以用。
+4. **Classification**：点了植物科、整株被替换后，标签下面会出现 **Undo**，能回到替换前；再改任何东西后 Undo 消失。
+5. **Styling 太专业**：选部位后，右边默认只显示配方图块；点 **Fine-tune (部位名)** 才展开颜色、材质、Mix 和动态，再点 Hide fine-tune 收起。选 Whole 时会提示先选一个部位。
+6. **Whole 的 Advanced**：现在有 Height、Lean、Lean direction（倾斜大于 0 时）、Branches（分枝或树）、Flowers（穗状或聚集）、Leaves、Leaf size、Flower size（有花时）。这些和各部位里的同名设定是同一个值。
+
+留着没改（owner 决定）：
+
+- **滑杆不显示数值，也不显示任何提示。** 玩家网站的样式（play.css 的 `.pl-app :is(.hint, .zh, .dim, .ctl-value …) { display: none }`）隐藏了数值和所有说明文字。

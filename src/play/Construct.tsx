@@ -302,8 +302,9 @@ const GRID_PARTS: { value: Pick; label: string }[] = [
   { value: "leaves", label: "Leaves" },
   { value: "petals", label: "Petals" },
   { value: "stem", label: "Stem" },
-  { value: "center", label: "Huaxin" },
-  { value: "sepals", label: "Hualei" },
+  { value: "center", label: "Center" },
+  { value: "sepals", label: "Buds" },
+  { value: "fruit", label: "Fruit" },
 ];
 const STRUCTURES = [
   { value: "single", label: "Single" },
@@ -315,6 +316,25 @@ const STRUCTURES = [
 ] as const;
 
 /** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
+/** Advanced with Whole picked (owner, 2026-12-10: it was almost empty): the plant's main proportions in one place.
+ *  Each slider is the same setting as in its part (Stem, Leaves, Petals), so they stay in step. */
+function WholeForm({ spec }: { spec: PlantSpec }) {
+  const { setPart, update } = usePlant.getState();
+  const st = spec.parts.stem.shape, mode = spec.architecture.mode;
+  return (
+    <>
+      <Slider label="Height" value={st.length} min={0.1} max={2} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
+      <Slider label="Lean" value={st.lean} min={0} max={60} step={1} onChange={(lean) => setPart("stem", "shape", { lean })} />
+      {st.lean > 0 && <Slider label="Lean direction" value={st.leanDirection} min={0} max={360} step={1} onChange={(leanDirection) => setPart("stem", "shape", { leanDirection })} />}
+      {(mode === "branched" || mode === "tree") && <Slider label="Branches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />}
+      {(mode === "spike" || mode === "cluster") && <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />}
+      <Slider label="Leaves" value={spec.parts.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => setPart("leaves", "shape", { count })} />
+      <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={0.3} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
+      {mode !== "none" && <Slider label="Flower size" value={spec.parts.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => setPart("petals", "shape", { size })} />}
+    </>
+  );
+}
+
 /** Family and environment response (owner, 2026-12-10): how this plant takes the garden's sun, water and wind, worked
  *  out from its form (plant/response.ts) and shown as a few words. Adjust opens sliders; a moved slider overrides
  *  only that value (the others keep following the form), Auto clears them all. */
@@ -624,9 +644,23 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
     setBubble({ ui, x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z });
   };
   useEffect(() => { if (!open) setHover(null); }, [open]);
+  // Picking replaces the whole flower; Undo (under the tab) brings back what was there, until the flower is changed
+  // again (owner, 2026-12-10).
+  const [undo, setUndo] = useState<{ prev: PlantSpec; applied: PlantSpec } | null>(null);
+  const current = usePlant((st) => st.spec);
+  const canUndo = undo !== null && current === undo.applied;
   const pick = (f: ClassItem) => {
     setPicked(f.key);
-    usePlant.setState((st) => ({ spec: { ...f.spec, growth: st.spec.growth } }));
+    const prev = usePlant.getState().spec;
+    const applied = { ...f.spec, growth: prev.growth };
+    usePlant.setState({ spec: applied });
+    setUndo({ prev: undo && current === undo.applied ? undo.prev : prev, applied });
+  };
+  const doUndo = () => {
+    if (!undo) return;
+    usePlant.setState({ spec: undo.prev });
+    setUndo(null);
+    setPicked(null);
   };
   // A drawer across the top of the screen, above everything. The "Classification" tab hangs from it; clicking the
   // tab pulls the drawer up (only the tab stays) or back down.
@@ -650,6 +684,7 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
         </div>
       </div>
       <button type="button" className="ed-drawer-tab" aria-expanded={open} onClick={onToggle}>Classification</button>
+      {canUndo && <button type="button" className="ed-undo" onClick={doUndo}>Undo</button>}
       {baker}
       {hover && <TileSpin key={hover.item.key} spec={hover.item.spec} rect={hover.rect}
         onReady={() => setHover((h) => (h && h.item.key === hover.item.key ? { ...h, live: true } : h))} />}
@@ -693,6 +728,7 @@ export function FlowerEditor() {
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
   const [drawer, setDrawer] = useState(true);
+    const [fine, setFine] = useState(false);
   return (
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
@@ -715,7 +751,7 @@ export function FlowerEditor() {
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>
         <Sec title="Parts">
-          <div className="ed-grid">
+          <div className="ed-grid four">
             {GRID_PARTS.map((t) => (
               <button key={t.value} type="button" className={sel === t.value ? "on" : ""} onClick={() => setSel(t.value)}
                 onMouseEnter={() => t.value !== "whole" && setHover(t.value)} onMouseLeave={() => setHover(null)}>{t.label}</button>
@@ -731,9 +767,7 @@ export function FlowerEditor() {
         </Sec>
         <Sec title="Advanced" className="grow">
           <div className="pl-editor ed-adv">
-            {sel !== "whole" ? <PartForm part={sel} /> : mode === "spike" || mode === "cluster" ? (
-              <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => usePlant.getState().update("architecture", { flowers })} />
-            ) : null}
+            {sel !== "whole" ? <PartForm part={sel} /> : <WholeForm spec={spec} />}
           </div>
         </Sec>
         {/* Form Randomizer in three strengths (owner, 2026-12-09): Mild keeps the family, Medium goes partway, Wild
@@ -754,7 +788,15 @@ export function FlowerEditor() {
           <div className="ed-recipes">
             {recipes.map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
           </div>
-          {sel !== "whole" && <div className="pl-editor"><PartStyle part={sel} /></div>}
+          {/* The recipes are the way to style; the full settings (color, 16 materials, patterns, mix, motion) wait
+              behind Fine-tune, closed by default (owner, 2026-12-10: "Styling is too technical") */}
+          {sel !== "whole" && (
+            <button type="button" className={fine ? "ed-fine on" : "ed-fine"} aria-expanded={fine} onClick={() => setFine(!fine)}>
+              {fine ? "Hide fine-tune" : `Fine-tune ${GRID_PARTS.find((t) => t.value === sel)?.label ?? ""}`}
+            </button>
+          )}
+          {sel !== "whole" && fine && <div className="pl-editor"><PartStyle part={sel} /></div>}
+          {sel === "whole" && <p className="ed-style-note">Pick a part on the flower to fine-tune its color and material.</p>}
           </div>
         </div>
         <button type="button" className="ed-rand" onClick={randomStyle}>Randomizer</button>

@@ -4,7 +4,7 @@ import { AuraEditor } from "./AuraEditor";
 import { GlitchFxEditor } from "./GlitchFxEditor";
 import type { ReactNode } from "react";
 import { usePlant } from "../state/store";
-import { Choice, ColorPicker, RampEditor, Slider, cm, deg, mm, pct } from "./controls";
+import { Choice, ColorPicker, More, RampEditor, Slider, cm, deg, mm, pct } from "./controls";
 import DrawPad from "./DrawPad";
 import { petalWidth } from "../plant/petal";
 import { leafWidth } from "../plant/leaf";
@@ -473,12 +473,22 @@ function MixControls({ part }: { part: PartName }) {
         ]}
       />
       {mix.on && <MaskControls mix={mix} set={set} />}
+      {/* Material B can be styled right here too (owner, 2026-12-10: "edit the second material in Construct"); the
+          Lab stays for the full specimen view */}
+      {mix.on && (
+        <More id="mix-b" label="Material B 第二材质">
+          <MaterialEditor m={mix.material} set={(patch) => set({ material: { ...usePlant.getState().spec.parts[part].mix.material, ...patch } })}
+            latest={() => usePlant.getState().spec.parts[part].mix.material} halo={false} blade={false} />
+          <ColorEditor c={mix.color} set={(patch) => set({ color: { ...usePlant.getState().spec.parts[part].mix.color, ...patch } })}
+            style={mix.material.type} build={usePlant.getState().spec.parts[part].build.mode} />
+        </More>
+      )}
       <div className="presets">
         <button type="button" className="ghost" onClick={() => { loadFrom(part); goTo("lab"); }}>
           Edit in Lab 在实验室编辑 →
         </button>
       </div>
-      {mix.on && <p className="hint">Material B is {mix.material.type}. Change B's style and color in the Lab, then send it back.</p>}
+      {mix.on && <p className="hint">Material B is {mix.material.type}: style it under Material B, or in the Lab.</p>}
     </div>
   );
 }

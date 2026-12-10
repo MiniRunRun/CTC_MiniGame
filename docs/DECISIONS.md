@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Construct Styling: recipes first, Fine-tune for the rest
+**Choice:** with a part picked, the right panel shows only the recipe tiles; the full color, material, mix and motion
+settings open behind a Fine-tune button (closed by default). Material B is edited in place under Mix. A Classification
+pick can be undone until the flower changes again.
+**Why:** owner found Styling too technical for players. Recipes cover most looks; the settings stay one click away.
+Undo instead of a confirm dialog, because the owner does not want confirm popups.
+**Alternatives considered:** a reduced material list for players (loses looks); a confirm before Classification
+(owner dislikes confirms).
+
 ---
 
 ## 2026-12-10 — Environment response comes from the plant's form, with an optional override
