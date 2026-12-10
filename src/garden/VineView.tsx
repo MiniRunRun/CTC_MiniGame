@@ -11,8 +11,10 @@ import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
 import { propGeometry, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
-import { swayOf } from "../plant/environment";
-import type { PlantSpec } from "../plant/spec";
+import { lookOf, swayOf } from "../plant/environment";
+import { sampleField } from "./envField";
+import type { VineOptions } from "./vine";
+import type { PlantLook, PlantSpec } from "../plant/spec";
 
 // ── vine skeletons, grown in a Web Worker (vine.worker.ts) ─────────────────────────────────────────────────────────
 let vineWorker: Worker | null = null;
@@ -34,6 +36,19 @@ function growInWorker(job: Omit<VineJob, "id">): Promise<VineSkeleton> {
     vineJobs.set(id, done);
     vineWorker!.postMessage({ id, ...job });
   });
+}
+
+/** The vine's own settings (as at 50 / 50) as the environment grows them (rounded, so small changes don't regrow). */
+function grownBy(o: VineOptions, look: PlantLook): VineOptions {
+  const q = (x: number) => Math.round(x * 20) / 20;
+  return {
+    ...o,
+    // softened (these multiply: more branches × longer × denser), so 0 / 100 give about 0.3× / 2.5× the leaves
+    length: q(o.length * look.height ** 0.6),
+    branches: Math.round(o.branches * look.vigor ** 0.6),
+    leaves: Math.max(2, Math.round(o.leaves * look.vigor ** 0.5)),
+    flowers: Math.min(1, q(o.flowers * look.vigor)),
+  };
 }
 
 /** A new vine grows in on its own over this many seconds (the timeline is there when it is wanted). */
@@ -207,16 +222,29 @@ function Vine({ v }: { v: GardenVine }) {
     () => JSON.stringify([host?.y ?? 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
     [around, host],
   );
-  const settledKey = useSettled(key, 250);
-  const grown = useSettled(v, 250);
+  // The environment shapes vines as it shapes plants (owner, 2026-12-10), sampled where the vine is (its shape, or the
+  // middle of its stroke) with the local Sun / Water brushes. Water: longer branches, thicker stems, bigger leaves.
+  // Sun: more branches, leaves and flowers, flowers bigger, more open and turned to the sun. Sizes are laid out
+  // every time (no regrow); how long and full it is changes the skeleton, regrown in the worker once things settle.
   const env = useGarden((s) => s.env);
+  const at = useMemo(() => {
+    if (host) return [host.x, host.z];
+    const m = Math.floor(v.stroke.length / 12) * 6;
+    return [v.stroke[m], v.stroke[m + 2]];
+  }, [host, v.stroke]);
+  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, at[0], at[1])));
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, at[0], at[1])));
+  const look = useMemo(() => lookOf(env, host?.rot ?? 0, { sun: localSun, water: localWater }), [env, host?.rot, localSun, localWater]);
+  const options = useMemo(() => grownBy(v.options, look), [v.options, look]);
+  const settledKey = useSettled(key + JSON.stringify(options), 250);
+  const grown = useSettled(v, 250);
   // grown in the worker; the old skeleton stays up until the new one arrives, so nothing blinks
   const [skeleton, setSkeleton] = useState<VineSkeleton | null>(null);
   useEffect(() => {
     let live = true;
     const job = host
-      ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options: grown.options, groundY: -host.y }
-      : { stroke: grown.stroke, props: around, seed: grown.seed, options: grown.options, groundY: 0 };
+      ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options, groundY: -host.y }
+      : { stroke: grown.stroke, props: around, seed: grown.seed, options, groundY: 0 };
     growInWorker(job).then((sk) => { if (live) setSkeleton(sk); });
     return () => { live = false; };
   }, [grown, settledKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,10 +257,11 @@ function Vine({ v }: { v: GardenVine }) {
     () => ({
       ...grown.spec,
       vine: skeleton ?? undefined,
+      look,
       plantAnimation: { ...grown.spec.plantAnimation, wind: wind * 0.5, windDir: env.windDir },
       growth: { ...grown.spec.growth, on: true, auto: false, day: driver.day, underground: false },
     }),
-    [grown.spec, skeleton, wind, env.windDir, driver],
+    [grown.spec, skeleton, look, wind, env.windDir, driver],
   );
   useFrame(() => {
     const d = shownDay(v, grownAt.current);

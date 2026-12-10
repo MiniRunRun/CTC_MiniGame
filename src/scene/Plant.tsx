@@ -585,7 +585,7 @@ export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDri
   const layoutOn = useMemo(
     () => (day: number) =>
       spec.vine
-        ? vineLayout(shapesOf(spec), spec.vine, day)
+        ? vineLayout(shapesOf(spec), spec.vine, day, spec.look)
         : layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
     [gr.on, timing, gr.death, blowDays, spec.look, spec.vine, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps

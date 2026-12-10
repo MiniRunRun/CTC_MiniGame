@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-10 — The environment shapes vines
+
+- **Done:**
+  - Each vine reads the environment as a plant does (environment.ts lookOf). It uses the global Sun and Water plus
+    the local brushes, sampled at its shape, or at the middle of its stroke when it is on the ground.
+  - **Laid out on each change, no regrow** (vineLayout(…, look)):
+    - stem thickness (water);
+    - leaf size (water, a little sun);
+    - flower size and openness (sun);
+    - flowers turned toward the Sun direction as much as it is sunny.
+  - **Grown in the worker, once things settle** (VineView grownBy):
+    - branch length × height^0.6 (water);
+    - branches × vigor^0.6;
+    - leaves per metre × vigor^0.5;
+    - flower chance × vigor (sun).
+    - Softened because they multiply.
+  - Wind already sways vines (half the plants' sway).
+- **Measured** (1.2 m sphere spiral, default vine settings):
+
+  | Sun / Water | Leaves | Flowers | Worker time |
+  | --- | --- | --- | --- |
+  | 0 / 0 | 83 | 7 | 28 ms |
+  | 50 / 50 | 282 | 42 | 67 ms |
+  | 100 / 100 | 584 | 117 | 123 ms |
+
+  Before the softening, 100 / 100 gave 1016 leaves and took 1.8 s.
+- **Checked in a test tab:**
+  - dry and shaded: a sparse, thin vine with small leaves and few flowers;
+  - wet and sunny: the sphere is covered in big leaves.
+
 ## 2026-12-10 — Vines grow in a worker and grow in by themselves
 
 - **Done** (owner: "vine growth to a background thread; when drawn it should grow right away; the timeline is for

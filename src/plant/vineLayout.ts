@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { easeOut, hash01 } from "./growth";
 import { makeLayout, tube, type Placement, type PlantLayout, type StemTube } from "./layout";
-import type { PlantShapes } from "./spec";
+import type { PlantLook, PlantShapes } from "./spec";
 
 /** Garden days a vine takes to grow out fully. */
 export const VINE_DAYS = 60;
@@ -44,9 +44,14 @@ const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const curves = new WeakMap<VinePath, THREE.CatmullRomCurve3>();
 
-export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number): PlantLayout {
+/** look: the environment (environment.ts lookOf), as for plants: stem thickness, leaf and flower size, how open the
+ *  flowers are and how far they turn to the sun. How long and full it grows is the skeleton's (VineView). */
+export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, look?: PlantLook): PlantLayout {
   const u = day / VINE_DAYS;
-  const th = spec.stem.thickness;
+  const th = spec.stem.thickness * (look?.thick ?? 1);
+  const leafK = look?.leaf ?? 1, flowerK = look?.flower ?? 1, openK = look?.open ?? 1, face = look?.face ?? 0;
+  const sa = ((look?.sunDir ?? 0) * Math.PI) / 180;
+  const sunAxis = new THREE.Vector3(Math.cos(sa), 1, Math.sin(sa)).normalize(); // the sun ~45° up
   const tubes: StemTube[] = vine.paths.map((path) => {
     let c = curves.get(path);
     if (!c) {
@@ -76,19 +81,20 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number): 
     y.fromArray(o.n).addScaledVector(x, -x.dot(y.fromArray(o.n))).normalize();
     z.crossVectors(x, y);
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    const size = Math.max(1e-4, easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)));
+    const size = Math.max(1e-4, easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)) * leafK);
     leaves.push({ position: new THREE.Vector3().fromArray(o.p), quaternion: q, scale: size, openness: 0, wither: 0, unfold: smooth((t - 0.15) / 0.7), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
   });
   const flowers: Placement[] = [];
   vine.flowers.forEach((o, i) => {
     const t = Math.max(0, (u - o.born) / 0.08);
     const seed = 11 + i * 977;
-    const dir = new THREE.Vector3().fromArray(o.n).addScaledVector(UP, 0.6).normalize();
+    // facing out from the surface and up, turned toward the sun as much as it is sunny
+    const dir = new THREE.Vector3().fromArray(o.n).addScaledVector(UP, 0.6).normalize().lerp(sunAxis, face).normalize();
     flowers.push({
       position: new THREE.Vector3().fromArray(o.p),
       quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
-      scale: t > 0 ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) : 1e-4,
-      openness: smooth((t - 0.3) / 0.7),
+      scale: t > 0 ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) * flowerK : 1e-4,
+      openness: smooth((t - 0.3) / 0.7) * openK,
       petals: 1, blow: 0, wither: 0, tint: (hash01(seed, 3) - 0.5) * 0.12, seed,
     });
   });
