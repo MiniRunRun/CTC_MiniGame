@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-11 — Stalls while time runs: plants no longer re-render every quarter day
+- Timed in own tab (temporary counters, removed): a plant's growth step (layout + assembly + part updates) was only
+  9 ms over 5 days for 120 plants; the stalls were re-renders: every plant re-rendered ~15 times per 5 days (1 860).
+  Two store selectors in GardenView returned fractions that move a little every day as neighbours grow: the water
+  taken by neighbours' roots and crowding. Now whole numbers / steps of 0.1.
+- Result, same 120-plant garden, 10 half-day steps: re-renders 1 860 → 242, main-thread stalls 1 057 ms → 0
+  (20 steps: 0 ms). No console errors. React dev-mode prop logging turned out to be a small share.
+
 ## 2026-12-11 — Lag: leaf triangles cut 3.5×, growth memory redraws less
 - Measured in own tab on the owner's garden: 44 plants drew ≈ 1 000 000 triangles (twice with shadows). Leaves
   built as Pieces (one torus each) got the per-part budget of 2 000 triangles, but a leaf is copied ~40 times per
