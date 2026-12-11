@@ -45,6 +45,9 @@ export interface PartInfo {
   bounds?: THREE.Sphere;
   /** Geometry to grow the dream halo shell around; omit for no halo (e.g. the stem). */
   haloGeometry?: THREE.BufferGeometry;
+  /** In the garden (2026-12-10, lag): Glass without three's transmission pass (a second render of the whole scene
+   *  every frame while any glass is on screen); see-through and glossy instead. */
+  lite?: boolean;
 }
 
 /** The part's animation (see animation.ts): settings, how the part bends, and its length. */
@@ -222,9 +225,12 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // dispersion. Glass costs an extra render of the scene behind it (three's transmission pass), so only when used.
   const metal = m.metal ?? 0;
   const glass = m.glass ?? 0;
-  const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: m.gloss ?? o.roughness, metalness: metal };
+  // garden glass: no transmission; see-through by opacity, a little glossier, reflections boosted as for glass
+  const liteGlass = o.lite && glass > 0 ? glass : 0;
+  const params = { vertexColors: !!o.vertexColors, color: image ? "#ffffff" : (o.color ?? "#ffffff"), side, roughness: (m.gloss ?? o.roughness) * (liteGlass ? 1 - 0.5 * liteGlass : 1), metalness: metal,
+    ...(liteGlass ? { transparent: true, opacity: 1 - 0.55 * liteGlass } : {}) };
   const material =
-    m.iridescence > 0 || m.sheen > 0 || glass > 0
+    m.iridescence > 0 || m.sheen > 0 || (glass > 0 && !liteGlass)
       ? new THREE.MeshPhysicalMaterial({
           ...params,
           iridescence: m.iridescence,
@@ -233,7 +239,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
           sheen: m.sheen,
           sheenColor: new THREE.Color(m.sheenColor),
           sheenRoughness: 0.45,
-          transmission: glass,
+          transmission: liteGlass ? 0 : glass,
           ior: m.ior ?? GLASS_IOR_DEFAULT,
           dispersion: (m.dispersion ?? 0) * 5,
           // Thin blades are sheets; round parts are solid, so light bends more through them.

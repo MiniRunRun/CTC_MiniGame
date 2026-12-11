@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-10 — Lighter styled flowers in the garden
+- Glass in the garden is see-through and glossy without three's transmission pass (which renders the whole scene a
+  second time every frame while any glass is on screen); three of the owner's five flowers use Glass.
+- Vines now get the garden's detail caps too (they were built at Builder detail: the 0.26 m heads of 27 000
+  triangles × 29). The caps moved to `garden/gardenParts.ts`.
+- Owner's garden after: 9 million triangles (was 15 million, 41 million this morning), GPU ~15–30 ms a frame (was
+  ~45). Measured in a background tab while the owner's own tab also drew the garden, so the numbers are rough. Looks
+  the same in a screenshot; no console errors.
+
 ## 2026-12-10 — Lag: the garden was GPU-bound on triangles
 - Measured in the owner's garden (96 plants, own tab, storage guarded): scripts were not the problem (per-frame
   callbacks ~1–2 ms, the simulation ~2 ms a quarter day). The GPU took 85–150 ms a frame on an M4 Pro: the scene

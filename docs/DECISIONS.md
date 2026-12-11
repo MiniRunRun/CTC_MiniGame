@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Garden glass without transmission
+**Choice:** in the garden (inside the batch) a part's Glass is drawn see-through (opacity 1 − 0.55 × glass),
+glossier (roughness × (1 − 0.5 × glass)) and with its reflections boosted, on a standard material, not with three's
+transmission. The Builder and Lab keep real glass. Vines get the garden's detail caps (`garden/gardenParts.ts`).
+**Why:** owner, 2026-12-10: "lighten the styled flowers". Transmission renders the whole scene again each frame.
+**Alternatives considered:** dropping the Mix layers in the garden (would change the look the player made).
+
 ## 2026-12-10 — Garden triangle budgets
 **Choice:** in the garden a part built of pieces gets at most 2 000 triangles (was 40 000): first simpler primitives,
 then an even share of the pieces, each up to 1.8 × bigger so they cover the same; Fused parts melt on an 18 grid

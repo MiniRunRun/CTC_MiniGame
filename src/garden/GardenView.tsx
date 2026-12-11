@@ -32,6 +32,7 @@ const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { crowdMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { gardenParts } from "./gardenParts";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -68,7 +69,6 @@ function BreezeDecay() {
 //    grid of at most GARDEN_DETAIL.
 // 2. New plants aren't all built in the frame they're sown (a dab sows several): each waits in BUILD_QUEUE, and one
 //    is let in per frame (two while a long line is waiting, e.g. a garden loading).
-const GARDEN_DETAIL = 18; // 26 → 18 (2026-12-10, lag): a fused part is a few dozen pixels in the garden
 const BUILD_QUEUE: (() => void)[] = [];
 function BuildQueue() {
   useFrame(() => {
@@ -84,42 +84,6 @@ function useBuildTurn() {
     return () => { const i = BUILD_QUEUE.indexOf(go); if (i >= 0) BUILD_QUEUE.splice(i, 1); };
   }, []);
   return ready;
-}
-// One capped `parts` per kind (not per plant), so plants of a kind hand PlantView the same shape objects and can
-// share their part geometry (scene/Plant.tsx shared geometry).
-const cappedParts = new WeakMap<PlantSpec["parts"], PlantSpec["parts"]>();
-function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
-  let out = cappedParts.get(parts);
-  if (out) return out;
-  out = capParts(parts);
-  cappedParts.set(parts, out);
-  return out;
-}
-/** Garden blade mesh detail (rows and columns × this). */
-const GARDEN_BLADE_DETAIL = 0.5;
-/** Most triangles one Pieces part may have in the garden. */
-const GARDEN_PIECE_TRIS = 2_000; // 40 000 → 2 000 (2026-12-10, lag): one part is copied hundreds of times
-function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
-  let out = parts;
-  for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {
-    if (ps.build.mode === "fused" && ps.build.detail > GARDEN_DETAIL) {
-      if (out === parts) out = { ...parts };
-      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, detail: GARDEN_DETAIL } };
-    }
-    // Pieces: a triangle budget per part, so a part of ~1 000 small spheres uses simpler spheres (plant/build.ts).
-    if (ps.build.mode === "pieces") {
-      if (out === parts) out = { ...parts };
-      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, budget: GARDEN_PIECE_TRIS } };
-    }
-  }
-  // Blades (leaves, petals, sepals) at half the rows and columns: a quarter of the triangles. In the garden a leaf is
-  // a few dozen pixels, and leaves were most of the GPU's work (owner, 2026-12-09, "cut GPU work first").
-  for (const k of ["leaves", "petals", "sepals"] as const) {
-    if (out === parts) out = { ...parts };
-    const ps = out[k];
-    (out as Record<string, unknown>)[k] = { ...ps, shape: { ...ps.shape, detail: GARDEN_BLADE_DETAIL } };
-  }
-  return out;
 }
 
 // 4. Shaders ahead of time (owner, 2026-12-09, "yes, pre-compile"): the first time a flower kind appeared, its

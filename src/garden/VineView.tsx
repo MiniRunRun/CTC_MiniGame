@@ -17,6 +17,7 @@ import { sampleField, windAt } from "./envField";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
+import { gardenParts } from "./gardenParts";
 
 // ── vine skeletons, grown in a Web Worker (vine.worker.ts) ─────────────────────────────────────────────────────────
 let vineWorker: Worker | null = null;
@@ -335,6 +336,7 @@ function Vine({ v }: { v: GardenVine }) {
   const spec = useMemo<PlantSpec>(
     () => ({
       ...grown.spec,
+      parts: gardenParts(grown.spec.parts), // the garden's detail caps, as for plants (2026-12-10, lag)
       vine: skeleton ?? undefined,
       look,
       plantAnimation: { ...grown.spec.plantAnimation, wind: wind * 0.5, windDir: here.windDir },
