@@ -273,6 +273,22 @@ function WindBrushPanel() {
   );
 }
 
+/** Show / hide the shapes placed for vines (owner, 2026-12-10: "hide the shapes I drew"): the vines stay, as if
+ *  growing on nothing; the Shape tool still shows them while in hand. Only there when the garden has shapes. */
+function ShapesToggle() {
+  const has = useGarden((s) => s.props.length > 0);
+  const hide = useGarden((s) => s.hideShapes);
+  if (!has) return null;
+  return (
+    <div className="pl-view" role="group" aria-label="Shapes">
+      <button type="button" className={hide ? "" : "on"} aria-pressed={!hide} onClick={() => useGarden.setState({ hideShapes: false })}
+        title="Show the shapes the vines grow on">Shapes</button>
+      <button type="button" className={hide ? "on" : ""} aria-pressed={hide} onClick={() => useGarden.setState({ hideShapes: true })}
+        title="Hide the shapes: only the vines show">Hidden</button>
+    </div>
+  );
+}
+
 /** Shape 形状 (prototype, garden/ShapeView.tsx): draw a volume out of spheres, then grow the seed through it. */
 function ShapePanel() {
   const n = useGarden((s) => s.draft.length);
@@ -722,7 +738,7 @@ export function Botanical() {
         <GardenView>
           <ViewBridge />
         </GardenView>
-        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /></div>
+        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
         <Weather />
         <nav className="pl-tools">

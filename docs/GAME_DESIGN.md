@@ -357,6 +357,9 @@ the result.
 Also built: fixed views **3D · Top · Front · 45° · Low** (2026-12-10). 3D turns freely; Top looks straight down
 for planning water and planting (the ground brushes go there on their own); Front, 45° and Low are set angles for
 composing the picture, the same every time (Let it grow → Save image). Fixed views don't turn; zoom still works.
+Below them, when the garden has shapes: **Shapes | Hidden** (2026-12-10). Hidden takes the placed shapes out of
+the picture (and their shadows), leaving the vines grown on them as if on nothing; the Shape tool still shows them
+while in hand. A view setting, not saved.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
 | State | Visual behaviour |

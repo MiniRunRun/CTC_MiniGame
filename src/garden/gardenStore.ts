@@ -119,6 +119,8 @@ interface GardenState {
   plants: GardenPlant[];
   day: number;
   playing: boolean;
+  /** Shapes (props) hidden from view (owner, 2026-12-10): the vines grown on them stay, as if on nothing. Not saved. */
+  hideShapes: boolean;
   speed: number; // garden days per second
   afterJump: "play" | "stay"; // after jumping to a day: keep playing from there, or stay paused
   env: Environment;
@@ -295,6 +297,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   selected: [],
   plants: [],
   day: 0,
+  hideShapes: false,
   playing: false, // the timeline waits for Play (owner, 2026-12-09: it shouldn't start playing by itself)
   speed: 10,
   afterJump: "stay",

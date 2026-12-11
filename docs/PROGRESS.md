@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Hide the shapes
+- A Shapes | Hidden switch under the view switch (only when the garden has shapes). Hidden: the shapes placed with
+  the Shape tool aren't drawn and can't be clicked; vines on them stay. With the Shape tool in hand they show again.
+  Store `hideShapes` (not saved).
+- Checked in own tab with two shapes added: hidden and shown as expected. The only console error was a duplicate
+  React key from adding two shapes in the same millisecond by script (shape ids from the clock), not from this.
+
 ## 2026-12-10 — Let it grow: calculate, then frames
 - Let it grow no longer draws the garden live. The store plays days at once (`advance`, the same quarter-day steps
   as ticks); at even steps the plants catch up at once (GardenView `catchUp`: no frame budget, every waiting plant

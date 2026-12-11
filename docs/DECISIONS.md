@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Shapes can be hidden
+**Choice:** a Shapes | Hidden view switch (store `hideShapes`, not saved). Hidden shapes aren't drawn, cast no
+shadow and take no clicks; they still hold the vines, and show while the Shape tool is in hand.
+**Why:** owner, 2026-12-10: "add a way to hide the shapes I drew": the vines should be able to make the picture
+on their own.
+
 ## 2026-12-10 — Let it grow calculates ahead and plays keyframes
 **Choice:** Let it grow advances the garden without drawing, takes 12 / 18 / 24 keyframes (season / year / 3 years)
 once every plant has caught up, then plays them as a cross-fading time-lapse (0.55 s a frame) and ends on the live

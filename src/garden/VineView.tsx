@@ -97,6 +97,8 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     return () => register(null, p.id);
   }, [p, register]);
   const picked = useGarden((s) => s.selProp === p.id && s.brush.mode === "prop");
+  // hidden (Shapes off), except while the Shape tool is in hand, to place and edit them
+  const hidden = useGarden((s) => s.hideShapes && s.brush.mode !== "prop");
   const down = (e: ThreeEvent<PointerEvent>) => {
     const g = useGarden.getState();
     if (e.button !== 0 || g.brush.mode !== "prop") return;
@@ -105,7 +107,8 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
     else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometryOf(p)} material={picked ? PICKED_MAT : PROP_MAT} matrixAutoUpdate={false} castShadow receiveShadow onPointerDown={down} />;
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={picked ? PICKED_MAT : PROP_MAT} matrixAutoUpdate={false} castShadow receiveShadow onPointerDown={down}
+    visible={!hidden} raycast={hidden ? () => null : THREE.Mesh.prototype.raycast} />;
 }
 
 /**
