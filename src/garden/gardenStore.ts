@@ -1104,8 +1104,9 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     const was = s.grewIn[p.id];
     const until = growUntil(s, p);
     if (!was) grewIn[p.id] = conditionsAt(s, p);
-    else if (day - p.sowDay < until) {
-      const now = conditionsAt(s, p), k = 1 - Math.exp(-days / Math.max(0.5, until * MEMORY_SPAN));
+    else if (day - p.sowDay < until && Math.floor(day) !== Math.floor(day - days)) {
+      // once a day (not every quarter): fewer redraws, the same curve (days since the last update = 1)
+      const now = conditionsAt(s, p), k = 1 - Math.exp(-Math.max(1, days) / Math.max(0.5, until * MEMORY_SPAN));
       grewIn[p.id] = { sun: was.sun + (now.sun - was.sun) * k, water: was.water + (now.water - was.water) * k, wx: was.wx + (now.wx - was.wx) * k, wz: was.wz + (now.wz - was.wz) * k };
     } else grewIn[p.id] = was;
     let now: number;

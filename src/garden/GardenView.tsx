@@ -264,8 +264,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
   // Growth memory (gardenStore grewIn): the form grown so far follows the conditions it grew under; today's sun and
-  // water still open the flowers, lift or drop the leaves and turn the heads. Steps of 5, so it redraws seldom.
-  const grewKey = useGarden((s) => { const m = s.grewIn[p.id]; return m ? [m.sun, m.water, m.wx, m.wz].map((v) => Math.round(v / 5) * 5).join("|") : ""; });
+  // water still open the flowers, lift or drop the leaves and turn the heads. Steps of 10, so it redraws seldom.
+  const grewKey = useGarden((s) => { const m = s.grewIn[p.id]; return m ? `${Math.round(m.sun / 10) * 10}|${Math.round(m.water / 10) * 10}|${Math.round(m.wx / 10) * 10}|${Math.round(m.wz / 10) * 10}` : ""; });
   const look = useMemo(() => {
     const today = lookOf(here, p.rot, { sun: localSun, water: localWater }, resp);
     let base = today;

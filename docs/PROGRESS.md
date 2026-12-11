@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-11 — Lag: leaf triangles cut 3.5×, growth memory redraws less
+- Measured in own tab on the owner's garden: 44 plants drew ≈ 1 000 000 triangles (twice with shadows). Leaves
+  built as Pieces (one torus each) got the per-part budget of 2 000 triangles, but a leaf is copied ~40 times per
+  plant. `gardenParts`: parts placed many times (leaves, petals, buds, center, fruit) now get 200 per copy, so a
+  torus leaf is 192 triangles instead of 672. Same garden at 120 plants: ≈ 670 000 (was 1 M for 44).
+- Growth memory updates once a day instead of every quarter day, and GardenView redraws on steps of 10 (was 5).
+- Found, not changed: in the dev server React logs changed props on every re-render (react-three-fiber's
+  instance props are big arrays, so this is a large share of the 70 – 150 ms stalls while time runs); a
+  production build has none of it. The owner's long-open tab had a 909 MB heap from many hot reloads (a fresh
+  tab: ≈ 265 MB); a reload frees it.
+
 ## 2026-12-11 — New branches grow toward the light
 - `PlantLook.toLight` (0 – 1): sun level × sun tracking (`lookOf`), plus Sun care (`careLook`); in the garden it comes
   from the growth memory, so it reflects the light the plant grew in.
