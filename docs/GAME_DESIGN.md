@@ -393,7 +393,8 @@ flowering. **Then by stage (2026-12-10, stage 4, `styleShare` / `styledParts`):*
 Styling: Seed 0 %, Germinating 5 %, Seedling 10 %, Leafy growth 30 %, Budding 50 %, Flowering 100 %, Fruiting
 70 %, Declining 20 %, Dead 5 %. The share scales pattern, glow, edge, light map, shine and metal; saturation goes
 down to 55 %; gradients pull toward the main color; an effect or drawn look of its own shows from 50 %, Mix B from
-70 %. A poor bloomer gets at most 30 %. Scene panel: "Styling shows: With life / Always". The change is a coating that spreads from the flower down over 2.2 s, slow in and slow
+70 %. A poor bloomer gets at most 30 %. Scene panel: "Styling shows: With life / Always". The Construct timeline
+previews the same share (the finished plant, timeline at the right end, shows all of it). The change is a coating that spreads from the flower down over 2.2 s, slow in and slow
 out: above a slightly wavy front the new look, below it the old one, with a thin pearly film along the front
 (`scene/fade.ts`; owner: "从花开始蜕变 … 动态覆膜的感觉", not pixel grain).
 

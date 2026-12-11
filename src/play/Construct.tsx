@@ -13,7 +13,7 @@ import PartFocus from "../scene/PartFocus";
 import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
-import { CLASSES, classify } from "../plant/taxonomy";
+import { BIG_PLANTS, CLASSES, bigCrown, classify } from "../plant/taxonomy";
 import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
@@ -35,6 +35,8 @@ import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
+import { styledParts, styleShare } from "../garden/bloomStyle";
+import { useGarden } from "../garden/gardenStore";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -327,6 +329,7 @@ const STRUCTURES = [
   { value: "cluster", label: "Cluster" },
   { value: "none", label: "None" },
   { value: "tree", label: "Tree" },
+  { value: "crown", label: "Crown" }, // big foliage: palm, banana, bird of paradise, cycad (2026-12-10)
 ] as const;
 
 /** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
@@ -337,16 +340,55 @@ function WholeForm({ spec }: { spec: PlantSpec }) {
   const st = spec.parts.stem.shape, mode = spec.architecture.mode;
   return (
     <>
-      <Slider label="Height" value={st.length} min={0.1} max={2} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
+      <Slider label="Height" value={st.length} min={0.1} max={4} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
       <Slider label="Lean" value={st.lean} min={0} max={60} step={1} onChange={(lean) => setPart("stem", "shape", { lean })} />
       {st.lean > 0 && <Slider label="Lean direction" value={st.leanDirection} min={0} max={360} step={1} onChange={(leanDirection) => setPart("stem", "shape", { leanDirection })} />}
       {(mode === "branched" || mode === "tree") && <Slider label="Branches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />}
       {(mode === "spike" || mode === "cluster") && <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />}
+      {mode === "crown" && <CrownForm spec={spec} />}
       <Slider label="Leaves" value={spec.parts.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => setPart("leaves", "shape", { count })} />
-      <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={0.3} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
+      <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={LEAF_MAX} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
       {mode !== "none" && <Slider label="Flower size" value={spec.parts.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => setPart("petals", "shape", { size })} />}
     </>
   );
+}
+
+/** Longest leaf the sliders reach: 1.8 m for palm fronds and banana leaves (was 0.3 before the big plants, 2026-12-10). */
+const LEAF_MAX = 1.8;
+/** Crown structure (big foliage, 2026-12-10): the bunch stalks that carry the flowers and fruits. */
+function CrownForm({ spec }: { spec: PlantSpec }) {
+  const { setPart, update } = usePlant.getState();
+  const a = spec.architecture, st = spec.parts.stem.shape;
+  const autoLen = Math.max(0.15, st.length * 0.25 + spec.parts.leaves.shape.size * 0.55);
+  return (
+    <>
+      <Slider label="Bunches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />
+      <Slider label="Flowers" value={a.flowers} min={1} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />
+      <Slider label="Bunch length" value={a.bunchLength ?? autoLen} min={0.03} max={1.6} step={0.01} onChange={(bunchLength) => update("architecture", { bunchLength })} />
+      <Slider label="Bunch hang" value={a.bunchHang ?? 0.8} min={0} max={1} step={0.01} onChange={(bunchHang) => update("architecture", { bunchHang })} />
+    </>
+  );
+}
+
+/** Big plants (palms, 3 m) don't fit the camera set for a flower: when the plant's size changes a lot, the editor
+ *  camera backs off (or comes closer) along its own direction and aims at the plant's middle. */
+function FitBig({ spec }: { spec: PlantSpec }) {
+  const { camera, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3; update: () => void } | null };
+  const s = spec.parts, h = s.stem.shape.length;
+  const size = Math.max(h, bigCrown(spec) ? s.leaves.shape.size * 1.2 + h * 0.6 : 0, 0.6);
+  const last = useRef<number | null>(null);
+  useEffect(() => {
+    if (!controls) return;
+    const was = last.current;
+    last.current = size;
+    if (was === null ? size < 1.6 : size / was < 1.35 && was / size < 1.35) return; // the first flower keeps its view
+    const target = new THREE.Vector3(0, Math.min(h * 0.6, size * 0.5), 0);
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    camera.position.copy(target).addScaledVector(dir, size * 1.55 + 0.6);
+    controls.target.copy(target);
+    controls.update();
+  }, [size, controls]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 /** Family and environment response (owner, 2026-12-10): how this plant takes the garden's sun, water and wind, worked
@@ -425,7 +467,13 @@ function TryEnvPanel() {
 function EditorPlant() {
   const spec = usePlant((s) => s.spec);
   const { on, env } = useTryEnv();
-  const shown = useMemo(() => (on ? { ...spec, look: lookOf(env, 0, undefined, responseOf(spec)) } : spec), [on, env, spec]);
+  // On the timeline the preview shows the share of its Styling the garden will show at that stage (bloomStyle.ts,
+  // owner 2026-12-10: "yes, preview it"); the finished plant (timeline at the right end) shows all of it.
+  const withLife = useGarden((s) => s.bloomOnly);
+  const share = useMemo(() => (spec.growth.on && withLife ? styleShare(timingOf(spec.growth, shapesOf(spec)).timing, spec.growth.day) : 1),
+    [spec, withLife]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staged = useMemo(() => (share >= 1 ? spec : { ...spec, parts: styledParts(spec.parts, share) }), [spec, share]);
+  const shown = useMemo(() => (on ? { ...staged, look: lookOf(env, 0, undefined, responseOf(spec)) } : staged), [on, env, staged, spec]);
   return <PlantView spec={shown} />;
 }
 
@@ -695,7 +743,9 @@ function useClassList(): ClassItem[] {
     const all = [...local, ...(PUSHED_PRESETS as { name: string; spec: PlantSpec }[]), ...(CLASSIFICATION as { name: string; spec: PlantSpec }[])]
       .filter((f) => !seen.has(f.name) && seen.add(f.name));
     // the key carries a hash of the spec, so re-saving a preset under the same name bakes a new thumbnail
-    return (all.length ? all : FAMILY_LIST).map((f) => ({ key: `${f.name}:${hashOf(JSON.stringify(f.spec))}`, name: f.name, spec: f.spec }));
+    // the big plants (palm, banana …, 2026-12-10) are always offered after the owner's presets
+    const big = BIG_PLANTS.filter((f) => !seen.has(f.name));
+    return [...(all.length ? all : FAMILY_LIST), ...big].map((f) => ({ key: `${f.name}:${hashOf(JSON.stringify(f.spec))}`, name: f.name, spec: f.spec }));
   }, [local]);
 }
 /** Lab recipes for Styling: built-in starters, then the owner's saved ones (live + src/play/recipes.json), once each. */
@@ -828,7 +878,8 @@ export function FlowerEditor() {
           <EditorPlant />
           <PartFocus />
         </PartPickContext.Provider>
-        <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={5} />
+        <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
+        <FitBig spec={spec} />
         <ViewBridge />
       </Canvas>
 

@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Construct previews the stage share
+- Dragging the Construct timeline shows the plant with the share of its Styling the garden will show at that stage
+  (EditorPlant: `styleShare` + `styledParts`, following the garden's "Styling shows" setting); the finished plant
+  shows all of it.
+- Checked in own tab: days 3 / 30 / 80 give saturation 0.55 / 0.60 / 0.69 (0 / 10 / 30 %), the finished plant has
+  no reduction; all programs link, no console errors.
+
 ## 2026-12-10 — Styling follows the life cycle (stage 4)
 - Instead of plain / styled, each life stage shows a share of the plant's Styling (bloomStyle.ts `styleShare`):
   0 / 5 / 10 / 30 / 50 / 100 / 70 / 20 / 5 % for Seed … Dead (Budding split out of Flowering). `styledParts`
