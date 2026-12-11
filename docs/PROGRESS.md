@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — New branches grow toward the light
+- `PlantLook.toLight` (0 – 1): sun level × sun tracking (`lookOf`), plus Sun care (`careLook`); in the garden it comes
+  from the growth memory, so it reflects the light the plant grew in.
+- `layout.ts`: in Branches and Tree, each branch aims part way to the sun's side and its tip bends further that way;
+  later-born (upper) branches turn most (25 % → 100 %), a tree's twigs 1.3× their limb.
+- Checked in own tab: with full toLight and the sun at 0°, the flowers at the branch tips move toward the sun on
+  average 0.16 (Branches) and 0.31 (Tree), against 0.00 without; garden shaders link, no console errors. Not looked
+  at on screen.
+
 ## 2026-12-11 — Growth memory; Traits instead of Adjust
 - Garden: `grewIn` growth memory (gardenStore `conditionsAt`, `stressStep`, saved in gardenSave). GardenView shapes
   the grown form from it and the momentary look from today (see DECISIONS).

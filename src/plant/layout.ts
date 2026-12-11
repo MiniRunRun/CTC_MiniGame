@@ -260,6 +260,13 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   };
   const cotyledons: Placement[] = [];
   const seeds: Placement[] = [];
+  // Toward the light (owner, 2026-12-11: "新长出的枝条朝向光源生长"): each branch aims part way to the sun's side and
+  // its tip bends further that way, the later-born (upper) branches most, so a plant grown in light from one side
+  // fills out on that side. From look.toLight (environment / growth memory / Sun care); none outside the garden.
+  const sunA = (look?.sunDir ?? 0) * DEG;
+  const sunSide = new THREE.Vector3(Math.cos(sunA), 0, Math.sin(sunA));
+  const lightOf = (late: number) => (look?.toLight ?? 0) * (0.25 + 0.75 * late);
+  const towardLight = (d: THREE.Vector3, w: number) => (w > 0.001 ? d.addScaledVector(sunSide, 0.9 * w).normalize() : d);
   const flowers: Placement[] = [];
   const buds: Placement[] = [];
   const leaves: Placement[] = [];
@@ -312,13 +319,14 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
       if (gb < 0.02) continue;
       const p = main.getPointAt(t);
       // A young branch leaves the stem close to it and swings out to its angle as it grows (dL-systems: angles grow too).
-      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (12 + 28 * gb) * DEG);
+      const lw = lightOf((i + 0.5) / n);
+      const d = towardLight(sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (12 + 28 * gb) * DEG), lw);
       const len = L * (0.45 - 0.25 * ((t - 0.45) / 0.4)) * gb; // lower branches are longer
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 8; k++) {
         const s = k / 8;
-        // Branch heads outward, then curves back up toward the light.
-        pts.push(p.clone().addScaledVector(d, len * s).addScaledVector(UP, len * 0.35 * s * s));
+        // Branch heads outward, then curves back up toward the light (and toward the sun's side).
+        pts.push(p.clone().addScaledVector(d, len * s).addScaledVector(UP, len * 0.35 * s * s).addScaledVector(sunSide, len * 0.3 * lw * s * s));
       }
       const branch = new THREE.CatmullRomCurve3(pts);
       const r0 = stemRadius(stem, t) * 0.7;
@@ -341,11 +349,11 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     // into two twigs. Flowers sit at the twig tips and the trunk top; leaves and fruits spread over all limbs.
     const n = Math.round(stem.branches);
     const twigTips: { p: THREE.Vector3; d: THREE.Vector3 }[] = [];
-    const curved = (from: THREE.Vector3, dir: THREE.Vector3, len: number, rise: number) => {
+    const curved = (from: THREE.Vector3, dir: THREE.Vector3, len: number, rise: number, lw = 0) => {
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 8; k++) {
         const u = k / 8;
-        pts.push(from.clone().addScaledVector(dir, len * u).addScaledVector(UP, len * rise * u * u));
+        pts.push(from.clone().addScaledVector(dir, len * u).addScaledVector(UP, len * rise * u * u).addScaledVector(sunSide, len * 0.3 * lw * u * u));
       }
       return new THREE.CatmullRomCurve3(pts);
     };
@@ -354,9 +362,10 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
       const gb = g ? g.branch(t) : 1;
       if (gb < 0.02) continue;
       const p = main.getPointAt(t);
-      const d = sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (15 + 35 * gb) * DEG);
+      const lw = lightOf((i + 0.5) / n);
+      const d = towardLight(sideDirection(main.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.6, (15 + 35 * gb) * DEG), lw);
       const len = L * (0.5 - 0.2 * ((t - 0.5) / 0.42)) * gb;
-      const limb = curved(p, d, len, 0.3);
+      const limb = curved(p, d, len, 0.3, lw);
       const r0 = stemRadius(stem, t) * 0.6 * (g ? 0.4 + 0.6 * gb : 1);
       tubes.push(tube(limb, r0, r0 * 0.45, 32, 8, g ? 1 - gb : 0));
       limbs.push(limb);
@@ -369,8 +378,10 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
       if (tg < 0.02) continue;
       for (const side of [-1, 1]) {
         const q = limb.getPointAt(0.6);
-        const td = sideDirection(limb.getTangentAt(0.6).normalize(), side * 1.6 + i, (10 + 25 * tg) * DEG);
-        const twig = curved(q, td, len * 0.55 * tg, 0.25);
+        // twigs are newer still: they turn to the light more than their limb
+        const tw = Math.min(1, lw * 1.3);
+        const td = towardLight(sideDirection(limb.getTangentAt(0.6).normalize(), side * 1.6 + i, (10 + 25 * tg) * DEG), tw);
+        const twig = curved(q, td, len * 0.55 * tg, 0.25, tw);
         tubes.push(tube(twig, r0 * 0.5, r0 * 0.2, 16, 6, g ? 1 - tg : 0));
         limbs.push(twig);
         limbClock.push({ born: born + span * 0.6, span: span * 0.6 });

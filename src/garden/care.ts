@@ -63,6 +63,7 @@ export function careLook(look: PlantLook, c0: Care | undefined, rot: number): Pl
     flower: look.flower * reach(0.9, 0.25, 0.05, 0.25, 0.1),
     open: look.open * (s >= 0 ? 1 + 0.18 * s : 1 + 0.35 * s), // past 1: wider than designed
     face: Math.min(1, look.face + 0.45 * Math.max(0, s)),
+    toLight: Math.min(1, (look.toLight ?? 0) + 0.3 * Math.max(0, s)),
     vigor: look.vigor * reach(0.8, 0.15, 0.2, 0.3, 0.35),
     leaf: look.leaf * reach(0.85, 0, 0.2, 0, 0.2),
     leafDroop: look.leafDroop - 18 * w,

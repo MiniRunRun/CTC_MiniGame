@@ -102,6 +102,8 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
     leanDir: toLocal(Math.atan2(lz, lx)),
     sunDir: toLocal(sunA),
     face: Math.min(1, (sun / 100) * 0.6 * turn),
+    // Phototropism in the branches: the stronger the light and the more it tracks the sun, the more new shoots aim at it
+    toLight: Math.min(1, (sun / 100) * 0.8 * turn),
     vigor: r("vigor", both(ks, kw, 0.2)),
     // Bud drop (water stress): a dry plant sheds buds before they open, down to 30 % kept when far too dry
     buds: kw < 0 ? 1 + 0.7 * kw : 1,

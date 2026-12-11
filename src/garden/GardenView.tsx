@@ -272,7 +272,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     if (grewKey) {
       const [sun, water, wx, wz] = grewKey.split("|").map(Number);
       const g = lookOf({ ...here, sun, water, wind: Math.hypot(wx, wz), windDir: (Math.atan2(wz, wx) * 180) / Math.PI }, p.rot, undefined, resp);
-      base = { ...today, height: g.height, thick: g.thick, leaf: g.leaf, vigor: g.vigor, flower: g.flower, lean: g.lean, leanDir: g.leanDir };
+      base = { ...today, height: g.height, thick: g.thick, leaf: g.leaf, vigor: g.vigor, flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
     }
     return bloomLook(variedLook(careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot), genes), bloom);
   }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey]);

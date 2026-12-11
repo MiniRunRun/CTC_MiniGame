@@ -432,7 +432,8 @@ leaf angle and petal opening are the phenotype, grown in the garden. Too little 
 thinner, fewer branches) rather than only shrink; steady wind keeps it lower with smaller leaves and a sturdier stem. Short of water its leaves curl in, fold and hang, and it drops buds
 before they open. A plant remembers what it grew under (growth memory): its form follows the sun, water and
 wind of its growing days and stays once it flowers, while flower opening, leaf posture and buds answer today.
-Construct shows its environment response as Traits (from its family and stem) instead of Adjust sliders; Try stays.
+New branches grow toward the light: the more sun it grew in and the more it tracks the sun, the more its
+branches (the newest most) aim at the sun's side. Construct shows its environment response as Traits (from its family and stem) instead of Adjust sliders; Try stays.
 
 **Seedling only (2026-12-11, `play/reveal.ts`; first version 2026-12-10 hid it in Construct):** Construct shows
 the whole plant and its whole life, so the player sets up the full design there. The Garden is where it is hidden:
