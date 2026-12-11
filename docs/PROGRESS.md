@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Garden flow Plant → Grow → Tend; Fill removed
+- Rounds.tsx: phases plant / grow / tend (`usePhase`, `enterGarden`, `newGarden`); Tend shows the round summary as
+  a closable card above the bar; "▶ Grow" / "▶ Grow again"; Undo round returns to the phase before the round.
+- Botanical: tools by phase (Plant: Plant, Shape, Select; Tend: all but Fill; Grow: none); Fill tool and its panel
+  out; Clear all in Tend only and starts Plant; the Environment map's sliders only in Tend; new tip.
+- Checked in own tab: a garden with plants opened in Tend (10 tools + Clear all); Clear all → Plant (Plant, Shape,
+  Select; Environment tile disabled); a day's Grow hid the tools; Tend showed the card and every tool, the card
+  closed; Undo round went back to Plant; no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Survival & Damage: Healthy, Stressed, Damaged, Recovering, Dead
 - gardenStore: `damage` map, `healthOf`, `hardinessOf`, `GardenPlant.died`; stressStep builds and mends damage and
   rolls death (DAMAGE_FROM 0.6, DAMAGE_DAYS 10, HEAL_DAYS 25, DIE_RISK 0.3). Saved with the garden; Undo round puts

@@ -1,10 +1,13 @@
-// Turn-based ecosystem 阶段式生态系统 (owner, 2026-12-11): a gardener comes back now and then, looks at what changed,
-// and decides how to care next. One Garden canvas, three modes:
-//   Care     — the tools are out and time stands still: plan, plant, water, shape with no plant dying meanwhile.
-//   Grow     — the tools are put away and nature takes over: time runs for the chosen step (a day, a week, a month,
-//              or on and on), day by day, with weather the player doesn't choose.
-//   Observe  — time stands still again: what came up, what flowers, what was lost, and the weather it had; then
-//              back to Care. Any time: save the view to the Gallery.
+// Garden flow (owner, 2026-12-11: "Construct → Plant → Grow → Tend → Grow → Tend…"; it replaces Care / Grow /
+// Observe): the player first sees what nature makes of a planting, then decides how to care. One Garden canvas;
+// only the tools of the phase show.
+//   Plant  — a new garden: pick plants and sow (Plant, with Vine; Shape; Select), time stands still; the care tools
+//            and the global sliders wait, so the first round grows under the garden's own conditions.
+//   Grow   — the tools are put away and nature takes over: time runs for the chosen step (a day, a week, a month,
+//            or on and on), day by day, with weather; plants sprout, grow, compete, get hurt and die. Watch only.
+//   Tend   — time stands still: the round's summary, every plant's state (Select), and the care tools (Sun, Water,
+//            Wind, Feed, Clean, Shape, Thin, Prune, and Plant to sow more); the global sliders. Or no care at all:
+//            Grow again straight away. Undo round puts the garden back as it was before the last Grow.
 // Every day of a round runs in a fixed order (see GAME_DESIGN "Turn-based ecosystem"): 1 Weather (rolled here, it
 // sets the day's sun / water / wind on top of the player's), then gardenStore advance(1) — 2 Environment (water
 // runs and dries), 3 Competition (shade, roots, crowding), 4 Survival (stress, wind damage), 5 Growth (the grown
@@ -18,7 +21,7 @@ import { gardenSettled } from "../garden/GardenView";
 import { snapView, useGallery } from "../garden/gallery";
 import { usePlay } from "./playStore";
 
-export type Mode = "care" | "grow" | "observe";
+export type Mode = "plant" | "grow" | "tend";
 const STEPS = [
   { id: "day", days: 1, label: "Next day", perDay: 1.6 },
   { id: "week", days: 7, label: "Next week", perDay: 0.7 },
@@ -75,12 +78,12 @@ function nextDay(): { kind: WeatherKind; k: number; nth: number; of: number } {
 }
 type Weather = ReturnType<typeof nextDay>;
 
-interface Before { plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
+interface Before { phase: Mode; outcome?: Outcome; plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
 export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stripped: number; health: Record<Health, number>; died: Record<string, number>; weather: { day: number; w: Weather }[] }
 interface Round { mode: Mode; step: StepId; stop: boolean; day: number; today?: Weather; before?: Before; outcome?: Outcome }
 
 // kept outside React so the round survives the panels coming and going
-const round: Round = { mode: "care", step: "week", stop: false, day: 0 };
+const round: Round = { mode: "plant", step: "week", stop: false, day: 0 };
 const listeners = new Set<() => void>();
 let version = 0;
 const changed = () => { version++; listeners.forEach((f) => f()); };
@@ -89,9 +92,24 @@ export function useRound(): Round {
   useSyncExternalStore(subscribe, () => version);
   return round;
 }
-/** Grow or Observe: the tools wait. */
+/** Grow: the tools wait. */
 export function useToolsAway(): boolean {
-  return useRound().mode !== "care";
+  return useRound().mode === "grow";
+}
+/** The phase now (Plant on a new garden, Tend once it has grown). */
+export function usePhase(): Mode {
+  return useRound().mode;
+}
+/** Coming into the garden: a garden with plants is tended, an empty one planted (unless a round is on). */
+export function enterGarden() {
+  if (round.mode === "grow") return;
+  const next: Mode = useGarden.getState().plants.length ? "tend" : "plant";
+  if (next !== round.mode) { round.mode = next; changed(); }
+}
+/** Clear all: a new garden starts with Plant. */
+export function newGarden() {
+  Object.assign(round, { mode: "plant", before: undefined, outcome: undefined });
+  changed();
 }
 
 const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
@@ -145,7 +163,7 @@ function outcomeOf(b: Before, weather: Outcome["weather"]): Outcome {
 async function grow(step: StepId) {
   const g = useGarden.getState();
   const st = STEPS.find((x) => x.id === step) ?? STEPS[1];
-  const before: Before = { plants: g.plants, field: copyField(g.field), stress: g.stress, damage: g.damage, steady: g.steady, grewIn: g.grewIn, day: g.day, env: g.env };
+  const before: Before = { phase: round.mode, outcome: round.outcome, plants: g.plants, field: copyField(g.field), stress: g.stress, damage: g.damage, steady: g.steady, grewIn: g.grewIn, day: g.day, env: g.env };
   Object.assign(round, { mode: "grow", step, stop: false, day: g.day, before, outcome: undefined, today: undefined });
   useGarden.setState({ playing: false, selected: [] });
   changed();
@@ -168,23 +186,20 @@ async function grow(step: StepId) {
     useGarden.setState({ env: base, heat: 0 });
   }
   round.outcome = outcomeOf(before, weather);
-  round.mode = "observe";
+  round.mode = "tend";
   round.today = undefined;
   changed();
 }
-/** Back to Care (from Observe). */
-function care() {
-  round.mode = "care";
-  changed();
-}
-/** Put the garden back as it was before the round (Observe). */
+/** Put the garden back as it was before the last Grow (Tend; Plant again if it was the first round). */
 function undoRound() {
   const b = round.before;
   if (!b) return;
   useGarden.setState({ plants: b.plants, field: copyField(b.field), stress: b.stress, damage: b.damage, steady: b.steady, grewIn: b.grewIn, day: b.day, env: b.env, selected: [] });
   round.before = undefined;
   round.outcome = undefined;
-  care();
+  round.mode = b.phase;
+  round.outcome = b.outcome;
+  changed();
 }
 function saveShot() {
   const url = snapView();
@@ -194,38 +209,25 @@ function saveShot() {
 
 function Modes({ mode }: { mode: Mode }) {
   return (
-    <span className="pl-modes" aria-label={`Mode: ${mode}`}>
-      {(["care", "grow", "observe"] as const).map((m) => <i key={m} className={m === mode ? "on" : ""}>{{ care: "Care", grow: "Grow", observe: "Observe" }[m]}</i>)}
+    <span className="pl-modes" aria-label={`Phase: ${mode}`}>
+      {(["plant", "grow", "tend"] as const).map((m) => <i key={m} className={m === mode ? "on" : ""}>{{ plant: "Plant", grow: "Grow", tend: "Tend" }[m]}</i>)}
     </span>
   );
 }
 
-/** The bar at the bottom: Care (pick a step, Grow), Grow (the day and its weather, Stop), Observe (the summary). */
+/** The bar at the bottom: Plant / Tend (pick a step, Grow), Grow (the day and its weather, Stop); in Tend the last
+ *  round's summary sits above it until closed. */
 export function RoundBar({ onGrow }: { onGrow: () => void }) {
   const r = useRound();
   const has = useGarden((s) => s.plants.length > 0 || s.vines.length > 0);
   const [step, setStep] = useState<StepId>(r.step);
   const [saved, setSaved] = useState(0);
+  const [hide, setHide] = useState<Outcome | null>(null);
   // leaving the garden mid-round: stop it at the end of the day
   useEffect(() => () => { if (round.mode === "grow") round.stop = true; }, []);
   useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(0), 1600); return () => clearTimeout(t); }, [saved]);
   const save = () => { saveShot(); setSaved(Date.now()); };
 
-  if (r.mode === "care") {
-    return (
-      <div className="pl-grow">
-        <Modes mode="care" />
-        <div className="pl-grow-spans">
-          {STEPS.map((s) => (
-            <button key={s.id} type="button" className={step === s.id ? "on" : ""} onClick={() => setStep(s.id)}>{s.label}</button>
-          ))}
-        </div>
-        <button type="button" className="pl-grow-go" disabled={!has} onClick={() => { onGrow(); void grow(step); }}
-          title="Put the tools away and let nature take over for this long">▶ Grow</button>
-        <button type="button" onClick={save} title="Save this view to the Gallery">{saved ? "Saved ✓" : "Save to Gallery"}</button>
-      </div>
-    );
-  }
   if (r.mode === "grow") {
     const st = STEPS.find((x) => x.id === r.step) ?? STEPS[1];
     const into = Math.round((r.day - (r.before?.day ?? r.day)));
@@ -239,19 +241,32 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
           </span>
         )}
         {Number.isFinite(st.days) && <span className="pl-grow-meter"><i style={{ width: `${(100 * into) / st.days}%` }} /></span>}
-        <button type="button" onClick={() => { round.stop = true; }}>{Number.isFinite(st.days) ? "Stop" : "Stop and observe"}</button>
+        <button type="button" onClick={() => { round.stop = true; }}>Stop</button>
       </div>
     );
   }
-  const o = r.outcome;
+  const o = r.mode === "tend" ? r.outcome : undefined;
   return (
-    <div className="pl-grow pl-observe">
-      <Modes mode="observe" />
-      {o && <Summary o={o} />}
-      <button type="button" className="pl-grow-go" onClick={care} title="Back to the tools for the next round">Care →</button>
-      <button type="button" onClick={save}>{saved ? "Saved ✓" : "Save to Gallery"}</button>
-      <button type="button" onClick={undoRound} title="Put the garden back as it was before this round">Undo round</button>
-    </div>
+    <>
+      {o && hide !== o && (
+        <div className="pl-round-card">
+          <Summary o={o} />
+          <button type="button" className="pl-round-close" onClick={() => setHide(o)} aria-label="Close the summary">✕</button>
+        </div>
+      )}
+      <div className="pl-grow">
+        <Modes mode={r.mode} />
+        <div className="pl-grow-spans">
+          {STEPS.map((s) => (
+            <button key={s.id} type="button" className={step === s.id ? "on" : ""} onClick={() => setStep(s.id)}>{s.label}</button>
+          ))}
+        </div>
+        <button type="button" className="pl-grow-go" disabled={!has} onClick={() => { onGrow(); void grow(step); }}
+          title={r.mode === "plant" ? "Let nature take over for this long" : "Grow on, with your care or without"}>▶ {r.mode === "plant" ? "Grow" : "Grow again"}</button>
+        <button type="button" onClick={save} title="Save this view to the Gallery">{saved ? "Saved ✓" : "Save to Gallery"}</button>
+        {r.mode === "tend" && r.before && <button type="button" onClick={undoRound} title="Put the garden back as it was before the last Grow">Undo round</button>}
+      </div>
+    </>
   );
 }
 

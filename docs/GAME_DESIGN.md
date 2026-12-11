@@ -258,17 +258,21 @@ to see all of it.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
-## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11; replaces "Set up, then let it grow")
+## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11)
 
-A gardener comes back now and then, looks at what changed and decides how to care next. Three pages: **Construct**
-(make a kind) → **Garden** (the Care → Grow → Observe loop, one canvas) → **Gallery** (saved pictures).
-- **Care** (time stands still): every tool — Plant, Thin, Prune, Select, Clean, Sun, Water, Feed, Wind, Shape, Fill.
-  Nothing dies while the player plans. Pick a step and press Grow.
-- **Grow** (time runs): the tools are put away. Time steps: **Next day / Next week** (default) **/ Next month /
-  Continuous** (on until Stop). The bar shows the day, the day's weather and how far the step is.
-- **Observe** (time stands still): the round's summary — Day from → to, New sprouts, Blooming (and the change),
-  Plant loss, Branches broken, the weather it had — then **Care →** for the next round, **Save to Gallery** or
-  **Undo round** (the garden as it was before the round).
+Flow (owner, 2026-12-11, second pass): **Construct → Plant → Grow → Tend → Grow → Tend…** on one Garden canvas;
+only the phase's tools show. Separate what the player does from what grows on its own: first see what nature makes
+of it, then decide how to care. Pages: Construct, Garden, Gallery.
+- **Plant** (a new garden, time stands still): Plant (with Vine), Shape, Select. The care tools and the global
+  sliders wait, so the first round grows under the garden's own conditions. Fill is gone.
+- **Grow** (time runs): the tools are put away; the player only watches. Steps: Next day / **Next week** (default) /
+  Next month / Continuous (until Stop). Plants sprout, grow, compete and meet weather, damage and death.
+- **Tend** (time stands still): the round's summary in a card (closable): Day from → to, New sprouts, Blooming,
+  Plant loss and its causes, branches broken, leaves lost, Healthy / Recovering / Stressed / Damaged, the weather.
+  Every tool: Plant (sow more), Thin, Prune, Select (each plant's state), Clean, Sun, Water, Feed, Wind, Shape; the
+  global sliders (Environment map); Clear all. **Grow again** at any time, with care or without. **Undo round** puts
+  the garden back as before the last Grow (Plant again after the first). Save to Gallery in Plant and Tend.
+- Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
   decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so

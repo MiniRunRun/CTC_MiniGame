@@ -1073,3 +1073,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-health-row .h-recovering::before { background: #8fc46a; }
 .pl-health-row .h-stressed::before { background: #e0a22a; }
 .pl-health-row .h-damaged::before { background: #b5402a; }
+/* Tend: the last round's summary above the bar (2026-12-11 Plant → Grow → Tend) */
+.pl-round-card { position: absolute; left: 50%; bottom: calc(var(--above-bar) + 48px); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 900px); padding: 8px 8px 8px 14px; background: var(--surface); border-radius: 16px; }
+.pl-round-close { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; cursor: pointer; font: inherit; }
+.pl-round-close:hover { background: var(--picked); }
+.pl-map:disabled { cursor: default; }

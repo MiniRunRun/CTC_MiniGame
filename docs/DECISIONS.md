@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Garden flow: Plant → Grow → Tend
+- Owner: Construct → Plant → Grow → Tend → Grow…; Plant only sows, Grow only watches, Tend views and cares (and
+  sows more), or skips care. Replaces Care / Grow / Observe. Same canvas, tools by phase, no new systems.
+- Agreed details: Shape (and Vine) also in Plant; Fill removed; the global sliders only in Tend; Undo round kept.
+
 ## 2026-12-11 — Survival & Damage: health states and a chance of death
 - Owner's P0.3: Healthy → Stressed → Damaged → Dead, plus Recovering; death from stress, duration, tolerance and
   chance (the log's "environment changes form but doesn't kill" was out of date: stress at 1 already killed, surely).

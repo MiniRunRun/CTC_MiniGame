@@ -25,7 +25,7 @@ import { PROP_TYPES } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
-import { RoundBar, useToolsAway } from "./Rounds";
+import { enterGarden, newGarden, RoundBar, usePhase, useToolsAway } from "./Rounds";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -118,6 +118,8 @@ function PlotMapCanvas({ className }: { className?: string }) {
 }
 function Weather() {
   const [open, setOpen] = useState<"env" | "plots" | null>(null);
+  // the global sliders are care: they open in Tend only (Plant grows under the garden's own conditions)
+  const tending = usePhase() === "tend";
   const [layer, setLayer] = useState<EnvLayer>("water");
   const env = useGarden((s) => s.env);
   const setEnv = useGarden((s) => s.setEnv);
@@ -127,8 +129,8 @@ function Weather() {
   return (
     <div className="pl-weather">
       <div className="pl-maps">
-        <button type="button" className={open === "env" ? "ed-tile pl-map on" : "ed-tile pl-map"} onClick={() => setOpen(open === "env" ? null : "env")}
-          title="Environment map: sun, water and wind across the bed" aria-expanded={open === "env"}>
+        <button type="button" className={open === "env" ? "ed-tile pl-map on" : "ed-tile pl-map"} disabled={!tending} onClick={() => setOpen(open === "env" ? null : "env")}
+          title={tending ? "Environment map: sun, water and wind across the bed" : "Environment map (its sliders open when you tend, after the first Grow)"} aria-expanded={open === "env"}>
           <EnvMapCanvas layer={layer} />
           <b>Environment</b>
         </button>
@@ -143,7 +145,7 @@ function Weather() {
           {showPlots ? "Hide planted areas" : "Show planted areas"}
         </button>
       )}
-      {open === "env" && (
+      {open === "env" && tending && (
         <div className="pl-float pl-editor">
           <EnvMapCanvas layer={layer} className="pl-map-big" />
           <Choice label="Map" value={layer} onChange={(v) => setLayer(v as EnvLayer)}
@@ -434,6 +436,7 @@ function ClearAllButton() {
     const g = useGarden.getState();
     useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
+    newGarden(); // a new garden starts with Plant
   };
   return (
     <button type="button" className={asking ? "pl-clear-all asking" : "pl-clear-all"} disabled={!count} onClick={click}
@@ -795,8 +798,12 @@ export function Botanical() {
   // White background, day light at any hour (owner, 2026-12-09): the real-time sun and dark night are off for now
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
-  // Turn-based ecosystem (Rounds.tsx): Care has the tools; in Grow and Observe they wait
+  // Garden flow (Rounds.tsx): Plant shows the sowing tools, Tend every tool, Grow none
   const growing = useToolsAway();
+  const phase = usePhase();
+  const tools = (phase === "plant" ? ["plant", "prop", "select"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
+  useEffect(() => { enterGarden(); }, []);
+  useEffect(() => { if (tool && !tools.includes(tool)) setTool(null); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
@@ -807,12 +814,12 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {(["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
+          {tools.map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
-          <ClearAllButton />
+          {phase === "tend" && <ClearAllButton />}
         </nav>
         <nav className="pl-tools right">
           {sides.map((s) => (
@@ -834,7 +841,6 @@ export function Botanical() {
           {(tool === "clean" || (tool === "plant" && !vineTab)) && <BrushPanel sow={tool === "plant"} />}
           {tool === "thin" && <ThinPanel />}
           {tool === "prune" && <PrunePanel />}
-          {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
           {tool === "prop" && <PropPanel />}
@@ -843,7 +849,7 @@ export function Botanical() {
         <RoundBar onGrow={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
-        <Tip id="garden" text="Care: sow your flowers and shape their sun, water and soil while time stands still. Then pick a step and Grow: nature takes over, weather and all. Observe what changed, and care again." />
+        <Tip id="garden" text="Plant: sow your flowers. Grow: nature takes over, weather and all, and you watch. Tend: see how each plant is doing and care for it with sun, water, wind, feed and more, or not at all. Then Grow again." />
       </div>
       <GardenTimeline />
     </div>
