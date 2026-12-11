@@ -8,10 +8,9 @@
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
-import { TickTimeline } from "./Construct";
 import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
-import { growUntil, healthOf, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { growUntil, healthOf, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField, sampleField, windAt } from "../garden/envField";
 import { GROUND_HALF } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
@@ -26,6 +25,7 @@ import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
 import { enterGarden, newGarden, RoundBar, usePhase, useToolsAway } from "./Rounds";
+import { backToNow, ForecastBar, useForecasting } from "./Forecast";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -756,15 +756,6 @@ function LightPanel() {
 
 type Side = "species" | "scene" | "light";
 
-/** Bottom timeline: the garden's days; drag or scroll to skip ahead or go back. It stays where it is put: no
- *  playing on by itself (owner, 2026-12-09). */
-function GardenTimeline() {
-  const day = useGarden((s) => s.day);
-  const end = useGarden((s) => timelineEnd(s, 120));
-  const { setDay } = useGarden.getState();
-  return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} />;
-}
-
 export function Botanical() {
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
@@ -799,8 +790,11 @@ export function Botanical() {
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
   // Garden flow (Rounds.tsx): Plant shows the sowing tools, Tend every tool, Grow none
-  const growing = useToolsAway();
+  // a Growth Forecast on view (Forecast.tsx): the tools wait too, and none is in hand
+  const forecasting = useForecasting();
+  const growing = useToolsAway() || forecasting;
   const phase = usePhase();
+  useEffect(() => { if (forecasting) { setTool(null); setSide(null); } }, [forecasting]);
   const tools = (phase === "plant" ? ["plant", "prop", "select"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
   useEffect(() => { enterGarden(); }, []);
   useEffect(() => { if (tool && !tools.includes(tool)) setTool(null); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -846,12 +840,12 @@ export function Botanical() {
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
-        <RoundBar onGrow={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
+        <RoundBar onGrow={() => { backToNow(); setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
         <Tip id="garden" text="Plant: sow your flowers. Grow: nature takes over, weather and all, and you watch. Tend: see how each plant is doing and care for it with sun, water, wind, feed and more, or not at all. Then Grow again." />
       </div>
-      <GardenTimeline />
+      <ForecastBar hidden={phase === "grow"} />
     </div>
   );
 }

@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Growth Forecast replaces the timeline
+- Owner: preview 7 / 30 / 90 days under current conditions, jump between them without touching the real garden,
+  time or history; forecasts are possible outcomes; only Grow advances the simulation.
+- Done by running the real store forward from a kept copy of the garden (one 90-day run, states kept at 7 and 30)
+  with its own copy of the weather, then putting the real state back exactly. No second simulator to keep in step.
+  The autosave writes the real garden meanwhile; the scrubbable timeline (which could not rewind stress, damage or
+  memory and skipped weather going forward) is gone.
+
 ## 2026-12-11 — Garden flow: Plant → Grow → Tend
 - Owner: Construct → Plant → Grow → Tend → Grow…; Plant only sows, Grow only watches, Tend views and cares (and
   sows more), or skips care. Replaces Care / Grow / Observe. Same canvas, tools by phase, no new systems.

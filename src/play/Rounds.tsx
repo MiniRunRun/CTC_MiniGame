@@ -58,24 +58,30 @@ const EVENTS: WeatherKind[] = [
 /** Chance a new spell starts on a calm day (so about a third of the days have weather). */
 const SPELL_START = 0.22;
 interface Spell { kind: WeatherKind; k: number; days: number; left: number }
-let spell: Spell | null = null;
+/** The spell on and its days left; the real garden's, or a forecast's own copy (Forecast.tsx). */
+export interface WeatherState { spell: Spell | null }
+const realWeather: WeatherState = { spell: null };
+/** A copy of the real weather to forecast with (it carries on the spell now on, then rolls its own). */
+export const forecastWeather = (): WeatherState => ({ spell: realWeather.spell && { ...realWeather.spell } });
 const strength = (k: number) => (k < 0.55 ? "light" : k < 0.8 ? "moderate" : "severe");
 /** Today's weather: the spell on, or a new one (or a calm day). */
-function nextDay(): { kind: WeatherKind; k: number; nth: number; of: number } {
-  if (!spell || spell.left <= 0) {
-    spell = null;
+export function nextDay(w: WeatherState = realWeather): { kind: WeatherKind; k: number; nth: number; of: number } {
+  if (!w.spell || w.spell.left <= 0) {
+    w.spell = null;
     if (Math.random() < SPELL_START) {
       let r = Math.random() * EVENTS.reduce((a, e) => a + e.odds, 0);
       const kind = EVENTS.find((e) => (r -= e.odds) < 0) ?? EVENTS[0];
       const k = 0.35 + 0.65 * Math.random();
       const days = Math.round(kind.days[0] + (kind.days[1] - kind.days[0]) * (0.5 * Math.random() + 0.5 * k));
-      spell = { kind, k, days, left: days };
+      w.spell = { kind, k, days, left: days };
     }
   }
-  if (!spell) return { kind: MILD, k: 0, nth: 1, of: 1 };
-  spell.left--;
-  return { kind: spell.kind, k: spell.k, nth: spell.days - spell.left, of: spell.days };
+  if (!w.spell) return { kind: MILD, k: 0, nth: 1, of: 1 };
+  w.spell.left--;
+  return { kind: w.spell.kind, k: w.spell.k, nth: w.spell.days - w.spell.left, of: w.spell.days };
 }
+/** The environment and heat of a day of weather `w` over the player's own `base`. */
+export const weatherEnv = (base: Environment, w: { kind: WeatherKind; k: number }) => ({ env: { ...base, ...w.kind.apply(base, w.k) }, heat: w.kind.heat ? w.k : 0 });
 type Weather = ReturnType<typeof nextDay>;
 
 interface Before { phase: Mode; outcome?: Outcome; plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
@@ -174,7 +180,7 @@ async function grow(step: StepId) {
       // 1 Weather, then 2–6 in gardenStore's day (advance runs it in quarter days)
       const w = nextDay();
       round.today = w;
-      useGarden.setState({ env: { ...base, ...w.kind.apply(base, w.k) }, heat: w.kind.heat ? w.k : 0 });
+      useGarden.setState(weatherEnv(base, w));
       useGarden.getState().advance(1);
       weather.push({ day: Math.floor(useGarden.getState().day), w });
       round.day = useGarden.getState().day;

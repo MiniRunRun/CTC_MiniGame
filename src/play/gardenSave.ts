@@ -11,6 +11,8 @@ const STORAGE = "ctc-player-garden-v1";
 let started = false;
 
 /** Load the saved garden once, then save whenever it changes (at most every 2 s, and when the page closes). */
+/** What gets saved: the garden, or while a forecast is shown, the real garden behind it (Forecast.tsx). */
+export const saveSource: { get: () => ReturnType<typeof useGarden.getState> } = { get: () => useGarden.getState() };
 export function startGardenSave() {
   if (started) return;
   started = true;
@@ -63,7 +65,7 @@ export function startGardenSave() {
   let timer = 0;
   const write = () => {
     timer = 0;
-    const g = useGarden.getState();
+    const g = saveSource.get();
     try {
       localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), damage: Object.fromEntries(Object.entries(g.damage).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), plots: g.plots.map((p) => ({ ...p, outline: p.outline.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]) })), grewIn: Object.fromEntries(Object.entries(g.grewIn).map(([k, m]) => [k, { sun: Math.round(m.sun), water: Math.round(m.water), wx: Math.round(m.wx), wz: Math.round(m.wz), h: m.h && Math.round(m.h * 100) / 100, v: m.v && Math.round(m.v * 100) / 100, l: m.l && Math.round(m.l * 100) / 100, t: m.t && Math.round(m.t * 100) / 100 }])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {

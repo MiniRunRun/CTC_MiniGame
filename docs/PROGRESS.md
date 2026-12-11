@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-11 — Growth Forecast in place of the timeline
+- `src/play/Forecast.tsx` (new): Now / +7 / +30 / +90 days; `showForecast` keeps the real slice (plants, field,
+  stress, damage, steady, grewIn, day, env, heat), works out all three horizons in one run with `forecastWeather()`
+  (Rounds `nextDay` now takes a weather state), shows the picked one (catchUp); `backToNow` restores it; "Another
+  outcome" re-rolls. Forecasts are dropped when the setup changes.
+- gardenSave `saveSource`: the real garden is saved while a forecast shows. Botanical: ForecastBar replaces
+  GardenTimeline (hidden in Grow); tools away and none in hand while forecasting; Grow goes back to Now first.
+- Checked in own tab (12 plants): +90 worked out in ~60 ms, day 726 → 816, "11 plants, 11 blooming …", autosave still
+  at day 726; +7 instant from the same run; Another outcome changed the weather; Now gave back the very same plants,
+  damage, memory, env and day; Grow pressed during a forecast grew the real garden 726.75 → 727.75; no console
+  errors. Not looked at on screen.
+
 ## 2026-12-11 — Garden flow Plant → Grow → Tend; Fill removed
 - Rounds.tsx: phases plant / grow / tend (`usePhase`, `enterGarden`, `newGarden`); Tend shows the round summary as
   a closable card above the bar; "▶ Grow" / "▶ Grow again"; Undo round returns to the phase before the round.

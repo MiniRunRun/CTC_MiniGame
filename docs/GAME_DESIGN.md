@@ -273,6 +273,12 @@ of it, then decide how to care. Pages: Construct, Garden, Gallery.
   global sliders (Environment map); Clear all. **Grow again** at any time, with care or without. **Undo round** puts
   the garden back as before the last Grow (Plant again after the first). Save to Gallery in Plant and Tend.
 - Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
+- **Growth Forecast** (owner, 2026-12-11; replaces the bottom timeline): in Plant and Tend, Now / +7 / +30 / +90
+  days previews how the garden might look under the conditions now, and a line says what it holds (plants,
+  blooming, lost, struggling, the weather it had). It is one possible outcome: the same days as Grow, with weather
+  and chance on a copy, so Grow may bring something else; "Another outcome" rolls again. Jumping between previews
+  never changes the real garden, its day or its history; Now puts it back exactly, and only Grow advances it.
+  While a forecast shows, the tools wait. Change the setup and the forecasts are worked out again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
   decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so
@@ -305,7 +311,7 @@ of it, then decide how to care. Pages: Construct, Garden, Gallery.
 - **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
   the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
 - Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life
-  time-lapse); Continuous takes their place. The bottom timeline stays for looking back.
+  time-lapse); Continuous takes their place. The bottom timeline gave way to the Growth Forecast.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 
