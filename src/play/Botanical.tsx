@@ -224,8 +224,8 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   const sign = brush.sign ?? 1;
   const chan = brush.mode === "irrigate";
   const t = {
-    sun: { title: "Sun brush", hint: "Sunny ground grows lush, shade grows sparse. Tall plants shade the ground behind them (shown in grey).", words: ["More sun", "Shade"], clear: "sun" },
-    water: { title: "Water brush", hint: "Wet ground grows tall, dry ground short. Water seeps out, dries in a week, plants drink it. Channel: a groove it runs along.", words: ["Wetter", "Drier"], clear: "water" },
+    sun: { title: "Sun brush", hint: "Brush a plant: it turns to the light and glows, its petals open and its colors warm. Sun it often and it flowers more, bigger and brighter, facing the sun. Shade takes it back. Tall plants shade the ground behind them (grey).", words: ["More sun", "Shade"], clear: "sun" },
+    water: { title: "Water brush", hint: "Brush a plant: it stands up and its leaves lift and spread. Water it often and it grows bigger: taller, thicker, more branches, new leaves and buds. Drier takes it back. Channel: a groove the water runs along.", words: ["Wetter", "Drier"], clear: "water" },
     // Nutrients (Ecosystem design §3 / §7 Fertilize, 2026-12-10)
     nutr: { title: "Feed", hint: "Rich soil grows more and bigger flowers; plants use it up. Fallen plants left to rot feed it back, swept beds grow poor.", words: ["Fertilize", "Deplete"], clear: "soil" },
   }[which];
@@ -260,7 +260,7 @@ function WindBrushPanel() {
   return (
     <div className="pl-float pl-shape">
       <h2>Wind brush</h2>
-      <p>Drag over the ground: the wind blows the way you draw, and the plants there lean with it.</p>
+      <p>Drag over plants: they sway, turn and lean the way you draw. Wind them often and their stems bend that way for good, and their seed flies further downwind.</p>
       <div className="pl-shape-row">
         <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Blow</button>
         <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Calm</button>

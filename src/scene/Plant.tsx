@@ -90,7 +90,11 @@ function writeCopies(mesh: THREE.InstancedMesh, geometry: THREE.BufferGeometry, 
   geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
   geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
   // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
-  if (tint.some((v) => v !== 0) || mesh.instanceColor) {
+  // Only while there is a free vertex slot (WebGL has 16; the matrix takes 4): a part with many attributes of its own
+  // (Pieces with along / across / organ …) goes without, or its program fails to link ("Too many attributes",
+  // 2026-12-11, seen once Sun care tinted plants that had no tint before).
+  const slots = Object.keys(geometry.attributes).length + 4 + (geometry.getAttribute("aPiece") ? 0 : 1);
+  if ((tint.some((v) => v !== 0) || mesh.instanceColor) && (mesh.instanceColor || slots < 16)) {
     tint.forEach((v, i) => mesh.setColorAt(i, tintRGB(v, tintColor)));
     mesh.instanceColor!.needsUpdate = true;
   }

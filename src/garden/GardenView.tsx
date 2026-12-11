@@ -21,6 +21,7 @@ import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
 import { propMeshes } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
+import { careBloom, careLook, careStep, hump, pulses } from "./care";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
@@ -246,8 +247,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
   const steady = useGarden((s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
-  const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady);
-  const look = useMemo(() => bloomLook(variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom]);
+  // Care (care.ts, 2026-12-11): the Sun, Water and Wind it was brushed with, in steps of 0.1
+  const careKey = JSON.stringify(careStep(p.care) ?? null);
+  const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
+  const look = useMemo(() => bloomLook(variedLook(careLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), care, p.rot), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
@@ -321,19 +325,49 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   });
   // Pointer breeze: the plant leans away from the passing pointer and springs back (see `breeze` below).
   const lean = useRef<THREE.Group>(null);
-  const sway = useRef({ ax: 0, az: 0, vx: 0, vz: 0 });
+  const sway = useRef({ ax: 0, az: 0, vx: 0, vz: 0, tw: 0, vtw: 0, windSeen: 0 });
+  // Care pulses (care.ts): what the Sun / Water / Wind brush does right away. perk = the plant's size and stretch,
+  // glow = a warm (sun) or cool (water) light at its foot.
+  const perk = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
   useFrame((_, dt) => {
     const g = lean.current;
     if (!g) return;
     const st = sway.current;
     const h = Math.min(dt, 0.05);
+    const pl = pulses.get(p.id), now = performance.now();
+    // Sun: rises toward the light and swells a little (slow in, slow out over 2.4 s); Water: stands up straight and
+    // stretches (1.8 s); Wind: a gust that pushes it downwind and turns it about its stem.
+    const sunH = hump(pl?.sun, now, 2400), waterH = hump(pl?.water, now, 1800);
+    const wind = pl?.wind;
+    if (wind && wind.at > st.windSeen) {
+      st.windSeen = wind.at;
+      const l = Math.hypot(wind.x ?? 0, wind.z ?? 0) || 1;
+      st.vx += ((wind.x ?? 0) / l) * 2.6 * wind.k;
+      st.vz += ((wind.z ?? 0) / l) * 2.6 * wind.k;
+      st.vtw += (Math.random() < 0.5 ? -1 : 1) * 3.2 * wind.k;
+    }
+    st.vtw += (-st.tw * 30 - st.vtw * 4) * h;
+    st.tw += st.vtw * h;
+    if (perk.current) {
+      const up = 1 + 0.06 * sunH + 0.08 * waterH, wide = 1 + 0.05 * sunH - 0.015 * waterH;
+      perk.current.scale.set(wide, up, wide);
+    }
+    if (glow.current) {
+      const o = Math.max(sunH * 0.85, waterH * 0.6);
+      glow.current.opacity = o;
+      glow.current.visible = o > 0.01;
+      if (o > 0.01) glow.current.color.set(sunH >= waterH ? "#ffc94a" : "#6fd3ff");
+    }
     const dx = p.x - breeze.x, dz = p.z - breeze.z;
     const d = Math.hypot(dx, dz) || 1e-3;
     const near = breeze.on ? Math.exp(-((d / BREEZE_R) ** 2)) : 0;
     // push away from the pointer, more while it moves, plus along its path
     const push = near * (0.05 + Math.min(1, breeze.gust) * 0.3);
-    const tx = (dx / d) * push + breeze.vx * near * 0.06;
-    const tz = (dz / d) * push + breeze.vz * near * 0.06;
+    // the sun pulse leans it toward the sun; the water pulse holds it upright (pulls the target in)
+    const sunA = (useGarden.getState().env.sunDir * Math.PI) / 180, stand = 1 - 0.8 * waterH;
+    const tx = ((dx / d) * push + breeze.vx * near * 0.06) * stand + Math.cos(sunA) * 0.1 * sunH;
+    const tz = ((dz / d) * push + breeze.vz * near * 0.06) * stand + Math.sin(sunA) * 0.1 * sunH;
     // spring toward the target lean (a little bouncy), stiffness varies a bit per plant
     const k = 38 * clock.rate, damp = 5.5;
     st.vx += ((tx - st.ax) * k - st.vx * damp) * h;
@@ -341,11 +375,12 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     st.ax += st.vx * h;
     st.az += st.vz * h;
     // lean toward +x = turn about z by −angle; toward +z = turn about x by +angle
-    g.rotation.set(Math.max(-0.45, Math.min(0.45, st.az)), 0, -Math.max(-0.45, Math.min(0.45, st.ax)));
+    g.rotation.set(Math.max(-0.45, Math.min(0.45, st.az)), Math.max(-0.6, Math.min(0.6, st.tw)), -Math.max(-0.45, Math.min(0.45, st.ax)));
   });
   return (
     <group position={[p.x, 0, p.z]} userData={{ kind: p.kind }}>
       <group ref={lean}>
+        <group ref={perk}>
         <group
           rotation={[0, p.rot, 0]}
           scale={p.scale}
@@ -364,7 +399,12 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
             ]}
           </PlantClockContext.Provider>
         </group>
+        </group>
       </group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={9}>
+        <circleGeometry args={[0.55 * Math.max(0.6, p.scale), 48]} />
+        <meshBasicMaterial ref={glow} map={glowTexture()} transparent opacity={0} visible={false} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} renderOrder={9}>
         <circleGeometry args={[0.42 * Math.max(0.6, p.scale), 48]} />
         <meshBasicMaterial ref={halo} color={GLOW_GREEN} map={glowTexture()} transparent opacity={0} visible={false} depthTest={false} depthWrite={false} toneMapped={false} />

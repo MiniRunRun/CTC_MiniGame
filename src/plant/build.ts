@@ -403,6 +403,7 @@ function alongRange(g: THREE.BufferGeometry, along: (p: THREE.Vector3) => number
  */
 export function ensureAlong(g: THREE.BufferGeometry, axis: BuildAxis): THREE.BufferGeometry {
   if (g.userData.pieceInstanced) return g; // worked out per corner in the shader (scene/pieceInstances.ts)
+  if (!g.getAttribute("position")) return g; // an empty part (not grown yet)
   ensureAcross(g, axis);
   if (g.getAttribute("aAlong")) return g;
   const along = alongFn(axis);
@@ -436,6 +437,8 @@ function ensureAcross(g: THREE.BufferGeometry, axis: BuildAxis) {
 
 /** Rebuilds `source` as pieces or a fused blob (only call when spec.mode isn't "smooth"). */
 export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THREE.BufferGeometry {
+  // nothing to rebuild: a part not grown yet is an empty geometry (layout.ts), e.g. a seedling's flowers
+  if (!source.getAttribute("position")) return source;
   const along = alongFn(input.axis);
   const { lo, span } = alongRange(source, along);
   const pieces = placePieces(source, input, span);

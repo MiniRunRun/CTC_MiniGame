@@ -389,6 +389,18 @@ Below them, when the garden has shapes: **Shapes | Hidden** (2026-12-10). Hidden
 the picture (and their shadows), leaving the vines grown on them as if on nothing; the Shape tool still shows them
 while in hand. A view setting, not saved.
 
+### Care with Sun, Water and Wind / 照料 (2026-12-11, `garden/care.ts`)
+Brushing a plant with Sun, Water or Wind answers right away and also shapes it for good. Care is what the plant
+received, kept with it (saved with the garden); Shade / Drier take Sun / Water care back.
+
+| Tool | Right away (pulse, slow in / slow out) | Over its life (care, in steps of 0.1) |
+| --- | --- | --- |
+| Sun | turns toward the sun and swells a little in a warm glow (2.4 s); petals open, colors brighten | flowers up to 1.3× bigger and opened wider, more of them, warmer and brighter color, heads and stem toward the sun, better bloom (poor bloomers can be brought round) |
+| Water | stands up straight and stretches in a cool glow (1.8 s); leaves lift and spread | bigger plant: taller, thicker, leaves up to 1.28×, more branches, leaves and buds |
+| Wind | a gust: sways downwind and twists about its stem, springing back | stem bent downwind for good (up to 26°); its seed is carried further that way |
+
+About a dozen dabs right over a plant give the full effect. Each 0.1 step lays the plant out again.
+
 ### 8. Life cycle and visual system / 生命周期与视觉
 **Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
 Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your

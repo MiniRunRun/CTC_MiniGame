@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-11 — Sun, Water and Wind care: right away and for good
+- New `src/garden/care.ts`: `Care` per plant (sun / water −1…1, wind 0…1 plus its direction), `addCare`, `careLook`
+  (flowers, openness past 1, vigor, leaves, height, thickness, tint / warmth, lean toward the sun and downwind),
+  `careBloom`, `careSeed`, and `pulses` (latest brush pulse per plant, read every frame).
+- gardenStore: `GardenPlant.care`; Sun / Water / Wind (comb) brush dabs give care to the standing plants under the
+  brush (falloff from the centre) and fire a pulse. Self-sowing: wind care carries seed further downwind.
+- GardenView: careLook after nutrients; careBloom adds to the bloom. Pulses: Sun swells it and leans it to the sun in a
+  gold glow, Water stretches it upright in a blue glow, Wind kicks the sway and twists it (new twist spring).
+- Brush panel texts describe the new effects.
+- Fixes: empty parts (a seedling's flowers) crashed Pieces rebuilds (`buildPart` / `ensureAlong` now skip empty
+  geometry; came with Seedling only). A per-copy tint could push a Pieces part past WebGL's 16 vertex attributes
+  ("Too many attributes"); the tint is now skipped when no slot is free.
+- Checked in own tab (owner's garden, day 96): 78 plants given care, 333 programs all link, no new console errors;
+  the pulse scale rises to 1.06 and settles back. Not looked at on screen.
+
 ## 2026-12-10 — Seedling only: the grown plant is found in the garden
 - New `src/play/reveal.ts`: `useReveal` (on by default), `seedlingDays` (shown at germinate + vegetative × 0.2,
   timeline capped at × 0.24), `asSeedling` (grown to that day, with the garden's Styling share then).

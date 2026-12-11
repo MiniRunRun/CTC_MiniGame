@@ -30,6 +30,15 @@ triangles, less than the avocado tree (≈ 23 000).
 **Alternatives considered:** separate hand-built palm / banana meshes (no sliders, no growth stages); putting the
 big leaves on the existing Rosette / Crown arrangement only (no bunches: bananas need a hanging bunch).
 
+## 2026-12-11 — Care is kept by the plant, pulses are transforms
+**Choice:** brushing a plant stores care on the plant itself (no wear-off), and the look follows it in steps of 0.1.
+The instant answer uses only the plant's group (scale, lean, twist) and a glow at its foot, so it runs every frame
+without laying the plant out again; petals opening and colors come with the next care step.
+**Why:** owner, 2026-12-11: Sun / Water / Wind felt one-sided; each should answer right away and shape the plant over
+time. "Set up, then let it grow" (2026-12-10): care given stays, like the painted ground.
+**Alternatives considered:** care that wears off (asks for constant upkeep); animating openness every frame (a full
+layout per frame per plant, too slow).
+
 ## 2026-12-10 — Construct shows only the seedling
 **Choice:** a view setting, not a change to the plant: specs and saving are untouched; every place outside the garden
 shows `asSeedling(spec)`. On by default; "Show grown" turns it off for design work.

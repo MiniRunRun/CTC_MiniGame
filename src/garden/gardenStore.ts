@@ -18,6 +18,7 @@ import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropTyp
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
 import { rootsOf, spreadOf } from "../plant/roots";
+import { addCare, careSeed, pulse, type Care } from "./care";
 
 export interface GardenPlant {
   id: number;
@@ -41,6 +42,8 @@ export interface GardenPlant {
   wild?: boolean;
   /** When it was sown by hand (ms): it grows in on screen over a few seconds (GardenView), as a drawn vine does. */
   born?: number;
+  /** Sun, Water and Wind it has been given with the brushes (care.ts): shapes it for good. */
+  care?: Care;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
 }
@@ -374,14 +377,16 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
       if (b.mode !== "sun" && b.mode !== "water" && b.mode !== "nutr") return s;
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
-      return { field: { ...s.field, v: s.field.v + 1 } };
+      const plants = b.mode === "nutr" ? s.plants : careUnder(s, x, z, b.mode, (b.sign ?? 1) * ((b.strength ?? 0.5) / 0.5));
+      return { field: { ...s.field, v: s.field.v + 1 }, ...(plants === s.plants ? {} : { plants }) };
     }),
   paintWindAt: (x, z, dx, dz) =>
     set((s) => {
       const b = s.brush;
       // Comb: toward the stroke at the brush strength (100 % = a full Wind slider); Calm: combs it out
       paintWind(s.field, x, z, b.radius, dx, dz, (b.sign ?? 1) > 0 ? (b.strength ?? 0.5) * 100 : 0);
-      return { field: { ...s.field, v: s.field.v + 1 } };
+      const plants = (b.sign ?? 1) > 0 ? careUnder(s, x, z, "wind", (b.strength ?? 0.5) / 0.5, { x: dx, z: dz }) : s.plants;
+      return { field: { ...s.field, v: s.field.v + 1 }, ...(plants === s.plants ? {} : { plants }) };
     }),
   clearField: (which) =>
     set((s) => {
@@ -588,6 +593,22 @@ export const useGarden = create<GardenState>((set, get) => ({
     }
   },
 }));
+
+/** Care (care.ts): the standing plants under a dab of the Sun / Water / Wind brush take some in, and answer at once
+ *  (pulse). The plants array changes only if one was reached. */
+function careUnder(s: GardenState, x: number, z: number, which: "sun" | "water" | "wind", k: number, dir?: { x: number; z: number }): GardenPlant[] {
+  const r = s.brush.radius;
+  let hit = false;
+  const out = s.plants.map((p) => {
+    const d2 = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (d2 > r * r || p.sowDay > s.day || p.pulled !== undefined || !isAlive(s, p, s.day)) return p;
+    const f = 1 - d2 / (r * r); // full at the centre, none at the rim
+    hit = true;
+    pulse(p.id, which, f * Math.min(1.5, Math.abs(k)), dir);
+    return { ...p, care: addCare(p.care, which, f * k, dir) };
+  });
+  return hit ? out : s.plants;
+}
 
 /** One step of garden time (tick / advance): plants settle, and every quarter day water runs, seeds sow, the soil
  *  and the plants' stress move on. */
@@ -837,8 +858,11 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
     for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
       const r = gap * (how.reach[0] + Math.random() * (how.reach[1] - how.reach[0]));
       // carried downwind: the stronger the wind, the more of them land on its lee side, and further
-      const a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
-      const far = how.downwind ? 1 + 0.6 * blow : 1;
+      let a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
+      let far = how.downwind ? 1 + 0.6 * blow : 1;
+      // Wind care (care.ts): a plant combed by the wind throws its seed further, that way
+      const carried = careSeed(parent.care);
+      if (carried && Math.random() < 0.5 + 0.4 * carried.far) { far *= 1 + carried.far; a = carried.dir + (Math.random() - 0.5) * 0.9; }
       const x = parent.x + Math.cos(a) * r * far, z = parent.z + Math.sin(a) * r * far;
       if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
       // offsets grow in a clump, closer than seed would
