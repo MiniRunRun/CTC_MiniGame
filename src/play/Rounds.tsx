@@ -11,7 +11,7 @@
 // form, growth memory), 6 Life cycle (flowering, decline, death) — and 7 Visual (the view catches up before the
 // next day). A week is seven such days, never a jump to the end.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { isAlive, isBlooming, sproutDay, useGarden, type GardenPlant, type GrewIn } from "../garden/gardenStore";
+import { isAlive, isBlooming, sproutDay, useGarden, WILT_FROM, type GardenPlant, type GrewIn } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 import type { Environment } from "../plant/environment";
 import { gardenSettled } from "../garden/GardenView";
@@ -27,24 +27,56 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
-// ── Weather: one event a day, on top of the player's own sun / water / wind (which come back after the round).
-interface Weather { id: string; label: string; icon: string; odds: number; apply: (e: Environment) => Partial<Environment> }
-const clamp = (v: number) => Math.max(0, Math.min(100, v));
-const WEATHER: Weather[] = [
-  { id: "mild", label: "Mild", icon: "⛅", odds: 0.45, apply: () => ({}) },
-  { id: "rain", label: "Rain", icon: "🌧", odds: 0.2, apply: (e) => ({ water: clamp(e.water + 30), sun: clamp(e.sun - 15) }) },
-  { id: "cloud", label: "Overcast", icon: "☁", odds: 0.13, apply: (e) => ({ sun: clamp(e.sun - 30) }) },
-  { id: "heat", label: "Heat", icon: "☀", odds: 0.12, apply: (e) => ({ sun: clamp(e.sun + 30), water: clamp(e.water - 25) }) },
-  { id: "wind", label: "Strong wind", icon: "🌬", odds: 0.1, apply: (e) => ({ wind: Math.max(85, clamp(e.wind + 40)) }) },
-];
-function rollWeather(): Weather {
-  let r = Math.random();
-  for (const w of WEATHER) { if ((r -= w.odds) < 0) return w; }
-  return WEATHER[0];
+// ── Weather (owner, 2026-12-11 "P0.2 Chance & Weather"): natural events the player doesn't control, only in Grow.
+// Each comes as a spell with its own strength (0.35 – 1) and length (days), and a chance to start on a calm day; it
+// changes the day's sun / water / wind on top of the player's own (which come back after the round), and a spell
+// can run on into the next round. What it does to a plant comes from that plant's own needs (gardenStore stressOf):
+// a heatwave scorches only past the sun it bears, heavy rain drowns only those that want it dry, wind snaps stiff
+// branches and spares flexible stems.
+interface WeatherKind {
+  id: string; label: string; icon: string;
+  /** how often it is picked when a spell starts */
+  odds: number;
+  /** its length in days, shortest – longest (stronger spells last longer) */
+  days: [number, number];
+  apply: (e: Environment, k: number) => Partial<Environment>;
+  heat?: boolean;
 }
+const clamp = (v: number) => Math.max(0, Math.min(100, v));
+const MILD: WeatherKind = { id: "mild", label: "Mild", icon: "⛅", odds: 0, days: [1, 1], apply: () => ({}) };
+const EVENTS: WeatherKind[] = [
+  { id: "gentle", label: "Gentle rain", icon: "🌦", odds: 0.26, days: [1, 3], apply: (e, k) => ({ water: clamp(e.water + 8 + 12 * k), sun: clamp(e.sun - 8) }) },
+  { id: "cloudy", label: "Cloudy days", icon: "☁", odds: 0.2, days: [2, 5], apply: (e, k) => ({ sun: clamp(e.sun - 20 - 25 * k) }) },
+  { id: "heavy", label: "Heavy rain", icon: "🌧", odds: 0.14, days: [1, 3], apply: (e, k) => ({ water: clamp(Math.max(e.water + 25, 70 + 30 * k)), sun: clamp(e.sun - 25) }) },
+  { id: "heat", label: "Heatwave", icon: "🔥", odds: 0.14, days: [2, 6], heat: true, apply: (e, k) => ({ sun: clamp(e.sun + 15 + 25 * k), water: clamp(e.water - 20 - 25 * k) }) },
+  { id: "wind", label: "Strong wind", icon: "🌬", odds: 0.14, days: [1, 2], apply: (e, k) => ({ wind: clamp(Math.max(e.wind + 30, 65 + 35 * k)) }) },
+  { id: "drought", label: "Drought", icon: "🏜", odds: 0.12, days: [5, 12], apply: (e, k) => ({ water: clamp(e.water - 30 - 35 * k), sun: clamp(e.sun + 8 * k) }) },
+];
+/** Chance a new spell starts on a calm day (so about a third of the days have weather). */
+const SPELL_START = 0.22;
+interface Spell { kind: WeatherKind; k: number; days: number; left: number }
+let spell: Spell | null = null;
+const strength = (k: number) => (k < 0.55 ? "light" : k < 0.8 ? "moderate" : "severe");
+/** Today's weather: the spell on, or a new one (or a calm day). */
+function nextDay(): { kind: WeatherKind; k: number; nth: number; of: number } {
+  if (!spell || spell.left <= 0) {
+    spell = null;
+    if (Math.random() < SPELL_START) {
+      let r = Math.random() * EVENTS.reduce((a, e) => a + e.odds, 0);
+      const kind = EVENTS.find((e) => (r -= e.odds) < 0) ?? EVENTS[0];
+      const k = 0.35 + 0.65 * Math.random();
+      const days = Math.round(kind.days[0] + (kind.days[1] - kind.days[0]) * (0.5 * Math.random() + 0.5 * k));
+      spell = { kind, k, days, left: days };
+    }
+  }
+  if (!spell) return { kind: MILD, k: 0, nth: 1, of: 1 };
+  spell.left--;
+  return { kind: spell.kind, k: spell.k, nth: spell.days - spell.left, of: spell.days };
+}
+type Weather = ReturnType<typeof nextDay>;
 
 interface Before { plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
-export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; weather: { day: number; w: Weather }[] }
+export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stressed: number; weather: { day: number; w: Weather }[] }
 interface Round { mode: Mode; step: StepId; stop: boolean; day: number; today?: Weather; before?: Before; outcome?: Outcome }
 
 // kept outside React so the round survives the panels coming and going
@@ -91,6 +123,7 @@ function outcomeOf(b: Before, weather: Outcome["weather"]): Outcome {
     // alive when the round began, gone now (not pulled by the player: that happens in Care)
     lost: b.plants.filter((p) => { const q = byId.get(p.id); return isAlive(s, p, from) && q && q.pulled === undefined && !isAlive(s, q, to); }).length,
     broken: Math.max(0, sum(s.plants) - sum(b.plants)),
+    stressed: s.plants.filter((p) => isAlive(s, p, to) && (s.stress[p.id] ?? 0) >= WILT_FROM).length,
   };
 }
 
@@ -106,9 +139,9 @@ async function grow(step: StepId) {
   try {
     for (let k = 0; k < st.days && !round.stop; k++) {
       // 1 Weather, then 2–6 in gardenStore's day (advance runs it in quarter days)
-      const w = rollWeather();
+      const w = nextDay();
       round.today = w;
-      useGarden.setState({ env: { ...base, ...w.apply(base) } });
+      useGarden.setState({ env: { ...base, ...w.kind.apply(base, w.k) }, heat: w.kind.heat ? w.k : 0 });
       useGarden.getState().advance(1);
       weather.push({ day: Math.floor(useGarden.getState().day), w });
       round.day = useGarden.getState().day;
@@ -117,7 +150,7 @@ async function grow(step: StepId) {
       if (usePlay.getState().screen !== "garden") round.stop = true;
     }
   } finally {
-    useGarden.setState({ env: base });
+    useGarden.setState({ env: base, heat: 0 });
   }
   round.outcome = outcomeOf(before, weather);
   round.mode = "observe";
@@ -185,7 +218,11 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
       <div className="pl-grow">
         <Modes mode="grow" />
         <span className="pl-grow-note">Day {Math.floor(r.day)}{Number.isFinite(st.days) ? ` · ${into} of ${st.days}` : ""}</span>
-        {r.today && <span className={r.today.id === "mild" ? "pl-weather-now" : "pl-weather-now event"}>{r.today.icon} {r.today.label}</span>}
+        {r.today && (
+          <span className={r.today.kind === MILD ? "pl-weather-now" : "pl-weather-now event"}>
+            {r.today.kind.icon} {r.today.kind.label}{r.today.kind !== MILD && ` · ${strength(r.today.k)}${r.today.of > 1 ? ` · day ${r.today.nth} of ${r.today.of}` : ""}`}
+          </span>
+        )}
         {Number.isFinite(st.days) && <span className="pl-grow-meter"><i style={{ width: `${(100 * into) / st.days}%` }} /></span>}
         <button type="button" onClick={() => { round.stop = true; }}>{Number.isFinite(st.days) ? "Stop" : "Stop and observe"}</button>
       </div>
@@ -205,7 +242,14 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
 
 function Summary({ o }: { o: Outcome }) {
   const days = Math.round(o.to - o.from);
-  const events = WEATHER.filter((w) => w.id !== "mild").map((w) => ({ w, n: o.weather.filter((x) => x.w.id === w.id).length })).filter((e) => e.n);
+  // each spell once: its kind, strength and the days of it this round
+  const spells: { w: Weather; n: number }[] = [];
+  o.weather.forEach((x, i) => {
+    if (x.w.kind === MILD) return;
+    const prev = o.weather[i - 1]?.w;
+    if (prev && prev.kind === x.w.kind && prev.k === x.w.k && x.w.nth > 1) spells[spells.length - 1].n++;
+    else spells.push({ w: x.w, n: 1 });
+  });
   const bloomDelta = o.blooming - o.bloomingBefore;
   return (
     <span className="pl-summary">
@@ -214,8 +258,9 @@ function Summary({ o }: { o: Outcome }) {
       <span className="pl-stat"><b>{o.blooming}</b> Blooming{bloomDelta ? ` (${bloomDelta > 0 ? "+" : ""}${bloomDelta})` : ""}</span>
       <span className={o.lost ? "pl-stat bad" : "pl-stat"}><b>−{o.lost}</b> Plant loss</span>
       {o.broken > 0 && <span className="pl-stat bad"><b>{o.broken}</b> Branches broken</span>}
-      <span className="pl-stat weather" title={o.weather.map((x) => `Day ${x.day}: ${x.w.label}`).join("\n")}>
-        {events.length ? events.map((e) => `${e.w.icon} ${e.w.label}${e.n > 1 ? ` ×${e.n}` : ""}`).join(" · ") : "⛅ Mild weather"}
+      {o.stressed > 0 && <span className="pl-stat bad"><b>{o.stressed}</b> Struggling</span>}
+      <span className="pl-stat weather" title={o.weather.map((x) => `Day ${x.day}: ${x.w.kind.label}${x.w.kind !== MILD ? ` (${strength(x.w.k)})` : ""}`).join("\n")}>
+        {spells.length ? spells.map((e) => `${e.w.kind.icon} ${strength(e.w.k)} ${e.w.kind.label.toLowerCase()}${e.n > 1 ? ` (${e.n} days)` : ""}`).join(" · ") : "⛅ Mild weather"}
       </span>
     </span>
   );

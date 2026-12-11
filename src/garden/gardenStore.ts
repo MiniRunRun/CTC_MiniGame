@@ -202,6 +202,8 @@ interface GardenState {
   showPlots: boolean;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
+  /** A heatwave's strength today (0 none – 1 severe; Rounds weather, 2026-12-11): sun past what a plant bears scorches it. */
+  heat: number;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -442,6 +444,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   plots: [],
   showPlots: true,
   canDie: true,
+  heat: 0,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
   toggleMix: (spec, name, id) =>
@@ -1090,10 +1093,10 @@ export const STEADY_HARDY = 0.5;
 export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
-export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
+export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept" | "Scorched";
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
-export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
+export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day"> & { heat?: number }, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
   const kind = s.kinds[p.kind];
   if (!kind) return { total: 0, causes: [] };
   const needs = needsInfo(kind).needs;
@@ -1113,6 +1116,8 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
     ["Hungry", Math.max(0, Math.min(1, (25 - nutr) / 25))],
     ["Crowded", Math.max(0, Math.min(1, (crowd - 0.8) / 0.8))],
     ["Windswept", 1 - windFit(needs.wind, wind)],
+    // heat damage, only in a heatwave: from 15 below the most sun it bears, full at 25 past it (sun lovers bear more)
+    ["Scorched", (s.heat ?? 0) * Math.max(0, Math.min(1, (sun - needs.sun[2] + 15) / 40))],
   ];
   const bad = causes.filter((c) => c[1] > 0.02).sort((a, b) => b[1] - a[1]);
   return { total: bad.reduce((a, c) => a + c[1], 0), causes: bad };

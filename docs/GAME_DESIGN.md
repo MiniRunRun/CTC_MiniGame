@@ -273,9 +273,22 @@ A gardener comes back now and then, looks at what changed and decides how to car
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
   decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so
   weather, growth history and care all stay in the plants.
-- **Weather** (chance, in Grow only, never while the player works): one event a day on top of the player's own
-  sun / water / wind, which come back after the round — Mild 45 %, Rain 20 % (water +30, sun −15), Overcast 13 %
-  (sun −30), Heat 12 % (sun +30, water −25), Strong wind 10 % (wind ≥ 85). The player can't know the outcome ahead.
+- **Weather** (chance, in Grow only, never while the player works; owner's P0.2, 2026-12-11): spells of six
+  events, each with a random strength (light / moderate / severe), length and frequency, on top of the player's own
+  sun / water / wind (back after the round). On a calm day a spell starts with chance 0.22; a spell can run on into
+  the next round.
+
+  | Event | Picked | Days | Effect (k = strength 0.35 – 1) |
+  |---|---|---|---|
+  | Gentle rain | 26 % | 1 – 3 | water +8–20, sun −8 |
+  | Cloudy days | 20 % | 2 – 5 | sun −20–45 |
+  | Heavy rain | 14 % | 1 – 3 | water to 70–100 (at least +25), sun −25 |
+  | Heatwave | 14 % | 2 – 6 | sun +15–40, water −20–45, heat damage (Scorched) |
+  | Strong wind | 14 % | 1 – 2 | wind to 65–100 (at least +30): snaps stiff branches |
+  | Drought | 12 % | 5 – 12 | water −30–65, sun +k·8 |
+
+  What it does depends on each plant's own tolerance (its needs): Scorched counts only from 15 below the most sun it
+  bears; heavy rain drowns the ones that want it dry; wind snaps stiff stems and spares flexible ones.
 - **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
   the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
 - Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Weather spells: six events with strength, length and frequency
+- Rounds.tsx: `EVENTS` (Gentle rain, Cloudy days, Heavy rain, Heatwave, Strong wind, Drought), `nextDay()` spells
+  (SPELL_START 0.22, strength 0.35–1, length from its range, longer when stronger; runs on across rounds). Grow bar
+  reads e.g. "🔥 Heatwave · moderate · day 2 of 5"; Observe lists each spell with strength and days, and a
+  "Struggling" count (alive, stress ≥ WILT_FROM).
+- gardenStore: `heat` (0 – 1) and the "Scorched" stress cause.
+- Checked in own tab: Scorched 0 without heat and 0.38–0.40 in a severe heatwave at sun 95 for four kinds; a week
+  round showed Mild, Gentle rain day 1–2 of 2, Heatwave day 1–2 of 5, and Observe "🌦 moderate gentle rain (2 days)
+  · 🔥 moderate heatwave (2 days)"; heat back to 0 after; no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Turn-based ecosystem (Care → Grow → Observe) and a Gallery
 - `src/play/Rounds.tsx` (new): the round loop and its bottom bar (mode strip Care / Grow / Observe; steps; Grow;
   Stop; the Observe summary with Care →, Save to Gallery, Undo round). Weather table and the daily order there.

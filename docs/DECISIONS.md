@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Weather as spells with strength, length and frequency
+- Owner's P0.2: Heatwave, Drought, Heavy rain, Strong wind, Cloudy days, Gentle rain, each with random strength,
+  duration and frequency; plants answer by their own tolerance.
+- Spells (Rounds.tsx) replace the one-day events; they change the day's environment only, so every effect goes
+  through the existing stress / memory / snap model and each kind's needs. New stress cause "Scorched", only while
+  a heatwave is on (`gardenStore heat`), so ordinary sunny gardens don't change.
+- Not done: leaves blown off by wind (only branches snap).
+
 ## 2026-12-11 — Turn-based ecosystem: Care, Grow, Observe
 - Owner's pasted design: instead of everything running at once, a loop on one Garden canvas — Care (tools, time
   paused) → Grow (tools away, time runs a chosen step with weather) → Observe (time paused, summary) → Care.
