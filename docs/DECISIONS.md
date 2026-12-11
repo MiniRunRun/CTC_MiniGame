@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Ordinary sun shows the Construct look; at most 40 dead stand
+- Owner: "why do these flowers all look different from what I constructed — all dry grass". Cause: Styling "With
+  sun" (the default) gave a share only for sun painted or above 50, so at the default Sun 50 every plant stayed
+  plain (beige, desaturated) even in full bloom. Now the share is the light where the plant stands out of 50 (+ Sun
+  care): ordinary sun = the whole look, shade or dull light = plainer.
+- Owner's cap on dry plants: the 40 that died last stand dry; older ones fall over and lie as litter (cheap); both
+  stay until Clean.
+
 ## 2026-12-11 — No numbers in the loop; the withered stay until cleaned
 - Owner: remove the forecast bar and the round's numbers card ("too much unexplained data"); Grow is to see the
   garden in full bloom with some withered ones, then prune / clean; the withered are never taken away by themselves.

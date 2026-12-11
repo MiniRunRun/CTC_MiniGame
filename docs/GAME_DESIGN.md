@@ -275,7 +275,7 @@ to the garden's full bloom; there they tend (clear, thin, care, sow more) and gr
   Shape, Plant to sow more; or no care. No numbers panel (owner, 2026-12-11: too much unexplained data); Select
   still tells one plant's state. Undo round, Save to Gallery.
 - **Withered stays** (owner, 2026-12-11): a plant that dies (age or harm) dries and stays standing where it was,
-  never dissolving away; a pulled plant lies on the ground. Both stay until the player cleans them (they still give
+  never dissolving away (the 40 that died last stand; older ones fall over and lie as litter); a pulled plant lies on the ground. Both stay until the player cleans them (they still give
   their nutrients back to the soil over ROT_DAYS). The forecast bar is gone.
 - Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,

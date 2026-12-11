@@ -72,7 +72,7 @@ export default function Litter() {
   const day = useGarden((s) => Math.floor(s.day * 4) / 4);
   const pieces = useMemo(() => {
     const out: Piece[] = [];
-    const st = { kinds, env };
+    const st = { kinds, env, plants };
     for (const p of plants) if (isLitter(st, p, day)) piecesOf(p, kinds[p.kind], env, day, out);
     return out;
   }, [plants, kinds, env, day]);

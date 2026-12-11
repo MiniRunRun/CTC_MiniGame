@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Flowers show their Construct look in ordinary sun; dry plants capped at 40 standing
+- GardenView `sunK` = (garden Sun + painted sun − shade) / 50 + Sun care (was: only painted sun and Sun above 50,
+  so the default garden was all plain). Scene's "With sun" text says so.
+- gardenStore `DRY_STANDING` 40 and `standingDead` (cached per plants and quarter day): the newest dead stand
+  (`isDryRemains`), older dead lie as litter (`isLitter` takes the plants); soil return from any uncleaned remains.
+  Litter.tsx passes the plants.
+- Checked in own tab with the owner's six flowers at Sun 50: Grow reached a bloom (14 in flower); 60 dead added: 40
+  standing, 20 as litter (the oldest), Clean took an old one; no console errors. The look itself was not seen (the
+  background tab doesn't draw); please check on screen.
+
 ## 2026-12-11 — Clear all also clears the planted areas and rows
 - Botanical ClearAllButton now empties `plots` (and the stress, damage, steadiness and memory maps) with the plants;
   it set its own state and had missed them (the store's `clear` already did).

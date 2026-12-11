@@ -311,10 +311,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
   // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
   const share = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
-  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER):
-  // the Sun brush's care counts most, then sun painted where it stands and the garden's Sun above 50. Steps of 0.1.
+  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER).
+  // The light where it stands (the garden's Sun, painted sun, less the shade of its neighbours) out of 50, plus the
+  // Sun brush's care: in ordinary sun (50) a flowering plant wears its whole Construct look; in shade or dull light
+  // it stays plainer. (Before, only sun above 50 or painted counted, so a garden at the default 50 stayed all plain:
+  // owner, 2026-12-11, "why don't these flowers look like what I constructed, all dry grass".) Steps of 0.1.
   const sunK = useGarden((s) => (!s.styleSun ? undefined
-    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + Math.max(0, localSun) / 60 + Math.max(0, s.env.sun - 50) / 80)) * 10) / 10));
+    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + (s.env.sun + localSun) / 50)) * 10) / 10));
   const styled = `${share}|${sunK ?? "-"}`;
   // Drought curl (2026-12-11): how dry it stands, from the look's leaf droop (water, crowding, Drier care), in
   // steps of 0.5 so plants of a kind share a few leaf materials.
