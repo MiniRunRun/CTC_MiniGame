@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Let it grow calculates ahead and plays keyframes
+**Choice:** Let it grow advances the garden without drawing, takes 12 / 18 / 24 keyframes (season / year / 3 years)
+once every plant has caught up, then plays them as a cross-fading time-lapse (0.55 s a frame) and ends on the live
+garden. The camera is locked while frames are taken.
+**Why:** owner, 2026-12-10: "Let it grow is very laggy, is there an alternative?" → "Calculate, then frames". Live,
+every plant rebuilt as it grew (3–4 frames a second); the calculation alone is cheap.
+**Alternatives considered:** only the final image (no growth seen); a lower-quality live run (still slow with many
+plants); updating plants less often (choppy).
+
 ## 2026-12-10 — Water competition by root overlap
 **Choice:** `waterTakenMap` (gardenStore): for each pair of standing plants closer than 0.6 × (roots A + roots B),
 each takes 6 × overlap × the other's growth from the other's water; at most 30 a plant; whole numbers, cached per

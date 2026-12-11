@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-10 — Let it grow: calculate, then frames
+- Let it grow no longer draws the garden live. The store plays days at once (`advance`, the same quarter-day steps
+  as ticks); at even steps the plants catch up at once (GardenView `catchUp`: no frame budget, every waiting plant
+  built), and when `gardenSettled()` the view is saved as a JPEG keyframe. The view is locked meanwhile. The
+  newest keyframe covers the canvas while it calculates (the plants jumping ahead aren't seen). Then the keyframes
+  play as a cross-fading time-lapse and it ends on the live garden.
+- Bar: "Growing · day N of M" with a meter and Cancel; then "Day N of M" with Skip; at the end Save image, Replay,
+  Grow on, Back to setup, Keep. The keyframes sit inside the canvas's own box, so the panels stay above them.
+- Checked in the owner's garden (own tab, day moved to 1830 in the tab only): A season calculated in ~5 s, a year in
+  ~3–26 s depending on how many plants stand (background tab, throttled); playback, Skip, Replay, Cancel and Back to
+  setup work; no console errors.
+- Noticed: the owner's saved garden is at day 0 with plants sown around day 1770–1813, so nothing stands until the
+  timeline reaches them.
+
 ## 2026-12-10 — Plants share water again
 - Painted water lasts, so competition for it is now sharing: where two plants' roots cross (within 0.6 × their
   roots together), each grown neighbour takes up to 6 of the plant's water (0 – 100), 30 at most. Used in stress

@@ -70,9 +70,19 @@ function BreezeDecay() {
 // 2. New plants aren't all built in the frame they're sown (a dab sows several): each waits in BUILD_QUEUE, and one
 //    is let in per frame (two while a long line is waiting, e.g. a garden loading).
 const BUILD_QUEUE: (() => void)[] = [];
+/** Let it grow calculates ahead and takes keyframes (play/GrowRun.tsx): while `on`, every plant catches up at once
+ *  (no frame budget, every waiting plant built), since nobody watches those frames. */
+export const catchUp = { on: false };
+/** Every plant drawn at the garden's day and none waiting to be built (a keyframe can be taken). */
+export function gardenSettled(): boolean {
+  if (BUILD_QUEUE.length) return false;
+  const day = useGarden.getState().day;
+  for (const e of SHOWN) if (Math.abs(targetDay(e, day) - e.day) / Math.max(1, e.cycle) > MIN_LAG) return false;
+  return true;
+}
 function BuildQueue() {
   useFrame(() => {
-    for (let n = BUILD_QUEUE.length > 20 ? 2 : 1; n > 0 && BUILD_QUEUE.length; n--) BUILD_QUEUE.shift()!();
+    for (let n = catchUp.on ? BUILD_QUEUE.length : BUILD_QUEUE.length > 20 ? 2 : 1; n > 0 && BUILD_QUEUE.length; n--) BUILD_QUEUE.shift()!();
   });
   return null;
 }
@@ -168,7 +178,8 @@ function GrowthScheduler() {
     if (!late.length) return;
     late.sort((a, b) => b[0] - a[0]);
     const t0 = performance.now();
-    for (let i = 0; i < late.length && performance.now() - t0 < GROWTH_BUDGET; i += 2) {
+    const budget = catchUp.on ? Infinity : GROWTH_BUDGET;
+    for (let i = 0; i < late.length && performance.now() - t0 < budget; i += 2) {
       flushSync(() => {
         for (const [, e] of late.slice(i, i + 2)) {
           e.day = targetDay(e, day);

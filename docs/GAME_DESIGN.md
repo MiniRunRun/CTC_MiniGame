@@ -229,10 +229,13 @@ The owner: the player should set up a system and then let the flowers grow freel
 looks like; it had become too much like a game. So the garden is not a care game:
 - **Set up:** sow the flowers, shape the ground (Sun, Water, Feed, Wind brushes, channels), add shapes and vines.
   These are lasting conditions: painted water no longer dries or gets drunk away, only runs along channels.
-- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden plays it in 40 s on its own;
-  the tools wait (faded). Pause / Resume, or Back to setup at any time.
-- **The image:** it stops on the final picture: Save image (PNG), Grow on (another span from there), Back to setup
-  (the garden exactly as set up, to change it and try again), or Keep.
+- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden is calculated ahead, without
+  drawing each day, and a keyframe is taken at even steps (12 / 18 / 24 frames) with the view held still; a bar shows
+  how far it is. Cancel at any time (back to setup). Then the keyframes play as a time-lapse, each fading into the
+  next (0.55 s a frame), ending on the live garden. Skip jumps to the end. (2026-12-10: drawing it live ran at 3–4
+  frames a second.)
+- **The image:** it stops on the final picture: Save image (PNG), Replay, Grow on (another span from there), Back to
+  setup (the garden exactly as set up, to change it and try again), or Keep.
 - The garden doesn't grow while the player is away (it used to run in real time and add the days away).
 - What stays is the system: shading, crowding, soil used and given back, stress and death, steadiness, roots,
   spreading, variation and bloom quality. They make one setup grow into its own picture.

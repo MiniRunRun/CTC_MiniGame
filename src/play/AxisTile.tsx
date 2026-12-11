@@ -8,12 +8,12 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 type Orbit = {
-  enableRotate: boolean; target: THREE.Vector3;
+  enabled: boolean; enableRotate: boolean; target: THREE.Vector3;
   getAzimuthalAngle(): number; getPolarAngle(): number;
   setAzimuthalAngle(a: number): void; setPolarAngle(a: number): void; update(): void;
   addEventListener(t: string, f: () => void): void; removeEventListener(t: string, f: () => void): void;
 };
-const view: { camera?: THREE.Camera; controls?: Orbit } = {};
+export const view: { camera?: THREE.Camera; controls?: Orbit } = {};
 
 /** Put inside the editor's <Canvas>: shares its camera and OrbitControls (makeDefault) with the tile. */
 export function ViewBridge() {

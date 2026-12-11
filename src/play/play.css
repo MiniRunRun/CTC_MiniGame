@@ -1001,4 +1001,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-grow .pl-grow-go:hover { background: #222; }
 .pl-grow .pl-grow-go:disabled { opacity: 0.35; cursor: default; }
 .pl-grow-note { padding: 0 10px; font-variant-numeric: tabular-nums; }
+.pl-grow-meter { width: 120px; height: 4px; border-radius: 2px; background: var(--picked); overflow: hidden; }
+.pl-grow-meter i { display: block; height: 100%; background: #000; transition: width .3s ease-in-out; }
+/* Let it grow keyframes over the garden view (GrowRun Frames): same size as the canvas, so they line up exactly */
+.pl-frames { position: absolute; inset: 0; pointer-events: none; }
+.pl-frames img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .pl-screen.growing .pl-tools, .pl-screen.growing .pl-dock, .pl-screen.growing .pl-plants { opacity: 0.3; pointer-events: none; transition: opacity 0.6s ease-in-out; }

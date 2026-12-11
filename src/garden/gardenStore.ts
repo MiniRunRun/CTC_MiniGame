@@ -201,6 +201,8 @@ interface GardenState {
   setPlaying: (on: boolean) => void;
   setSpeed: (v: number) => void;
   tick: (dt: number) => void;
+  /** Play `days` of garden time at once, whether playing or not (Let it grow calculates ahead: play/GrowRun.tsx). */
+  advance: (days: number) => void;
   setDay: (day: number) => void;
   setAfterJump: (v: "play" | "stay") => void;
 }
@@ -569,11 +571,30 @@ export const useGarden = create<GardenState>((set, get) => ({
   tick: (dt) => {
     const s = get();
     if (!s.playing) return;
-    const day = s.day + dt * s.speed;
+    get().advance(dt * s.speed);
+  },
+  advance: (days) => {
+    // in quarter-day steps, like ticks, so a long jump plays the same garden as playing it frame by frame
+    for (let left = days; left > 1e-9; ) {
+      const d = Math.min(0.25, left);
+      left -= d;
+      stepGarden(d);
+    }
+  },
+}));
+
+/** One step of garden time (tick / advance): plants settle, and every quarter day water runs, seeds sow, the soil
+ *  and the plants' stress move on. */
+function stepGarden(days: number) {
+  const get = useGarden.getState, set = useGarden.setState;
+  {
+    const s = get();
+    const dt = days, speedK = 1;
+    const day = s.day + dt * speedK;
     let plants = settle(s.plants, s, s.day, day);
     // Watered ground dries as the days pass (envField.ts dryWater), in steps of a quarter day so the ground and the
     // plants aren't redrawn every frame.
-    dryDays += dt * s.speed;
+    dryDays += dt * speedK;
     let field = s.field;
     const stepDays = dryDays;
     if (dryDays >= 0.25) {
@@ -589,8 +610,8 @@ export const useGarden = create<GardenState>((set, get) => ({
       set({ stress: st.stress, steady: st.steady });
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
-  },
-}));
+  }
+}
 
 /** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
  *  today's ground, not a history. */
