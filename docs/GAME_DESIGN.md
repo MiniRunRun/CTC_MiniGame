@@ -260,20 +260,24 @@ to see all of it.
 
 ## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11)
 
-Flow (owner, 2026-12-11, third pass): **Construct → Plant → Grow → Tend → Grow → Tend…** on one Garden canvas;
-only the phase's tools show. The player plants and sets up the system, then Grow runs nature ahead and jumps straight
-to the garden's full bloom; there they tend (clear, thin, care, sow more) and grow on to the next bloom.
-- **Plant** (a new garden, time stands still): Plant (with Vine), Shape, Select, and the system: Sun, Water, Feed,
-  Wind brushes and the global sliders (Environment map). Fill is gone.
-- **Grow → full bloom** (one press, "▶ Grow to full bloom" / "Grow to the next bloom"): the garden runs day by day
-  from now, with weather, competition, growth, damage and death, and stops on the day the most plants are newly in
-  flower (newly: so a round begun at a bloom finds the next one). It looks up to 365 days ahead and stops once the
-  bloom has clearly passed (under 60 % of its best for 10 days); with nothing new in flower it stops at 30 days and
-  says so. Worked out in one go, so it takes a moment; the plants then grow into the bloom on screen.
-- **Tend** (time stands still at the bloom): the player sees the garden in flower, with whatever has withered or
-  died standing dry among it, and cares: Clean (sweeps the dry and dead away), Thin, Prune, Sun, Water, Feed, Wind,
-  Shape, Plant to sow more; or no care. No numbers panel (owner, 2026-12-11: too much unexplained data); Select
-  still tells one plant's state. Undo round, Save to Gallery.
+Flow (owner, 2026-12-11, fourth pass: "reorganise, no new features"): **Construct → Plant → Grow → Tend → Grow →
+Tend…** on one Garden canvas; only the phase's tools show. One clock (gardenStore tick / advance, in whole quarter
+days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
+- **Plant** (time stands still): sow seeds (Plant with Vine, Brush / Area / Rows), Shape, Select, and set up the
+  system: Sun, Water, Feed, Wind brushes and the global sliders. Seeds only lie in the ground; nothing is sown grown.
+  Every way of sowing has the same germination chance (sproutChance, from the water where the seed lands: 40 % at
+  50); a seed that won't come up lies there until its germination time and is then gone without remains.
+- **Grow** ("▶ Grow"): time runs on from the garden as it is, day by day, and the garden grows by itself (weather,
+  germination, competition, growth memory, damage, death, self-sowing, decay). The player can Pause / Go on and pick
+  Slow / Normal / Fast (3 / 10 / 30 days a second), which change only how fast the same steps are played; the
+  tools are away. "■ Stop and tend" ends it.
+- **Tend** (time stands still): look (Select tells one plant's state and causes), Clean, Thin, Prune, Sun, Water,
+  Feed, Wind, Shape, Plant to sow more; or no care. Grow again carries on from here. **Undo round** puts back
+  everything as it was before the last Grow: plants, soil and painted fields, stress, damage, steadiness, growth
+  memory, kinds, the day, the player's conditions and the weather spell. Save to Gallery.
+- **Feedback** (bar at the bottom): the phase, **Day N** and the weather of the day ("🌧 Heavy rain · moderate · day
+  1 of 2"); one line above it says what is changing the plants: the standing plants under real stress by their worst
+  cause, and those bad conditions killed since this Grow began, by cause. No numbers panel.
 - **Withered stays** (owner, 2026-12-11): a plant that dies (age or harm) dries and stays standing where it was,
   never dissolving away (the 40 that died last stand; older ones fall over and lie as litter); a pulled plant lies on the ground. Both stay until the player cleans them (they still give
   their nutrients back to the soil over ROT_DAYS). The forecast bar is gone.
@@ -281,10 +285,10 @@ to the garden's full bloom; there they tend (clear, thin, care, sow more) and gr
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
   decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so
-  weather, growth history and care all stay in the plants.
+  weather, growth history and care all stay in the plants. The weather is rolled as each day begins in Grow.
 - **Weather** (chance, in Grow only, never while the player works; owner's P0.2, 2026-12-11): spells of six
   events, each with a random strength (light / moderate / severe), length and frequency, on top of the player's own
-  sun / water / wind (back after the round). On a calm day a spell starts with chance 0.22; a spell can run on into
+  sun / water / wind (back in Tend). On a calm day a spell starts with chance 0.22; a spell can run on into
   the next round.
 
   | Event | Picked | Days | Effect (k = strength 0.35 – 1) |
@@ -309,8 +313,8 @@ to the garden's full bloom; there they tend (clear, thin, care, sow more) and gr
   Plants can die (Scene) Off: no damage, no death.
 - **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
   the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
-- Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life
-  time-lapse); Continuous takes their place. The bottom timeline gave way to the Growth Forecast.
+- Gone with this: Let it grow, the Time panel and timeline, the Growth Forecast, the jump to full bloom
+  (runToBloom), the round summary card, the Scene choices "Styling shows" and "Seeds come up".
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 

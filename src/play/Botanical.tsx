@@ -8,7 +8,6 @@
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
-import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
 import { growUntil, healthOf, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField, sampleField, windAt } from "../garden/envField";
@@ -588,7 +587,6 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
   const canDie = useGarden((s) => s.canDie);
-  const seedling = useReveal((s) => s.seedling);
   return (
     <>
       <h2>Scene</h2>
@@ -596,9 +594,6 @@ function ScenePanel() {
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants in bad conditions get stressed, then damaged; the longer and worse it is, the likelier they die, as their kind and their own hardiness allow. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
       <p>A plant opens in its Construct look when it is kept well: enough sun, water and feed (50 or more, ground not soaked). Short of one, it stays plainer, its flowers keeping their look longest.</p>
-      <Choice label="Seeds come up" value={seedling ? "small" : "grown"} onChange={(v) => setSeedlingOnly(v === "small")}
-        options={[{ value: "small", label: "As seedlings" }, { value: "grown", label: "Grown" }]} />
-      <p>{seedling ? "Seeds come up as seedlings and Your plants shows them small: grow them with sun, water and Let it grow to see what they become." : "Seeds come up grown, in bloom, and Your plants shows them grown."}</p>
       <RenderSwitch />
     </>
   );

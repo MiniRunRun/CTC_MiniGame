@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Garden reorganised: one clock, live Grow, seeds only in Plant
+- Owner: no new features; tidy the existing mechanics into Construct → Plant → Grow → Tend → Grow…, one time system.
+- runToBloom removed (no search for the best day, no going back in time): Grow plays time live on the store's own
+  clock (tick → advance), which now steps whole quarter days, so Speed changes only playback. Weather is rolled per
+  day through a day hook (gardenStore setDayHook) set by Rounds while growing; the player's env comes back in Tend.
+- Sowing: no pre-aged plants (sowSeedlings / sownAge removed; reveal.ts only keeps the tray pictures). Brush, Area
+  and Rows all roll sproutChance; a failed seed is kept as `dud` until its germination time, so Plant shows every
+  seed placed. Seeds waiting to be sown (Spread) are drawn as seeds.
+- Undo round restores plants, field, maps, kinds, day, env, heat and the weather spell.
+- Feedback: Day, today's weather, and one line of causes (stress by worst cause, deaths since this Grow).
+- Removed dead code: Outcome / Slice / forecast helpers, catchUp / gardenSettled (Let it grow), saveSource, card and
+  forecast CSS. The dev Digital panel (GardenPanel) still uses the same store clock.
+
 ## 2026-12-11 — The Construct look comes from sun, water and feed, not life stage
 - Owner: "去掉变身部分 — sun, water and feed decide whether the flower opens as it was constructed".
 - Removed: the Styling share by life stage (seed 0 % … flower 100 % … dead 5 %), the poor-bloomer cap, and the

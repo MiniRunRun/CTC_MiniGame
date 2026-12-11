@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-11 — Garden reorganised: Plant places seeds, Grow plays live, Tend pauses; one clock
+- Rounds.tsx rewritten: Grow = live time (Pause / Go on, Slow / Normal / Fast, Stop and tend); weather per day by
+  gardenStore `setDayHook`; full Undo round (weather and growth history included); bar shows Day and weather, a line
+  above shows the causes. runToBloom and the summary/forecast leftovers removed.
+- gardenStore: tick steps whole quarter days (speed-independent); seeds sown at age 0 (+ Spread delay); `dud` seeds
+  for one germination chance across Brush / Area / Rows; duds leave nothing. GardenView draws seeds not yet sown.
+  Scene: "Seeds come up" removed. Dead code removed (catchUp, gardenSettled, saveSource, CSS).
+- Checked in own tab (driving the clock by hand, the background tab doesn't animate): 24 sown by Area, 16 duds, all
+  still seeds; Grow at Normal: 60 days in 600 × 0.01 s, day always on a quarter; weather shown and laid over env
+  (Drought → water 0); Pause holds; Fast 30 d/s; Stop and tend restores env, time stays; Undo round restores the day
+  and the plants exactly; 8 good seeds came up, duds gone without remains; in a dark dry Grow the line read "Died
+  since this Grow began: 9 too dark"; no console errors. Not looked at on screen. One early run did not advance and
+  could not be reproduced.
+
 ## 2026-12-11 — No look change by life stage; sun, water and feed decide the Construct look
 - GardenView: `sunK` = min(sun, water, feed) as above (dead = 0); share always 1; POOR_BLOOM and the warm-up's
   quiet parts removed. gardenStore: bloomOnly / styleSun removed. Botanical Scene: the "Styling shows" choice

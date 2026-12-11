@@ -1,7 +1,7 @@
 // Seedling only. 2026-12-11 (owner: "construct 的时候 user 还是能看到的，但是 plant 的时候 user 是没法看到他长大之后的样子"):
 // Construct shows the whole plant again, so the player designs with the full picture; the Garden is where it is
-// hidden: the Your plants tray shows seedlings and a sown seed comes up as a seedling (gardenStore sowSeedlings),
-// to be grown with care and Let it grow. The switch is in the garden's Scene panel.
+// hidden: the Your plants tray shows seedlings. (Sowing no longer depends on it: Plant always places seeds, which
+// come up in Grow, 2026-12-11.)
 // First version (owner, 2026-12-10: "在 construct 部分用户不能看到完整的花长成之后的样子，而只能看到小苗的样子，然后通过
 // 后天的孕育培育出他们的 garden"). Outside the garden a plant is only ever seen as a seedling: the Construct preview,
 // the flower row, the Classification tiles and the garden's Your plants tray. What it becomes (its flowers, its
@@ -9,17 +9,14 @@
 import { create } from "zustand";
 import { timingOf } from "../plant/growth";
 import { shapesOf, type PlantSpec } from "../plant/spec";
-import { setSowSeedlings } from "../garden/gardenStore";
 import { usePlay } from "./playStore";
 import { upright } from "../garden/care";
 
 const KEY = "ctc-reveal";
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
 export const useReveal = create<{ seedling: boolean }>(() => ({ seedling: saved !== "full" }));
-setSowSeedlings(useReveal.getState().seedling);
 export function setSeedlingOnly(on: boolean) {
   useReveal.setState({ seedling: on });
-  setSowSeedlings(on);
   try { localStorage.setItem(KEY, on ? "seedling" : "full"); } catch { /* private mode */ }
 }
 

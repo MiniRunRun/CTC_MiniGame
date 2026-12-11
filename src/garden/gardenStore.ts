@@ -33,6 +33,9 @@ export interface GardenPlant {
   cut?: number;
   /** Day it was pulled with Thin: it ends there and lies on the ground as litter (care as the picture, layer 2). */
   pulled?: number;
+  /** A seed that won't come up (sproutChance, rolled when sown): it lies in the ground until its germination time
+   *  in Grow, then is gone without remains (owner, 2026-12-11: every way of sowing, one germination chance). */
+  dud?: boolean;
   /** Day its remains were cleaned away with Clean; until then a dead plant lies on the ground as litter. */
   cleared?: number;
   /** It has dropped its seed (self-sowing, care as the picture, layer 2), so it does it only once. */
@@ -290,13 +293,8 @@ export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
   : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
 
 let nextId = 1;
-/** Seedling only (play/reveal.ts, 2026-12-11): sown seeds come up as seedlings instead of grown, so what a plant
- *  becomes is found out by growing it (care, Let it grow). Set by reveal.ts. */
-let sowSeedlings = true;
-export const setSowSeedlings = (on: boolean) => { sowSeedlings = on; };
-/** How old a seed sown today is made: a seedling, or (Seedling only off) old enough to be in bloom. The stagger
- *  between seeds is cut to 15 % for seedlings, so none is sown already past the Seedling stage. */
-const sownAge = (t: { germinate: number; vegetative: number; bud: number }) => (sowSeedlings ? t.germinate + t.vegetative * 0.12 : t.germinate + t.vegetative + t.bud);
+// Plant only places seeds (owner, 2026-12-11): a seed is sown today (or a few days later, Spread) and comes up in
+// Grow, after its germination time. Nothing is sown already grown.
 let lastSeed: PlantSpec | null = null;
 let lastKind = "";
 
@@ -525,7 +523,8 @@ export const useGarden = create<GardenState>((set, get) => ({
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
           placed++;
           // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
-          if ((exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
+          // A seed that won't is still sown (it lies there until its time in Grow): every way of sowing, one chance.
+          const dud = (exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z));
           const kind = kindOf(pick.spec, pick.name, pick.id);
           const late = exact ? twin.late : Math.random();
           // mirrored twins face mirrored ways
@@ -535,10 +534,8 @@ export const useGarden = create<GardenState>((set, get) => ({
           // their flowering, a dab as a whole and each seed (up to 4 % + 4 % of the life cycle), so a bed still
           // opens unevenly but nothing is left as a bud.
           const id = nextId++;
-          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id)); // its own pace
-          const grownAge = sownAge(t);
           // size: 0.8 – 1.25 (was 0.9 – 1.1; individual variation, 2026-12-10)
-          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04 * (sowSeedlings ? 0.15 : 1), staggered: true, born: Date.now() };
+          const p: GardenPlant = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day + (dabAt + late) * cycle * 0.04, staggered: true, ...(dud ? { dud } : {}) };
           added.push(p);
           living.push(p);
         }
@@ -568,10 +565,11 @@ export const useGarden = create<GardenState>((set, get) => ({
           const gap = spacingOf(pick.spec);
           if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) * SOW_CLOSEST) ** 2)) continue;
           const id = nextId++;
-          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
           const cycle = kindInfo(pick.spec, s.env).cycle * spread;
+          // the same germination chance as the brush (sproutChance, the water there)
+          const dud = Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z));
           const p: GardenPlant = { id, kind: kindOf(pick.spec, pick.name, pick.id), x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.3,
-            sowDay: s.day - sownAge(t) - Math.random() * cycle * 0.05 * (sowSeedlings ? 0.15 : 1), staggered: true, born: Date.now() };
+            sowDay: s.day + Math.random() * cycle * 0.05, staggered: true, ...(dud ? { dud } : {}) };
           added.push(p);
           living.push(p);
         }
@@ -663,17 +661,24 @@ export const useGarden = create<GardenState>((set, get) => ({
       });
       return { day, playing: false, plants: settle(plants, s, s.day, day) };
     }),
+  // The one garden clock (owner, 2026-12-11): playing time goes in whole quarter days, so Speed changes only how
+  // fast they are played, never what is worked out (the same steps at any speed).
   tick: (dt) => {
     const s = get();
-    if (!s.playing) return;
-    get().advance(dt * s.speed);
+    if (!s.playing) { pendingDays = 0; return; }
+    pendingDays += dt * s.speed;
+    for (let n = 0; pendingDays >= 0.25 && n < 16; n++) { pendingDays -= 0.25; get().advance(0.25); }
+    if (pendingDays > 4) pendingDays = 0; // a stalled frame doesn't pile up
   },
   advance: (days) => {
     // in quarter-day steps, like ticks, so a long jump plays the same garden as playing it frame by frame
     for (let left = days; left > 1e-9; ) {
       const d = Math.min(0.25, left);
       left -= d;
+      const before = Math.floor(get().day + 1e-9);
       stepGarden(d);
+      const now = Math.floor(get().day + 1e-9);
+      if (dayHook && now > before) dayHook(now);
     }
   },
 }));
@@ -724,6 +729,11 @@ function stepGarden(days: number) {
   }
 }
 
+/** Days of playing time not yet stepped (tick). */
+let pendingDays = 0;
+/** Called as each new garden day begins (play/Rounds.tsx: the day's weather). */
+let dayHook: ((day: number) => void) | null = null;
+export const setDayHook = (f: ((day: number) => void) | null) => { dayHook = f; };
 /** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
  *  today's ground, not a history. */
 let dryDays = 0;
@@ -780,13 +790,14 @@ export function growUntil(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant)
 }
 export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = timingOf(s, p);
+  if (p.dud) return p.sowDay + t.germinate; // never came up: gone at its germination time
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
 /** Its remains lie on the ground on `day` (care as the picture, layer 2): a plant pulled with Thin, from then until
  *  Clean takes it (2026-12-11, owner: remains stay until the player cleans them; they no longer rot away). */
 export function isLitter(s: Pick<GardenState, "kinds" | "env"> & { plants?: GardenPlant[] }, p: GardenPlant, day: number): boolean {
-  if (!s.kinds[p.kind] || !(day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared))) return false;
+  if (!s.kinds[p.kind] || p.dud || !(day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared))) return false;
   // pulled with Thin; or dead and fallen over (older than the DRY_STANDING newest dead)
   return p.pulled !== undefined || (!!s.plants && !standingDead(s as Pick<GardenState, "kinds" | "env" | "plants">, day).has(p.id));
 }
@@ -799,7 +810,7 @@ function standingDead(s: Pick<GardenState, "kinds" | "env" | "plants">, day: num
   const q = Math.floor(day * 4) / 4;
   if (standingCache && standingCache.plants === s.plants && standingCache.day === q) return standingCache.set;
   const dead = s.plants
-    .filter((p) => s.kinds[p.kind] && p.pulled === undefined && q >= endOf(s, p) && (p.cleared === undefined || q < p.cleared))
+    .filter((p) => s.kinds[p.kind] && !p.dud && p.pulled === undefined && q >= endOf(s, p) && (p.cleared === undefined || q < p.cleared))
     .map((p) => [p.id, endOf(s, p)] as const)
     .sort((a, b) => b[1] - a[1]);
   const set = new Set(dead.slice(0, DRY_STANDING).map((d) => d[0]));
@@ -810,7 +821,7 @@ function standingDead(s: Pick<GardenState, "kinds" | "env" | "plants">, day: num
  *  not cleaned away, they stay"): from the end of its decline until Clean takes it. The view keeps showing it at its
  *  driest (GardenView), instead of dissolving away. */
 export function isDryRemains(s: Pick<GardenState, "kinds" | "env" | "plants">, p: GardenPlant, day: number): boolean {
-  if (!s.kinds[p.kind] || p.pulled !== undefined) return false;
+  if (!s.kinds[p.kind] || p.pulled !== undefined || p.dud) return false;
   return day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared) && standingDead(s, day).has(p.id);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
@@ -1057,7 +1068,7 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
       if (grown <= 0) continue;
       paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
       changed = true;
-    } else if (s.kinds[p.kind] && day >= endOf(s, p) && day < endOf(s, p) + ROT_DAYS && (p.cleared === undefined || day < p.cleared)) {
+    } else if (s.kinds[p.kind] && !p.dud && day >= endOf(s, p) && day < endOf(s, p) + ROT_DAYS && (p.cleared === undefined || day < p.cleared)) {
       // remains give their goodness back to the soil over ROT_DAYS (they stay to be seen until cleaned)
       const end = endOf(s, p);
       const size = Math.min(1, Math.max(0.08, (end - p.sowDay) / (t.germinate + t.vegetative)));
