@@ -272,17 +272,24 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const r = (v: number | undefined) => Math.round((v ?? 0) * 20) / 20; // grown form in steps of 0.05
     return m ? `${Math.round(m.sun / 10) * 10}|${Math.round(m.water / 10) * 10}|${Math.round(m.wx / 10) * 10}|${Math.round(m.wz / 10) * 10}|${r(m.h)}|${r(m.v)}|${r(m.l)}|${r(m.t)}` : "";
   });
+  const stillGrowing = useGarden((s) => s.day - p.sowDay < info.timing.germinate + info.timing.vegetative + info.timing.bud);
   const look = useMemo(() => {
     const today = lookOf(here, p.rot, { sun: localSun, water: localWater }, resp);
     let base = today;
     if (grewKey) {
       const [sun, water, wx, wz, h, v, l, t] = grewKey.split("|").map(Number);
       const g = lookOf({ ...here, sun, water, wind: Math.hypot(wx, wz), windDir: (Math.atan2(wz, wx) * 180) / Math.PI }, p.rot, undefined, resp);
-      // irreversible: the grown height, counts, leaf size and stem never fall below what it has reached
-      base = { ...today, height: Math.max(g.height, h), thick: Math.max(g.thick, t), leaf: Math.max(g.leaf, l), vigor: Math.max(g.vigor, v), flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
+      base = { ...today, flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
+      let now = careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot);
+      // Irreversible (2026-12-11): height, counts, leaf size and stem are the grown form (gardenStore grewIn, which
+      // takes in conditions, crowding, soil and care as it grows). While it still grows a gain shows at once (a dab
+      // of water while paused); a loss never does: nothing grown shrinks back.
+      const keep = (cur: number, grown: number) => (stillGrowing ? Math.max(grown, cur) : grown);
+      if (h) now = { ...now, height: keep(now.height, h), vigor: keep(now.vigor, v), leaf: keep(now.leaf, l), thick: keep(now.thick, t) };
+      return bloomLook(variedLook(now, genes), bloom);
     }
     return bloomLook(variedLook(careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot), genes), bloom);
-  }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey]);
+  }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey, stillGrowing]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)

@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
-import { ENV_DEFAULT, fitOf, genesOf, lookOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
+import { crowdLook, ENV_DEFAULT, fitOf, genesOf, lookOf, nutrientLook, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, paintChannel, paintField, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
@@ -18,7 +18,7 @@ import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropTyp
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
 import { rootsOf, spreadOf } from "../plant/roots";
-import { addCare, careSeed, pulse, type Care } from "./care";
+import { addCare, careLook, careSeed, careStep, pulse, type Care } from "./care";
 import { responseOf } from "../plant/response";
 
 export interface GardenPlant {
@@ -743,9 +743,13 @@ export interface Plot { id: number; how: "area" | "rows"; outline: [number, numb
  *  formed are irreversible): the most height / count (vigor) / leaf size / thickness it has reached, which a later
  *  poor spell doesn't take back; only new growth slows. */
 export interface GrewIn { sun: number; water: number; wx: number; wz: number; h?: number; v?: number; l?: number; t?: number }
-/** Form grown under conditions `c` (the environment's part of the look; rot doesn't matter for sizes). */
+/** The form it would grow to under conditions `c`, its crowding, the soil at its foot and the care it was given
+ *  (2026-12-11: those are irreversible too). Sizes only, so rot doesn't matter. */
 function formUnder(s: GardenState, p: GardenPlant, c: GrewIn): { h: number; v: number; l: number; t: number } {
-  const lk = lookOf({ ...s.env, sun: c.sun, water: c.water, wind: Math.hypot(c.wx, c.wz), windDir: (Math.atan2(c.wz, c.wx) * 180) / Math.PI }, 0, undefined, responseOf(s.kinds[p.kind]));
+  let lk = lookOf({ ...s.env, sun: c.sun, water: c.water, wind: Math.hypot(c.wx, c.wz), windDir: (Math.atan2(c.wz, c.wx) * 180) / Math.PI }, 0, undefined, responseOf(s.kinds[p.kind]));
+  lk = crowdLook(lk, Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10);
+  lk = nutrientLook(lk, 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
+  lk = careLook(lk, careStep(p.care), p.rot);
   return { h: lk.height, v: lk.vigor, l: lk.leaf, t: lk.thick };
 }
 /** Days of wind over its tolerance it takes, on average, to snap one branch of a stiff plant (flexible ones bend). */
@@ -1136,9 +1140,12 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
       // once a day (not every quarter): fewer redraws, the same curve (days since the last update = 1)
       const now = conditionsAt(s, p), k = 1 - Math.exp(-Math.max(1, days) / Math.max(0.5, until * MEMORY_SPAN));
       const c = { sun: was.sun + (now.sun - was.sun) * k, water: was.water + (now.water - was.water) * k, wx: was.wx + (now.wx - was.wx) * k, wz: was.wz + (now.wz - was.wz) * k };
-      // the grown form only adds up: what has grown stays (a ratchet), a poor spell only slows what comes next
-      const f = formUnder(s, p, c);
-      grewIn[p.id] = { ...c, h: Math.max(was.h ?? 0, f.h), v: Math.max(was.v ?? 0, f.v), l: Math.max(was.l ?? 0, f.l), t: Math.max(was.t ?? 0, f.t) };
+      // The grown form only adds up: it grows toward what today's conditions, crowding, soil and care allow, at the
+      // memory's pace, but never back. What has grown stays; a poor spell (or a crowd, poor soil, Shade / Drier)
+      // only stops it gaining. Thinning, feeding or caring lets it gain again while it still grows.
+      const f = formUnder(s, p, { ...now });
+      const up = (a: number | undefined, b: number) => (a === undefined ? b : a + Math.max(0, b - a) * k);
+      grewIn[p.id] = { ...c, h: up(was.h, f.h), v: up(was.v, f.v), l: up(was.l, f.l), t: up(was.t, f.t) };
     } else grewIn[p.id] = was;
     // Snapped branches (irreversible): wind past what it bears can break a branch off a branched plant or tree,
     // more often on stiff stems; they don't grow back.

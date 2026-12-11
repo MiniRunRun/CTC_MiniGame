@@ -436,7 +436,8 @@ leaf angle and petal opening are the phenotype, grown in the garden. Too little 
 thinner, fewer branches) rather than only shrink; steady wind keeps it lower with smaller leaves and a sturdier stem. Short of water its leaves curl in, fold and hang, and it drops buds
 before they open. A plant remembers what it grew under (growth memory): its form follows the sun, water and
 wind of its growing days and stays once it flowers, while flower opening, leaf posture and buds answer today. What has grown stays: a plant's height, leaves, branches and stem never shrink back after a poor
-spell (only new growth slows), and a branch snapped by too much wind is gone for good.
+spell (only new growth slows), and a branch snapped by too much wind is gone for good. The same holds for crowding, poor soil and neglect: they hold a plant back while it grows,
+and thinning, feeding or caring lets it catch up, but nothing it has grown is taken back.
 New branches grow toward the light: the more sun it grew in and the more it tracks the sun, the more its
 branches (the newest most) aim at the sun's side. Construct shows its environment response as Traits (from its family and stem) instead of Adjust sliders; Try stays.
 

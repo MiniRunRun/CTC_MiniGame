@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Crowding, soil and care are irreversible too
+- `gardenStore formUnder` takes the plant's crowding, the soil at its foot and its care on top of the remembered
+  conditions; the grown form (h / v / l / t) grows toward it at the memory's pace and never back (was a plain max of
+  the conditions' form). GardenView: height, counts, leaf size and stem are the grown form; while still growing a
+  gain shows at once.
+- Checked in own tab: sun + water care raised the form 0.85 / 1.08 → 1.00 / 1.38; then Shade + Drier for a third of
+  its growth: unchanged; care again: 1.04 / 1.46. Crowded (crowd 2.0) from the start: counts 0.52, leaves 0.67;
+  thinned: 0.88 / 0.84. Garden renders, no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Grown form is irreversible; wind snaps branches
 - Growth memory now also keeps the grown form as a ratchet (`formUnder` in gardenStore, h / v / l / t in `grewIn`,
   saved); GardenView uses the larger of it and the remembered conditions' form.

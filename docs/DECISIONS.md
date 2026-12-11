@@ -20,7 +20,10 @@ Template:
   (`GardenPlant.broken`) and death (`cut`) are permanent.
 - Reversible (today's conditions): petal opening, leaf droop and drought curl, head turning, bud drop, sway, wilt
   colour, Styling share.
-- Still current, not ratcheted: crowding, soil nutrients and care brushes act on top of the grown form.
+- Same day, follow-up: crowding, soil nutrients and care brushes now feed the grown form too (`formUnder`), and the
+  form grows toward what they allow at the memory's pace but never back: a crowd, poor soil or Shade / Drier only
+  stop it gaining; thinning, feeding or caring let it gain again while it still grows. In GardenView a gain shows
+  at once while the plant still grows; once grown, structure is the grown form only.
 
 ## 2026-12-11 — Growth memory; environment response is read, not designed
 - Owner: appearance should come from environmental history, not today's conditions; grown stems shouldn't vanish
