@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Seedling only moves from Construct to the Garden
+- Owner: in Construct the player should still see the plant; when planting they should not see it grown.
+- Construct (editor, flower row, Classification tiles) always shows the grown plant and the full timeline. In the
+  Garden, the Your plants tray shows seedlings and sown seeds come up as seedlings (germinate + 12 % of the
+  vegetative time, stagger cut to 15 %), replacing "sown grown" while it is on.
+- The switch moved to the garden's Scene panel ("Seeds come up"); gardenStore keeps a module flag set by reveal.ts,
+  so the store does not import the player UI.
+
 ## 2026-12-10 — Big plants: a Crown structure and two leaf shapes, not a separate model
 **Choice:** palms, bananas, bird of paradise, cycads and tree ferns are built by the same plant pipeline: a new
 Structure **Crown** (`architecture.mode = "crown"`: every leaf in a crown at the trunk top, oldest outside and

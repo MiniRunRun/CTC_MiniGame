@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
+import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
 import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
@@ -477,6 +478,7 @@ function ScenePanel() {
   const bloomOnly = useGarden((s) => s.bloomOnly);
   const styleSun = useGarden((s) => s.styleSun);
   const canDie = useGarden((s) => s.canDie);
+  const seedling = useReveal((s) => s.seedling);
   return (
     <>
       <h2>Scene</h2>
@@ -486,6 +488,9 @@ function ScenePanel() {
       <Choice label="Styling shows" value={styleSun && bloomOnly ? "sun" : bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v !== "always", styleSun: v === "sun" })}
         options={[{ value: "sun", label: "With sun" }, { value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
       <p>{styleSun && bloomOnly ? "Plants start plain. Sun brings out their Styling, flower first, then leaves and stem: half sun gives styled flowers on a plain plant, full sun the whole look. Still by life stage." : bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>
+      <Choice label="Seeds come up" value={seedling ? "small" : "grown"} onChange={(v) => setSeedlingOnly(v === "small")}
+        options={[{ value: "small", label: "As seedlings" }, { value: "grown", label: "Grown" }]} />
+      <p>{seedling ? "Seeds come up as seedlings and Your plants shows them small: grow them with sun, water and Let it grow to see what they become." : "Seeds come up grown, in bloom, and Your plants shows them grown."}</p>
       <RenderSwitch />
     </>
   );

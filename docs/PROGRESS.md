@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Construct shows the grown plant, the Garden sows seedlings
+- Construct is back to the full picture: editor preview, flower row, tiles and the timeline's whole life (the
+  Seedling-only chip is gone from there).
+- Garden: Your plants tray thumbnails are seedlings (`useSeedlingView`: Seedling only and on the garden screen);
+  Brush / Area / Rows sow seeds as seedlings (`gardenStore` `sownAge`, `setSowSeedlings`); Scene panel "Seeds come
+  up: As seedlings / Grown".
+- Checked in own tab: Construct timeline reads "100% · 140 Days" with no chip; 24 plants sown by Rows all in the
+  Seedling stage; with Grown they are in flower; the Scene choice shows; no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Big plants finished: lacy tree fern, frond skirt, cycad cone
 - New leaf shape **Fern** (`plant/leaf.ts` `fern`, Builder "Fern 蕨叶"): a tree-fern frond twice cut, lobed pinnae
   almost square to the rachis and nearly flat; the Tree Fern uses it (was a palm frond). Counts as a frond for

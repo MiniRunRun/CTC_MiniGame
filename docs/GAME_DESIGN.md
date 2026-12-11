@@ -423,11 +423,12 @@ The global Drawing (All plants) comes with a part's Styling too: a part below 50
 (`MaterialSpec.plain`), so sunless plants are plain, not Pixel Art.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
-**Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
-Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your
-plants tray. The timeline ends with the Seedling stage ("Seedling · grow it in the Garden to see the rest"). What the
-plant becomes is found out by growing it in the garden. A "Show grown" chip on the timeline label turns it off for
-design work (saved in localStorage "ctc-reveal").
+**Seedling only (2026-12-11, `play/reveal.ts`; first version 2026-12-10 hid it in Construct):** Construct shows
+the whole plant and its whole life, so the player sets up the full design there. The Garden is where it is hidden:
+the Your plants tray shows seedlings, and a seed sown by Brush, Area or Rows comes up as a seedling (early in the
+Seedling stage) instead of grown, so what it becomes is found out by tending it (sun, water, wind) and Let it grow.
+The player can go back to Construct (← Construct) to change a design and return. Scene panel → "Seeds come up:
+As seedlings / Grown" switches it (saved in localStorage "ctc-reveal"). Vines and shapes still grow in at once.
 
 | State | Visual behaviour |
 | --- | --- |

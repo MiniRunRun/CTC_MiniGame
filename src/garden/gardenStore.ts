@@ -269,6 +269,13 @@ export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
   : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
 
 let nextId = 1;
+/** Seedling only (play/reveal.ts, 2026-12-11): sown seeds come up as seedlings instead of grown, so what a plant
+ *  becomes is found out by growing it (care, Let it grow). Set by reveal.ts. */
+let sowSeedlings = true;
+export const setSowSeedlings = (on: boolean) => { sowSeedlings = on; };
+/** How old a seed sown today is made: a seedling, or (Seedling only off) old enough to be in bloom. The stagger
+ *  between seeds is cut to 15 % for seedlings, so none is sown already past the Seedling stage. */
+const sownAge = (t: { germinate: number; vegetative: number; bud: number }) => (sowSeedlings ? t.germinate + t.vegetative * 0.12 : t.germinate + t.vegetative + t.bud);
 let lastSeed: PlantSpec | null = null;
 let lastKind = "";
 
@@ -505,9 +512,9 @@ export const useGarden = create<GardenState>((set, get) => ({
           // opens unevenly but nothing is left as a bud.
           const id = nextId++;
           const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id)); // its own pace
-          const grownAge = t.germinate + t.vegetative + t.bud;
+          const grownAge = sownAge(t);
           // size: 0.8 – 1.25 (was 0.9 – 1.1; individual variation, 2026-12-10)
-          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
+          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04 * (sowSeedlings ? 0.15 : 1), staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
@@ -540,7 +547,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
           const cycle = kindInfo(pick.spec, s.env).cycle * spread;
           const p: GardenPlant = { id, kind: kindOf(pick.spec, pick.name, pick.id), x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.3,
-            sowDay: s.day - (t.germinate + t.vegetative + t.bud) - Math.random() * cycle * 0.05, staggered: true, born: Date.now() };
+            sowDay: s.day - sownAge(t) - Math.random() * cycle * 0.05 * (sowSeedlings ? 0.15 : 1), staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
