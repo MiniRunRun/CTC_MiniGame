@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Drawing parameters replace the named global looks
+**Choice:** the global setting is five parameters (steps, screen, size, outline, wobble) in one shader step
+(drawing.ts) instead of choosing one of eight look shaders; the names are presets. Airbrush has no preset of its own
+(its contour lines aren't a parameter yet); an old saved Airbrush loads Flat Paint.
+**Why:** step 4 of "Styling by parameters" (owner, 2026-12-10: "Yes, do Drawing").
+**Alternatives considered:** keeping look.ts's shaders and exposing their sliders (each look still a separate
+recipe; no mixing, e.g. Pixels + Outline).
+
 ## 2026-12-10 — Edge parameters
 **Choice:** per-part Edge fade, Outline and Grain (scene/edge.ts). Edge = min(facing the eye, distance from a
 blade's rim by aAcross), so flat petals facing the camera still get a rim. The outline uses the part's color × 0.12.

@@ -1,44 +1,33 @@
-// The global Rendering control (scene/renderStyle.ts): Realistic · Illustration · Print · Digital, a variant, and
-// the one setting each variant has. In the Construct's Styling panel and the garden's Scene panel; both set the
-// same thing for every plant.
+// The global Drawing control (scene/renderStyle.ts, scene/drawing.ts), by parameters: Steps, Screen (+ its size),
+// Outline, Wobble, for every plant. The look names (Realistic, Flat Paint … Retro 3D) are a "Start from" row that
+// sets them. In the Construct's Styling panel and the garden's Scene panel; both set the same thing.
 import { Slider } from "../ui/controls";
-import { STYLE_NAME } from "../ui/styleNames";
-import { setRenderStyle, useRenderStyle, type RenderLook } from "../scene/renderStyle";
+import { DRAWING_PRESETS, setRenderStyle, useRenderStyle } from "../scene/renderStyle";
+import type { Screen } from "../scene/drawing";
 
-type Group = "realistic" | "illustration" | "print" | "digital";
-const GROUPS: [Group, string, RenderLook[]][] = [
-  ["realistic", "Realistic", []],
-  ["illustration", "Illustration", ["paint", "ink", "toon", "airbrush"]],
-  ["print", "Print", ["halftone", "dither"]],
-  ["digital", "Digital", ["pixel", "ps1"]],
-];
-const groupOf = (l: RenderLook): Group => GROUPS.find(([, , vs]) => vs.includes(l))?.[0] ?? "realistic";
+const SCREENS: [Screen, string][] = [["none", "None"], ["dots", "Dots"], ["grain", "Grain"], ["pixels", "Pixels"]];
 
 export function RenderSwitch() {
-  const r = useRenderStyle();
-  const g = groupOf(r.look);
-  const variants = GROUPS.find(([x]) => x === g)![2];
-  const t = r.look;
+  const d = useRenderStyle();
   return (
     <section className="ss-mod">
-      <h4>Rendering <span className="ss-mixed">All plants</span></h4>
+      <h4>Drawing <span className="ss-mixed">All plants</span></h4>
+      <Slider label="Tone steps" value={d.steps} min={0} max={8} step={1} onChange={(steps) => setRenderStyle({ steps })} format={(v) => (v === 0 ? "Smooth" : String(v))} />
+      <h5 className="ss-sub">Screen</h5>
       <div className="ss-chips" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
-        {GROUPS.map(([x, label, vs]) => (
-          <button key={x} type="button" className={g === x ? "on" : ""} aria-pressed={g === x} onClick={() => setRenderStyle({ look: x === "realistic" ? "natural" : g === x ? t : vs[0] })}>{label}</button>
+        {SCREENS.map(([v, label]) => (
+          <button key={v} type="button" className={d.screen === v ? "on" : ""} aria-pressed={d.screen === v} onClick={() => setRenderStyle({ screen: v })}>{label}</button>
         ))}
       </div>
-      {variants.length > 0 && (
-        <div className="ss-chips" style={{ gridTemplateColumns: `repeat(${variants.length === 4 ? 2 : variants.length}, 1fr)` }}>
-          {variants.map((v) => (
-            <button key={v} type="button" className={t === v ? "on" : ""} aria-pressed={t === v} onClick={() => setRenderStyle({ look: v })}>{STYLE_NAME[v]}</button>
-          ))}
-        </div>
-      )}
-      {(t === "halftone" || t === "dither" || t === "pixel") && (
-        <Slider label={t === "pixel" ? "Pixel size" : t === "halftone" ? "Dot size" : "Grain size"} value={r.size} min={2} max={24} step={1} onChange={(size) => setRenderStyle({ size })} />
-      )}
-      {(t === "paint" || t === "ink" || t === "toon") && <Slider label="Bands" value={r.levels} min={2} max={t === "toon" ? 4 : 12} step={1} onChange={(levels) => setRenderStyle({ levels })} />}
-      {(t === "ink" || t === "toon") && <Slider label="Outline" value={r.outline} min={0} max={1} step={0.01} onChange={(outline) => setRenderStyle({ outline })} />}
+      {d.screen !== "none" && <Slider label="Screen size" value={d.size} min={2} max={24} step={1} onChange={(size) => setRenderStyle({ size })} />}
+      <Slider label="Outline" value={d.outline} min={0} max={1} step={0.01} onChange={(outline) => setRenderStyle({ outline })} />
+      <Slider label="Wobble" value={d.wobble} min={0} max={1} step={0.01} onChange={(wobble) => setRenderStyle({ wobble })} />
+      <div className="ss-start">
+        <span>Start from</span>
+        {DRAWING_PRESETS.map(([name, p]) => (
+          <button key={name} type="button" onClick={() => setRenderStyle(p)}>{name}</button>
+        ))}
+      </div>
     </section>
   );
 }

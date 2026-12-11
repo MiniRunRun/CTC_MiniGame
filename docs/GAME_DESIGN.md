@@ -180,8 +180,10 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
        shift, Glow, freely mixed; **Edge** sliders: Edge fade, Outline, Grain; Matte … Pearl are only "Start from" buttons that set them; **Pattern**: Organic = Spots · Dots · Cells, Linear =
        Stripes · Veins · Wood, Noise = Marble · Blotches, each with Scale · Density · Intensity; Effect).
        How a pattern is applied (Bumps, Glow, Holes, Contours) is in Advanced.
-     - **Rendering** (Realistic · Illustration · Print · Digital) is one setting for every plant, in the Construct
-       and in the garden's Scene panel (`scene/renderStyle.ts`), not per plant. Parts with their own shader (Pearl,
+     - **Drawing** is one setting for every plant, in the Construct and in the garden's Scene panel
+       (`scene/renderStyle.ts`, `scene/drawing.ts`), not per plant, by parameters: Tone steps (0 = smooth),
+       Screen (None · Dots · Grain · Pixels) + Screen size, Outline, Wobble. Realistic, Flat Paint, Woodcut, Ink,
+       Halftone, Grain Print, Pixel Art, Retro 3D are "Start from" buttons that set them. Parts with their own shader (Pearl,
        Effects) or a look set in Advanced keep it.
      - **Name your plant** at the top, **Save the plant** at the bottom.
      - A timeline to drag through the plant's growth and death.

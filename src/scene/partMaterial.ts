@@ -28,6 +28,7 @@ import { makeAuraMaterial } from "./auraMaterial";
 import { applyNaturalMotion } from "./naturalMotion";
 import { patchShader, patternTime } from "./shaderPatch";
 import { applyEdge } from "./edge";
+import { applyDrawing } from "./drawing";
 
 export interface PartInfo {
   /** The part's colors are in the geometry (vertex colors), e.g. blades and buds. */
@@ -284,7 +285,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   }
   // Edge: fade, outline and grain toward / along the part's edges (edge.ts)
   applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, across: !!o.doubleSide && !!o.across,
-    ink: new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#000000").multiplyScalar(0.12) });
+    ink: new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#000000").multiplyScalar(0.03) }); // linear (0.03 reads as a dark ink)
   // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
   const glow = m.glow ?? 0;
   if (glow > 0)
@@ -308,6 +309,8 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // Natural motion (Animation → Pattern): breathing gloss, color flow, light sweep, ripple (naturalMotion.ts).
   if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image");
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
+  // the global Drawing (drawing.ts): last, on the lit color of plain Natural parts (a part with its own look keeps it)
+  else if (m.drawing) applyDrawing(material, m.drawing);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
 }
 

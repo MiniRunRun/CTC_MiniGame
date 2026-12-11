@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Drawing by parameters
+- The global Rendering (one named look) became Drawing: Tone steps, Screen (None / Dots / Grain / Pixels) with
+  Screen size, Outline and Wobble, freely combined, for every plant (`scene/drawing.ts`, applied last on Natural
+  parts via `material.drawing`, written by renderStyle `withRender`). The eight look names are Start from presets.
+  A browser that saved an old look loads its preset.
+- Ink, dots and outlines use very dark linear colors (0.015 – 0.03): 0.1 linear showed as mid grey after sRGB.
+  The Edge outline (edge.ts) got the same fix.
+- Checked in own tab: every preset's programs link (5 of 5 Natural meshes), Realistic removes the patch; rendering
+  by hand and reading pixels, each preset changes 155 000 – 177 000 pixels and Halftone / Ink / Grain Print add
+  6 000 – 17 000 dark ones. No console errors. Not looked at on screen (background tab).
+- Per-part named looks (Advanced, Looks recipes) still draw their own shader; Airbrush has no parameter version.
+
 ## 2026-12-10 — Edge by parameters
 - Surface gets an Edge row: Edge fade (see-through toward the edges), Outline (a dark line in the part's own
   darkened color) and Grain (fine screen grain). From Soft Haze / Frosted Grain / Ink, now on any Natural part.

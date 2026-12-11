@@ -462,6 +462,9 @@ export interface MaterialSpec {
   edgeFade?: number; // see-through toward the edges
   outline?: number; // dark line along the edges (its width)
   grain?: number; // fine screen grain
+  /** Drawing 画法 (scene/drawing.ts): the global Drawing, written in by scene/renderStyle.ts withRender when the
+   *  plant is drawn; never saved with a flower. */
+  drawing?: { steps: number; screen: "none" | "dots" | "grain" | "pixels"; size: number; outline: number; wobble: number };
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
