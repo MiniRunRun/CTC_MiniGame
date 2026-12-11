@@ -1,5 +1,5 @@
 // Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (palette,
-// part colors, Color Distribution: Solid or Gradient with a direction) and Surface (material, Pattern: Organic ·
+// part colors, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map) and Surface (material, Pattern: Organic ·
 // Linear · Noise with Scale · Density · Intensity, Effect). Rendering is no longer per plant: one setting for every
 // plant (scene/renderStyle.ts, RenderSwitch). The rest stays in Advanced.
 //
@@ -266,6 +266,7 @@ export const shuffleColors = (scope: Scope) => applyPalette(PALETTES[Math.floor(
 
 function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const shown = shownPart(spec, scope);
+  const m = spec.parts[shown].material;
   const spread = across(spec, scope, (p) => spec.parts[p].color.by);
   const by = spread.value;
   const setSpread = (v: Spread) => {
@@ -310,6 +311,16 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
         <Chips value={by as Spread} options={DIRECTIONS} onPick={setSpread} cols={2} />
       )}
       {!spread.mixed && !SPREADS.some(([v]) => v === by) && <p className="ss-note">This part's colors are set in Advanced.</p>}
+      <h5 className="ss-sub">Tone</h5>
+      {patternCapable(m.type) ? (
+        <>
+          <Slider label="Saturation" value={m.saturation ?? 1} min={0} max={2} step={0.01} onChange={(saturation) => setMaterial(scope, () => ({ saturation }))} />
+          <Slider label="Contrast" value={m.contrast ?? 1} min={0} max={2} step={0.01} onChange={(contrast) => setMaterial(scope, () => ({ contrast }))} />
+          <Slider label="Light map" value={m.lightMap ?? 0} min={0} max={1} step={0.01} onChange={(lightMap) => setMaterial(scope, () => ({ lightMap }))} />
+        </>
+      ) : (
+        <p className="ss-note">{STYLE_NAME[m.type]} draws its own tones. Set Effect to None (or move a Light slider) to use these.</p>
+      )}
       <button type="button" className="ss-ghost" onClick={() => shuffleColors(scope)}>Shuffle colors</button>
     </Module>
   );

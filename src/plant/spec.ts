@@ -452,6 +452,12 @@ export interface MaterialSpec {
   dispersion?: number; // 0 – 1 rainbow split 色散 at glass edges (three's dispersion × 5)
   /** 0 – 1 Glow 自发光 (Simple Styling's Light, 2026-12-10): the part gives off light in its own colors. Missing = 0. */
   glow?: number;
+  // Color 颜色参数 (Simple Styling's Color, 2026-12-10). Missing = 1 / 1 / 0 (as before).
+  saturation?: number; // 0 – 2: grey → as is → twice as vivid
+  contrast?: number; // 0 – 2: flat → as is → hard
+  /** 0 – 1 Light map 明暗映射: the lit result re-colored by its brightness through the part's colors (shadow →
+   *  main → second), like a gradient map (Thermal's idea, in the part's own palette). */
+  lightMap?: number;
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)

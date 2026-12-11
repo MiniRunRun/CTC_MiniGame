@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Color parameters: Saturation, Contrast, Light map
+**Choice:** three Color parameters on Natural: Saturation and Contrast change the part's color before lighting;
+Light map (0 – 1) maps the lit brightness through shadow (main × 0.18) → main → second color (or a lighter main).
+**Why:** step 2 of "Styling by parameters" (owner, 2026-12-10: "Yes, do Color"). Thermal's look is a gradient map;
+as a parameter it works in any palette and mixes with the rest.
+
 ## 2026-12-10 — Styling by parameters, starting with Light
 **Choice:** Styling is rebuilt around shared parameters, not effect names: 1 Light, 2 Color, 3 Pattern, 4 Edge
 (per part), 5 Drawing (global). Effect names become presets that set the parameters. Done now: Light (seven

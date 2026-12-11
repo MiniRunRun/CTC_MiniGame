@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-10 — Color by parameters (Tone)
+- Color gets a Tone row: Saturation (0 – 2), Contrast (0 – 2) and Light map (0 – 1). Light map re-colors the lit
+  part by its brightness through shadow → main → second color: Thermal's gradient-map idea, in the part's palette.
+- New Natural settings `saturation`, `contrast`, `lightMap` (MaterialSpec; partMaterial.ts shader patches: the
+  first two on the part's color before lighting, Light map on the lit result). Missing = as before.
+- Parts drawn by their own shader (Pearl, the Effects) show a note instead.
+- Checked in own tab: the sliders write the three values; the petals' program has both patches and links; no
+  console errors. Not seen on screen (background tab).
+
 ## 2026-12-10 — Surface by parameters (Light)
 - Styling's Surface shows the settings instead of eight surface names: Roughness, Metal, Clarity, Light through,
   Edge glow, Color shift and Glow, any mix. The names are a "Start from" row that sets the sliders (Pearl, its own

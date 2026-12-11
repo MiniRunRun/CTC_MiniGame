@@ -250,6 +250,35 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide);
   if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
+  // Color parameters: saturation and contrast of the part's (patterned) color before lighting; Light map re-colors
+  // the lit result by its brightness through shadow → main → second color
+  const sat = m.saturation ?? 1, con = m.contrast ?? 1, lmap = m.lightMap ?? 0;
+  if (sat !== 1 || con !== 1)
+    patchShader(material, `colorAdj-${sat.toFixed(2)}-${con.toFixed(2)}`, (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+  { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    diffuseColor.rgb = max(mix(vec3(l), diffuseColor.rgb, ${sat.toFixed(3)}), 0.0);
+    diffuseColor.rgb = clamp((diffuseColor.rgb - 0.5) * ${con.toFixed(3)} + 0.5, 0.0, 1.0); }`,
+      );
+    });
+  if (lmap > 0) {
+    const main = new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#ffffff");
+    const second = new THREE.Color(o.paint.by !== "part" && o.paint.ramp.length > 1 ? o.paint.ramp[o.paint.ramp.length - 1] : "#ffffff");
+    if (o.paint.by === "part") second.lerp(main, 0.25);
+    const shadow = main.clone().multiplyScalar(0.18);
+    const v = (c: THREE.Color) => `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`;
+    patchShader(material, `lightMap-${lmap.toFixed(2)}-${main.getHexString()}-${second.getHexString()}`, (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `{ float l = clamp(dot(outgoingLight, vec3(0.299, 0.587, 0.114)) * 1.4, 0.0, 1.0);
+    vec3 g = l < 0.5 ? mix(${v(shadow)}, ${v(main)}, l * 2.0) : mix(${v(main)}, ${v(second)}, l * 2.0 - 1.0);
+    outgoingLight = mix(outgoingLight, g, ${lmap.toFixed(3)}); }
+  #include <opaque_fragment>`,
+      );
+    });
+  }
   // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
   const glow = m.glow ?? 0;
   if (glow > 0)
