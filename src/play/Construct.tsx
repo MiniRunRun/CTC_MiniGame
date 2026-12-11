@@ -351,34 +351,23 @@ const STRUCTURES = [
 /** Advanced with Whole picked (owner, 2026-12-10: it was almost empty): the plant's main proportions in one place.
  *  Each slider is the same setting as in its part (Stem, Leaves, Petals), so they stay in step. */
 function WholeForm({ spec }: { spec: PlantSpec }) {
-  const { setPart, update } = usePlant.getState();
-  const st = spec.parts.stem.shape, mode = spec.architecture.mode;
+  // Genotype vs phenotype (owner, 2026-12-11, phenotypic plasticity): height, thickness, branches, flower / leaf / bud
+  // counts, leaf and flower size, leaf angle and how far petals open are grown in the garden by sun, water, wind and
+  // soil; Construct keeps what the plant is (structure, shapes, arrangement, color, pattern, material).
   return (
     <>
-      <Slider label="Height" value={st.length} min={0.1} max={4} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
-      {(mode === "branched" || mode === "tree") && <Slider label="Branches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />}
-      {(mode === "spike" || mode === "cluster") && <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />}
-      {mode === "crown" && <CrownForm spec={spec} />}
-      <Slider label="Leaves" value={spec.parts.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => setPart("leaves", "shape", { count })} />
-      <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={LEAF_MAX} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
-      {mode !== "none" && <Slider label="Flower size" value={spec.parts.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => setPart("petals", "shape", { size })} />}
-      <p className="pl-reach">Size and counts are what it can reach. In the garden, sun and water decide how much of it it does; it leans toward the sun and away from the wind by itself.</p>
+      {spec.architecture.mode === "crown" && <CrownForm spec={spec} />}
+      <p className="pl-reach">Height, thickness, branches, how many leaves, flowers and buds, their size, leaf angle and how open the petals are grow in the garden, from its sun, water, wind and soil. Here you set what the plant is: its structure, shapes, arrangement, color, pattern and material.</p>
     </>
   );
 }
 
-/** Longest leaf the sliders reach: 1.8 m for palm fronds and banana leaves (was 0.3 before the big plants, 2026-12-10). */
-const LEAF_MAX = 1.8;
 /** Crown structure (big foliage, 2026-12-10): the bunch stalks that carry the flowers and fruits. */
 function CrownForm({ spec }: { spec: PlantSpec }) {
-  const { setPart, update } = usePlant.getState();
-  const a = spec.architecture, st = spec.parts.stem.shape;
-  const autoLen = Math.max(0.15, st.length * 0.25 + spec.parts.leaves.shape.size * 0.55);
+  const { update } = usePlant.getState();
+  const a = spec.architecture;
   return (
     <>
-      <Slider label="Bunches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />
-      <Slider label="Flowers" value={a.flowers} min={1} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />
-      <Slider label="Bunch length" value={a.bunchLength ?? autoLen} min={0.03} max={1.6} step={0.01} onChange={(bunchLength) => update("architecture", { bunchLength })} />
       <Slider label="Bunch hang" value={a.bunchHang ?? 0.8} min={0} max={1} step={0.01} onChange={(bunchHang) => update("architecture", { bunchHang })} />
     </>
   );

@@ -11,6 +11,21 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Construct is the genotype, the Garden grows the phenotype
+- Owner's research (phenotypic plasticity, phototropism, shade avoidance, turgor, thigmomorphogenesis) splits the
+  Construct settings in two. Builds on the entry below (Lean out, care sets reach).
+- Construct (genotype, kept): structure, leaf / petal / bud shape, petal number, symmetry and layers, arrangement,
+  leaf pose template, color, pattern, material, Styling; crown Bunch hang.
+- Garden (phenotype, removed from Construct, still in the Lab): height, stem thickness and bend, branches /
+  bunches and bunch length, leaf count, size and angle, flower count and size, petal spread, bud count. The design's
+  values stay as the species template (from its preset or the randomizer) that sun, water, wind, soil, crowding and
+  care move it from.
+- New environment effects (`lookOf`): shade avoidance (too little sun for the plant: up to +30 % height, −20 %
+  thickness, fewer branches; sun lovers stretch most, shade plants hardly); steady wind (above 50: up to −15 %
+  height, −12 % leaf size, +20 % stem thickness, less for flexible plants).
+- Already in place: lean toward sun and downwind, water droop and size, sun flower size and opening, nutrients,
+  bloom timing and lifespan by environment, roots by kind, wind seed carry.
+
 ## 2026-12-11 — Set up in Construct vs grown by care (phenotypic plasticity)
 - Owner: what care can change after planting (like lean) should not be chosen freely in Construct but follow how
   well the plant is looked after; research which traits change and which are best set up first.

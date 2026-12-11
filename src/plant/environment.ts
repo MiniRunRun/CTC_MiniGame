@@ -83,12 +83,20 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
   };
   // each effect mixes its main driver with a little of the other (weights add up to 1, so 0 / 100 hit lo / hi)
   const both = (main: number, other: number, w: number) => Math.max(-1, Math.min(1, main * (1 - w) + other * w));
+  // Shade avoidance (2026-12-11, owner's research): too little sun for this plant makes it stretch, taller and
+  // thinner (with fewer branches and flowers through vigor), rather than just smaller. Sun lovers stretch most,
+  // shade plants hardly at all (by its sun optimum).
+  const shade = Math.max(0, -ks) * Math.max(0.3, Math.min(1.2, (resp?.sunOpt ?? 60) / 70));
+  // Wind over time (thigmomorphogenesis): steady wind keeps a plant lower with smaller leaves and a sturdier stem;
+  // stiff plants thicken more, flexible ones (high flex) bend instead.
+  const gust = Math.max(0, (env.wind - 50) / 50);
+  const stiff = Math.max(0.6, Math.min(1.5, 1 / flex));
   return {
     flower: r("flower", both(ks, kw, 0.25)),
     open: Math.min(1, r("open", k(sun))), // how open the flowers are follows the light itself
-    leaf: r("leaf", both(kw, ks, 0.4)),
-    thick: r("thick", kw),
-    height: r("height", kw),
+    leaf: r("leaf", both(kw, ks, 0.4)) * (1 - 0.12 * gust),
+    thick: r("thick", kw) * (1 - 0.2 * shade) * (1 + 0.2 * gust * stiff),
+    height: r("height", kw) * (1 + 0.3 * shade) * (1 - 0.15 * gust),
     leafDroop: -kw * 25,
     lean: Math.min(60, Math.hypot(lx, lz)),
     leanDir: toLocal(Math.atan2(lz, lx)),

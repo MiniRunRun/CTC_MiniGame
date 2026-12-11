@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Construct keeps the genotype; height, counts and sizes are grown in the garden
+- Construct: Whole now only explains what the garden grows (and keeps Bunch hang for crowns); the Stem, Leaves,
+  Petals and Buds forms hide Length, Thickness, Bend, Branching, leaf Number / Size / Angle, Bud Count, petal Size
+  and Spread in the player site (`PlayerForm` context in ui/Panel.tsx); the Lab keeps them all.
+- `environment.ts lookOf`: shade avoidance and long-term wind (see DECISIONS).
+- Checked in own tab: sun 15 on a sun lover gives height 1.32, thickness 0.79, vigor 0.60; a shade plant hardly
+  changes; wind 100 gives height 0.85, leaf 0.88, thickness 1.20 (1.13 if flexible); Construct forms list only
+  shape, number, arrangement, pose, color and material settings; garden renders, no console errors. Not looked at
+  on screen.
+
 ## 2026-12-11 — Lean is grown, not designed; care decides how much of the design a plant reaches
 - Construct: no Lean / Lean direction (Whole, and the Stem form via `PlayerForm` context in ui/Panel.tsx); a note
   under Whole says size and counts are what it can reach. Plants are shown and grown upright (`upright` in
