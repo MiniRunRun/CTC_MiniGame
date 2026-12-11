@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Vines stop at full growth
+**Choice:** a vine's shown day is capped at VINE_FULL (= 60 × 1.1 / 0.35 ≈ 189 days, past which vineLayout
+changes nothing) and, while the garden plays, it is laid out every half garden day. Plant stress redraws only from
+WILT_FROM, in steps of 0.1.
+**Why:** owner, 2026-12-10: "still a bit laggy". During Let it grow 10 vines laid out every frame took it from 34 to
+3 frames a second.
+
 ## 2026-12-10 — Garden glass without transmission
 **Choice:** in the garden (inside the batch) a part's Glass is drawn see-through (opacity 1 − 0.55 × glass),
 glossier (roughness × (1 − 0.5 × glass)) and with its reflections boosted, on a standard material, not with three's

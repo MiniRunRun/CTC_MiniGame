@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Lag while growing: vines laid out every frame
+- Idle the garden was already fast (~1 ms of script a frame, GPU ~5–8 ms in the owner's current garden). The lag was
+  in Let it grow: 3–4 frames a second, 12 garden days in 10 s instead of 91. Taking the vines away: 34 frames a
+  second. Each of the 10 vines re-laid itself out every frame as the day moved (not counted in the growth budget),
+  even when fully grown.
+- Fix: a vine's day stops once it is fully grown (VINE_FULL ≈ 189 days), and while the garden plays it is laid out
+  every half day, not every frame (smoothly only while it grows in by hand).
+- Stress below 0.3 no longer redraws a plant (it doesn't change the look); above, in steps of 0.1.
+- An empty stem (a vine whose shape was removed) no longer crashes the layout.
+- Not measured after the fix: the owner's garden had no vines by then, and the background tab was throttled.
+
 ## 2026-12-10 — Lighter styled flowers in the garden
 - Glass in the garden is see-through and glossy without three's transmission pass (which renders the whole scene a
   second time every frame while any glass is on screen); three of the owner's five flowers use Glass.

@@ -72,7 +72,8 @@ export function makeLayout(
     get stemGeometry() {
       if (!built.stem) {
         const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch));
-        built.stem = mergeGeometries(geos);
+        // no tubes (a vine whose shape was taken away): an empty stem, not a crash (2026-12-10)
+        built.stem = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
         geos.forEach((t) => t.dispose());
       }
       return built.stem;

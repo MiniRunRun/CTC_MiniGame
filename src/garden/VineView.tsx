@@ -45,8 +45,12 @@ function growInWorker(job: Omit<VineJob, "id">): Promise<VineSkeleton> {
 const GROW_IN = 4;
 
 /** The age shown: the timeline's, but a vine drawn just now (born) grows in from nothing, eased, from `start`. */
+/** Past this age every vine is fully grown (vineLayout: grown at day / VINE_DAYS × reach ≥ ~1.1, reach ≥ 0.35), so
+ *  its day stops there: a grown vine is never laid out again as the garden plays (2026-12-10, lag: 10 vines laid out
+ *  every frame took a Let it grow from 34 to 3 frames a second). */
+const VINE_FULL = (VINE_DAYS * 1.1) / 0.35;
 function shownDay(v: GardenVine, start: number): number {
-  const d = Math.max(0, useGarden.getState().day - v.sowDay);
+  const d = Math.min(VINE_FULL, Math.max(0, useGarden.getState().day - v.sowDay));
   if (v.born === undefined || Date.now() - v.born > 60_000) return d;
   const t = Math.min(1, Math.max(0, (Date.now() - Math.max(start, v.born)) / 1000 / GROW_IN));
   const e = t * t * (3 - 2 * t); // slow in, slow out
@@ -346,7 +350,9 @@ function Vine({ v }: { v: GardenVine }) {
   );
   useFrame(() => {
     const d = shownDay(v, grownAt.current);
-    if (Math.abs(d - driver.day) < 0.03) return;
+    // while it grows in by hand, smoothly; as the garden plays, every half day (a vine's layout is costly)
+    const growingIn = v.born !== undefined && Date.now() - v.born < 60_000;
+    if (Math.abs(d - driver.day) < (growingIn ? 0.03 : 0.5) && !(d === VINE_FULL && driver.day !== d)) return;
     if (driver.apply) flushSync(() => driver.apply!(d));
     else driver.day = d;
   });

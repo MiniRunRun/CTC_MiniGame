@@ -237,7 +237,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady);
   const look = useMemo(() => bloomLook(variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
-  const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
+  // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
+  // (each step lays the whole plant out again: 2026-12-10, lag)
+  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
