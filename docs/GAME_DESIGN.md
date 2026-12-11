@@ -260,25 +260,23 @@ to see all of it.
 
 ## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11)
 
-Flow (owner, 2026-12-11, second pass): **Construct → Plant → Grow → Tend → Grow → Tend…** on one Garden canvas;
-only the phase's tools show. Separate what the player does from what grows on its own: first see what nature makes
-of it, then decide how to care. Pages: Construct, Garden, Gallery.
-- **Plant** (a new garden, time stands still): Plant (with Vine), Shape, Select. The care tools and the global
-  sliders wait, so the first round grows under the garden's own conditions. Fill is gone.
-- **Grow** (time runs): the tools are put away; the player only watches. Steps: Next day / **Next week** (default) /
-  Next month / Continuous (until Stop). Plants sprout, grow, compete and meet weather, damage and death.
-- **Tend** (time stands still): the round's summary in a card (closable): Day from → to, New sprouts, Blooming,
-  Plant loss and its causes, branches broken, leaves lost, Healthy / Recovering / Stressed / Damaged, the weather.
-  Every tool: Plant (sow more), Thin, Prune, Select (each plant's state), Clean, Sun, Water, Feed, Wind, Shape; the
-  global sliders (Environment map); Clear all. **Grow again** at any time, with care or without. **Undo round** puts
-  the garden back as before the last Grow (Plant again after the first). Save to Gallery in Plant and Tend.
+Flow (owner, 2026-12-11, third pass): **Construct → Plant → Grow → Tend → Grow → Tend…** on one Garden canvas;
+only the phase's tools show. The player plants and sets up the system, then Grow runs nature ahead and jumps straight
+to the garden's full bloom; there they tend (clear, thin, care, sow more) and grow on to the next bloom.
+- **Plant** (a new garden, time stands still): Plant (with Vine), Shape, Select, and the system: Sun, Water, Feed,
+  Wind brushes and the global sliders (Environment map). Fill is gone.
+- **Grow → full bloom** (one press, "▶ Grow to full bloom" / "Grow to the next bloom"): the garden runs day by day
+  from now, with weather, competition, growth, damage and death, and stops on the day the most plants are newly in
+  flower (newly: so a round begun at a bloom finds the next one). It looks up to 365 days ahead and stops once the
+  bloom has clearly passed (under 60 % of its best for 10 days); with nothing new in flower it stops at 30 days and
+  says so. Worked out in one go, so it takes a moment; the plants then grow into the bloom on screen.
+- **Tend** (time stands still at the bloom): the round's card ("Full bloom on day N: X in flower", days grown, new
+  sprouts, losses and causes, health counts, the weather by kind), every tool, the global sliders, Clear all,
+  Undo round, Save to Gallery. Or no care: grow straight on.
+- **Forecast** (under the garden, Plant and Tend): Now / **Preview full bloom** shows a possible next bloom — the
+  same run on a copy, with its own weather — and a line with its day, flowers, losses and weather; Another outcome
+  rolls again; Now puts the real garden back exactly. (First built as +7 / +30 / +90 days, the same day.)
 - Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
-- **Growth Forecast** (owner, 2026-12-11; replaces the bottom timeline): in Plant and Tend, Now / +7 / +30 / +90
-  days previews how the garden might look under the conditions now, and a line says what it holds (plants,
-  blooming, lost, struggling, the weather it had). It is one possible outcome: the same days as Grow, with weather
-  and chance on a copy, so Grow may bring something else; "Another outcome" rolls again. Jumping between previews
-  never changes the real garden, its day or its history; Now puts it back exactly, and only Grow advances it.
-  While a forecast shows, the tools wait. Change the setup and the forecasts are worked out again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
   decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so

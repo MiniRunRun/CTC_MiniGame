@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-11 — Grow to full bloom; setup tools in Plant; forecast previews the bloom
+- Rounds.tsx: `runToBloom(weather)` (MAX_DAYS 365, NO_BLOOM_DAYS 30; best day = most plants newly blooming; stops
+  10 days under 60 % of it); `grow()` runs it in one go; `Slice`, `takeSlice`, `putSlice` shared with Forecast.
+  Steps and Stop removed; the card leads with "Full bloom on day N: X in flower" and groups weather by kind.
+- Forecast.tsx: Now / Preview full bloom (runToBloom on a copy with `forecastWeather()`), Another outcome.
+- Botanical: Plant tools Plant, Shape, Select, Sun, Water, Feed, Wind; global sliders in Plant and Tend.
+- Checked in own tab (16 plants): Plant showed the 7 tools and open sliders; preview "full bloom on day 799 (in 73
+  days): 15 in flower", Now back to day 726.75; Grow took ~2 s (background tab) to day 821 with 16 of 16 in flower;
+  next round (self-sown only) stopped at a small bloom 28 days on; after sowing 6 more, the next stopped 140 days on
+  with 37 in flower; no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Growth Forecast in place of the timeline
 - `src/play/Forecast.tsx` (new): Now / +7 / +30 / +90 days; `showForecast` keeps the real slice (plants, field,
   stress, damage, steady, grewIn, day, env, heat), works out all three horizons in one run with `forecastWeather()`

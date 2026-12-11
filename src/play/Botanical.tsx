@@ -118,8 +118,8 @@ function PlotMapCanvas({ className }: { className?: string }) {
 }
 function Weather() {
   const [open, setOpen] = useState<"env" | "plots" | null>(null);
-  // the global sliders are care: they open in Tend only (Plant grows under the garden's own conditions)
-  const tending = usePhase() === "tend";
+  // the global sliders are part of setting up the system: Plant and Tend (not while it grows)
+  const tending = usePhase() !== "grow";
   const [layer, setLayer] = useState<EnvLayer>("water");
   const env = useGarden((s) => s.env);
   const setEnv = useGarden((s) => s.setEnv);
@@ -130,7 +130,7 @@ function Weather() {
     <div className="pl-weather">
       <div className="pl-maps">
         <button type="button" className={open === "env" ? "ed-tile pl-map on" : "ed-tile pl-map"} disabled={!tending} onClick={() => setOpen(open === "env" ? null : "env")}
-          title={tending ? "Environment map: sun, water and wind across the bed" : "Environment map (its sliders open when you tend, after the first Grow)"} aria-expanded={open === "env"}>
+          title="Environment map: sun, water and wind across the bed" aria-expanded={open === "env"}>
           <EnvMapCanvas layer={layer} />
           <b>Environment</b>
         </button>
@@ -795,7 +795,7 @@ export function Botanical() {
   const growing = useToolsAway() || forecasting;
   const phase = usePhase();
   useEffect(() => { if (forecasting) { setTool(null); setSide(null); } }, [forecasting]);
-  const tools = (phase === "plant" ? ["plant", "prop", "select"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
+  const tools = (phase === "plant" ? ["plant", "prop", "select", "sun", "water", "nutr", "wind"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
   useEffect(() => { enterGarden(); }, []);
   useEffect(() => { if (tool && !tools.includes(tool)) setTool(null); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -843,7 +843,7 @@ export function Botanical() {
         <RoundBar onGrow={() => { backToNow(); setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
-        <Tip id="garden" text="Plant: sow your flowers. Grow: nature takes over, weather and all, and you watch. Tend: see how each plant is doing and care for it with sun, water, wind, feed and more, or not at all. Then Grow again." />
+        <Tip id="garden" text="Plant: sow your flowers and set up their sun, water, soil and wind. Grow: nature takes over, weather and all, up to full bloom. Tend: clear, thin, prune, care or sow more, or leave it be. Then grow to the next bloom." />
       </div>
       <ForecastBar hidden={phase === "grow"} />
     </div>

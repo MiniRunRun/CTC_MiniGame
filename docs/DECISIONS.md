@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Grow jumps to full bloom
+- Owner: plant and set up the system, Grow from all the conditions straight to full bloom, then clear weeds and so
+  on and grow the next round. Grow steps (day / week / month / continuous) are gone; one press runs to the day
+  most plants are newly in flower (Rounds `runToBloom`), still day by day with weather underneath.
+- Plant now also has the system: Sun, Water, Feed, Wind brushes and the global sliders.
+- The forecast follows: one "Preview full bloom" instead of +7 / +30 / +90 days.
+
 ## 2026-12-11 — Growth Forecast replaces the timeline
 - Owner: preview 7 / 30 / 90 days under current conditions, jump between them without touching the real garden,
   time or history; forecasts are possible outcomes; only Grow advances the simulation.
