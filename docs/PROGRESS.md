@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-10 — Seedling only: the grown plant is found in the garden
+- New `src/play/reveal.ts`: `useReveal` (on by default), `seedlingDays` (shown at germinate + vegetative × 0.2,
+  timeline capped at × 0.24), `asSeedling` (grown to that day, with the garden's Styling share then).
+- Construct: the editor preview, the flower row and their timelines stop at the seedling; the editor camera frames
+  it close, the row shows it 2.2×. Thumbnails (Classification, Your plants) and the hover spin show the seedling,
+  under keys of their own. "Show grown" / "Seedling only" chip on the timeline label.
+- Checked in own tab: editor plant top 0.31 (seedling), row 0.68 (2.2×), 1.61 with Show grown; programs link, no
+  console errors. Thumbnails bake slowly in a background tab, only one checked. Not looked at on screen.
+
 ## 2026-12-10 — Big plants: palm, banana, bird of paradise, cycad, tree fern, agave
 - New Structure **Crown** (Construct's Structure row and the Builder's 07): trunk / pseudostem with a crown of leaves
   at the top (Alternate = flat fan), bunch stalks for flowers, buds (the banana bud) and fruits. Construct's Whole

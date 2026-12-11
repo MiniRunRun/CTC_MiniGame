@@ -7,6 +7,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PlantView } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
+import { shownSpec, useReveal } from "./reveal";
 
 const cache = new Map<string, string>(); // key → data URL
 const SIZE = 168; // px, 2× the 84 px tile
@@ -42,8 +43,12 @@ function Shot({ spec, onShot }: { spec: PlantSpec; onShot: (url: string) => void
 /** Thumbnails for `items` (keyed by `key`), filled in one by one. */
 export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
   const [, bump] = useState(0);
-  const todo = items.filter((it) => !cache.has(it.key));
-  const next = todo[0];
+  // Seedling only (reveal.ts): the pictures show the seedling; a key of their own, so switching keeps both sets
+  const seedling = useReveal((s) => s.seedling);
+  const k = (key: string) => (seedling ? key + ":seedling" : key);
+  const todo = items.filter((it) => !cache.has(k(it.key)));
+  const first = todo[0];
+  const next = first && { key: k(first.key), spec: shownSpec(first.spec, seedling) };
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
   const baker = next ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
@@ -54,7 +59,7 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
     </div>,
     document.body,
   ) : null;
-  return { thumb: (key: string) => cache.get(key), baker };
+  return { thumb: (key: string) => cache.get(k(key)), baker };
 }
 
 /** Hovering a Classification tile (owner, 2026-12-09: "the flower itself slowly turns"): a live view of the plant laid
@@ -75,7 +80,8 @@ function Turning({ onReady }: { onReady: () => void }) {
   });
   return null;
 }
-export function TileSpin({ spec, rect, onReady }: { spec: PlantSpec; rect: DOMRect; onReady?: () => void }) {
+export function TileSpin({ spec: given, rect, onReady }: { spec: PlantSpec; rect: DOMRect; onReady?: () => void }) {
+  const spec = shownSpec(given, useReveal((s) => s.seedling));
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(false), [spec]);
   useEffect(() => { if (ready) onReady?.(); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps

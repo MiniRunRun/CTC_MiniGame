@@ -36,6 +36,7 @@ import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
+import { seedlingDays, setSeedlingOnly, shownSpec, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
 
 /** The plant on `day` of its life, or finished (null). */
@@ -47,6 +48,8 @@ const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spe
 /** One plant's life on the shared tick timeline: the finished plant (null) at the far right. Its life stages
  *  (Seed … Declining, plant/growth.ts) are named on the ruler, shown when the timeline is hovered. */
 export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: number | null; onDay: (d: number | null) => void }) {
+  // Seedling only (reveal.ts): the ruler ends with the Seedling stage; its right end is the seedling as shown
+  const seedling = useReveal((s) => s.seedling);
   const { life, marks } = useMemo(() => {
     const t = timingOf(spec.growth, shapesOf(spec)).timing;
     const end = cycleDays(t);
@@ -56,13 +59,26 @@ export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: numbe
       const d = (k / 400) * end, st = stageOf(t, d);
       if (st !== last) { out.push({ at: d, name: STAGES[st].en }); last = st; }
     }
+    if (seedling) { const cap = seedlingDays(spec).cap; return { life: cap, marks: out.filter((m) => m.at < cap) }; }
     return { life: end, marks: out };
-  }, [spec]);
-  const d = day ?? life;
+  }, [spec, seedling]);
+  const d = Math.min(day ?? life, life);
   const f = life > 0 ? Math.min(1, d / life) : 1;
+  const max = seedling ? life : Math.ceil(life);
   return (
-    <TickTimeline value={d} max={Math.ceil(life)} step={0.5} marks={marks} label={<>{Math.round(f * 100)}% · {`${Math.round(life)} Days`}</>}
-      onChange={(v) => onDay(v >= Math.ceil(life) ? null : v)} />
+    <TickTimeline value={d} max={max} step={seedling ? 0.25 : 0.5} marks={marks}
+      label={seedling ? <>Seedling · grow it in the Garden to see the rest <RevealToggle /></> : <>{Math.round(f * 100)}% · {`${Math.round(life)} Days`} <RevealToggle /></>}
+      onChange={(v) => onDay(v >= max ? null : v)} />
+  );
+}
+/** Seedling / Full grown switch, on the timeline's label. */
+function RevealToggle() {
+  const seedling = useReveal((s) => s.seedling);
+  return (
+    <button type="button" className="pl-reveal" aria-pressed={!seedling} title={seedling ? "Show the grown plant (for designing)" : "Show only the seedling"}
+      onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setSeedlingOnly(!seedling); }}>
+      {seedling ? "Show grown" : "Seedling only"}
+    </button>
   );
 }
 
@@ -96,6 +112,13 @@ function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinSta
       </group>
     </group>
   );
+}
+/** One flower in the row: grown to `day` (null = its right end: finished, or the seedling when Seedling only). */
+function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
+  const seedling = useReveal((s) => s.seedling);
+  const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
+  // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
+  return <group scale={seedling ? 2.2 : 1}><PlantView spec={shown} /></group>;
 }
 /** The flower row's sliding position (see ConstructRow). */
 type RowView = { v: number; from: number; to: number; t: number };
@@ -229,7 +252,7 @@ export function ConstructRow() {
             return (
               <RowItem key={f.id} i={i} n={n} view={view}
                 onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
-                <Spin spin={spin} active={i === current}><PlantView spec={i === current ? grownTo(f.spec, day) : f.spec} /></Spin>
+                <Spin spin={spin} active={i === current}><RowPlant spec={f.spec} day={i === current ? day : null} /></Spin>
               </RowItem>
             );
           })}
@@ -376,13 +399,16 @@ function FitBig({ spec }: { spec: PlantSpec }) {
   const { camera, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3; update: () => void } | null };
   const s = spec.parts, h = s.stem.shape.length;
   // rough height of the whole plant: a crown's leaves rise above the trunk
-  const size = Math.max(0.6, bigCrown(spec) ? h + s.leaves.shape.size * 0.75 : h);
+  // Seedling only (reveal.ts): framed close on the seedling (about 0.3 tall) instead
+  const seedling = useReveal((st) => st.seedling);
+  const size = seedling ? 0.42 : Math.max(0.6, bigCrown(spec) ? h + s.leaves.shape.size * 0.75 : h);
   const last = useRef<number | null>(null);
   useEffect(() => {
     if (!controls) return;
     const was = last.current;
     last.current = size;
-    if (was === null ? size < 1.6 : size / was < 1.35 && was / size < 1.35) return; // the first flower keeps its view
+    if (!seedling && (was === null ? size < 1.6 : size / was < 1.35 && was / size < 1.35)) return; // the first flower keeps its view
+    if (seedling && was === size) return;
     const target = new THREE.Vector3(0, size * 0.5, 0);
     const dir = camera.position.clone().sub(controls.target).normalize();
     camera.position.copy(target).addScaledVector(dir, size * 1.7 + 0.5);
@@ -471,9 +497,16 @@ function EditorPlant() {
   // On the timeline the preview shows the share of its Styling the garden will show at that stage (bloomStyle.ts,
   // owner 2026-12-10: "yes, preview it"); the finished plant (timeline at the right end) shows all of it.
   const withLife = useGarden((s) => s.bloomOnly);
-  const share = useMemo(() => (spec.growth.on && withLife ? styleShare(timingOf(spec.growth, shapesOf(spec)).timing, spec.growth.day) : 1),
-    [spec, withLife]); // eslint-disable-line react-hooks/exhaustive-deps
-  const staged = useMemo(() => (share >= 1 ? spec : { ...spec, parts: styledParts(spec.parts, share) }), [spec, share]);
+  // Seedling only (reveal.ts): never past the seedling; the finished end of the timeline is the seedling
+  const seedling = useReveal((s) => s.seedling);
+  const aged = useMemo(() => {
+    if (!seedling) return spec;
+    const { show, cap } = seedlingDays(spec);
+    return { ...spec, growth: { ...spec.growth, on: true, day: spec.growth.on ? Math.min(spec.growth.day, cap) : show, underground: false } };
+  }, [spec, seedling]);
+  const share = useMemo(() => (aged.growth.on && withLife ? styleShare(timingOf(aged.growth, shapesOf(aged)).timing, aged.growth.day) : 1),
+    [aged, withLife]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staged = useMemo(() => (share >= 1 ? aged : { ...aged, parts: styledParts(aged.parts, share) }), [aged, share]);
   const shown = useMemo(() => (on ? { ...staged, look: lookOf(env, 0, undefined, responseOf(spec)) } : staged), [on, env, staged, spec]);
   return <PlantView spec={shown} />;
 }

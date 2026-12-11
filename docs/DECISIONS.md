@@ -30,6 +30,14 @@ triangles, less than the avocado tree (≈ 23 000).
 **Alternatives considered:** separate hand-built palm / banana meshes (no sliders, no growth stages); putting the
 big leaves on the existing Rosette / Crown arrangement only (no bunches: bananas need a hanging bunch).
 
+## 2026-12-10 — Construct shows only the seedling
+**Choice:** a view setting, not a change to the plant: specs and saving are untouched; every place outside the garden
+shows `asSeedling(spec)`. On by default; "Show grown" turns it off for design work.
+**Why:** owner, 2026-12-10: players should see only the seedling in Construct and find what it becomes by raising
+it in their garden.
+**Alternatives considered:** hiding the flower parts only (the stem height and leaves would still give it away);
+removing the switch (the owner still needs to see the grown plant while designing).
+
 ## 2026-12-10 — Styling share by life stage
 **Choice:** a stepped share per stage (the owner's table: 0, 5, 10, 30, 50, 100, 70, 20, 5 %), not a smooth curve:
 each step is one shared material set per kind (batching) and one coat fade, instead of rebuilding every day.

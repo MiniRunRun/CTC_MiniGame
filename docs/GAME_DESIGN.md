@@ -390,6 +390,12 @@ the picture (and their shadows), leaving the vines grown on them as if on nothin
 while in hand. A view setting, not saved.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
+**Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
+Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your
+plants tray. The timeline ends with the Seedling stage ("Seedling · grow it in the Garden to see the rest"). What the
+plant becomes is found out by growing it in the garden. A "Show grown" chip on the timeline label turns it off for
+design work (saved in localStorage "ctc-reveal").
+
 | State | Visual behaviour |
 | --- | --- |
 | Seed | tiny, hidden |
