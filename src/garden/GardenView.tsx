@@ -26,7 +26,7 @@ import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
-import { bloomDay, inBloom, quietParts, styledParts, styleShare } from "./bloomStyle";
+import { bloomDay, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
@@ -111,11 +111,9 @@ function SeedWarmup() {
   const specs = useMemo(() => {
     const { timing, cycle } = kindInfo(seed, env);
     const parts = gardenParts(seed.parts);
-    // quiet look at the other ages, the Styling in bloom (bloomStyle.ts)
-    const quiet = gardenParts(quietParts(seed.parts));
     return [0, timing.life * 0.3, bloomDay(timing), timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
       ...seed,
-      parts: inBloom(timing, day) ? parts : quiet,
+      parts,
       growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
     }));
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -168,8 +166,6 @@ function targetDay(e: Shown, day: number): number {
 const SHOWN = new Set<Shown>();
 const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
 const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
-/** Below this bloom quality (plant/environment.ts genes.bloom) a plant stays plain, with no Styling. */
-const POOR_BLOOM = 0.5;
 function GrowthScheduler() {
   useFrame(() => {
     const day = useGarden.getState().day;
@@ -305,19 +301,23 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // leaves blown off, in steps of 0.1 so it redraws seldom
   const stripped = Math.round((p.stripped ?? 0) * 10) / 10;
   const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken, stripped }), [look, p.pruned, stress, p.broken, stripped]);
-  // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
-  // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
-  // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
-  // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
-  // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
-  const share = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
-  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER).
-  // The light where it stands (the garden's Sun, painted sun, less the shade of its neighbours) out of 50, plus the
-  // Sun brush's care: in ordinary sun (50) a flowering plant wears its whole Construct look; in shade or dull light
-  // it stays plainer. (Before, only sun above 50 or painted counted, so a garden at the default 50 stayed all plain:
-  // owner, 2026-12-11, "why don't these flowers look like what I constructed, all dry grass".) Steps of 0.1.
-  const sunK = useGarden((s) => (!s.styleSun ? undefined
-    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + (s.env.sun + localSun) / 50)) * 10) / 10));
+  // Its Construct look comes from how it is kept (owner, 2026-12-11: "去掉变身部分 — sun, water and feed decide
+  // whether it opens as it was constructed"): no change by life stage any more. Each of sun, water and feed in 0 – 1
+  // (the garden's value plus what is painted where it stands, less neighbours' shade and roots, plus brush care):
+  // ordinary conditions (50) are enough; less, or soaked ground, holds it back. The weakest of the three decides, and
+  // it comes out part by part, flower first (bloomStyle SUN_ORDER): half kept = styled flowers on a plain plant.
+  // A dead plant is plain. Steps of 0.1.
+  const dead = useGarden((s) => s.day - p.sowDay >= timing.life);
+  const sunK = useMemo(() => {
+    if (dead) return 0;
+    const c01 = (v: number) => Math.max(0, Math.min(1, v));
+    const w = env.water + localWater;
+    const sunOk = c01((env.sun + localSun) / 50 + (care?.sun ?? 0));
+    const waterOk = c01(w / 50 + (care?.water ?? 0) - Math.max(0, w - 90) / 30);
+    const feedOk = c01(nutr / 50);
+    return Math.round(Math.min(sunOk, waterOk, feedOk) * 10) / 10;
+  }, [dead, env.sun, env.water, localSun, localWater, care, nutr]);
+  const share = 1;
   const styled = `${share}|${sunK ?? "-"}`;
   // Drought curl (2026-12-11): how dry it stands, from the look's leaf droop (water, crowding, Drier care), in
   // steps of 0.5 so plants of a kind share a few leaf materials.

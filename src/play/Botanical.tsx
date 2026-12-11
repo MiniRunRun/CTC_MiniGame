@@ -587,8 +587,6 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
-  const bloomOnly = useGarden((s) => s.bloomOnly);
-  const styleSun = useGarden((s) => s.styleSun);
   const canDie = useGarden((s) => s.canDie);
   const seedling = useReveal((s) => s.seedling);
   return (
@@ -597,9 +595,7 @@ function ScenePanel() {
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants in bad conditions get stressed, then damaged; the longer and worse it is, the likelier they die, as their kind and their own hardiness allow. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
-      <Choice label="Styling shows" value={styleSun && bloomOnly ? "sun" : bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v !== "always", styleSun: v === "sun" })}
-        options={[{ value: "sun", label: "With sun" }, { value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
-      <p>{styleSun && bloomOnly ? "Sun brings out their Styling, flower first, then leaves and stem: in good sun (50 or more) a flowering plant wears its whole look, in shade or dull light it stays plainer. Still by life stage." : bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>
+      <p>A plant opens in its Construct look when it is kept well: enough sun, water and feed (50 or more, ground not soaked). Short of one, it stays plainer, its flowers keeping their look longest.</p>
       <Choice label="Seeds come up" value={seedling ? "small" : "grown"} onChange={(v) => setSeedlingOnly(v === "small")}
         options={[{ value: "small", label: "As seedlings" }, { value: "grown", label: "Grown" }]} />
       <p>{seedling ? "Seeds come up as seedlings and Your plants shows them small: grow them with sun, water and Let it grow to see what they become." : "Seeds come up grown, in bloom, and Your plants shows them grown."}</p>

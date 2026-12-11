@@ -35,10 +35,8 @@ import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
-import { styledParts, styleShare } from "../garden/bloomStyle";
 import { upright } from "../garden/care";
 import { seedlingDays, setSeedlingOnly, shownSpec, useReveal } from "./reveal";
-import { useGarden } from "../garden/gardenStore";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -473,7 +471,6 @@ function EditorPlant() {
   const { on, env } = useTryEnv();
   // On the timeline the preview shows the share of its Styling the garden will show at that stage (bloomStyle.ts,
   // owner 2026-12-10: "yes, preview it"); the finished plant (timeline at the right end) shows all of it.
-  const withLife = useGarden((s) => s.bloomOnly);
   // Seedling only (reveal.ts): never past the seedling; the finished end of the timeline is the seedling
   const seedling = false as boolean; // Construct shows the grown plant (2026-12-11)
   const aged = useMemo(() => {
@@ -481,9 +478,7 @@ function EditorPlant() {
     const { show, cap } = seedlingDays(spec);
     return { ...spec, growth: { ...spec.growth, on: true, day: spec.growth.on ? Math.min(spec.growth.day, cap) : show, underground: false } };
   }, [spec, seedling]);
-  const share = useMemo(() => (aged.growth.on && withLife ? styleShare(timingOf(aged.growth, shapesOf(aged)).timing, aged.growth.day) : 1),
-    [aged, withLife]); // eslint-disable-line react-hooks/exhaustive-deps
-  const staged = useMemo(() => (share >= 1 ? aged : { ...aged, parts: styledParts(aged.parts, share) }), [aged, share]);
+  const staged = aged; // the whole look (no change by life stage, 2026-12-11)
   const shown = useMemo(() => (on ? { ...staged, look: lookOf(env, 0, undefined, responseOf(spec)) } : staged), [on, env, staged, spec]);
   return <PlantView spec={shown} />;
 }

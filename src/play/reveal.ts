@@ -9,8 +9,7 @@
 import { create } from "zustand";
 import { timingOf } from "../plant/growth";
 import { shapesOf, type PlantSpec } from "../plant/spec";
-import { styledParts, styleShare } from "../garden/bloomStyle";
-import { setSowSeedlings, useGarden } from "../garden/gardenStore";
+import { setSowSeedlings } from "../garden/gardenStore";
 import { usePlay } from "./playStore";
 import { upright } from "../garden/care";
 
@@ -37,9 +36,7 @@ export function asSeedling(spec: PlantSpec): PlantSpec {
   let out = cache.get(spec);
   if (out) return out;
   const { show } = seedlingDays(spec);
-  const t = timingOf(spec.growth, shapesOf(spec)).timing;
-  const share = useGarden.getState().bloomOnly ? styleShare(t, show) : 1;
-  out = { ...spec, parts: styledParts(spec.parts, share), growth: { ...spec.growth, on: true, day: show, underground: false } };
+  out = { ...spec, growth: { ...spec.growth, on: true, day: show, underground: false } };
   cache.set(spec, out);
   return out;
 }

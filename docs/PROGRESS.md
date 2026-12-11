@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-11 — No look change by life stage; sun, water and feed decide the Construct look
+- GardenView: `sunK` = min(sun, water, feed) as above (dead = 0); share always 1; POOR_BLOOM and the warm-up's
+  quiet parts removed. gardenStore: bloomOnly / styleSun removed. Botanical Scene: the "Styling shows" choice
+  replaced by one line. reveal.ts and Construct: no staged Styling.
+- Checked in own tab: four of the owner's flowers grown to bloom at Sun 50, then Sun 10: the plant materials
+  change (71 → 74 distinct); the choice is gone; no console errors. The look itself not seen on screen.
+
 ## 2026-12-11 — Flowers show their Construct look in ordinary sun; dry plants capped at 40 standing
 - GardenView `sunK` = (garden Sun + painted sun − shade) / 50 + Sun care (was: only painted sun and Sun above 50,
   so the default garden was all plain). Scene's "With sun" text says so.

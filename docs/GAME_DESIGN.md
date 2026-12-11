@@ -454,7 +454,7 @@ received, kept with it (saved with the garden); Shade / Drier take Sun / Water c
 
 About a dozen dabs right over a plant give the full effect. Each 0.1 step lays the plant out again.
 
-**Sun brings out the Styling (2026-12-11, Scene panel "Styling shows: With sun", the default):** a plant starts
+*(Replaced 2026-12-11 by "Look from care": no stages, no Scene choice.)* **Sun brings out the Styling (2026-12-11, Scene panel "Styling shows: With sun", the default):** a plant starts
 plain (no texture, effects or gradients) and the sun it gets brings its Construct Styling out, part by part: petals
 first (sun 0–0.35), then center (0.1–0.45), sepals and buds (0.2–0.55), fruit (0.3–0.65), leaves (0.45–0.85), stem
 last (0.6–1), each part easing in. Half sun gives a half-and-half plant: fully styled flowers on plain leaves and stem.
@@ -500,7 +500,7 @@ The current maximalist styling is concentrated in **Bloom**, for a contrast betw
 professor: "very mundane until all of a sudden it's this beautiful burst of color").
 **Built (2026-12-10, `garden/bloomStyle.ts`):** in the garden a plant is plain all its life (every part Realistic,
 in its own Form colors, no Mix B) and wears its Construct Styling only from half-way through budding to the end of
-flowering. **Then by stage (2026-12-10, stage 4, `styleShare` / `styledParts`):** the plant shows a share of its
+flowering. *(Replaced 2026-12-11 by "Look from care": no stages, no Scene choice.)* **Then by stage (2026-12-10, stage 4, `styleShare` / `styledParts`):** the plant shows a share of its
 Styling: Seed 0 %, Germinating 5 %, Seedling 10 %, Leafy growth 30 %, Budding 50 %, Flowering 100 %, Fruiting
 70 %, Declining 20 %, Dead 5 %. The share scales pattern, glow, edge, light map, shine and metal; saturation goes
 down to 55 %; gradients pull toward the main color; an effect or drawn look of its own shows from 50 %, Mix B from
@@ -526,3 +526,7 @@ after the owner decides. All seven built 2026-12-10.
 
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).
+
+- **Look from care** (owner, 2026-12-11): a plant wears its Construct look when kept well: sun, water and feed at
+  50 or more (ground not soaked). Short of any one it stays plainer, the flowers keeping their look longest. No look
+  change by life stage; dead plants are plain.

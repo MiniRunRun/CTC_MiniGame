@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — The Construct look comes from sun, water and feed, not life stage
+- Owner: "去掉变身部分 — sun, water and feed decide whether the flower opens as it was constructed".
+- Removed: the Styling share by life stage (seed 0 % … flower 100 % … dead 5 %), the poor-bloomer cap, and the
+  Scene choice "Styling shows" (With sun / With life / Always; store fields bloomOnly, styleSun). Construct and the
+  seedling pictures show the whole look.
+- Now (GardenView): sun, water and feed each 0 – 1 (garden value + painted, less shade / roots, + brush care) out
+  of 50; soaked ground (water > 90) counts against; the weakest decides, and the look comes out flower first
+  (SUN_ORDER). Ordinary conditions = the whole Construct look. A dead plant is plain.
+- Supersedes the 2026-12-10 "bloom only / stage 4" decisions.
+
 ## 2026-12-11 — Ordinary sun shows the Construct look; at most 40 dead stand
 - Owner: "why do these flowers all look different from what I constructed — all dry grass". Cause: Styling "With
   sun" (the default) gave a share only for sun painted or above 50, so at the default Sun 50 every plant stayed
