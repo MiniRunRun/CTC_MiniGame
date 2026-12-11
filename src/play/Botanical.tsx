@@ -433,7 +433,7 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], plots: [], stress: {}, damage: {}, steady: {}, grewIn: {}, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
     newGarden(); // a new garden starts with Plant
   };

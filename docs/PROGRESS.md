@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-11 — Clear all also clears the planted areas and rows
+- Botanical ClearAllButton now empties `plots` (and the stress, damage, steadiness and memory maps) with the plants;
+  it set its own state and had missed them (the store's `clear` already did).
+- Checked in own tab: one Rows outline → Clear all → 0 outlines, 0 plants, the hide-outlines button gone.
+
 ## 2026-12-11 — Forecast and round card removed; dead plants stay standing dry until Clean
 - Botanical: no ForecastBar (Forecast.tsx deleted); Rounds: no summary card (Summary removed).
 - gardenStore: `isDryRemains`; `isLitter` only for pulled plants and permanent until cleared; Clean (erase) also
