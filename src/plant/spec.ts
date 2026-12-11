@@ -458,6 +458,10 @@ export interface MaterialSpec {
   /** 0 – 1 Light map 明暗映射: the lit result re-colored by its brightness through the part's colors (shadow →
    *  main → second), like a gradient map (Thermal's idea, in the part's own palette). */
   lightMap?: number;
+  // Edge 边缘 (Simple Styling's Edge, scene/edge.ts), 0 – 1 each; missing = 0
+  edgeFade?: number; // see-through toward the edges
+  outline?: number; // dark line along the edges (its width)
+  grain?: number; // fine screen grain
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)

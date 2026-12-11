@@ -27,6 +27,7 @@ import { makeHeatMaterial } from "./heatMaterial";
 import { makeAuraMaterial } from "./auraMaterial";
 import { applyNaturalMotion } from "./naturalMotion";
 import { patchShader, patternTime } from "./shaderPatch";
+import { applyEdge } from "./edge";
 
 export interface PartInfo {
   /** The part's colors are in the geometry (vertex colors), e.g. blades and buds. */
@@ -34,6 +35,8 @@ export interface PartInfo {
   /** Otherwise one color for the whole part. */
   color?: string;
   doubleSide?: boolean;
+  /** The geometry has the blade's across coordinate (aAcross): Edge finds a flat blade's rim with it. */
+  across?: boolean;
   /** A petal blade: gets the petal look (veins, thin rim, light through, velvet; petalLook.ts) unless the leaf look is on. */
   petal?: boolean;
   roughness: number;
@@ -279,6 +282,9 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       );
     });
   }
+  // Edge: fade, outline and grain toward / along the part's edges (edge.ts)
+  applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, across: !!o.doubleSide && !!o.across,
+    ink: new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#000000").multiplyScalar(0.12) });
   // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
   const glow = m.glow ?? 0;
   if (glow > 0)

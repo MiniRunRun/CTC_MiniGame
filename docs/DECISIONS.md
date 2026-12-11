@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Edge parameters
+**Choice:** per-part Edge fade, Outline and Grain (scene/edge.ts). Edge = min(facing the eye, distance from a
+blade's rim by aAcross), so flat petals facing the camera still get a rim. The outline uses the part's color × 0.12.
+**Why:** step 3 of "Styling by parameters" (owner, 2026-12-10: "Yes, do Edge"). Fading edges, grain and outlines
+were locked inside Soft Haze, Frosted Grain and Ink.
+
 ## 2026-12-10 — Color parameters: Saturation, Contrast, Light map
 **Choice:** three Color parameters on Natural: Saturation and Contrast change the part's color before lighting;
 Light map (0 – 1) maps the lit brightness through shadow (main × 0.18) → main → second color (or a lighter main).

@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Edge by parameters
+- Surface gets an Edge row: Edge fade (see-through toward the edges), Outline (a dark line in the part's own
+  darkened color) and Grain (fine screen grain). From Soft Haze / Frosted Grain / Ink, now on any Natural part.
+- `scene/edge.ts`: the edge is where the surface turns from the eye, or on a flat blade its rim (aAcross; Plant
+  passes `across` when the geometry has it). New MaterialSpec `edgeFade`, `outline`, `grain` (missing = 0).
+- Checked in own tab (Whole): the values reach every part; the two Natural parts' programs link, the petals with the
+  blade rim; no console errors. Not seen on screen (background tab).
+
 ## 2026-12-10 — Color by parameters (Tone)
 - Color gets a Tone row: Saturation (0 – 2), Contrast (0 – 2) and Light map (0 – 1). Light map re-colors the lit
   part by its brightness through shadow → main → second color: Thermal's gradient-map idea, in the part's palette.

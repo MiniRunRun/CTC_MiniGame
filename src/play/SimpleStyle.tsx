@@ -1,5 +1,6 @@
 // Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (palette,
-// part colors, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map) and Surface (material, Pattern: Organic ·
+// part colors, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map),
+// Surface (Light sliders; Edge: fade, outline, grain) and Surface (material, Pattern: Organic ·
 // Linear · Noise with Scale · Density · Intensity, Effect). Rendering is no longer per plant: one setting for every
 // plant (scene/renderStyle.ts, RenderSwitch). The rest stays in Advanced.
 //
@@ -202,6 +203,14 @@ function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scop
       {effect === "none" && pearl && <p className="ss-note">Pearl draws its own light. Move a slider to go back to these.</p>}
       {effect === "none" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced).</p>}
       {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own light. Set Effect to None to use these; your settings come back.</p>}
+      {patternCapable(m.type) && (
+        <>
+          <h5 className="ss-sub">Edge</h5>
+          <Slider label="Edge fade" value={m.edgeFade ?? 0} min={0} max={1} step={0.01} onChange={(edgeFade) => setMaterial(scope, () => ({ edgeFade }))} />
+          <Slider label="Outline" value={m.outline ?? 0} min={0} max={1} step={0.01} onChange={(outline) => setMaterial(scope, () => ({ outline }))} />
+          <Slider label="Grain" value={m.grain ?? 0} min={0} max={1} step={0.01} onChange={(grain) => setMaterial(scope, () => ({ grain }))} />
+        </>
+      )}
       <div className="ss-start">
         <span>Start from</span>
         {SURFACES.map(([v, label]) => (
