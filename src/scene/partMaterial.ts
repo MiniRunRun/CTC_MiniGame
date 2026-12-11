@@ -250,6 +250,15 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide);
   if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
+  // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
+  const glow = m.glow ?? 0;
+  if (glow > 0)
+    patchShader(material, `glow-${glow.toFixed(2)}`, (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ${(glow * 1.6).toFixed(3)};`,
+      );
+    });
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;

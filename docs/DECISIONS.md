@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Styling by parameters, starting with Light
+**Choice:** Styling is rebuilt around shared parameters, not effect names: 1 Light, 2 Color, 3 Pattern, 4 Edge
+(per part), 5 Drawing (global). Effect names become presets that set the parameters. Done now: Light (seven
+sliders + Start from), with a new `glow`.
+**Why:** owner, 2026-12-10: "Styling is too messy; work back to shared parameters that reach the effects I have,
+instead of repeating different styles like presets."
+**Alternatives considered:** keeping surface chips with one slider each (the old way: one surface at a time).
+
 ## 2026-12-10 — Styling consolidated; Rendering global
 **Choice:** the simple Styling panel is Color (with Color Distribution) and Surface (Material, Pattern, Effect).
 Eight patterns become three families with the same three controls (Scale, Density, Intensity); Density is a new

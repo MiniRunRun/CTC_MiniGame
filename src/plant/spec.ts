@@ -450,6 +450,8 @@ export interface MaterialSpec {
   glass?: number; // 0 – 1 transmission 玻璃 (see-through, bends what is behind); uses MeshPhysicalMaterial
   ior?: number; // 1 – 2.33 index of refraction 折射率; missing = GLASS_IOR_DEFAULT
   dispersion?: number; // 0 – 1 rainbow split 色散 at glass edges (three's dispersion × 5)
+  /** 0 – 1 Glow 自发光 (Simple Styling's Light, 2026-12-10): the part gives off light in its own colors. Missing = 0. */
+  glow?: number;
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Surface by parameters (Light)
+- Styling's Surface shows the settings instead of eight surface names: Roughness, Metal, Clarity, Light through,
+  Edge glow, Color shift and Glow, any mix. The names are a "Start from" row that sets the sliders (Pearl, its own
+  shader, too; moving a slider brings a Pearl part back to Natural).
+- New Natural setting `glow` (MaterialSpec, partMaterial.ts): the part's final color added as emitted light.
+- Checked in own tab: the sliders write gloss / metal / glow; Start from Glass resets them to glass; the Glow
+  program links. Not seen on screen (background tab draws no frames).
+- Next in the parameter plan: Color (saturation, contrast, color mapping), then Edge + Drawing, then the six
+  effects as parameters.
+
 ## 2026-12-10 — Styling consolidated
 - Right panel: Looks, Color, Surface, then Rendering (all plants). Color has Color Distribution (Solid | Gradient,
   then a direction). Surface has Material, Pattern (None · Organic · Linear · Noise, then the variant) with Scale,

@@ -435,6 +435,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ss-chips button.on { background: var(--ink); color: #fff; }
 .ss-chips button:disabled { opacity: 0.35; cursor: default; }
 .ss-mixed { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--ed-on); font-size: 10px; color: var(--ink-soft); }
+.ss-start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 4px 0; font-size: 11px; color: var(--ink-soft); }
+.ss-start span { margin-right: 2px; }
+.ss-start button { height: 22px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--ed-on); font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; }
+.ss-start button:hover { background: var(--ink); color: #fff; }
+.ss-start button:disabled { opacity: 0.35; cursor: default; }
 .ss-sub { margin: 4px 4px 0; font-size: 11px; font-weight: 500; color: var(--ink-soft); }
 .ss-palettes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .ss-palettes button { display: grid; gap: 3px; padding: 0; border: 0; background: none; font: inherit; font-size: 10px; color: var(--ink-soft); cursor: pointer; }

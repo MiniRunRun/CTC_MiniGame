@@ -118,7 +118,7 @@ function readChoice(m: MaterialSpec): Choice {
 }
 /** Each surface sets a few Natural settings to a preset and leaves the rest alone. */
 function surfaceParams(s: Exclude<Surface, "pearl">, m: MaterialSpec): Partial<MaterialSpec> {
-  const base = { metal: 0, glass: 0, iridescence: 0, sheen: 0, translucency: Math.min(m.translucency, 0.35) };
+  const base = { metal: 0, glass: 0, iridescence: 0, sheen: 0, glow: 0, translucency: Math.min(m.translucency, 0.35) };
   switch (s) {
     case "matte": return { ...base, gloss: 0.85 };
     case "glossy": return { ...base, gloss: 0.15 };
@@ -172,29 +172,42 @@ const SURFACES: [Surface, string][] = [
   ["matte", "Matte"], ["glossy", "Glossy"], ["metal", "Metal"], ["glass", "Glass"],
   ["velvet", "Velvet"], ["iridescent", "Iridescent"], ["translucent", "Translucent"], ["pearl", "Pearl"],
 ];
-/** The one slider each surface shows. */
-const SURFACE_SLIDER: Partial<Record<Surface, { label: string; get: (m: MaterialSpec) => number; set: (v: number) => Partial<MaterialSpec> }>> = {
-  glossy: { label: "Shine", get: (m) => 1 - (m.gloss ?? 0.5), set: (v) => ({ gloss: 1 - v }) },
-  metal: { label: "Shine", get: (m) => 1 - (m.gloss ?? 0.5), set: (v) => ({ gloss: 1 - v }) },
-  glass: { label: "Clearness", get: (m) => m.glass ?? 0, set: (v) => ({ glass: v }) },
-  velvet: { label: "Fuzz", get: (m) => m.sheen, set: (v) => ({ sheen: v }) },
-  iridescent: { label: "Rainbow", get: (m) => m.iridescence, set: (v) => ({ iridescence: v }) },
-  translucent: { label: "Light through", get: (m) => m.translucency, set: (v) => ({ translucency: v }) },
-};
+// Light (owner, 2026-12-10: "parameters, not presets"): the surfaces were names for a few Natural settings, so the
+// settings themselves are the controls now, and any mix of them is possible (glossy metal that glows, velvet glass).
+// The names stay as starting points (Start from) that set the sliders; Pearl is its own shader, so it is one too,
+// and moving a slider brings the part back to Natural.
+const LIGHT: { key: string; label: string; get: (m: MaterialSpec) => number; set: (v: number, m: MaterialSpec) => Partial<MaterialSpec> }[] = [
+  { key: "rough", label: "Roughness", get: (m) => m.gloss ?? 0.6, set: (v) => ({ gloss: v }) },
+  { key: "metal", label: "Metal", get: (m) => m.metal ?? 0, set: (v) => ({ metal: v }) },
+  { key: "clear", label: "Clarity", get: (m) => m.glass ?? 0, set: (v, m) => ({ glass: v, ior: m.ior ?? 1.45 }) },
+  { key: "through", label: "Light through", get: (m) => m.translucency, set: (v) => ({ translucency: v }) },
+  { key: "edge", label: "Edge glow", get: (m) => m.sheen, set: (v, m) => ({ sheen: v, sheenColor: m.sheenColor || "#ffffff" }) },
+  { key: "shift", label: "Color shift", get: (m) => m.iridescence, set: (v) => ({ iridescence: v }) },
+  { key: "glow", label: "Glow", get: (m) => m.glow ?? 0, set: (v) => ({ glow: v }) },
+];
 function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scope; children?: React.ReactNode }) {
   const m = spec.parts[shownPart(spec, scope)].material;
-  const s = choiceAcross(spec, scope, "surface");
   const effect = readChoice(m).effect;
   const render = readChoice(m).render;
-  const sl = SURFACE_SLIDER[s.value];
   const tx = across(spec, scope, (p) => readChoice(spec.parts[p].material).tex.tex);
+  const light = across(spec, scope, (p) => { const x = spec.parts[p].material; return LIGHT.map((l) => Math.round(l.get(x) * 100)).join(); });
+  const pearl = m.type === "pearl";
+  const slide = (l: (typeof LIGHT)[number], v: number) => setMaterial(scope, (x) => ({ ...(x.type === "pearl" ? writeChoice(x, { surface: surfaceOfParams(x) }) : {}), ...l.set(v, x) }));
   return (
-    <Module title="Surface" mixed={s.mixed || tx.mixed}>
-      <h5 className="ss-sub">Material</h5>
-      <Chips value={s.mixed ? null : s.value} options={SURFACES} cols={4} disabled={effect !== "none"} onPick={(surface) => choose(scope, { surface })} />
-      {effect === "none" && sl && !s.mixed && <Slider label={sl.label} value={sl.get(m)} min={s.value === "glass" || s.value === "metal" || s.value === "glossy" ? 0.3 : 0.2} max={1} step={0.01} onChange={(v) => setMaterial(scope, () => sl.set(v))} />}
-      {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own surface. Set Effect to None to use these; your surface comes back.</p>}
-      {effect === "none" && s.value === "pearl" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced), so Pearl doesn't show.</p>}
+    <Module title="Surface" mixed={light.mixed || tx.mixed}>
+      <h5 className="ss-sub">Light</h5>
+      {effect === "none" && LIGHT.map((l) => (
+        <Slider key={l.key} label={l.label} value={l.get(m)} min={0} max={1} step={0.01} onChange={(v) => slide(l, v)} />
+      ))}
+      {effect === "none" && pearl && <p className="ss-note">Pearl draws its own light. Move a slider to go back to these.</p>}
+      {effect === "none" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced).</p>}
+      {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own light. Set Effect to None to use these; your settings come back.</p>}
+      <div className="ss-start">
+        <span>Start from</span>
+        {SURFACES.map(([v, label]) => (
+          <button key={v} type="button" disabled={effect !== "none"} onClick={() => choose(scope, { surface: v })}>{label}</button>
+        ))}
+      </div>
       {children}
     </Module>
   );
