@@ -262,8 +262,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
   // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
   // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
-  const styled = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
-  const parts = useMemo(() => gardenParts(styledParts(kind.parts, styled)), [kind.parts, styled]);
+  const share = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
+  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER):
+  // the Sun brush's care counts most, then sun painted where it stands and the garden's Sun above 50. Steps of 0.1.
+  const sunK = useGarden((s) => (!s.styleSun ? undefined
+    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + Math.max(0, localSun) / 60 + Math.max(0, s.env.sun - 50) / 80)) * 10) / 10));
+  const styled = `${share}|${sunK ?? "-"}`;
+  const parts = useMemo(() => gardenParts(styledParts(kind.parts, share, sunK)), [kind.parts, share, sunK]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,

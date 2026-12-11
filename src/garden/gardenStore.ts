@@ -174,6 +174,8 @@ interface GardenState {
   setLight: (patch: Partial<GardenLight>) => void;
   /** Styling only while in bloom (garden/bloomStyle.ts); off = always, as before 2026-12-10. */
   bloomOnly: boolean;
+  /** Styling comes with sun (care.ts, bloomStyle SUN_ORDER): a plant in no sun stays plain. */
+  styleSun: boolean;
   /** Survival (Ecosystem design §4, 2026-12-10): each standing plant's stress 0 – 1 by id (stressStep). Kept apart
    *  from the plants so a small change doesn't redraw them. */
   stress: Record<number, number>;
@@ -403,6 +405,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   bloomOnly: true,
+  styleSun: true,
   stress: {},
   steady: {},
   canDie: true,

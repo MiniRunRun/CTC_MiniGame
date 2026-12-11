@@ -30,6 +30,15 @@ triangles, less than the avocado tree (≈ 23 000).
 **Alternatives considered:** separate hand-built palm / banana meshes (no sliders, no growth stages); putting the
 big leaves on the existing Rosette / Crown arrangement only (no bunches: bananas need a hanging bunch).
 
+## 2026-12-11 — Styling comes with sun, flower first
+**Choice:** in the garden a plant's Styling is brought out by sun (care, painted sun, garden Sun), part by part in a
+fixed order (flower → stem), times the life-stage share. "Half-and-half" = styled flowers on a plain plant. Default;
+"With life" and "Always" stay in the Scene panel.
+**Why:** owner, 2026-12-11: sun should take a plain plant to its beautiful end state, with half-styled states between
+(chosen over hybrid offspring and blending two Stylings).
+**Alternatives considered:** all parts scaled together by sun (no half-and-half look); a random part order per plant
+(breaks batching further).
+
 ## 2026-12-11 — Care is kept by the plant, pulses are transforms
 **Choice:** brushing a plant stores care on the plant itself (no wear-off), and the look follows it in steps of 0.1.
 The instant answer uses only the plant's group (scale, lean, twist) and a glow at its foot, so it runs every frame

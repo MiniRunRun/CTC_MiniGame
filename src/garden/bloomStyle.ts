@@ -54,38 +54,54 @@ const mixHex = (a: string, b: string, k: number) => {
   const x = p(a), y = p(b);
   return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join("");
 };
-const shares = new WeakMap<PlantSpec["parts"], Map<number, PlantSpec["parts"]>>();
-/** The parts showing `k` (0 – 1) of their Styling: 1 = as designed, 0 = the quiet look (cached per parts and k, so
- *  plants of a kind at the same stage share batches). Between: an effect or drawn look of its own shows from 50 %
+const shares = new WeakMap<PlantSpec["parts"], Map<string, PlantSpec["parts"]>>();
+/** Sun brings the Styling out part by part (owner, 2026-12-11: "有 sun 之后会让他从原来没有任何 style texture 的植物到
+ *  这种非常美丽的 visual end states … 一半一半"): the flower first, then its heart and bud cups, the fruit, the leaves,
+ *  last the stem. Each part's window of the sun share (0 – 1): below it plain, above it all of its Styling. So at
+ *  half sun the flowers are fully styled over plain leaves and stem, a half-and-half plant. */
+const SUN_ORDER: Record<PartName, [number, number]> = {
+  petals: [0, 0.35], center: [0.1, 0.45], sepals: [0.2, 0.55], fruit: [0.3, 0.65], leaves: [0.45, 0.85], stem: [0.6, 1],
+};
+const partSun = (name: PartName, sun: number) => {
+  const [a, b] = SUN_ORDER[name];
+  const t = Math.max(0, Math.min(1, (sun - a) / (b - a)));
+  return t * t * (3 - 2 * t); // slow in, slow out
+};
+/** The parts showing `k` (0 – 1) of their Styling: 1 = as designed, 0 = the quiet look (cached per parts, k and sun,
+ *  so plants of a kind at the same stage share batches). Between: an effect or drawn look of its own shows from 50 %
  *  (below, the part is Natural with its own settings); pattern, glow, edge, light map, shine and the like are scaled
- *  by k; saturation drops to 55 % at 0; gradient colors move toward the main color; Mix B shows from 70 %. */
-export function styledParts(parts: PlantSpec["parts"], k: number): PlantSpec["parts"] {
-  if (k >= 1) return parts;
+ *  by k; saturation drops to 55 % at 0; gradient colors move toward the main color; Mix B shows from 70 %.
+ *  `sun` (0 – 1, optional): the sun it was given brings the Styling out part by part (SUN_ORDER), times `k`. */
+export function styledParts(parts: PlantSpec["parts"], k: number, sun?: number): PlantSpec["parts"] {
+  if (k >= 1 && (sun === undefined || sun >= 1)) return parts;
   // 0 too goes the general way (not quietParts), so a seed is as muted as a sprout at 5 %, with no jump between
   let byK = shares.get(parts);
   if (!byK) shares.set(parts, (byK = new Map()));
-  let out = byK.get(k);
+  const key = `${k}|${sun ?? "-"}`;
+  let out = byK.get(key);
   if (out) return out;
   out = { ...parts };
   for (const name of Object.keys(parts) as PartName[]) {
     const p = parts[name], d = DEFAULT_SPEC.parts[name];
+    const kp = sun === undefined ? k : k * partSun(name, sun);
+    if (kp >= 1) continue; // as designed
     const m = p.material;
-    const own = m.type === "natural" || k >= 0.5;
+    const own = m.type === "natural" || kp >= 0.5;
     const base = own ? m : { ...d.material, ...pickNatural(m) };
-    const s = (v: number | undefined) => (v ?? 0) * k;
+    const s = (v: number | undefined) => (v ?? 0) * kp;
     const material = {
       ...base,
       type: own ? m.type : "natural",
-      pattern: { ...base.pattern, amount: base.pattern.amount * k, bump: base.pattern.bump * k, holes: base.pattern.holes * k, glow: base.pattern.glow * k },
+      pattern: { ...base.pattern, amount: base.pattern.amount * kp, bump: base.pattern.bump * kp, holes: base.pattern.holes * kp, glow: base.pattern.glow * kp },
       glow: s(base.glow), edgeFade: s(base.edgeFade), outline: s(base.outline), grain: s(base.grain), glitchFx: s(base.glitchFx),
-      lightMap: s(base.lightMap), sheen: base.sheen * k, iridescence: base.iridescence * k, metal: s(base.metal),
-      saturation: (base.saturation ?? 1) * (0.55 + 0.45 * k),
-      contrast: 1 + ((base.contrast ?? 1) - 1) * k,
+      lightMap: s(base.lightMap), sheen: base.sheen * kp, iridescence: base.iridescence * kp, metal: s(base.metal),
+      saturation: (base.saturation ?? 1) * (0.55 + 0.45 * kp),
+      contrast: 1 + ((base.contrast ?? 1) - 1) * kp,
     } as typeof m;
-    const ramp = p.color.ramp.map((c) => mixHex(p.color.ramp[0], c, k));
-    (out as Record<string, unknown>)[name] = { ...p, material, color: { ...p.color, ramp }, mix: { ...p.mix, on: p.mix.on && k >= 0.7 } };
+    const ramp = p.color.ramp.map((c) => mixHex(p.color.ramp[0], c, kp));
+    (out as Record<string, unknown>)[name] = { ...p, material, color: { ...p.color, ramp }, mix: { ...p.mix, on: p.mix.on && kp >= 0.7 } };
   }
-  byK.set(k, out);
+  byK.set(key, out);
   return out;
 }
 /** The Natural settings a part keeps when its own effect / look is set aside (below 50 %). */

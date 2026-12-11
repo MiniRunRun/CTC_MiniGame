@@ -401,6 +401,13 @@ received, kept with it (saved with the garden); Shade / Drier take Sun / Water c
 
 About a dozen dabs right over a plant give the full effect. Each 0.1 step lays the plant out again.
 
+**Sun brings out the Styling (2026-12-11, Scene panel "Styling shows: With sun", the default):** a plant starts
+plain (no texture, effects or gradients) and the sun it gets brings its Construct Styling out, part by part: petals
+first (sun 0–0.35), then center (0.1–0.45), sepals and buds (0.2–0.55), fruit (0.3–0.65), leaves (0.45–0.85), stem
+last (0.6–1), each part easing in. Half sun gives a half-and-half plant: fully styled flowers on plain leaves and stem.
+Sun = Sun-brush care + sun painted where it stands (÷60) + the garden's Sun above 50 (÷80), in steps of 0.1, still
+times the life-stage share. Each step is a look change, so the new look coats the plant from the flower down.
+
 ### 8. Life cycle and visual system / 生命周期与视觉
 **Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
 Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your

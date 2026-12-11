@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Sun brings out the Styling, part by part
+- bloomStyle.ts: `styledParts(parts, k, sun?)` with `SUN_ORDER` windows (petals → center → sepals → fruit → leaves
+  → stem, smoothstep each); cached per parts, k and sun.
+- GardenView: sun share from Sun care, painted sun and the garden Sun (steps of 0.1), passed with the stage share;
+  the coat fade is keyed by both. gardenStore `styleSun` (default on). Scene panel: "Styling shows: With sun / With
+  life / Always".
+- Checked in own tab (owner's garden): at sun 0 / 0.3 / 0.5 / 0.8 / 1 petal saturation 0.55 / 0.98 / full / full /
+  full while the stem is 0.55 / 0.55 / 0.55 / 0.78 / full. After sunning 1 in 6 plants: 433 programs (was 230), all
+  link, no console errors. More distinct sun levels mean more material sets per kind. Not looked at on screen.
+
 ## 2026-12-11 — Sun, Water and Wind care: right away and for good
 - New `src/garden/care.ts`: `Care` per plant (sun / water −1…1, wind 0…1 plus its direction), `addCare`, `careLook`
   (flowers, openness past 1, vigor, leaves, height, thickness, tint / warmth, lean toward the sun and downwind),
