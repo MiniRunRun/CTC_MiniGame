@@ -31,7 +31,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, SHADE_SUN, shadeMap, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -266,14 +266,17 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
-  const look = useMemo(() => bloomLook(variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), genes.bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes]);
+  // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
+  const steady = useGarden((s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
+  const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady);
+  const look = useMemo(() => bloomLook(variedLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
   const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
-  // A poor bloomer (genes.bloom below POOR_BLOOM, about one plant in six) never gets its Styling: it stays plain all
-  // its life (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
-  const styled = useGarden((s) => genes.bloom >= POOR_BLOOM && (!s.bloomOnly || inBloom(timing, s.day - p.sowDay)));
+  // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
+  // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
+  const styled = useGarden((s) => bloom >= POOR_BLOOM && (!s.bloomOnly || inBloom(timing, s.day - p.sowDay)));
   const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);
   const spec = useMemo<PlantSpec>(
     () => ({

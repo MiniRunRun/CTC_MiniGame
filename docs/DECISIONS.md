@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Regular watering makes a steadier plant
+**Choice:** a per-plant steadiness 0 – 1 (`steady` in the garden store, saved like stress), worked out in
+`stressStep` every quarter day: water in its range (no Thirsty / Too wet) adds 1 per 10 days, a dry or waterlogged
+spell takes 1 per 7 days. A steady plant gains stress at (1 − 0.5 × steady) of the pace and blooms nearer its best
+(bloom quality + 0.35 × steady, at most 1), so care can lift a poor bloomer above 0.5 and give it its Styling. Global
+irrigation counts as watering too. Checked: a plant watered 12 days then dry 5 ends at stress 0.24, a fresh one 0.35.
+**Why:** owner, 2026-12-10: "做规律浇水长得更稳" (the professor's "regular watering → steadier").
+**Alternatives considered:** steadier as less random form (genes are fixed per plant); faster growth (thirst already
+slows it, so watering already speeds it back).
+
 ## 2026-12-10 — Thirst slows growth
 A thirsty plant grows slower until its first flower opens: its age runs at 1 − 0.7 × thirst of its pace (30 % when
 as dry as it gets), done every quarter day in `stressStep` by moving `sowDay` on, as Prune does. It works whether

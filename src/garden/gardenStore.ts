@@ -171,6 +171,9 @@ interface GardenState {
   /** Survival (Ecosystem design §4, 2026-12-10): each standing plant's stress 0 – 1 by id (stressStep). Kept apart
    *  from the plants so a small change doesn't redraw them. */
   stress: Record<number, number>;
+  /** Regular watering (2026-12-10): each standing plant's steadiness 0 – 1 by id (stressStep). It builds while the
+   *  water where it stands stays in its range and is lost when it goes thirsty or too wet. */
+  steady: Record<number, number>;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
@@ -387,6 +390,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
   bloomOnly: true,
   stress: {},
+  steady: {},
   canDie: true,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
@@ -580,7 +584,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
-      set({ stress: st.stress });
+      set({ stress: st.stress, steady: st.steady });
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   },
@@ -869,6 +873,13 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
 export const DIE_DAYS = 14;
 const MEND_DAYS = 7;
 export const WILT_FROM = 0.3;
+/** Days of water in its range for a plant to grow fully steady; a dry or waterlogged spell takes it in STEADY_LOSE. */
+export const STEADY_DAYS = 10;
+const STEADY_LOSE = 7;
+/** A fully steady plant gains stress at this share of the pace (it weathers a bad spell longer). */
+export const STEADY_HARDY = 0.5;
+/** A fully steady plant blooms this much nearer its best (genes.bloom + this, at most 1). */
+export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
 export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
@@ -900,8 +911,9 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
 
 /** One step of `days` (played time, or the days away with `cap`). Returns the new stress map and the plants, with
  *  the ones it killed starting their decline. */
-export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; plants: GardenPlant[] } {
+export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; steady: Record<number, number>; plants: GardenPlant[] } {
   const stress: Record<number, number> = {};
+  const steady: Record<number, number> = {};
   let plants = s.plants;
   for (const p of s.plants) {
     if (!isAlive(s, p, day) || p.cut !== undefined) continue;
@@ -916,12 +928,17 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
         plants = plants.map((q) => (q.id === p.id ? { ...q, sowDay: q.sowDay + lag } : q));
       }
     }
+    // Regular watering: water kept in its range makes it steady, a dry or waterlogged spell undoes that
+    const badWater = causes.some((c) => (c[0] === "Thirsty" || c[0] === "Too wet") && c[1] > 0.02);
+    const st = Math.max(0, Math.min(1, (s.steady[p.id] ?? 0) + (badWater ? -days / STEADY_LOSE : days / STEADY_DAYS)));
+    if (st > 0) steady[p.id] = st;
     let now: number;
     if (!s.canDie) now = Math.max(0, was - days / MEND_DAYS);
     else {
       const t = kindInfo(s.kinds[p.kind], s.env).timing;
       const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
-      now = total > 0.05 ? was + (Math.min(1.5, total) * young * days) / DIE_DAYS : was - days / MEND_DAYS;
+      const hardy = 1 - STEADY_HARDY * st; // a steady plant weathers a bad spell longer
+      now = total > 0.05 ? was + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : was - days / MEND_DAYS;
       now = Math.max(0, Math.min(Math.max(was, cap), now));
     }
     if (now >= 1) {
@@ -932,5 +949,5 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     }
     if (now > 0) stress[p.id] = now;
   }
-  return { stress, plants };
+  return { stress, steady, plants };
 }

@@ -55,9 +55,11 @@ export function startGardenSave() {
       // Survival: stress as it was, then the days away, a day at a time (at most 30), only up to 0.6: a neglected
       // garden comes back wilted, not dead
       if (s.stress && typeof s.stress === "object") useGarden.setState({ stress: s.stress });
+      if (s.steady && typeof s.steady === "object") useGarden.setState({ steady: s.steady });
       for (let d = 0; d < Math.min(30, Math.floor(away)); d++) {
         const g = useGarden.getState();
-        useGarden.setState({ stress: stressStep(g, g.day, 1, 0.6).stress });
+        const st = stressStep(g, g.day, 1, 0.6);
+        useGarden.setState({ stress: st.stress, steady: st.steady });
       }
     }
   } catch {
@@ -68,7 +70,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

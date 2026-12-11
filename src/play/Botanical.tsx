@@ -429,7 +429,8 @@ function PlantHealth({ p }: { p: GardenPlant }) {
   const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
   const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
   const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
-  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}</p>;
+  const steady = useGarden((s) => (s.steady[p.id] ?? 0) >= 0.5);
+  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
 }
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */

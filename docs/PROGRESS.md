@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Regular watering makes a steadier plant
+- Each plant builds a steadiness while its water stays in range (full in 10 days, lost in 7 dry or waterlogged);
+  steady plants take stress half as fast and bloom better; Select says "Watered regularly, blooms better"; saved.
+- Checked in the page with the store: 12 days watered then 5 dry → stress 0.24 (steady 0.29 left); 5 dry with no
+  watering before → 0.35; no console errors.
+
 ## 2026-12-10 — Thirst slows growth
 - A thirsty plant grows slower until it flowers (down to 30 % of its pace), dying or not; Select says "Thirsty,
   growing slowly".

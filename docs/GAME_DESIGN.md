@@ -271,6 +271,7 @@ Each plant is an independent agent that develops from its own traits and the con
 | Too few nutrients | smaller, fewer flowers | **built** (`nutrientLook`) |
 | Too little space | growth held back | **built** (`crowdLook`) |
 | Good conditions | grows, flowers, reproduces | **built** |
+| Regular watering | steadier plant | **built** 2026-12-10: water kept in its range builds a steadiness 0 – 1 over 10 days (lost over 7 days of dry or waterlogged ground); a steady plant gains stress half as fast and blooms nearer its best (bloom + 0.35, which can lift a poor bloomer to its Styling); Select says "Watered regularly, blooms better" |
 | Bad conditions for long | wilts and dies | **built** 2026-12-10 (below: `stressOf`, `stressStep`, `stressedLook`) |
 
 **Stress and death (2026-12-10, built as planned).**
@@ -361,7 +362,6 @@ player's behaviour together, not from a preset visual style.
 
 ### Open (2026-12-10)
 - Simplify Construct (the owner to choose what stays).
-- Steady, regular watering gives a steadier plant.
 - Root range and reproduction from the plant's form.
 - A quieter, more austere look outside bloom (partly: plain until budding; poor bloomers plain for life).
 - Vines: paint an area of a shape (offered, not chosen). Drawn tubes: the air sheet sits at the start's depth.
