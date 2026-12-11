@@ -209,6 +209,7 @@ function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scop
           <Slider label="Edge fade" value={m.edgeFade ?? 0} min={0} max={1} step={0.01} onChange={(edgeFade) => setMaterial(scope, () => ({ edgeFade }))} />
           <Slider label="Outline" value={m.outline ?? 0} min={0} max={1} step={0.01} onChange={(outline) => setMaterial(scope, () => ({ outline }))} />
           <Slider label="Grain" value={m.grain ?? 0} min={0} max={1} step={0.01} onChange={(grain) => setMaterial(scope, () => ({ grain }))} />
+          <Slider label="Glitch" value={m.glitchFx ?? 0} min={0} max={1} step={0.01} onChange={(glitchFx) => setMaterial(scope, () => ({ glitchFx }))} />
         </>
       )}
       <div className="ss-start">
@@ -326,6 +327,9 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           <Slider label="Saturation" value={m.saturation ?? 1} min={0} max={2} step={0.01} onChange={(saturation) => setMaterial(scope, () => ({ saturation }))} />
           <Slider label="Contrast" value={m.contrast ?? 1} min={0} max={2} step={0.01} onChange={(contrast) => setMaterial(scope, () => ({ contrast }))} />
           <Slider label="Light map" value={m.lightMap ?? 0} min={0} max={1} step={0.01} onChange={(lightMap) => setMaterial(scope, () => ({ lightMap }))} />
+          {(m.lightMap ?? 0) > 0 && (
+            <Chips value={m.mapColors ?? "own"} options={[["own", "Own colors"], ["heat", "Heat"]]} cols={2} onPick={(mapColors) => setMaterial(scope, () => ({ mapColors }))} />
+          )}
         </>
       ) : (
         <p className="ss-note">{STYLE_NAME[m.type]} draws its own tones. Set Effect to None (or move a Light slider) to use these.</p>
@@ -380,12 +384,31 @@ function PatternControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
     </>
   );
 }
+// Effects by parameters (owner, 2026-12-10, "Styling by parameters", last step): the six effect shaders were
+// mixes of things the panel now has as sliders. Their names are a Start from row that sets those sliders on a
+// Natural part (the Light, Tone and Edge values they need, the rest back to neutral). A part still drawn by an
+// effect shader (an older flower, or Advanced) says so; picking a start converts it.
+const FX_RESET: Partial<MaterialSpec> = { edgeFade: 0, outline: 0, grain: 0, glitchFx: 0, glow: 0, sheen: 0, iridescence: 0, lightMap: 0, mapColors: "own", saturation: 1, contrast: 1 };
+const FX_PRESETS: [string, (m: MaterialSpec) => Partial<MaterialSpec>][] = [
+  ["Soft Haze", () => ({ edgeFade: 0.6, glow: 0.25, iridescence: 0.5, saturation: 0.8, contrast: 0.7, gloss: 0.9 })],
+  ["Frosted Grain", () => ({ grain: 0.6, edgeFade: 0.45, saturation: 0.7, gloss: 1 })],
+  ["Aura", () => ({ glow: 0.55, sheen: 0.8, sheenColor: "#ffffff", lightMap: 0.6, edgeFade: 0.3 })],
+  ["Thermal", () => ({ lightMap: 1, mapColors: "heat", glow: 0.3 })],
+  ["Glitch", () => ({ glitchFx: 0.7, saturation: 0.3, contrast: 1.5, grain: 0.3 })],
+  ["Video Synth", (m) => ({ glitchFx: 0.35, glow: 0.6, lightMap: 0.6, mapColors: "heat", pattern: { ...m.pattern, type: "stripes", amount: 0.7, scale: 8, flow: 0.6 } })],
+];
 function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const ef = choiceAcross(spec, scope, "effect");
   return (
     <>
-      <h5 className="ss-sub">Effect</h5>
-      <Chips value={ef.mixed ? null : ef.value} options={EFFECT_CHIPS} cols={3} onPick={(effect) => choose(scope, { effect })} />
+      {!ef.mixed && ef.value !== "none" && <p className="ss-note">This part is drawn by the {STYLE_NAME[ef.value]} shader. Pick an effect below to turn it into sliders.</p>}
+      <div className="ss-start">
+        <span>Effects</span>
+        {FX_PRESETS.map(([name, p]) => (
+          <button key={name} type="button" onClick={() => setMaterial(scope, (x) => ({ ...writeChoice(x, { effect: "none" }), ...FX_RESET, ...p(x) }))}>{name}</button>
+        ))}
+        <button type="button" onClick={() => setMaterial(scope, (x) => ({ ...writeChoice(x, { effect: "none" }), ...FX_RESET }))}>None</button>
+      </div>
     </>
   );
 }

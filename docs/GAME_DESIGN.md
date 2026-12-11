@@ -177,7 +177,8 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
      - Styling, consolidated (2026-12-10, the professor's review): Looks, then **Color** (palette, part colors,
        **Color Distribution**: Solid or Gradient with a direction: Base to tip, Bottom to top, Center to rim,
        Blotchy; **Tone**: Saturation, Contrast, Light map) and **Surface** (**Light** sliders: Roughness, Metal, Clarity, Light through, Edge glow, Color
-       shift, Glow, freely mixed; **Edge** sliders: Edge fade, Outline, Grain; Matte … Pearl are only "Start from" buttons that set them; **Pattern**: Organic = Spots · Dots · Cells, Linear =
+       shift, Glow, freely mixed; **Edge** sliders: Edge fade, Outline, Grain, Glitch; **Effects** (Soft Haze, Frosted Grain, Aura,
+       Thermal, Glitch, Video Synth) are Start from buttons that set Light / Tone / Edge values, not shaders; Matte … Pearl are only "Start from" buttons that set them; **Pattern**: Organic = Spots · Dots · Cells, Linear =
        Stripes · Veins · Wood, Noise = Marble · Blotches, each with Scale · Density · Intensity; Effect).
        How a pattern is applied (Bumps, Glow, Holes, Contours) is in Advanced.
      - **Drawing** is one setting for every plant, in the Construct and in the garden's Scene panel

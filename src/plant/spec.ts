@@ -458,10 +458,14 @@ export interface MaterialSpec {
   /** 0 – 1 Light map 明暗映射: the lit result re-colored by its brightness through the part's colors (shadow →
    *  main → second), like a gradient map (Thermal's idea, in the part's own palette). */
   lightMap?: number;
+  /** Light map colors: the part's own (shadow → main → second) or Heat (night blue → red → yellow → white, Thermal's
+   *  palette). Missing = own. */
+  mapColors?: "own" | "heat";
   // Edge 边缘 (Simple Styling's Edge, scene/edge.ts), 0 – 1 each; missing = 0
   edgeFade?: number; // see-through toward the edges
   outline?: number; // dark line along the edges (its width)
   grain?: number; // fine screen grain
+  glitchFx?: number; // 0 – 1 Glitch 故障 (scene/edge.ts): screen bands shift sideways and break into grey, re-rolled ~8 times a second
   /** Drawing 画法 (scene/drawing.ts): the global Drawing, written in by scene/renderStyle.ts withRender when the
    *  plant is drawn; never saved with a flower. */
   drawing?: { steps: number; screen: "none" | "dots" | "grain" | "pixels"; size: number; outline: number; wobble: number };

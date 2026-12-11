@@ -272,19 +272,22 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     const second = new THREE.Color(o.paint.by !== "part" && o.paint.ramp.length > 1 ? o.paint.ramp[o.paint.ramp.length - 1] : "#ffffff");
     if (o.paint.by === "part") second.lerp(main, 0.25);
     const shadow = main.clone().multiplyScalar(0.18);
+    const heat = m.mapColors === "heat";
     const v = (c: THREE.Color) => `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`;
-    patchShader(material, `lightMap-${lmap.toFixed(2)}-${main.getHexString()}-${second.getHexString()}`, (shader) => {
+    patchShader(material, `lightMap-${lmap.toFixed(2)}-${heat ? "heat" : main.getHexString() + "-" + second.getHexString()}`, (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `{ float l = clamp(dot(outgoingLight, vec3(0.299, 0.587, 0.114)) * 1.4, 0.0, 1.0);
-    vec3 g = l < 0.5 ? mix(${v(shadow)}, ${v(main)}, l * 2.0) : mix(${v(main)}, ${v(second)}, l * 2.0 - 1.0);
+    ${heat
+      ? `vec3 g = l < 0.33 ? mix(vec3(0.01, 0.0, 0.12), vec3(0.8, 0.02, 0.05), l * 3.0) : l < 0.66 ? mix(vec3(0.8, 0.02, 0.05), vec3(1.0, 0.75, 0.0), l * 3.0 - 1.0) : mix(vec3(1.0, 0.75, 0.0), vec3(1.0), l * 3.0 - 2.0);`
+      : `vec3 g = l < 0.5 ? mix(${v(shadow)}, ${v(main)}, l * 2.0) : mix(${v(main)}, ${v(second)}, l * 2.0 - 1.0);`}
     outgoingLight = mix(outgoingLight, g, ${lmap.toFixed(3)}); }
   #include <opaque_fragment>`,
       );
     });
   }
   // Edge: fade, outline and grain toward / along the part's edges (edge.ts)
-  applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, across: !!o.doubleSide && !!o.across,
+  applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, glitch: m.glitchFx ?? 0, across: !!o.doubleSide && !!o.across,
     ink: new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#000000").multiplyScalar(0.03) }); // linear (0.03 reads as a dark ink)
   // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
   const glow = m.glow ?? 0;

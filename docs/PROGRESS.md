@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Effects by parameters (last step)
+- The six effects are presets of the panel's sliders: Soft Haze (edge fade, glow, color shift, soft tones), Frosted
+  Grain (grain, edge fade), Aura (glow, edge glow, light map), Thermal (light map in Heat colors, glow), Glitch
+  (glitch, grey, contrast, grain), Video Synth (flowing stripes, glow, heat light map, a little glitch). Picking one
+  turns the part Natural and resets the other effect values; None clears them.
+- Two new parameters: Glitch (`glitchFx`, edge.ts: screen bands jump sideways and break into grey or one channel,
+  ~8 times a second) and Light map colors Own / Heat (`mapColors`).
+- Checked in own tab (Whole, every preset): all parts Natural, all 14 programs link, no console errors. Not looked
+  at on screen. The old effect shaders still draw parts set to them (older flowers, Advanced); the panel offers to
+  convert.
+
 ## 2026-12-10 — Drawing by parameters
 - The global Rendering (one named look) became Drawing: Tone steps, Screen (None / Dots / Grain / Pixels) with
   Screen size, Outline and Wobble, freely combined, for every plant (`scene/drawing.ts`, applied last on Natural

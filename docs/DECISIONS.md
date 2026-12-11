@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Effects become presets of parameters
+**Choice:** the simple panel no longer picks effect shaders; Effects are presets over Light, Tone, Edge (and a
+pattern for Video Synth), with two new parameters (Glitch, Heat light-map colors). The effect shaders stay for
+Advanced and older flowers. The presets approach the old looks; they are not identical (no Soft Haze halo pass,
+no Aura flat patches).
+**Why:** last step of "Styling by parameters" (owner, 2026-12-10: "Yes, do Effects").
+
 ## 2026-12-10 — Drawing parameters replace the named global looks
 **Choice:** the global setting is five parameters (steps, screen, size, outline, wobble) in one shader step
 (drawing.ts) instead of choosing one of eight look shaders; the names are presets. Airbrush has no preset of its own
