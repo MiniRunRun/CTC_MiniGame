@@ -389,6 +389,15 @@ Below them, when the garden has shapes: **Shapes | Hidden** (2026-12-10). Hidden
 the picture (and their shadows), leaving the vines grown on them as if on nothing; the Shape tool still shows them
 while in hand. A view setting, not saved.
 
+### Plant by Brush / Area / Rows (2026-12-11, `garden/plantPlan.ts`)
+The Plant tool's panel: "Plant by: Brush / Area / Rows" and, for Area and Rows, "Spacing: Tight / Even / Wide"
+(× 0.8 / 1.2 / 1.8 of the plant's own spacing).
+- **Area**: draw round a patch of ground (a green outline, dots where plants will go); on release it is filled in
+  staggered rows with a little jitter.
+- **Rows**: drag a rectangle; it is planted in straight, evenly spaced rows along its long side. With a mix, each
+  row takes the next plant.
+- Both plant grown plants and every one comes up (unlike seeds from the brush); the garden cap still applies.
+
 ### Care with Sun, Water and Wind / 照料 (2026-12-11, `garden/care.ts`)
 Brushing a plant with Sun, Water or Wind answers right away and also shapes it for good. Care is what the plant
 received, kept with it (saved with the garden); Shade / Drier take Sun / Water care back.

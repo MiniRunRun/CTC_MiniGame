@@ -32,7 +32,8 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
 /**
@@ -576,9 +577,18 @@ function Bed() {
   const cinema = useGarden((s) => s.light.mode === "cinema");
   const ring = useRef<THREE.Mesh>(null);
   const painting = useRef<THREE.Vector3 | null>(null);
+  // Area / Rows planting (plantPlan.ts): the outline being drawn, planted on release
+  const plan = useRef<{ how: "area" | "rows"; pts: Pt[] } | null>(null);
+  const [, redrawPlan] = useState(0);
   useEffect(() => {
     const up = () => {
       painting.current = null;
+      const pl = plan.current;
+      if (pl) {
+        plan.current = null;
+        redrawPlan((n) => n + 1);
+        useGarden.getState().plantPoints(planRows(pl));
+      }
       if (useGarden.getState().drawing) useGarden.getState().endDraw();
     };
     window.addEventListener("pointerup", up);
@@ -603,9 +613,17 @@ function Bed() {
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
     if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
+    const pl = plan.current;
+    if (pl) {
+      const last = pl.pts[pl.pts.length - 1];
+      if (pl.how === "rows") { pl.pts = [pl.pts[0], [e.point.x, e.point.z]]; redrawPlan((n) => n + 1); }
+      else if (Math.hypot(e.point.x - last[0], e.point.z - last[1]) > 0.06) { pl.pts.push([e.point.x, e.point.z]); redrawPlan((n) => n + 1); }
+      return;
+    }
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
-      ring.current.visible = true;
+      // Area / Rows draw an outline instead of dabbing a brush
+      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush");
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
@@ -639,6 +657,11 @@ function Bed() {
     e.stopPropagation();
     const g0 = useGarden.getState();
     if (brush.mode === "prop" && !g0.editing && g0.propType === "tube") { g0.drawAt(e.point.x, 0, e.point.z); return; }
+    if (brush.mode === "sow" && brush.how && brush.how !== "brush") {
+      plan.current = { how: brush.how, pts: [[e.point.x, e.point.z]] };
+      redrawPlan((n) => n + 1);
+      return;
+    }
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();
@@ -654,6 +677,7 @@ function Bed() {
         <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
+      {plan.current && <PlanPreview plan={plan.current} />}
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
@@ -662,6 +686,35 @@ function Bed() {
   );
 }
 
+
+/** Where an Area / Rows outline puts plants: the seed's own spacing × the chosen Spacing. */
+function planRows(pl: { how: "area" | "rows"; pts: Pt[] }): Pt[][] {
+  const g = useGarden.getState();
+  const gap = spacingOf(g.seed) * (g.brush.space ?? 1.2);
+  if (pl.how === "rows") return pl.pts.length < 2 ? [] : rowPoints(pl.pts[0], pl.pts[1], gap, gap);
+  return [areaPoints(pl.pts, gap)];
+}
+/** The outline being drawn (lasso or rectangle) and a dot where each plant will go. */
+function PlanPreview({ plan }: { plan: { how: "area" | "rows"; pts: Pt[] } }) {
+  const y = 0.02; // just above the ground
+  const { line, dots } = useMemo(() => {
+    let outline: Pt[] = plan.pts;
+    if (plan.how === "rows" && plan.pts.length === 2) {
+      const [[ax, az], [bx, bz]] = plan.pts;
+      outline = [[ax, az], [bx, az], [bx, bz], [ax, bz]];
+    }
+    const lg = new THREE.BufferGeometry().setFromPoints([...outline, outline[0]].map(([x, z]) => new THREE.Vector3(x, y, z)));
+    const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: GLOW_GREEN, depthTest: false, transparent: true, opacity: 0.9 }));
+    line.renderOrder = 11;
+    const pts = planRows(plan).flat();
+    const dg = new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, y, z)));
+    const dots = new THREE.Points(dg, new THREE.PointsMaterial({ color: GLOW_GREEN, size: 9, sizeAttenuation: false, depthTest: false, transparent: true }));
+    dots.renderOrder = 11;
+    return { line, dots };
+  }, [plan, plan.pts, plan.pts.length, plan.pts[plan.pts.length - 1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { line.geometry.dispose(); (line.material as THREE.Material).dispose(); dots.geometry.dispose(); (dots.material as THREE.Material).dispose(); }, [line, dots]);
+  return <><primitive object={line} /><primitive object={dots} /></>;
+}
 
 const SKY_TOP = "#86b6e4";
 const SKY_LOW = "#d9e8f6";

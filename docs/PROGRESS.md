@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Plant by Area and Rows
+- New `src/garden/plantPlan.ts`: `inside` (even-odd), `areaPoints` (staggered rows, seeded jitter), `rowPoints`
+  (rows along the long side, centred).
+- gardenStore: `Brush.how` / `Brush.space`, `plantPoints(rows)` (grown, all come up, room check, a mix row by row).
+- GardenView Bed: with Area / Rows the pointer draws an outline (`PlanPreview`: green line and dots), planted on
+  release; the brush ring hides. Botanical BrushPanel: Plant by and Spacing chips; Size / Seeds / Grid rows off.
+- Checked in own tab: a drawn quad (≈2 × 2 m) took 38 plants, a 4 × 0.9 m rectangle 3 rows of 12; the panel shows the
+  new options; no console errors. The pointer drag itself was not driven (synthetic events land off by the page's
+  zoom), so drawing on screen is not checked.
+
 ## 2026-12-11 — Plain parts skip the global Drawing
 - Owner: "why do all the flowers have pixelate?" This browser's global Drawing is Pixel Art (pixels, size 15,
   outline 0.36). With sun, unstyled parts turned Natural, and the global Drawing draws every Natural part, so whole

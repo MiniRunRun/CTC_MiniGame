@@ -84,6 +84,10 @@ export interface Brush {
    *  0 = off) snaps it to a grid; `mirror` sows the same again mirrored left ↔ right across the bed's centre line. */
   grid?: number;
   mirror?: boolean;
+  /** Plant tool, how it plants (plantPlan.ts, 2026-12-11): a brush of seeds, a drawn Area filled, or Rows dragged out. */
+  how?: "brush" | "area" | "rows";
+  /** Area / Rows: × the plant's own spacing (Tight 0.8, Even 1.2, Wide 1.8). */
+  space?: number;
   /** Sun / Water brushes: how much one dab adds (0 – 1 → up to ±12 per dab) and whether it adds or takes away. */
   strength?: number;
   sign?: 1 | -1;
@@ -197,6 +201,9 @@ interface GardenState {
   restore: (saved: Pick<GardenState, "kinds" | "kindMeta" | "plants" | "day" | "env">) => void;
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
   sow: (cx: number, cz: number) => void;
+  /** Area / Rows (plantPlan.ts): a plant at each point (or row by row, a mix going one kind per row). Planted grown,
+   *  every one comes up (not seeds): the shape drawn is what you get. */
+  plantPoints: (rows: [number, number][][]) => number;
   erase: (cx: number, cz: number) => void;
   /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
   thin: (cx: number, cz: number) => void;
@@ -257,7 +264,7 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
 
 /** Room each plant needs around it: taller plants spread wider. */
 // Big crown plants (palms, bananas; 2026-12-10) need room for their crown: up to 2 m, by leaf length. Others unchanged.
-const spacingOf = (spec: PlantSpec) => bigCrown(spec)
+export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
   ? Math.min(2, Math.max(0.5, spec.parts.stem.shape.length * 0.35, spec.parts.leaves.shape.size * 0.9))
   : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
 
@@ -507,6 +514,42 @@ export const useGarden = create<GardenState>((set, get) => ({
       }
       return added.length ? { kinds, kindMeta, plants: prune([...s.plants, ...added], kinds, s) } : { kinds, kindMeta };
     }),
+  plantPoints: (rows) => {
+    let placed = 0;
+    set((s) => {
+      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
+      let kinds = s.kinds, kindMeta = s.kindMeta;
+      const kindOf = (spec: PlantSpec, name: string, id?: string) => {
+        let k = sameKind(kinds, spec);
+        if (!k) { k = `k${nextId++}`; kinds = { ...kinds, [k]: spec }; kindMeta = { ...kindMeta, [k]: { name, flowerId: id } }; }
+        return k;
+      };
+      const pool = [{ spec: s.seed, name: s.seedName, id: s.seedId }, ...s.mix];
+      const spread = s.brush.spread ?? 1;
+      const added: GardenPlant[] = [];
+      rows.forEach((row, j) => {
+        // a mix: rows take turns (Rows); one row (Area): each plant at random
+        const rowPick = rows.length > 1 ? pool[j % pool.length] : null;
+        for (const [x, z] of row) {
+          if (living.length >= MAX_PLANTS) return;
+          if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
+          const pick = rowPick ?? pool[Math.floor(Math.random() * pool.length)];
+          const gap = spacingOf(pick.spec);
+          if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) * SOW_CLOSEST) ** 2)) continue;
+          const id = nextId++;
+          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
+          const cycle = kindInfo(pick.spec, s.env).cycle * spread;
+          const p: GardenPlant = { id, kind: kindOf(pick.spec, pick.name, pick.id), x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.3,
+            sowDay: s.day - (t.germinate + t.vegetative + t.bud) - Math.random() * cycle * 0.05, staggered: true, born: Date.now() };
+          added.push(p);
+          living.push(p);
+        }
+      });
+      placed = added.length;
+      return added.length ? { kinds, kindMeta, plants: prune([...s.plants, ...added], kinds, s) } : s;
+    });
+    return placed;
+  },
   erase: (cx, cz) =>
     set((s) => {
       // Only what is standing now or still to come up from this sowing; plants of other times are left alone.

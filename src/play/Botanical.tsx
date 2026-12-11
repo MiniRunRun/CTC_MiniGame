@@ -395,6 +395,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
   const mix = useGarden((s) => s.mix.length);
   // the plant cap (gardenStore MAX_PLANTS) counts plants standing now and seeds still to come up, like sow does
   const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
+  const planning = sow && (brush.how ?? "brush") !== "brush"; // Area / Rows
   const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
   const dots = sow ? Array.from({ length: brush.density }, (_, i) => {
     const a = i * 2.39996, d = r * 0.75 * Math.sqrt((i + 0.5) / brush.density); // golden-angle spread
@@ -418,13 +419,31 @@ function BrushPanel({ sow }: { sow: boolean }) {
         {dots.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.5} className="seed" />)}
       </svg>
       <div className="pl-brush-rows">
-        {row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius")}
-        {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow)}
+        {/* How it plants (2026-12-11, garden/plantPlan.ts): a brush of seeds, a drawn Area filled, or Rows dragged out */}
+        {sow && (
+          <div className="pl-brush-opts">
+            <span>Plant by</span>
+            {([["brush", "Brush"], ["area", "Area"], ["rows", "Rows"]] as const).map(([v, label]) => (
+              <button key={v} type="button" className={(brush.how ?? "brush") === v ? "on" : ""} onClick={() => setBrush({ how: v })}>{label}</button>
+            ))}
+          </div>
+        )}
+        {sow && planning && (
+          <div className="pl-brush-opts">
+            <span>Spacing</span>
+            {([[0.8, "Tight"], [1.2, "Even"], [1.8, "Wide"]] as const).map(([v, label]) => (
+              <button key={v} type="button" className={(brush.space ?? 1.2) === v ? "on" : ""} onClick={() => setBrush({ space: v })}>{label}</button>
+            ))}
+          </div>
+        )}
+        {sow && planning && <p className="pl-brush-count">{brush.how === "area" ? "Draw round a patch of ground: it fills with plants when you let go." : "Drag a rectangle: it is planted in straight rows along its long side. Mixing plants? Each row takes the next one."} Planted grown, every one comes up.</p>}
+        {row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius", planning)}
+        {row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow || planning)}
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
         {!sow && <p className="pl-brush-count">Sweeps away fallen leaves and stems, and pulls up what grows here.</p>}
         {/* Formal planting: one seed lands exactly where you click; Grid snaps it, Mirror repeats it left ↔ right */}
-        {sow && (
+        {sow && !planning && (
           <div className="pl-brush-opts">
             <span>{brush.density === 1 ? "Exact" : "Grid"}</span>
             {[0, 0.5, 1].map((g) => (
@@ -434,7 +453,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
             <button type="button" className={brush.mirror ? "on" : ""} onClick={() => setBrush({ mirror: !brush.mirror })}>Mirror</button>
           </div>
         )}
-        {sow && <p className="pl-brush-count">{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more in Your plants to mix them. "}About {Math.round(sproutChance(water) * 10)} in 10 seeds come up here.</p>}
+        {sow && <p className="pl-brush-count">{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more in Your plants to mix them. "}{planning ? "" : <>About {Math.round(sproutChance(water) * 10)} in 10 seeds come up here.</>}</p>}
         {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
     </div>
