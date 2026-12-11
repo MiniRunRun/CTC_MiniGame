@@ -195,13 +195,15 @@ function StemControls() {
       {s.shape !== "straight" && (
         <Slider label="Bend 弯曲度" value={s.bend} min={0} max={1} step={0.01} format={pct} onChange={(bend) => set({ bend })} />
       )}
-      <Slider label="Length 长度" value={s.length} min={0.1} max={2} step={0.01} format={cm} onChange={(length) => set({ length })} />
-      <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.08} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
+      {/* ranges widened for the big plants (palm trunks, 2026-12-10): length 2 → 4 m, thickness 0.08 → 0.2 */}
+      <Slider label="Length 长度" value={s.length} min={0.1} max={4} step={0.01} format={cm} onChange={(length) => set({ length })} />
+      <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.2} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
       <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />
       <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
       <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />
-      {mode !== "branched" && mode !== "tree" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
+      {mode !== "branched" && mode !== "tree" && mode !== "crown" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
+      {mode === "crown" && <p className="hint">Crown: Branching = the number of flower / fruit bunches.</p>}
     </>
   );
 }
@@ -222,6 +224,8 @@ function LeafControls() {
           { value: "serrated", label: "Serrated 锯齿" },
           { value: "succulent", label: "Succulent 肉质厚叶" },
           { value: "compound", label: "Compound 羽状复叶" },
+          { value: "frond", label: "Frond 棕榈羽叶" },
+          { value: "paddle", label: "Paddle 桨叶" },
           DRAWN,
         ]}
       />
@@ -229,7 +233,7 @@ function LeafControls() {
         <DrawPad width={(v) => leafWidth("drawn", v, l.drawn)} color={l.color} onDraw={(drawn) => set({ drawn })} />
       )}
       <Slider label="Number 叶片数量" value={l.count} min={0} max={60} step={1} onChange={(count) => set({ count })} />
-      <Slider label="Size 大小" value={l.size} min={0.04} max={0.3} step={0.005} format={cm} onChange={(size) => set({ size })} />
+      <Slider label="Size 大小" value={l.size} min={0.04} max={1.8} step={0.005} format={cm} onChange={(size) => set({ size })} />
       <Choice
         label="Arrangement 排列"
         value={l.arrangement}
@@ -342,8 +346,17 @@ export function ArchitectureControls() {
           { value: "cluster", label: "Cluster 聚集式花序" },
           { value: "none", label: "None 无花 (ferns)" },
           { value: "tree", label: "Tree 树" },
+          { value: "crown", label: "Crown 叶冠 (palm, banana)" },
         ]}
       />
+      {a.mode === "crown" && (
+        <>
+          <Slider label="Flowers 花朵数量" value={a.flowers} min={1} max={30} step={1} onChange={(flowers) => set({ flowers })} />
+          <Slider label="Bunch length 花序梗长" value={a.bunchLength ?? 0.6} min={0.03} max={1.6} step={0.01} format={cm} onChange={(bunchLength) => set({ bunchLength })} />
+          <Slider label="Bunch hang 花序下垂" value={a.bunchHang ?? 0.8} min={0} max={1} step={0.01} format={pct} onChange={(bunchHang) => set({ bunchHang })} />
+          <p className="hint">Every leaf grows in a crown at the top of the trunk; flowers, buds and fruits sit on the bunches (01 Stem → Branching).</p>
+        </>
+      )}
       {(a.mode === "spike" || a.mode === "cluster") && (
         <Slider label="Flowers 花朵数量" value={a.flowers} min={3} max={30} step={1} onChange={(flowers) => set({ flowers })} />
       )}

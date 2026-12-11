@@ -8,7 +8,7 @@
 // (and forward) to any day: plants show if they were sown by then and not yet gone.
 import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
-import { CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
+import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
@@ -251,7 +251,10 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
 }
 
 /** Room each plant needs around it: taller plants spread wider. */
-const spacingOf = (spec: PlantSpec) => Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
+// Big crown plants (palms, bananas; 2026-12-10) need room for their crown: up to 2 m, by leaf length. Others unchanged.
+const spacingOf = (spec: PlantSpec) => bigCrown(spec)
+  ? Math.min(2, Math.max(0.5, spec.parts.stem.shape.length * 0.35, spec.parts.leaves.shape.size * 0.9))
+  : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
 
 let nextId = 1;
 let lastSeed: PlantSpec | null = null;

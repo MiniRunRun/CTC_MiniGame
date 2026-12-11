@@ -1,6 +1,8 @@
 // Leaves (叶): preset outlines. Placement on the stem is in layout.ts.
 //   succulent 肉质 = a thick, puffed leaf: two bulging faces closed at the edge (Crassulaceae, orchids)
 //   compound 复叶  = a pinnate frond: pairs of small leaflets along a thin midrib (ferns)
+//   frond 棕榈羽叶 = a palm / cycad leaf: bare stalk (petiole), then many long narrow leaflets in a V along the rachis
+//   paddle 桨叶    = a banana / bird-of-paradise leaf: long stalk, then a broad oblong blade with a blunt tip
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LeafShape, LeafSpec } from "./spec";
@@ -30,10 +32,25 @@ export function leafWidth(shape: LeafShape, v: number, drawn: number[]): number 
       return 0.2 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.75)), 0.6); // fat, pointed tip
     case "compound":
       return 0.26 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.7)), 0.8); // outline of the whole frond
+    case "frond": {
+      // outline of the leaflets' reach (thumbnails, drawing pads): nothing on the stalk, widest in the middle
+      const u = (v - FROND_STALK) / (1 - FROND_STALK);
+      return u <= 0 ? 0.01 : 0.28 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.7);
+    }
+    case "paddle": {
+      // a stalk (petiole) ~ a quarter of the length, then an oblong blade: straight sides, blunt rounded tip
+      const u = (v - PADDLE_STALK) / (1 - PADDLE_STALK);
+      if (u <= 0) return 0.012;
+      return Math.max(0.012, 0.17 * Math.pow(Math.min(1, u / 0.12), 0.6) * Math.pow(Math.max(0, 1 - Math.pow(u, 5)), 0.45));
+    }
     case "drawn":
       return profileAt(drawn, v);
   }
 }
+
+/** Share of a frond / paddle leaf that is bare stalk (petiole). */
+const FROND_STALK = 0.2;
+const PADDLE_STALK = 0.24;
 
 function colors(spec: LeafSpec) {
   const color = new THREE.Color(spec.color);
@@ -87,15 +104,59 @@ function compound(spec: LeafSpec): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * Palm / cycad frond: a stalk, then a tapering rachis with many long, narrow leaflets. The leaflets rise from the rachis
+ * into a V (the frond's halves lift like a shallow gutter) and point forward; longest in the middle of the frond.
+ * Kept light for the garden: each leaflet is a thin strip of a few rows (26 pairs × 24 triangles at full detail; 20
+ * pairs × 16 in the garden, ≈ 670 triangles), all merged into one geometry that every frond copy shares.
+ */
+function frond(spec: LeafSpec): THREE.BufferGeometry {
+  const L = spec.size;
+  const c = colors(spec);
+  // the rachis: a slim strip, a little wider at the stalk
+  const parts: THREE.BufferGeometry[] = [buildBlade({ length: L, halfWidth: (v) => 0.014 * (1 - 0.6 * v), rows: 16, cols: 2, detail: spec.detail, ...c })];
+  // fewer pairs at garden detail (0.5 → 20 pairs): a frond there is a few dozen pixels
+  const pairs = Math.round(26 * (0.55 + 0.45 * Math.min(1, spec.detail ?? 1)));
+  const leaflet = (len: number) => buildBlade({
+    length: len,
+    halfWidth: (w) => 0.075 * Math.pow(Math.sin(Math.PI * Math.pow(w, 0.6)), 0.6), // long and narrow, pointed
+    rows: 6,
+    cols: 2,
+    detail: spec.detail,
+    curvature: -0.35, // each leaflet arches down a little toward its tip
+    ...c,
+  });
+  for (let i = 0; i < pairs; i++) {
+    const s = i / (pairs - 1);
+    const v = FROND_STALK + (1 - FROND_STALK) * (0.02 + 0.96 * s);
+    const len = L * 0.36 * (0.35 + 0.65 * Math.sin(Math.PI * (0.15 + 0.8 * s)));
+    for (const side of [1, -1]) {
+      const g = leaflet(len);
+      // forward-out at ~50° from the rachis (closer toward the tip), then lifted into the V
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(-side * (1.0 - 0.35 * s)));
+      g.applyMatrix4(new THREE.Matrix4().makeRotationX(side * 0.42));
+      g.translate(v * L, 0, 0);
+      parts.push(g);
+    }
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  const pos = g.getAttribute("position");
+  const along = g.getAttribute("aAlong");
+  for (let i = 0; i < pos.count; i++) along.setX(i, THREE.MathUtils.clamp(pos.getX(i) / L, 0, 1));
+  return g;
+}
+
 export function buildLeafGeometry(spec: LeafSpec): THREE.BufferGeometry {
   if (spec.shape === "succulent") return succulent(spec);
   if (spec.shape === "compound") return compound(spec);
+  if (spec.shape === "frond") return frond(spec);
   return buildBlade({
     length: spec.size,
     halfWidth: (v) => leafWidth(spec.shape, v, spec.drawn),
     // enough rows to show each serration / drawn detail
     rows: spec.shape === "serrated" ? 88 : spec.shape === "drawn" ? DRAWN_ROWS : 48, // enough to show a hooked tip
-    cols: 14,
+    cols: spec.shape === "paddle" ? 16 : 14,
     detail: spec.detail,
     curvature: CURVATURE,
     cup: 0.08,
@@ -107,6 +168,7 @@ export function buildLeafGeometry(spec: LeafSpec): THREE.BufferGeometry {
 /** Widest half-width of the leaf (fraction of its length): the pose measures margins (roll, wave) against it. */
 export function leafMaxHalf(spec: LeafSpec): number {
   if (spec.shape === "compound") return 0.3; // leaflets reach ~0.3 of the frond's length out from the midrib
+  if (spec.shape === "frond") return 0.3;
   let m = 0;
   for (let i = 0; i <= 40; i++) m = Math.max(m, leafWidth(spec.shape, i / 40, spec.drawn));
   return m;

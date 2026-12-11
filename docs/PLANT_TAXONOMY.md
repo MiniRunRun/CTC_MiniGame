@@ -54,6 +54,15 @@ state before this; all ⚠️ / ❌ shapes now exist (rosette, succulent, compou
 | 15 | **Lauraceae 樟科** | 牛油果、樟树 | 乔木(Tree)、椭圆革质叶、大核果、小花 | 50/75/95 | 40/55/75 | 50 | 木本、常绿、结大果 |
 | 16 | **Moraceae 桑科** | 菠萝蜜、无花果 | 乔木、巨大果(≥20 cm)、大叶 | 60/85/100 | 50/70/90 | 40 | 木本、结巨大果、喜热 |
 | 17 | **Arecaceae 棕榈科** | 椰子、蛇皮果 | 不分枝树干 + 顶生叶冠(Crown)、大羽状叶 | 55/80/100 | 40/60/80 | 75 | 木本、柔韧抗风、喜热 |
+| 18 | **Musaceae 芭蕉科** (2026-12-10) | 香蕉、芭蕉 | Crown 结构 + 桨叶 (Paddle)、粗假茎、下垂果串 | 50/75/95 | 55/75/95 | 25 | 生长快、需水多、叶大易撕裂 |
+| 19 | **Strelitziaceae 鹤望兰科** (2026-12-10) | 天堂鸟、旅人蕉 | Crown + 桨叶、两侧对称花、茎短、扇形二列 | 45/70/95 | 35/55/75 | 45 | 叶革质、花期长 |
+| 20 | **Cycadaceae 苏铁科** (2026-12-10) | 苏铁 | 羽叶 (Frond)、粗短树干、球果无花瓣、Crown | 40/70/95 | 20/40/65 | 70 | 木本、耐旱、生长极慢 |
+| 21 | **Cyatheaceae 桫椤科** (2026-12-10) | 桫椤、树蕨 | 羽叶 + 无花 + 树干 + 顶生叶冠 | 15/40/65 | 60/80/98 | 25 | 耐阴、孢子繁殖、喜湿 |
+
+The four new families only score on the Crown structure or the Frond / Paddle leaf, which no plant had before, so
+plants made before 2026-12-10 keep their family. Arecaceae also counts the Crown structure and Frond leaves (a
+flowerless frond crown is a tree fern instead); its preset became the big Palm, and the old small palm stays as the
+reference for the needs adjustment (`traitRef`), so older plants' needs are unchanged.
 
 **还没做**:番杏科 Aizoaceae("外星多肉"、生石花)。生态瓶 / 多肉瓶不是科，是容器(环境)。
 

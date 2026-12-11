@@ -61,6 +61,10 @@ export const CLASS_LEAF_POSE: Record<ClassId, LeafPose> = {
   lauraceae: P(0.3, 0.35, -0.15, 0, 0.25, 0.15, 0.05, 0, 3, 0.2, 0.6),
   moraceae: P(0.3, 0.4, -0.1, 0, 0.15, 0.1, 0.05, 0.1, 3, 0.2, 0.5),
   arecaceae: P(0.6, 0.8, -0.3, 0, 0.1, 0.2, 0, 0, 3, 0.1, 0.5),
+  musaceae: P(0.5, 0.5, -0.2, 0, 0.15, 0.1, 0, 0.25, 4, 0.3, 0.5), // banana: arching paddles, a slight ripple
+  strelitziaceae: P(0.3, 0.2, -0.1, 0, 0.3, 0.15, 0, 0.1, 3, 0.2, 0.4), // bird of paradise: stiff, folded a little
+  cycadaceae: P(0.45, 0.25, 0, 0, 0.1, 0.05, 0, 0, 3, 0.1, 0.3), // cycad: stiff arching fronds
+  cyatheaceae: P(0.5, 0.6, 0.5, 0, 0.05, 0.1, 0, 0, 3, 0.1, 0.5), // tree fern: arching, tips curled like a fiddlehead
 };
 
 /** The pose in use: the owner's edited one, or the family's own. */

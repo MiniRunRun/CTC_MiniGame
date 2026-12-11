@@ -136,13 +136,15 @@ const randomHabit = (): FlowerHabit => ({
 
 export function randomizeWild(spec: PlantSpec): PlantSpec {
   const p = spec.parts;
-  const mode = one(["single", "single", "branched", "branched", "spike", "cluster", "tree", "none"] as const);
+  const mode = one(["single", "single", "branched", "branched", "spike", "cluster", "tree", "none", "crown"] as const);
   const flowerless = mode === "none";
+  // Crown (big foliage, 2026-12-10): a trunk up to 3.5 m and leaves up to 1.8 m; every other plant stays flower-sized
+  const big = mode === "crown";
   const stem = {
     ...p.stem.shape,
     shape: one(["straight", "curved", "spiral"] as const),
-    length: u(0.3, 2),
-    thickness: lowish(0.005, 0.05),
+    length: big ? u(0.3, 3.5) : u(0.3, 2),
+    thickness: big ? u(0.03, 0.16) : lowish(0.005, 0.05),
     bend: u(0, 1),
     lean: lowish(0, 60),
     leanDirection: u(0, 360),
@@ -150,12 +152,12 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
   };
   const leaves = {
     ...p.leaves.shape,
-    shape: shapeOf(["heart", "oval", "slender", "serrated", "succulent", "compound"] as const),
+    shape: big ? one(["frond", "paddle", "paddle", "frond", "slender", "oval"] as const) : shapeOf(["heart", "oval", "slender", "serrated", "succulent", "compound"] as const),
     drawn: randomProfile(0.5),
     pose: randomPose(),
     damage: u(0, 1),
-    count: chance(0.1) ? 0 : Math.round(lowish(2, 60)),
-    size: u(0.04, 0.3),
+    count: big ? int(5, 22) : chance(0.1) ? 0 : Math.round(lowish(2, 60)),
+    size: big ? u(0.5, 1.8) : u(0.04, 0.3),
     arrangement: one(["alternate", "opposite", "whorled", "rosette", "crown"] as const),
     angle: u(15, 90),
   };
@@ -198,9 +200,9 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
     hang: u(0, 1),
     husk: chance(0.6) ? 0 : u(0.1, 1),
   };
-  const flowers = int(3, 30);
+  const flowers = big ? int(1, 14) : int(3, 30);
   // flower heads on the plant, for how heavy a build is
-  const blooms = mode === "spike" || mode === "cluster" ? flowers : mode === "branched" || mode === "tree" ? stem.branches + 1 : 1;
+  const blooms = mode === "spike" || mode === "cluster" || mode === "crown" ? flowers : mode === "branched" || mode === "tree" ? stem.branches + 1 : 1;
   return {
     ...spec,
     parts: {
@@ -212,7 +214,7 @@ export function randomizeWild(spec: PlantSpec): PlantSpec {
       sepals: { ...p.sepals, shape: sepals, build: randomBuild(p.sepals.build, "sepals", (sepals.count + sepals.budCount) * blooms) },
       fruit: { ...p.fruit, shape: fruit, build: randomBuild(p.fruit.build, "fruit", fruit.count) },
     },
-    architecture: { ...spec.architecture, mode, flowers },
+    architecture: { ...spec.architecture, mode, flowers, ...(big ? { bunchLength: u(0.05, 1.4), bunchHang: u(0, 1) } : {}) },
     growth: { ...spec.growth, habit: randomHabit(), death: one(["wither", "scatter"] as const) },
   };
 }

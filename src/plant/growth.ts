@@ -64,6 +64,12 @@ export const CLASS_TIMING: Record<ClassId, GrowthTiming> = {
   lauraceae: T(30, 1500, 15, 20, 30, 1, 2, 30, 200, 2500, 200), // avocado
   moraceae: T(20, 1000, 12, 20, 30, 3, 5, 30, 120, 2000, 200), // jackfruit
   arecaceae: T(60, 1500, 40, 60, 40, 2, 5, 30, 150, 2500, 200), // snake fruit
+  // big foliage (2026-12-10), estimates: a banana flowers in ~9 months and its bunch ripens in ~3 more; the others
+  // are slow (bird of paradise flowers after a few years, a cycad after many)
+  musaceae: T(20, 240, 12, 12, 30, 3, 15, 40, 90, 420, 60), // banana
+  strelitziaceae: T(45, 900, 30, 30, 40, 4, 20, 60, 120, 1600, 150), // bird of paradise
+  cycadaceae: T(90, 2000, 60, 60, 60, 5, 30, 30, 240, 3000, 300), // sago cycad: the cone
+  cyatheaceae: T(40, 500, 30, 25, 10, 1, 5, 10, 20, 2200, 200), // tree fern
 };
 
 /** Timing fields for the panels: label and slider range (days). */

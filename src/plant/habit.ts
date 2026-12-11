@@ -65,6 +65,13 @@ export const CLASS_HABIT: Record<ClassId, FlowerHabit> = {
   moraceae: H("together", 0.1, 0.6, 0.5, 0, 0, 0.3, 0.2, 0.5),
   // Palms: small flowers on a big spike, open in step, drop.
   arecaceae: H("together", 0.2, 0.7, 0.6, 0.2, 0, 0, 0.6, 0.9),
+  // Banana: the bracts lift one by one off rows of small flowers, then drop.
+  musaceae: H("outer", 0.5, 0.8, 0.6, 0, 0, 0.3, 0.4, 0.8),
+  // Bird of paradise: the orange tepals rise one after another out of the boat-shaped spathe and last for weeks.
+  strelitziaceae: H("random", 0.6, 1, 0.4, 0, 0, 0.5, 0.3, 0.2),
+  // Cycads have cones, not flowers; tree ferns neither.
+  cycadaceae: DEFAULT_HABIT,
+  cyatheaceae: DEFAULT_HABIT,
 };
 
 /** The habit in use: the plant class's, unless it was edited (growth.habit). */

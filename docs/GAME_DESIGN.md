@@ -43,6 +43,22 @@ After the parts, the player picks how the whole plant is organized:
 4. **Flower Cluster** 聚集式花序: many short stalks from one point forming a dome (e.g. hydrangea / umbel).
 5. **None** 无花: flowerless (ferns).
 6. **Tree** 树: the stem is a trunk; limbs fork into twigs and carry the leaves, flowers and fruit.
+7. **Crown** 叶冠 (2026-12-10): big foliage plants. The stem is a trunk or pseudostem; every leaf grows in a crown
+   at its top (Alternate = a flat fan, as in the bird of paradise; any other arrangement spirals, as in palms and
+   bananas). The oldest leaves are outside and droop, the newest stand up in the middle. Flowers, buds and fruits sit
+   on **bunches** (Branches = how many) that leave the crown: Bunch length, and Bunch hang from rising above the
+   leaves (bird of paradise) to hanging straight down (banana). Fruit Hang on a bunch: 0 points up (bananas), 0.5
+   out, 1 down (dates).
+
+**Big plants** (2026-12-10). Two leaf shapes for them: **Frond** (a palm / cycad leaf: a bare stalk, then many long
+narrow leaflets in a V) and **Paddle** (a banana / bird-of-paradise leaf: a long stalk, then a broad oblong blade).
+Height reaches 4 m, leaves 1.8 m, stem thickness 0.2 m. Construct's Classification drawer always offers six
+starting plants after the owner's presets: **Palm**, **Banana**, **Bird of Paradise**, **Cycad**, **Tree Fern**
+(a crown of fronds, no flowers) and **Agave** (a big rosette with a tall spike). Each reads as its own family
+(Arecaceae, Musaceae, Strelitziaceae, Cycadaceae, Cyatheaceae, Asparagaceae) with that family's life timing
+(a banana flowers in ~9 months; palms, cycads and tree ferns take years), needs, roots and way of spreading
+(banana and bird of paradise sucker beside themselves, tree ferns spread spores). In the garden they get room for
+their crown: spacing up to 2 m and roots up to 1.8 m, by leaf length.
 
 ### Extra controls added beyond the user's list (milestone 2)
 

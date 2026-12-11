@@ -5,13 +5,15 @@
 // classify(): similarity % to every class. needsOf(): the needs of the two closest classes, blended in proportion
 // to their similarity above the third-closest class (owner decision 2026-12-06), then nudged by continuous traits (leaf area, thickness,
 // slenderness) compared with the presets of those classes. Pure logic, no three.js.
-import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type ArchitectureSpec, type PatternSpec, shapesOf } from "./spec";
+import { DEFAULT_SPEC, type PlantSpec, type PlantShapes, type PartShapes, type ArchitectureSpec, type PatternSpec, type LeafSpec, shapesOf } from "./spec";
 
 export type ClassId =
   | "cactaceae" | "crassulaceae" | "asteraceae" | "lamiaceae" | "rosaceae"
   | "liliaceae" | "araceae" | "poaceae" | "orchidaceae" | "ferns"
   | "solanaceae" | "cucurbitaceae" | "brassicaceae" | "asparagaceae"
-  | "lauraceae" | "moraceae" | "arecaceae";
+  | "lauraceae" | "moraceae" | "arecaceae"
+  // big foliage (2026-12-10): banana, bird of paradise, cycad, tree fern
+  | "musaceae" | "strelitziaceae" | "cycadaceae" | "cyatheaceae";
 
 export type Range3 = [number, number, number]; // min / optimum / max, 0 – 100
 
@@ -33,6 +35,18 @@ export interface PlantClass {
   abilities: string[];
   features: Feature[];
   preset: PlantSpec;
+  /** What needsOf compares a plant's traits with, when not the preset (the palm, whose preset grew in 2026-12-10:
+   *  the old small palm stays the reference so plants made before keep their needs). */
+  traitRef?: PlantSpec;
+}
+
+/** A big crown plant (palm, banana, bird of paradise, cycad, tree fern; 2026-12-10): the Crown structure, or a crown
+ *  of frond / paddle leaves. Its leaves sit in the crown at the top and droop with age, it may be much bigger than a
+ *  flower, and its spacing and roots follow its crown's width. Plants saved before can't be one. */
+export function bigCrown(s: { architecture: ArchitectureSpec; parts?: { leaves: { shape: LeafSpec } }; leaves?: LeafSpec }): boolean {
+  if (s.architecture.mode === "crown") return true;
+  const l = s.leaves ?? s.parts?.leaves.shape;
+  return !!l && l.arrangement === "crown" && (l.shape === "frond" || l.shape === "paddle");
 }
 
 // ---- feature helpers ----
@@ -52,6 +66,11 @@ const leafy = (s: PlantShapes) => s.leaves.count > 0;
 const leafIs = (s: PlantShapes, ...shapes: string[]) => is(leafy(s) && shapes.includes(s.leaves.shape));
 const arranged = (s: PlantShapes, a: string) => is(leafy(s) && s.leaves.arrangement === a);
 const bilateral = (s: PlantShapes) => flowering(s) && s.petals.symmetry === "bilateral" && s.petals.count > 1;
+/** Big foliage (2026-12-10). Every feature of the new families needs the Crown structure or a frond / paddle leaf,
+ *  which no plant had before, so plants saved before score 0 there and keep their family, timing and needs. */
+const crownMode = (s: PlantShapes) => s.architecture.mode === "crown";
+const frondLeaf = (s: PlantShapes) => leafIs(s, "frond");
+const paddleLeaf = (s: PlantShapes) => leafIs(s, "paddle");
 
 // ---- presets ----
 type ShapePatch = { [P in keyof PartShapes]?: Partial<PartShapes[P]> } & {
@@ -86,6 +105,82 @@ const SOLANACEAE = preset({
   fruit: { shape: "pepper", count: 7, size: 0.085, width: 1.15, curve: 0.25, hang: 0.9, color: "#3f9a35", husk: 0.07, huskColor: "#2f5a22" },
   architecture: { mode: "branched" },
 });
+
+// ---- big foliage plants (2026-12-10) ----
+// Crown structure (layout.ts): a trunk or pseudostem with every leaf at its top, flowers and fruits on bunch stalks.
+// Sizes in meters: a palm is ~3 m with 1.5 m fronds (the garden bed is 8 × 8 m).
+const SCARS: Partial<PatternSpec> = { type: "scales", scale: 10, color: "#4a3e2e", amount: 0.6, bump: 0.7 };
+/** Palm 棕榈 (Arecaceae): a tall ringed trunk, a crown of pinnate fronds, dates / small coconuts on arching bunches. */
+const PALM = preset({
+  stem: { shape: "curved", length: 2.6, thickness: 0.11, bend: 0.25, lean: 7, branches: 2, color: "#8a7a62" },
+  leaves: { shape: "frond", count: 14, size: 1.5, arrangement: "crown", angle: 62, color: "#3f7a32" },
+  petals: { shape: "pointed", count: 3, layers: 1, size: 0.03, curvature: 0, spread: 60, color: "#e8e0b0", symmetry: "radial" },
+  center: { type: "stamens", size: 0.01, height: 0.006, density: 6, color: "#d8c060" },
+  sepals: { count: 0, budCount: 0 },
+  fruit: { shape: "round", count: 16, size: 0.07, width: 0.95, curve: 0, hang: 0.9, color: "#c27a2a", husk: 0.06, huskColor: "#5a4a30" },
+  architecture: { mode: "crown", flowers: 10, bunchLength: 0.6, bunchHang: 0.75 },
+  patterns: { stem: SCARS, fruit: { type: "scales", scale: 22, color: "#5a2a08", amount: 0.5, bump: 0.6 } },
+});
+/** Banana 香蕉 (Musaceae): a soft green pseudostem, broad paddle leaves, one bunch hanging down with fruit pointing up
+ *  and the big purple bud at its end. */
+const BANANA = preset({
+  stem: { shape: "straight", length: 1.9, thickness: 0.1, bend: 0, lean: 3, branches: 1, color: "#6f8f4a" },
+  leaves: { shape: "paddle", count: 9, size: 1.7, arrangement: "crown", angle: 55, color: "#4c8f3a" },
+  petals: { shape: "pointed", count: 5, layers: 1, size: 0.05, curvature: -0.2, spread: 50, color: "#8a3a5a", symmetry: "radial" },
+  center: { type: "stamens", size: 0.015, height: 0.02, density: 8, color: "#f2e2a0" },
+  sepals: { count: 0, shape: "round", budShape: "pointed", budCount: 1, color: "#5e2440" },
+  fruit: { shape: "long", count: 24, size: 0.2, width: 0.8, curve: 0.45, hang: 0.12, color: "#a8c23a", husk: 0.04, huskColor: "#4a5a2a" },
+  architecture: { mode: "crown", flowers: 6, bunchLength: 0.75, bunchHang: 1 },
+});
+/** Bird of paradise 天堂鸟 (Strelitziaceae): no trunk to speak of, paddle leaves in a flat fan, two-sided orange and
+ *  blue flowers held sideways on stalks above the leaves. */
+const STRELITZIA = preset({
+  stem: { shape: "straight", length: 0.35, thickness: 0.04, bend: 0, lean: 2, branches: 2, color: "#5a7a4a" },
+  leaves: { shape: "paddle", count: 12, size: 1.0, arrangement: "alternate", angle: 28, color: "#3f6f45" },
+  petals: { shape: "pointed", count: 6, layers: 1, size: 0.14, curvature: 0.1, spread: 55, color: "#ff8a1f", symmetry: "bilateral" },
+  center: { type: "column", size: 0.015, height: 0.08, density: 20, color: "#3a4ad8" },
+  sepals: { count: 2, shape: "narrow", budCount: 0, color: "#4a6a5a" },
+  fruit: { count: 0 },
+  architecture: { mode: "crown", flowers: 2, bunchLength: 1.0, bunchHang: 0 },
+});
+/** Cycad 苏铁 (Cycadaceae): a short, very thick scaly trunk, a ring of stiff dark fronds and a golden cone in the middle. */
+const CYCAD = preset({
+  stem: { shape: "straight", length: 0.55, thickness: 0.15, bend: 0, lean: 3, branches: 1, color: "#6a5a42" },
+  leaves: { shape: "frond", count: 20, size: 1.0, arrangement: "crown", angle: 45, color: "#2f5f2a" },
+  petals: { count: 0, symmetry: "radial" },
+  center: { type: "column", size: 0.12, height: 0.28, density: 120, color: "#c9a24a" },
+  sepals: { count: 0, budCount: 0 },
+  fruit: { count: 0 },
+  architecture: { mode: "crown", flowers: 1, bunchLength: 0.05, bunchHang: 0 },
+  patterns: { stem: { type: "scales", scale: 14, color: "#3a2e22", amount: 0.7, bump: 0.8 } },
+});
+/** Tree fern 树蕨 (Cyatheaceae): a slender dark trunk and a crown of big arching fronds; no flowers (spores). */
+const TREE_FERN = preset({
+  stem: { shape: "curved", length: 2.0, thickness: 0.08, bend: 0.2, lean: 5, branches: 1, color: "#4a3a2a" },
+  leaves: { shape: "frond", count: 14, size: 1.4, arrangement: "crown", angle: 50, color: "#4f9a3a" },
+  sepals: { budCount: 0 },
+  fruit: { count: 0 },
+  architecture: { mode: "none" },
+  patterns: { stem: { type: "scales", scale: 18, color: "#2a2018", amount: 0.7, bump: 0.7 } },
+});
+/** Agave 龙舌兰 (Asparagaceae): a big rosette of thick sword leaves and, at the end of its life, a tall flower spike. */
+const AGAVE = preset({
+  stem: { shape: "straight", length: 3, thickness: 0.06, bend: 0, lean: 3, color: "#8a9a5a" },
+  leaves: { shape: "succulent", count: 28, size: 0.7, arrangement: "rosette", angle: 36, color: "#6f9a8a" },
+  petals: { shape: "pointed", count: 6, layers: 1, size: 0.04, curvature: -0.4, spread: 70, color: "#f2d24a", symmetry: "radial" },
+  center: { type: "stamens", size: 0.01, height: 0.03, density: 6, color: "#e8c040" },
+  sepals: { count: 0, budCount: 3 },
+  architecture: { mode: "spike", flowers: 26 },
+});
+/** The big plants a player can start from (Construct's Classification drawer), each with its English name. */
+export const BIG_PLANTS: { name: string; spec: PlantSpec }[] = [
+  { name: "Palm", spec: PALM },
+  { name: "Banana", spec: BANANA },
+  { name: "Bird of Paradise", spec: STRELITZIA },
+  { name: "Cycad", spec: CYCAD },
+  { name: "Tree Fern", spec: TREE_FERN },
+  { name: "Agave", spec: AGAVE },
+];
 
 export const CLASSES: PlantClass[] = [
   {
@@ -342,7 +437,7 @@ export const CLASSES: PlantClass[] = [
     features: [
       [3, "upright sword leaves 直立剑叶", (s) => is(leafy(s)) * near(s.leaves.angle, 5, 25, 15)],
       [2, "leaves from the base 基生叶", (s) => arranged(s, "rosette")],
-      [2, "long leaves 长叶", (s) => is(leafy(s)) * near(s.leaves.size, 0.2, 0.3, 0.08)],
+      [2, "long leaves 长叶", (s) => is(leafy(s)) * near(s.leaves.size, 0.2, 2, 0.08)], // 0.3 → 2 (agave): past the old slider end only
       [1, "thick or strap leaves 厚叶或带状叶", (s) => leafIs(s, "succulent", "slender")],
       [1, "6 small tepals 六片小花被", (s) => near(petalCount(s), 6, 6, 1.5) * near(s.petals.size, 0.03, 0.08, 0.04)],
     ],
@@ -402,21 +497,66 @@ export const CLASSES: PlantClass[] = [
     needs: { sun: [55, 80, 100], water: [40, 60, 80], wind: 75 },
     abilities: ["木本", "柔韧抗风", "喜热"],
     features: [
-      [4, "crown of leaves 顶生叶冠", (s) => arranged(s, "crown")],
-      [2, "big fronds 大羽状叶", (s) => leafIs(s, "compound", "slender") * near(s.leaves.size, 0.2, 0.3, 0.08)],
-      [2, "unbranched trunk 不分枝树干", (s) => is(s.architecture.mode !== "branched" && s.architecture.mode !== "tree") * near(s.stem.thickness, 0.02, 0.08, 0.012)],
-      [1, "tall 高", (s) => near(s.stem.length, 0.9, 2, 0.4)],
+      // (2026-12-10: the Crown structure and frond leaves count too; a flowerless frond plant is a tree fern instead.
+      // The size / thickness / height ranges reach past the old slider ends only, so older plants score as before.)
+      [4, "crown of leaves 顶生叶冠", (s) => is(arranged(s, "crown") === 1 || crownMode(s))],
+      [2, "big fronds 大羽状叶", (s) => leafIs(s, "compound", "slender", "frond") * near(s.leaves.size, 0.2, 2, 0.08) * (frondLeaf(s) && !flowering(s) ? 0 : 1)],
+      [2, "unbranched trunk 不分枝树干", (s) => is(s.architecture.mode !== "branched" && s.architecture.mode !== "tree") * near(s.stem.thickness, 0.02, 0.2, 0.012)],
+      [1, "tall 高", (s) => near(s.stem.length, 0.9, 5, 0.4)],
     ],
-    preset: preset({
+    preset: PALM,
+    traitRef: preset({
       stem: { shape: "curved", length: 1.3, thickness: 0.03, bend: 0.2, lean: 8, color: "#7a6a52" },
       leaves: { shape: "compound", count: 11, size: 0.3, arrangement: "crown", angle: 70, color: "#3f7a32" },
-      petals: { shape: "pointed", count: 3, layers: 1, size: 0.03, curvature: 0, spread: 60, color: "#e8e0b0", symmetry: "radial" },
-      center: { type: "stamens", size: 0.01, height: 0.006, density: 6, color: "#d8c060" },
-      sepals: { count: 0, budCount: 0 },
-      fruit: { shape: "round", count: 9, size: 0.05, width: 0.9, curve: 0, hang: 0.85, color: "#7a2a1a", husk: 0.05, huskColor: "#5a4a30" },
       architecture: { mode: "single" },
-      patterns: { stem: { type: "scales", scale: 10, color: "#4a3e2e", amount: 0.6, bump: 0.7 }, fruit: { type: "scales", scale: 22, color: "#2a1008", amount: 0.7, bump: 0.6 } },
     }),
+  },
+  {
+    id: "musaceae", en: "Musaceae", zh: "芭蕉科", example: "香蕉、芭蕉",
+    needs: { sun: [50, 75, 95], water: [55, 75, 95], wind: 25 },
+    abilities: ["生长快", "需水多", "叶大易撕裂"],
+    features: [
+      [4, "paddle leaves 桨状大叶", paddleLeaf],
+      [3, "crown on a pseudostem 假茎顶生叶冠", (s) => is(crownMode(s))],
+      [1, "thick soft stem 粗假茎", (s) => is(crownMode(s)) * near(s.stem.thickness, 0.06, 0.2, 0.04)],
+      [2, "hanging bunch 下垂果串", (s) => is(crownMode(s) && s.fruit.count > 0 && s.fruit.shape === "long") * near(s.architecture.bunchHang ?? 0.8, 0.6, 1, 0.3)],
+    ],
+    preset: BANANA,
+  },
+  {
+    id: "strelitziaceae", en: "Strelitziaceae", zh: "鹤望兰科", example: "天堂鸟、旅人蕉",
+    needs: { sun: [45, 70, 95], water: [35, 55, 75], wind: 45 },
+    abilities: ["叶革质", "花期长"],
+    features: [
+      [4, "paddle leaves 桨状大叶", paddleLeaf],
+      [3, "bird-like flower 鸟头状两侧对称花", (s) => is(crownMode(s) && bilateral(s))],
+      [2, "short stem 茎短", (s) => is(crownMode(s)) * near(s.stem.length, 0, 0.6, 0.3)],
+      [2, "leaves in a fan 扇形二列", (s) => is(crownMode(s)) * arranged(s, "alternate")],
+    ],
+    preset: STRELITZIA,
+  },
+  {
+    id: "cycadaceae", en: "Cycadaceae", zh: "苏铁科", example: "苏铁、铁树",
+    needs: { sun: [40, 70, 95], water: [20, 40, 65], wind: 70 },
+    abilities: ["木本", "耐旱", "生长极慢"],
+    features: [
+      [4, "stiff fronds 坚硬羽叶", frondLeaf],
+      [3, "short thick trunk 粗短树干", (s) => frondLeaf(s) * near(s.stem.length, 0.15, 1, 0.3) * near(s.stem.thickness, 0.08, 0.3, 0.04)],
+      [3, "a cone, no petals 球果无花瓣", (s) => is(crownMode(s) && s.petals.count === 0 && s.center.type === "column")],
+      [2, "crown 叶冠", (s) => is(crownMode(s))],
+    ],
+    preset: CYCAD,
+  },
+  {
+    id: "cyatheaceae", en: "Cyatheaceae", zh: "桫椤科", example: "桫椤、树蕨",
+    needs: { sun: [15, 40, 65], water: [60, 80, 98], wind: 25 },
+    abilities: ["耐阴", "孢子繁殖", "喜湿"],
+    features: [
+      [5, "no flowers 无花", (s) => frondLeaf(s) * is(!flowering(s))],
+      [3, "fern trunk 树干", (s) => frondLeaf(s) * near(s.stem.length, 0.8, 5, 0.4)],
+      [2, "crown of fronds 顶生叶冠", (s) => frondLeaf(s) * is(arranged(s, "crown") === 1 || crownMode(s))],
+    ],
+    preset: TREE_FERN,
   },
 ];
 
@@ -443,7 +583,7 @@ export function classify(s: PlantShapes): Match[] {
 }
 
 // ---- continuous traits (结构决定功能) ----
-const LEAF_WIDTH: Record<string, number> = { heart: 0.55, oval: 0.3, slender: 0.09, serrated: 0.28, succulent: 0.25, compound: 0.3, drawn: 0.3 };
+const LEAF_WIDTH: Record<string, number> = { heart: 0.55, oval: 0.3, slender: 0.09, serrated: 0.28, succulent: 0.25, compound: 0.3, frond: 0.3, paddle: 0.26, drawn: 0.3 };
 
 export interface Traits {
   leafArea: number; // m², rough total
@@ -497,7 +637,7 @@ export function needsOf(spec: PlantSpec, matches = classify(shapesOf(spec))): Pl
 
   // Compare the plant with the presets of the same classes (blended the same way).
   const t = traitsOf(shapesOf(spec));
-  const refs = blend.map((b) => ({ share: b.share, t: traitsOf(shapesOf(b.cls.preset)) }));
+  const refs = blend.map((b) => ({ share: b.share, t: traitsOf(shapesOf(b.cls.traitRef ?? b.cls.preset)) }));
   const ref = (k: keyof Traits) => refs.reduce((a, r) => a + r.share * r.t[k], 0);
   const adjustments: Adjustment[] = [];
   const add = (text: string, water: number, wind: number) => {

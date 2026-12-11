@@ -20,7 +20,9 @@ export interface StemSpec {
 }
 
 // succulent 肉质 = thick, puffed leaf (two bulging faces); compound 复叶 = pinnate frond, leaflets along a midrib.
-export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "drawn";
+// Big foliage (2026-12-10): frond 棕榈羽叶 = a palm / cycad leaf, a bare stalk then many long narrow leaflets in a
+// V along the rachis; paddle 桨叶 = a banana / bird-of-paradise leaf, a long stalk then a broad oblong blade.
+export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "frond" | "paddle" | "drawn";
 // rosette 莲座 = all leaves at the base of the stem, spiraling out in rings (succulents, ferns)
 // crown 顶生叶冠 = all leaves at the top of the stem (palms)
 export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette" | "crown";
@@ -106,11 +108,17 @@ export interface FruitSpec {
 }
 
 // tree 树 = the stem is a trunk with limbs that fork into twigs; leaves and fruits spread over the limbs
-export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none" | "tree";
+// crown 叶冠 = big foliage plants (palm, banana, bird of paradise, cycad): the stem is a trunk or pseudostem with every
+// leaf in a crown at its top; flowers, buds and fruits sit on bunch stalks (inflorescences) leaving the crown
+export type ArchitectureMode = "single" | "branched" | "spike" | "cluster" | "none" | "tree" | "crown";
 
 export interface ArchitectureSpec {
   mode: ArchitectureMode; // 单茎单花 / 分枝多花 / 穗状花序 / 聚集式花序
-  flowers: number; // flowers in a spike or cluster, 3 – 30
+  flowers: number; // flowers in a spike or cluster, 3 – 30 (crown: over all bunches, 1 – 30)
+  /** Crown only: length of each bunch stalk in m (missing = from the plant's size). Number of bunches = stem branches. */
+  bunchLength?: number;
+  /** Crown only: 0 the bunch rises (bird of paradise) – 1 it hangs straight down (banana). Missing = 0.8. */
+  bunchHang?: number;
 }
 
 /**

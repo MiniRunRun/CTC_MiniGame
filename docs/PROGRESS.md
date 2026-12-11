@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-10 — Big plants: palm, banana, bird of paradise, cycad, tree fern, agave
+- New Structure **Crown** (Construct's Structure row and the Builder's 07): trunk / pseudostem with a crown of leaves
+  at the top (Alternate = flat fan), bunch stalks for flowers, buds (the banana bud) and fruits. Construct's Whole
+  panel shows Bunches, Flowers, Bunch length, Bunch hang for it (`plant/layout.ts`, `ArchitectureSpec.bunchLength /
+  bunchHang`).
+- New leaf shapes **Frond** and **Paddle** (`plant/leaf.ts`), with leaf stalks built in. Slider ranges widened:
+  height 4 m, leaf size 1.8 m, stem thickness 0.2 m (Construct Whole, Builder Stem / Leaves).
+- Six starting plants in the Classification drawer after the owner's presets (`BIG_PLANTS`, `plant/taxonomy.ts`):
+  Palm, Banana, Bird of Paradise, Cycad, Tree Fern, Agave. Four new families with timing, leaf pose, habit, sun
+  tracking, roots and spread (growth.ts, leafPose.ts, habit.ts, response.ts, roots.ts). docs/PLANT_TAXONOMY.md 18–21.
+- Garden: big crown plants get spacing up to 2 m and roots up to 1.8 m by leaf length (gardenStore `spacingOf`,
+  roots.ts). The editor camera backs off when the plant gets much bigger (Construct `FitBig`).
+- Wild randomizer can roll Crown plants (big trunk and leaves only then).
+- Checked: old presets + 3 000 random old-style plants classify / need / root exactly as before (node script against
+  the previous commit); every big plant lays out through all stages (seed → dead) with no NaN; triangles per plant
+  in the garden: palm ≈ 9 400 leaf, cycad ≈ 13 400, banana ≈ 3 500. In own tab: all six render in Construct
+  (screenshots), no console errors from this work.
+- **Not finished / open:** Tree fern fronds are palm fronds with curled tips (no lacy bipinnate frond). The cycad's
+  cone sits hidden inside the crown at full size. Old leaves don't fall off a palm as the trunk grows (the crown
+  just rises). Palms, cycads and tree ferns live for years (their family timing), so a one-year "Let it grow" shows
+  them young.
+- **Next:** owner look at the six on screen; maybe a skirt of dead fronds on palms, a lacier tree-fern frond.
+
 ## 2026-12-10 — Construct previews the stage share
 - Dragging the Construct timeline shows the plant with the share of its Styling the garden will show at that stage
   (EditorPlant: `styleShare` + `styledParts`, following the garden's "Styling shows" setting); the finished plant

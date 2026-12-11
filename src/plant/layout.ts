@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
 import { hash01, sowDepth, type Grower } from "./growth";
+import { bigCrown } from "./taxonomy";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
@@ -233,7 +234,10 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const thick = g ? g.thickness : 1;
   // A growing stem ends in a pointed tip (the shoot apex), not a cut tube; it fills out as the stem finishes.
   const pinch = g ? THREE.MathUtils.clamp((1 - g.stemLength) * 4, 0, 1) : 0;
-  const tubes: StemTube[] = [tube(raw.curve, stemRadius(stem, 0) * thick, stemRadius(stem, 1) * thick, 64, 10, pinch)];
+  // Crown plants (palms, bananas) have a near-columnar trunk / pseudostem: it tapers far less than a flower stem.
+  const big = bigCrown(spec);
+  const topR = big ? stem.thickness * 0.72 : stemRadius(stem, 1);
+  const tubes: StemTube[] = [tube(raw.curve, stemRadius(stem, 0) * thick, topR * thick, 64, big ? 12 : 10, pinch)];
   // Per-organ variation while growing (no two organs alike, VegetationGeneratorThreeJS / Codrops "Still"): each organ
   // gets a stable seed → a few days earlier or later, ±10% size, a slight brightness shift. The finished plant
   // (no grower) stays exactly as designed.
@@ -385,6 +389,57 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
       const fl = flowerAt(heads.length > 1 ? k / (heads.length - 1) : 0);
       if (fl.size > 0) flowers.push({ position: h.p, quaternion: pointing(h.d), scale: 0.6 * fl.size, openness: fl.open, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
     });
+  } else if (arch.mode === "crown") {
+    // Crown 叶冠 (big foliage plants): bunch stalks (inflorescences) leave the top of the trunk between the leaves,
+    // one per Branches, turning by the golden angle. Hang 0 = the stalk rises above the leaves (bird of paradise),
+    // 1 = it arches out and hangs straight down (banana). Flowers sit along the outer part of each stalk, older ones
+    // nearer its base; buds finish the stalk (the banana's big hanging bud); fruits are added below, also on the stalks.
+    const nb = Math.max(1, Math.round(stem.branches));
+    const per = Math.max(1, Math.ceil(arch.flowers / nb));
+    const hang = THREE.MathUtils.clamp(arch.bunchHang ?? 0.8, 0, 1);
+    const len0 = arch.bunchLength ?? Math.max(0.15, L * 0.25 + spec.leaves.size * 0.55);
+    const budScale = Math.max(1, (spec.leaves.size * 0.045) / Math.max(0.003, spec.petals.size * 0.15)); // a bud you can see next to big leaves
+    const nBuds = spec.sepals.budCount;
+    for (let b = 0; b < nb; b++) {
+      // the stalk shows up with its first flower bud and reaches full length as that flower opens
+      const first = flowerAt(b / Math.max(1, nb));
+      const grow = g ? THREE.MathUtils.clamp(first.size * 1.6, 0, 1) : 1;
+      if (grow < 0.02) continue;
+      const len = len0 * (1 + (1 - hang) * 0.4) * grow;
+      const from = main.getPointAt(0.985);
+      const out = sideDirection(tipDir, b * GOLDEN_ANGLE + 0.9, (20 + 55 * hang) * DEG);
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 10; k++) {
+        const u = k / 10;
+        // out along `out`, then gravity: rising stalks lift, hanging ones curve over and down
+        pts.push(from.clone().addScaledVector(out, len * u * (1 - 0.35 * hang * u)).addScaledVector(UP, len * u * u * (0.25 - 1.15 * hang)));
+      }
+      const stalk = new THREE.CatmullRomCurve3(pts);
+      const r0 = Math.max(pedicelRadius, stem.thickness * 0.14);
+      tubes.push(tube(stalk, r0, r0 * 0.6, 24, 7, g ? 1 - grow : 0));
+      limbs.push(stalk);
+      // flowers: one bunch's share, along its outer part (a single flower sits at the tip)
+      const count = Math.min(per, Math.round(arch.flowers) - b * per);
+      for (let i = 0; i < count; i++) {
+        const s = count === 1 ? 1 : (i + 0.5) / count;
+        const fl = flowerAt((b + s) / nb);
+        if (fl.size <= 0) continue;
+        const t = count === 1 ? 1 : 0.4 + 0.55 * s;
+        const tan = stalk.getTangentAt(t).normalize();
+        // a lone flower turns to face out sideways at the tip (bird of paradise); flowers along a stalk face out
+        const side = sideDirection(tan, i * GOLDEN_ANGLE + b, count === 1 ? 80 * DEG : 60 * DEG);
+        const end = count === 1 ? stalk.getPointAt(1) : pedicel(stalk.getPointAt(t), side, L * 0.02 + spec.petals.size * 0.3);
+        flowers.push({ position: end, quaternion: pointing(count === 1 ? side.lerp(out, 0.3).normalize() : side), scale: (count === 1 ? 1 : 0.6) * fl.size, openness: fl.open, petals: fl.petals, blow: fl.blow, wither: fl.wither, tint: fl.tint, seed: fl.seed });
+      }
+      // buds: this bunch's share, at the stalk's end
+      for (let j = b; j < nBuds; j += nb) {
+        const bd = budAt(nBuds > 1 ? j / (nBuds - 1) : 0);
+        if (bd.size <= 0) continue;
+        const k = Math.floor(j / nb);
+        const t = 1 - 0.04 * k;
+        buds.push({ position: stalk.getPointAt(t), quaternion: pointing(stalk.getTangentAt(t).normalize()), scale: budScale * (1 - 0.15 * k) * bd.size, openness: 0, wither: bd.wither, tint: bd.tint, seed: bd.seed });
+      }
+    }
   } else if (arch.mode === "spike") {
     // Many small flowers on short stalks up the top half of the stem; younger (smaller, more closed) toward the top.
     const n = Math.round(arch.flowers);
@@ -444,7 +499,25 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     const crown = spec.leaves.arrangement === "crown";
     const [f0, f1] = crown ? [0.8, 0.93] : arch.mode === "spike" ? [0.22, 0.45] : [0.3, 0.82];
     const down = new THREE.Vector3(0, -1, 0);
-    for (let i = 0; i < n; i++) {
+    // Crown plants: fruits hang in rings ("hands") on the bunch stalks, below the flowers; Hang 0 points them up
+    // (bananas), 0.5 straight out from the stalk, 1 down (dates, coconuts).
+    if (arch.mode === "crown" && limbs.length > 0) {
+      const up = new THREE.Vector3(0, 1, 0);
+      const perStalk = Math.ceil(n / limbs.length);
+      for (let i = 0; i < n; i++) {
+        const fs = fruitAt(n > 1 ? i / (n - 1) : 0);
+        if (fs.size <= 0) continue;
+        const curve = limbs[i % limbs.length];
+        const k = Math.floor(i / limbs.length);
+        const t = 0.3 + 0.55 * (perStalk > 1 ? k / (perStalk - 1) : 0.5);
+        const d = sideDirection(curve.getTangentAt(t).normalize(), i * GOLDEN_ANGLE + 0.3, 75 * DEG);
+        const end = curve.getPointAt(t).addScaledVector(d, stem.thickness * 0.15);
+        const h = fruit.hang;
+        const dir = h < 0.5 ? d.clone().lerp(up, (0.5 - h) * 2) : d.clone().lerp(down, (h - 0.5) * 2);
+        fruits.push({ position: end, quaternion: pointing(dir.normalize()), scale: (1 - 0.15 * (k / Math.max(1, perStalk - 1))) * fs.size, openness: 0, wither: fs.wither, tint: fs.tint, seed: fs.seed });
+      }
+    }
+    for (let i = 0; i < n && arch.mode !== "crown"; i++) {
       const fs = fruitAt(n > 1 ? i / (n - 1) : 0);
       if (fs.size <= 0) continue;
       const onLimb = arch.mode === "tree" && !crown && limbs.length > 1;
@@ -494,6 +567,27 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, Math.max(g ? g.wither : 0, W * 0.5), g?.dissolve ?? 0, !!g);
   };
 
+  if (big) {
+    // Crown 叶冠 (palms, bananas, bird of paradise, cycads): every leaf from the top of the trunk. Alternate = a flat
+    // fan in one plane, turning 180° (bird of paradise, traveller's palm); any other arrangement spirals by the golden
+    // angle (palms, bananas). The oldest leaves are outside, lowest and droop past Angle; the newest stand up in the
+    // middle (the spear leaf). The leaf stalks are part of the leaf (frond / paddle shapes), so they all start here.
+    // Also a flowerless crown of fronds (tree fern).
+    const p = main.getPointAt(0.995);
+    const tangent = main.getTangentAt(0.995).normalize();
+    const n = leafSpec.count;
+    const fan = leafSpec.arrangement === "alternate";
+    for (let i = 0; i < n; i++) {
+      const s = n === 1 ? 0 : i / (n - 1); // 0 oldest, outside → 1 newest, inside
+      const lf = leafAt(g ? g.bornAt(0.05 + 0.9 * s) : 0, i);
+      if (lf.size <= 0) continue;
+      const angle = Math.min(150, lf.angle * (1 - 0.7 * s) + 28 * (1 - s) * (1 - s));
+      const az = fan ? (i % 2) * Math.PI + (hash01(i + 70, 1) - 0.5) * 0.35 : i * GOLDEN_ANGLE;
+      const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - angle) * DEG));
+      leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * s * s) * lf.size, openness: 0, wither: lf.wither, tint: lf.tint, seed: lf.seed, unfold: lf.unfold });
+    }
+    return done();
+  }
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
     // Rosette 莲座: every leaf at the base; Crown 顶生叶冠: every leaf at the top of the stem (palms). Both spiral out
     // by the golden angle. Outer (first) leaves are the largest and open at Angle; inner leaves are smaller and more

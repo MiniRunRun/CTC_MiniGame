@@ -4,13 +4,14 @@
 //   - Reproduction: how it spreads when it has flowered: wind-blown seed, dropped seed, offsets beside it, spores.
 import type { PlantSpec } from "./spec";
 import { shapesOf } from "./spec";
-import { classify, type ClassId } from "./taxonomy";
+import { bigCrown, classify, type ClassId } from "./taxonomy";
 
 /** Root spread by family, × (wide shallow cactus roots, fibrous grass mats, trees; small bulbs and epiphytes). */
 const ROOT_FAMILY: Partial<Record<ClassId, number>> = {
   cactaceae: 1.5, poaceae: 1.3, cucurbitaceae: 1.3, lauraceae: 1.4, moraceae: 1.4, arecaceae: 1.3, rosaceae: 1.1,
   asteraceae: 1, lamiaceae: 1, solanaceae: 1, brassicaceae: 0.9, araceae: 0.8, asparagaceae: 0.8, crassulaceae: 0.7,
   ferns: 0.7, liliaceae: 0.6, orchidaceae: 0.5,
+  musaceae: 1.2, strelitziaceae: 1, cycadaceae: 1.1, cyatheaceae: 0.9, // big foliage (2026-12-10)
 };
 
 export type SpreadMode = "wind" | "drop" | "offsets" | "spores";
@@ -41,6 +42,9 @@ const SPREAD_FAMILY: Partial<Record<ClassId, SpreadMode>> = {
   asteraceae: "wind", poaceae: "wind", orchidaceae: "wind",
   liliaceae: "offsets", asparagaceae: "offsets", araceae: "offsets", crassulaceae: "offsets", cactaceae: "offsets",
   ferns: "spores",
+  // big foliage: banana and bird of paradise sucker from the base; tree ferns spread by spores; palms and cycads
+  // drop their fruit / seed nearby (the default)
+  musaceae: "offsets", strelitziaceae: "offsets", cyatheaceae: "spores",
 };
 
 export const SPREAD_WORDS: Record<SpreadMode, string> = {
@@ -58,7 +62,9 @@ function work(spec: PlantSpec) {
   const fam = classify(shapesOf(spec))[0].cls.id as ClassId;
   const st = spec.parts.stem.shape;
   // taller and thicker plants root wider (a 0.6 m stem ≈ 0.5 m), then the family's habit
-  const roots = Math.min(1.3, Math.max(0.15, (0.2 + 0.45 * st.length + 4 * st.thickness) * (ROOT_FAMILY[fam] ?? 1)));
+  // big crown plants (palms, bananas) may reach past the old 1.3 m cap, by their crown's width; others are unchanged
+  const crown = bigCrown(spec) ? spec.parts.leaves.shape.size : 0;
+  const roots = Math.min(crown ? 1.8 : 1.3, Math.max(0.15, Math.max((0.2 + 0.45 * st.length + 4 * st.thickness) * (ROOT_FAMILY[fam] ?? 1), crown * 0.9)));
   let spread = SPREAD[SPREAD_FAMILY[fam] ?? "drop"];
   if (fam === "orchidaceae") spread = { ...spread, count: [10, 14], reach: [2, 7], sprout: 0.3 }; // dust seed
   // a tall plant sends its seed further (not offsets)

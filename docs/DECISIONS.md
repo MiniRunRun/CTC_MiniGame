@@ -11,6 +11,25 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Big plants: a Crown structure and two leaf shapes, not a separate model
+**Choice:** palms, bananas, bird of paradise, cycads and tree ferns are built by the same plant pipeline: a new
+Structure **Crown** (`architecture.mode = "crown"`: every leaf in a crown at the trunk top, oldest outside and
+drooping; flowers, buds and fruits on bunch stalks with `bunchLength` / `bunchHang`), and two new leaf shapes,
+**Frond** (stalk + ~26 pairs of narrow leaflets in a V) and **Paddle** (stalk + broad oblong blade). Four new
+families (Musaceae, Strelitziaceae, Cycadaceae, Cyatheaceae); the Palm became Arecaceae's preset. Six named starting
+plants (`BIG_PLANTS` in taxonomy.ts) are always in Construct's Classification after the owner's presets.
+**Why:** the task: "the player can start from a Palm and a Banana … change their form with the usual sliders, sow
+them, they grow through their stages". A Structure + leaf shapes keep every slider, Growing State stage, Styling,
+the garden's batching and the randomizer working for them for free; a hand-made model would not.
+**Saved flowers unchanged:** every feature of the new families needs Crown or a Frond / Paddle leaf; changed
+features of Arecaceae and Asparagaceae only widen ranges past the old slider ends; the needs adjustment compares with
+the old small palm (`traitRef`). Checked: the owner's presets and 3 000 random old-style plants classify, get needs,
+roots and response exactly as before. Spacing and roots change only for big crown plants (`bigCrown`).
+**Light:** a frond is ≈ 670 triangles in the garden (20 leaflet pairs at garden detail), a palm ≈ 9 400 leaf
+triangles, less than the avocado tree (≈ 23 000).
+**Alternatives considered:** separate hand-built palm / banana meshes (no sliders, no growth stages); putting the
+big leaves on the existing Rosette / Crown arrangement only (no bunches: bananas need a hanging bunch).
+
 ## 2026-12-10 — Styling share by life stage
 **Choice:** a stepped share per stage (the owner's table: 0, 5, 10, 30, 50, 100, 70, 20, 5 %), not a smooth curve:
 each step is one shared material set per kind (batching) and one coat fade, instead of rebuilding every day.

@@ -375,16 +375,17 @@ function CrownForm({ spec }: { spec: PlantSpec }) {
 function FitBig({ spec }: { spec: PlantSpec }) {
   const { camera, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3; update: () => void } | null };
   const s = spec.parts, h = s.stem.shape.length;
-  const size = Math.max(h, bigCrown(spec) ? s.leaves.shape.size * 1.2 + h * 0.6 : 0, 0.6);
+  // rough height of the whole plant: a crown's leaves rise above the trunk
+  const size = Math.max(0.6, bigCrown(spec) ? h + s.leaves.shape.size * 0.75 : h);
   const last = useRef<number | null>(null);
   useEffect(() => {
     if (!controls) return;
     const was = last.current;
     last.current = size;
     if (was === null ? size < 1.6 : size / was < 1.35 && was / size < 1.35) return; // the first flower keeps its view
-    const target = new THREE.Vector3(0, Math.min(h * 0.6, size * 0.5), 0);
+    const target = new THREE.Vector3(0, size * 0.5, 0);
     const dir = camera.position.clone().sub(controls.target).normalize();
-    camera.position.copy(target).addScaledVector(dir, size * 1.55 + 0.6);
+    camera.position.copy(target).addScaledVector(dir, size * 1.7 + 0.5);
     controls.target.copy(target);
     controls.update();
   }, [size, controls]); // eslint-disable-line react-hooks/exhaustive-deps

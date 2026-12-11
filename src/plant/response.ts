@@ -57,6 +57,10 @@ const SUN_TRACKING: Record<string, number> = {
   lauraceae: 0.3,
   moraceae: 0.3,
   arecaceae: 0.3,
+  musaceae: 0.4,
+  strelitziaceae: 0.4,
+  cycadaceae: 0.3,
+  cyatheaceae: 0.5,
 };
 
 const clamp = (k: keyof EnvResponse, x: number) => Math.min(RESPONSE_RANGES[k][1], Math.max(RESPONSE_RANGES[k][0], x));
