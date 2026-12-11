@@ -464,8 +464,8 @@ function ScenePanel() {
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
       <Choice label="Styling shows" value={bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v === "bloom" })}
-        options={[{ value: "bloom", label: "In bloom" }, { value: "always", label: "Always" }]} />
-      <p>{bloomOnly ? "Plants stay plain while they grow and burst into their Styling when they flower." : "Plants wear their Styling all their life."}</p>
+        options={[{ value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
+      <p>{bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>
       <RenderSwitch />
     </>
   );

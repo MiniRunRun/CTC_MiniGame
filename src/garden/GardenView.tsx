@@ -25,7 +25,7 @@ import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
-import { bloomDay, inBloom, quietParts } from "./bloomStyle";
+import { bloomDay, inBloom, quietParts, styledParts, styleShare } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
@@ -256,8 +256,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
   // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
-  const styled = useGarden((s) => bloom >= POOR_BLOOM && (!s.bloomOnly || inBloom(timing, s.day - p.sowDay)));
-  const parts = useMemo(() => gardenParts(styled ? kind.parts : quietParts(kind.parts)), [kind.parts, styled]);
+  // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
+  // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
+  const styled = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
+  const parts = useMemo(() => gardenParts(styledParts(kind.parts, styled)), [kind.parts, styled]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,
@@ -279,14 +281,16 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Look change (scene/fade.ts): when the look flips (bloomStyle.ts), the old view stays a moment, frozen on its
   // last day, and the new look coats the plant from the flower down over FADE_S seconds, slow in and slow out.
   // One fade object per look, so each view keeps its own.
-  const fades = useMemo<Record<"true" | "false", Fade>>(() => ({ true: { value: 0 }, false: { value: 0 } }), []);
+  // one fade object per look (per share of Styling), made when first needed
+  const fadeMap = useMemo(() => new Map<string, Fade>(), []);
+  const fades = useMemo(() => new Proxy({} as Record<string, Fade>, { get: (_, k: string) => { let f = fadeMap.get(k); if (!f) fadeMap.set(k, (f = { value: 0 })); return f; } }), [fadeMap]);
   const was = useRef({ styled, spec });
-  const leaving = useRef<{ key: "true" | "false"; spec: PlantSpec; driver: PlantDriver; t0: number } | null>(null);
+  const leaving = useRef<{ key: string; spec: PlantSpec; driver: PlantDriver; t0: number } | null>(null);
   if (was.current.styled !== styled) {
-    const key = String(was.current.styled) as "true" | "false";
+    const key = String(was.current.styled);
     leaving.current = { key, spec: was.current.spec, driver: { day: driver.day }, t0: -1 };
     fades[key].value = 0;
-    fades[String(styled) as "true" | "false"].value = encodeFade(0, 1, false); // hidden until the first frame
+    fades[String(styled)].value = encodeFade(0, 1, false); // hidden until the first frame
   }
   was.current = { styled, spec };
   const [, done] = useState(0);
@@ -294,9 +298,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const l = leaving.current;
     if (!l) return;
     if (l.t0 < 0) l.t0 = state.clock.elapsedTime;
-    const t = Math.min(1, (state.clock.elapsedTime - l.t0) / FADE_S);
+    // Let it grow taking keyframes (catchUp): no one watches the coat spread, so it is done at once
+    const t = catchUp.on ? 1 : Math.min(1, (state.clock.elapsedTime - l.t0) / FADE_S);
     const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-    const comingIn = fades[String(styled) as "true" | "false"];
+    const comingIn = fades[String(styled)];
     // both measure the front against the same height, so they meet exactly
     const h = Math.max(comingIn.top ?? 0, fades[l.key].top ?? 0, 0.1) * p.scale;
     fades[l.key].value = encodeFade(k, h, true);
@@ -348,7 +353,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
           <PlantClockContext.Provider value={clock}>
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
             {ready && [
-              <FadeContext.Provider key={String(styled)} value={fades[String(styled) as "true" | "false"]}>
+              <FadeContext.Provider key={String(styled)} value={fades[String(styled)]}>
                 <PlantView spec={spec} driver={driver} />
               </FadeContext.Provider>,
               leaving.current && (

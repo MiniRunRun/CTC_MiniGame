@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-10 — Styling follows the life cycle (stage 4)
+- Instead of plain / styled, each life stage shows a share of the plant's Styling (bloomStyle.ts `styleShare`):
+  0 / 5 / 10 / 30 / 50 / 100 / 70 / 20 / 5 % for Seed … Dead (Budding split out of Flowering). `styledParts`
+  scales the material's effect values, saturation (55 % at 0), gradient ramps and Mix B by the share, cached per
+  kind and share so plants at the same stage still batch together.
+- Each change of share is a look change: the existing coat fade (GardenView), now keyed by share. While Let it grow
+  takes keyframes the coat is done at once.
+- Poor bloomers: at most 30 % (were plain). Scene panel: "Styling shows: With life / Always".
+- Checked in own tab (owner's garden at day 1830, 64 plants): 194 programs, all link, no console errors; the
+  share samples scale as planned. Not looked at on screen. The Construct preview still shows the full Styling.
+
 ## 2026-12-10 — Effects by parameters (last step)
 - The six effects are presets of the panel's sliders: Soft Haze (edge fade, glow, color shift, soft tones), Frosted
   Grain (grain, edge fade), Aura (glow, edge glow, light map), Thermal (light map in Heat colors, glow), Glitch

@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Styling share by life stage
+**Choice:** a stepped share per stage (the owner's table: 0, 5, 10, 30, 50, 100, 70, 20, 5 %), not a smooth curve:
+each step is one shared material set per kind (batching) and one coat fade, instead of rebuilding every day.
+Effects / drawn looks of a part's own appear from 50 %; below, the part is Natural with its own values scaled.
+**Why:** owner, 2026-12-10: "do stage 4, Styling linked to the life cycle" (the professor's Austerity & Bloom).
+**Alternatives considered:** a smooth share (rebuilds and breaks batching as it moves); scaling only saturation.
+
 ## 2026-12-10 — Effects become presets of parameters
 **Choice:** the simple panel no longer picks effect shaders; Effects are presets over Light, Tone, Edge (and a
 pattern for Video Synth), with two new parameters (Glitch, Heat light-map colors). The effect shaders stay for
