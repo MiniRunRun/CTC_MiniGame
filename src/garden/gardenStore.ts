@@ -210,6 +210,9 @@ interface GardenState {
   canDie: boolean;
   /** A heatwave's strength today (0 none – 1 severe; Rounds weather, 2026-12-11): sun past what a plant bears scorches it. */
   heat: number;
+  /** The day's weather over the player's conditions, while growing (play/Rounds.tsx): the ecosystem steps read it,
+   *  the plants' looks don't (so a spell doesn't redraw the whole garden; owner, 2026-12-11: weather unannounced). */
+  weatherEnv: Environment | null;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -445,6 +448,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   showPlots: true,
   canDie: true,
   heat: 0,
+  weatherEnv: null,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
   toggleMix: (spec, name, id) =>
@@ -663,22 +667,19 @@ export const useGarden = create<GardenState>((set, get) => ({
     }),
   // The one garden clock (owner, 2026-12-11): playing time goes in whole quarter days, so Speed changes only how
   // fast they are played, never what is worked out (the same steps at any speed).
+  // The one garden clock (owner, 2026-12-11): the day runs on smoothly every frame; the ecosystem steps on each whole
+  // quarter day passed (stepGarden), so Speed changes only how fast they come, never what is worked out.
   tick: (dt) => {
     const s = get();
-    if (!s.playing) { pendingDays = 0; return; }
-    pendingDays += dt * s.speed;
-    for (let n = 0; pendingDays >= 0.25 && n < 16; n++) { pendingDays -= 0.25; get().advance(0.25); }
-    if (pendingDays > 4) pendingDays = 0; // a stalled frame doesn't pile up
+    if (!s.playing) return;
+    get().advance(Math.min(dt, 0.1) * s.speed);
   },
   advance: (days) => {
     // in quarter-day steps, like ticks, so a long jump plays the same garden as playing it frame by frame
     for (let left = days; left > 1e-9; ) {
       const d = Math.min(0.25, left);
       left -= d;
-      const before = Math.floor(get().day + 1e-9);
       stepGarden(d);
-      const now = Math.floor(get().day + 1e-9);
-      if (dayHook && now > before) dayHook(now);
     }
   },
 }));
@@ -699,44 +700,38 @@ function careUnder(s: GardenState, x: number, z: number, which: "sun" | "water" 
   return hit ? out : s.plants;
 }
 
-/** One step of garden time (tick / advance): plants settle, and every quarter day water runs, seeds sow, the soil
- *  and the plants' stress move on. */
+/** One step of garden time (tick / advance): the day moves on (plants settle), and on every whole quarter day passed
+ *  the ecosystem takes one exact quarter-day step there: water runs, seeds sow, the soil and the plants' stress move
+ *  on. A new day begins with its weather (dayHook). The same quarter steps at any speed or frame rate. */
 function stepGarden(days: number) {
   const get = useGarden.getState, set = useGarden.setState;
-  {
+  const from = get().day, to = from + days;
+  for (let q = Math.floor(from * 4 + 1e-9) + 1; q <= Math.floor(to * 4 + 1e-9); q++) {
+    const at = q / 4;
+    if (q % 4 === 0 && dayHook) dayHook(at);
     const s = get();
-    const dt = days, speedK = 1;
-    const day = s.day + dt * speedK;
-    let plants = settle(s.plants, s, s.day, day);
-    // Watered ground dries as the days pass (envField.ts dryWater), in steps of a quarter day so the ground and the
-    // plants aren't redrawn every frame.
-    dryDays += dt * speedK;
+    let plants = settle(s.plants, s, s.day, at);
+    // the ecosystem reads the day's weather, the looks the player's own conditions
+    const eco = s.weatherEnv ? { ...s, env: s.weatherEnv } : s;
     let field = s.field;
-    const stepDays = dryDays;
-    if (dryDays >= 0.25) {
-      // Set up, then let it grow (owner, 2026-12-10): painted water is a lasting condition of the ground, like
-      // the soil, not care to repeat. It doesn't dry, isn't drunk away and doesn't seep; it only runs along channels.
-      const spread = spreadWater(s.field.water, s.field.chan, dryDays, false);
-      if (spread) field = { ...s.field, v: s.field.v + 1 };
-      dryDays = 0;
-      plants = selfSow(plants, s, day); // also every quarter day
-      if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
-      const st = stressStep({ ...s, plants }, day, stepDays);
-      plants = st.plants;
-      set({ stress: st.stress, damage: st.damage, steady: st.steady, grewIn: st.grewIn });
-    }
-    set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
+    // Set up, then let it grow (owner, 2026-12-10): painted water is a lasting condition of the ground, like
+    // the soil, not care to repeat. It doesn't dry, isn't drunk away and doesn't seep; it only runs along channels.
+    if (spreadWater(s.field.water, s.field.chan, 0.25, false)) field = { ...s.field, v: s.field.v + 1 };
+    plants = selfSow(plants, eco, at);
+    if (soilStep(plants, eco, at, 0.25)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
+    const st = stressStep({ ...eco, plants, field }, at, 0.25);
+    set({ day: at, plants: st.plants, stress: st.stress, damage: st.damage, steady: st.steady, grewIn: st.grewIn, ...(field === s.field ? {} : { field }) });
+  }
+  const s = get();
+  if (s.day < to) {
+    const plants = settle(s.plants, s, s.day, to);
+    set({ day: to, ...(plants === s.plants ? {} : { plants }) });
   }
 }
 
-/** Days of playing time not yet stepped (tick). */
-let pendingDays = 0;
 /** Called as each new garden day begins (play/Rounds.tsx: the day's weather). */
 let dayHook: ((day: number) => void) | null = null;
 export const setDayHook = (f: ((day: number) => void) | null) => { dayHook = f; };
-/** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
- *  today's ground, not a history. */
-let dryDays = 0;
 
 /** Day when a plant's decline is over (it stops being drawn); before cut is known, from its life in this garden. */
 /**

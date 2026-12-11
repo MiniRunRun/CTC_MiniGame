@@ -275,8 +275,8 @@ days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
   Feed, Wind, Shape, Plant to sow more; or no care. Grow again carries on from here. **Undo round** puts back
   everything as it was before the last Grow: plants, soil and painted fields, stress, damage, steadiness, growth
   memory, kinds, the day, the player's conditions and the weather spell. Save to Gallery.
-- **Feedback** (bar at the bottom): the phase, **Day N** and the weather of the day ("🌧 Heavy rain · moderate · day
-  1 of 2"); one line above it says what is changing the plants: the standing plants under real stress by their worst
+- **Feedback** (bar at the bottom): the phase and **Day N** (the weather is not announced, owner 2026-12-11); one
+  line above it says what is changing the plants: the standing plants under real stress by their worst
   cause, and those bad conditions killed since this Grow began, by cause. No numbers panel.
 - **Withered stays** (owner, 2026-12-11): a plant that dies (age or harm) dries and stays standing where it was,
   never dissolving away (the 40 that died last stand; older ones fall over and lie as litter); a pulled plant lies on the ground. Both stay until the player cleans them (they still give
@@ -288,7 +288,7 @@ days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
   weather, growth history and care all stay in the plants. The weather is rolled as each day begins in Grow.
 - **Weather** (chance, in Grow only, never while the player works; owner's P0.2, 2026-12-11): spells of six
   events, each with a random strength (light / moderate / severe), length and frequency, on top of the player's own
-  sun / water / wind (back in Tend). On a calm day a spell starts with chance 0.22; a spell can run on into
+  sun / water / wind, for the ecosystem only: not shown, and the plants' looks keep the player's conditions. On a calm day a spell starts with chance 0.22; a spell can run on into
   the next round.
 
   | Event | Picked | Days | Effect (k = strength 0.35 – 1) |

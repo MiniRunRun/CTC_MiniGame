@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Weather unannounced and kept off the looks; smooth clock
+- Owner: "these random events needn't be told to the user; it stutters now; go back to how smooth it grew a few
+  days ago; I just want to press Grow and see the flowers come out."
+- Weather is no longer shown (the bar shows only Day). It no longer sets the garden's `env` (which every plant's
+  look reads, so each new day redrew the whole garden); it sets `weatherEnv`, read only by the ecosystem steps
+  (stepGarden passes it as env to selfSow, soilStep, stressStep).
+- The clock is smooth again (tick → advance(dt × speed), the day moves every frame as before); the ecosystem takes
+  exact quarter-day steps at each quarter passed, so results still don't depend on speed or frame rate.
+
 ## 2026-12-11 — Decay comes last: no chance of death before a plant has flowered
 - Owner: "after Grow, decay should come at the very end; why do they suddenly decay before blooming?" Cause: since
   seeds now grow from age 0 in Grow, young plants met weather (Cloudy days: sun −20–45) and neighbours' shade; the

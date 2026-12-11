@@ -7,8 +7,9 @@
 //   Tend   — time stands still: look (Select), water, sun, wind, prune, thin, clean, sow more. Grow again carries
 //            on from the garden as it is. Undo round puts back everything as it was before the last Grow.
 // Every day goes in a fixed order (GAME_DESIGN "Turn-based ecosystem"): 1 Weather (rolled here as the day begins,
-// on top of the player's sun / water / wind), then gardenStore's quarter-day steps: environment, competition,
-// survival, growth, life cycle; the view follows. Speed only changes how fast the days are played.
+// on top of the player's sun / water / wind, for the ecosystem only and not announced), then gardenStore's
+// quarter-day steps: environment, competition, survival, growth, life cycle; the view follows smoothly. Speed only
+// changes how fast the days are played.
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { isAlive, setDayHook, stressOf, useGarden, type GardenPlant, type GrewIn, type StressCause } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
@@ -44,7 +45,6 @@ const EVENTS: WeatherKind[] = [
 const SPELL_START = 0.22;
 interface Spell { kind: WeatherKind; k: number; days: number; left: number }
 const weather: { spell: Spell | null } = { spell: null };
-const strength = (k: number) => (k < 0.55 ? "light" : k < 0.8 ? "moderate" : "severe");
 /** Today's weather: the spell on, or a new one (or a calm day). */
 function nextDay(): Today {
   if (!weather.spell || weather.spell.left <= 0) {
@@ -62,7 +62,8 @@ function nextDay(): Today {
   return { kind: weather.spell.kind, k: weather.spell.k, nth: weather.spell.days - weather.spell.left, of: weather.spell.days };
 }
 interface Today { kind: WeatherKind; k: number; nth: number; of: number }
-const weatherEnv = (base: Environment, w: Today) => ({ env: { ...base, ...w.kind.apply(base, w.k) }, heat: w.kind.heat ? w.k : 0 });
+/** The day's weather for the ecosystem (gardenStore weatherEnv; the plants' looks keep the player's conditions). */
+const weatherOf = (base: Environment, w: Today) => ({ weatherEnv: { ...base, ...w.kind.apply(base, w.k) }, heat: w.kind.heat ? w.k : 0 });
 
 /** Everything a Grow changes, to put back with Undo round (the garden, its growth history and the weather). */
 interface Before {
@@ -73,9 +74,7 @@ interface Before {
 }
 interface Round {
   mode: Mode; before?: Before;
-  /** the player's own sun / water / wind under the weather while growing */
-  base?: Environment;
-  /** the weather of the garden's day now (shown in Grow and Tend) */
+  /** the weather of the garden's day now (not shown: owner, 2026-12-11, chance events go unannounced) */
   today: Today | null;
 }
 
@@ -116,11 +115,10 @@ const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.wat
 
 /** Each new day of a Grow: roll the weather and lay it over the player's own conditions. */
 function onDay() {
-  if (round.mode !== "grow" || !round.base) return;
+  if (round.mode !== "grow") return;
   const w = nextDay();
   round.today = w;
-  useGarden.setState(weatherEnv(round.base, w));
-  changed();
+  useGarden.setState(weatherOf(useGarden.getState().env, w));
 }
 /** Grow: time runs on from the garden as it is. */
 function grow() {
@@ -131,7 +129,6 @@ function grow() {
     stress: g.stress, damage: g.damage, steady: g.steady, grewIn: g.grewIn,
     spell: weather.spell && { ...weather.spell }, today: round.today,
   };
-  round.base = g.env;
   round.mode = "grow";
   setDayHook(onDay);
   onDay(); // the weather of the day it starts on
@@ -146,8 +143,7 @@ function setPaused(on: boolean) {
 /** End the Grow: time stands still, the player's own conditions come back, the tools come back (Tend). */
 function stopGrow() {
   setDayHook(null);
-  useGarden.setState({ playing: false, ...(round.base ? { env: round.base } : {}), heat: 0 });
-  round.base = undefined;
+  useGarden.setState({ playing: false, weatherEnv: null, heat: 0 });
   round.mode = "tend";
   changed();
 }
@@ -158,7 +154,7 @@ function undoRound() {
   useGarden.setState({
     day: b.day, env: b.env, heat: b.heat, field: copyField(b.field), plants: b.plants,
     kinds: b.kinds as never, kindMeta: b.kindMeta as never,
-    stress: b.stress, damage: b.damage, steady: b.steady, grewIn: b.grewIn, selected: [], playing: false,
+    stress: b.stress, damage: b.damage, steady: b.steady, grewIn: b.grewIn, selected: [], playing: false, weatherEnv: null,
   });
   weather.spell = b.spell && { ...b.spell };
   round.today = b.today;
@@ -220,16 +216,13 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
   // leaving the garden mid-Grow ends the Grow
   useEffect(() => () => { if (round.mode === "grow") stopGrow(); }, []);
   const save = () => { saveShot(); setSaved(Date.now()); };
-  const w = r.today;
-  const weatherText = r.mode === "plant" || !w ? null
-    : w.kind === MILD ? `${w.kind.icon} Mild` : `${w.kind.icon} ${w.kind.label} · ${strength(w.k)}${w.of > 1 ? ` · day ${w.nth} of ${w.of}` : ""}`;
 
   return (
     <>
       {(r.mode !== "plant" && why) && <p className="pl-grow-why">{why}</p>}
       <div className="pl-grow">
         <Modes mode={r.mode} />
-        <span className="pl-grow-note">Day {day}{weatherText ? ` · ${weatherText}` : ""}</span>
+        <span className="pl-grow-note">Day {day}</span>
         {r.mode === "grow" ? (
           <>
             <button type="button" onClick={() => setPaused(playing)}>{playing ? "Pause" : "Go on"}</button>

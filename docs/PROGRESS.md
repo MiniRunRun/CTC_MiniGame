@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Grow smooth again; weather no longer shown or redrawing plants
+- gardenStore: `weatherEnv`; stepGarden rewritten (day moves continuously, ecosystem in exact quarter steps, day
+  hook at whole days); tick back to continuous; pendingDays / dryDays removed.
+- Rounds: weather goes to weatherEnv (cleared on Stop and Undo); no weather text in the bar.
+- Checked in own tab: 360 frames of 1/60 s at Normal = 60 days; `env` never changed while 10 different weather
+  conditions acted; clock work per frame median 0.2 ms, p95 1.5, max 3.4; 20 of 22 good seeds up; bar "Day N"
+  only; Stop clears the weather. The earlier "Grow didn't advance" was my test clicking before the button enabled.
+  Smoothness not seen on screen.
+
 ## 2026-12-11 — Plants no longer die before they bloom, unless conditions stay bad
 - gardenStore stressStep: death risk 0 until age ≥ growUntil (first flower), except at full damage; seedling ×1.3
   removed from damage.
