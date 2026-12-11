@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Dry leaves curl, dry plants drop buds
+- Drought curl: a plant short of water rolls its leaf margins in, folds the halves into a V and lets them hang
+  (`leafPose.ts dryPose`, LeafSpec `dryCurl` set by GardenView from the look's leaf droop in steps of 0.5, so a kind
+  shares at most three leaf materials).
+- Bud drop: `PlantLook.buds`; dry ground keeps down to 30 % of the buds (`lookOf`), Drier care down to 50 % more
+  (`careLook`); applied to the bud count in `layout.ts shapedBy`.
+- Checked in own tab: water 0 gives buds 0.30 and leaf roll 0.75 / 0.40 on the garden's leaf materials (was 0.05);
+  shaders link, no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Construct keeps the genotype; height, counts and sizes are grown in the garden
 - Construct: Whole now only explains what the garden grows (and keeps Bunch hang for crowns); the Stem, Leaves,
   Petals and Buds forms hide Length, Thickness, Bend, Branching, leaf Number / Size / Angle, Bud Count, petal Size

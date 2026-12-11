@@ -103,6 +103,8 @@ export function lookOf(env: Environment, rot: number, local?: { sun: number; wat
     sunDir: toLocal(sunA),
     face: Math.min(1, (sun / 100) * 0.6 * turn),
     vigor: r("vigor", both(ks, kw, 0.2)),
+    // Bud drop (water stress): a dry plant sheds buds before they open, down to 30 % kept when far too dry
+    buds: kw < 0 ? 1 + 0.7 * kw : 1,
   };
 }
 

@@ -66,6 +66,7 @@ export function careLook(look: PlantLook, c0: Care | undefined, rot: number): Pl
     vigor: look.vigor * reach(0.8, 0.15, 0.2, 0.3, 0.35),
     leaf: look.leaf * reach(0.85, 0, 0.2, 0, 0.2),
     leafDroop: look.leafDroop - 18 * w,
+    buds: (look.buds ?? 1) * (w < 0 ? 1 + 0.5 * w : 1), // Drier care: buds dropped
     height: look.height * reach(0.85, 0.05, 0.18, 0, 0.15),
     thick: look.thick * reach(0.9, 0, 0.15, 0, 0.15) * (1 + 0.2 * c.wind),
     tint: (look.tint ?? 0) + 0.12 * s,

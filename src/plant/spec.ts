@@ -38,6 +38,7 @@ export interface LeafSpec {
   color: string;
   drawn: number[]; // width profile used when shape = "drawn"
   pose?: LeafPose; // how the blade is bent (leafPose.ts); missing = the plant family's own
+  dryCurl?: number; // 0 – 1, set by the garden (2026-12-11): short of water, the blades roll and fold in and hang
   damage?: number; // 0 – 1, holes and bitten edges as it dies (scene/leafDecay.ts); missing = 0.7
 }
 
@@ -858,6 +859,7 @@ export interface PlantLook {
   sunDir: number; // ° where the sun is, in the plant's own space
   face: number; // 0 – 1, how far flower heads turn to face the sun
   vigor: number; // × how many leaves, flowers and branches it grows (lush in the sun, sparse in the shade)
+  buds?: number; // × buds kept (2026-12-11): short of water a plant drops its buds; missing = 1
   wilt?: number; // 0 – 1 (garden stress, 2026-12-10): leaves, flowers and stem dry toward brown by this much
   tint?: number; // brightness of the whole plant (added to each part's own; individual variation, 2026-12-10)
   hue?: number; // −1 cool … 1 warm, the whole plant

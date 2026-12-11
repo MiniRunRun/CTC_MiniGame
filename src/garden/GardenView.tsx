@@ -211,6 +211,17 @@ function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
 
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
+/** Parts with the leaves' drought curl (cached per parts and step, so plants of a kind share them). */
+const curled = new WeakMap<object, Map<number, unknown>>();
+function withCurl<T extends { leaves: { shape: { dryCurl?: number } } }>(parts: T, c: number): T {
+  if (!c) return parts;
+  let m = curled.get(parts);
+  if (!m) curled.set(parts, (m = new Map()));
+  let out = m.get(c) as T | undefined;
+  if (!out) m.set(c, (out = { ...parts, leaves: { ...parts.leaves, shape: { ...parts.leaves.shape, dryCurl: c } } }));
+  return out;
+}
+
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const ready = useBuildTurn();
   const kind = upright(useGarden((s) => s.kinds[p.kind])); // leans only by sun and wind (care.ts)
@@ -269,7 +280,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const sunK = useGarden((s) => (!s.styleSun ? undefined
     : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + Math.max(0, localSun) / 60 + Math.max(0, s.env.sun - 50) / 80)) * 10) / 10));
   const styled = `${share}|${sunK ?? "-"}`;
-  const parts = useMemo(() => gardenParts(styledParts(kind.parts, share, sunK)), [kind.parts, share, sunK]);
+  // Drought curl (2026-12-11): how dry it stands, from the look's leaf droop (water, crowding, Drier care), in
+  // steps of 0.5 so plants of a kind share a few leaf materials.
+  const dry = Math.round(Math.max(0, Math.min(1, (shaped.leafDroop - 8) / 20)) * 2) / 2;
+  const parts = useMemo(() => withCurl(gardenParts(styledParts(kind.parts, share, sunK)), dry), [kind.parts, share, sunK, dry]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,

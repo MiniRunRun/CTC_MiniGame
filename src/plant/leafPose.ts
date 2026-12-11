@@ -68,6 +68,12 @@ export const CLASS_LEAF_POSE: Record<ClassId, LeafPose> = {
 };
 
 /** The pose in use: the owner's edited one, or the family's own. */
+/** Drought (2026-12-11, water stress, turgor lost): the margins roll in, the halves fold up into a V and the blade
+ *  hangs. `c` 0 – 1 (garden: from how dry it stands). */
+export function dryPose(p: LeafPose, c: number): LeafPose {
+  if (!c) return p;
+  return { ...p, roll: Math.min(1, p.roll + 0.7 * c), fold: Math.min(1, p.fold + 0.55 * c), droop: Math.min(1, p.droop + 0.35 * c), tip: p.tip + 0.3 * c };
+}
 export function leafPoseOf(edited: LeafPose | undefined, classId: ClassId): LeafPose {
   return edited ?? CLASS_LEAF_POSE[classId] ?? POSE_NATURAL;
 }
