@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-11 — Plants no longer die before they bloom, unless conditions stay bad
+- gardenStore stressStep: death risk 0 until age ≥ growUntil (first flower), except at full damage; seedling ×1.3
+  removed from damage.
+- Checked in own tab with the owner's six flowers, 400 days: before, 7 of 29 died before blooming (6 Too dark, 1
+  Windswept); now 9 of 10 bloomed, 1 died before (a wind-tender kind at Wind 50 all along). Sun 8 throughout: the
+  young still die (Too dark, from about day 23). No console errors.
+
 ## 2026-12-11 — Garden reorganised: Plant places seeds, Grow plays live, Tend pauses; one clock
 - Rounds.tsx rewritten: Grow = live time (Pause / Go on, Slow / Normal / Fast, Stop and tend); weather per day by
   gardenStore `setDayHook`; full Undo round (weather and growth history included); bar shows Day and weather, a line

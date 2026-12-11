@@ -1272,14 +1272,18 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
       // only while conditions are still bad: once fixed, the stress falls and no more harm is done
       const bad = total > 0.05;
       if (bad && now >= DAMAGE_FROM) {
-        dmg += ((now - DAMAGE_FROM) / (1 - DAMAGE_FROM)) * young * (days / DAMAGE_DAYS) / tough;
+        dmg += ((now - DAMAGE_FROM) / (1 - DAMAGE_FROM)) * (days / DAMAGE_DAYS) / tough;
         const worst = causes.slice().sort((a, b) => b[1] - a[1])[0]?.[0];
         if (worst) hurtBy.set(p.id, worst);
       }
       else if (!bad || now < WILT_FROM) dmg -= (days / HEAL_DAYS) * tough;
       dmg = Math.max(0, Math.min(1, dmg));
-      // Death: a chance each day, growing with the damage (a fifth of it once the stress has eased); sure at full
-      const risk = dmg >= 1 ? 1 : 1 - (1 - (DIE_RISK * dmg * dmg * (bad && now >= WILT_FROM ? 1 : 0.15)) / tough) ** days;
+      // Death: a chance each day, growing with the damage (a fifth of it once the stress has eased); sure at full.
+      // A plant that hasn't flowered yet takes no chance (owner, 2026-12-11: "decay should come last, not before
+      // the bloom"): it dies young only at full damage, about DAMAGE_DAYS of the worst without a break, so a passing
+      // spell of weather wilts and slows it but it grows on to flower; a garden set up badly still loses them.
+      const flowered = day - p.sowDay >= until;
+      const risk = dmg >= 1 ? 1 : !flowered ? 0 : 1 - (1 - (DIE_RISK * dmg * dmg * (bad && now >= WILT_FROM ? 1 : 0.15)) / tough) ** days;
       if (dmg > 0 && Math.random() < risk) {
         // dead of it: its decline begins now (withering, then litter), and it remembers why
         const age = day - p.sowDay;

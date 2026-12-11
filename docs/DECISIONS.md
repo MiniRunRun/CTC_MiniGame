@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Decay comes last: no chance of death before a plant has flowered
+- Owner: "after Grow, decay should come at the very end; why do they suddenly decay before blooming?" Cause: since
+  seeds now grow from age 0 in Grow, young plants met weather (Cloudy days: sun −20–45) and neighbours' shade; the
+  daily death chance (from damage) and the seedling ×1.3 damage killed some before their first flower.
+- Now: before its first flower opens a plant has no death chance; it dies young only at full damage (about
+  DAMAGE_DAYS = 10 days of the worst without a break). Damage no longer builds faster in seedlings (stress still
+  does). A passing spell wilts and slows it; a garden set up badly still loses its young plants.
+
 ## 2026-12-11 — Garden reorganised: one clock, live Grow, seeds only in Plant
 - Owner: no new features; tidy the existing mechanics into Construct → Plant → Grow → Tend → Grow…, one time system.
 - runToBloom removed (no search for the best day, no going back in time): Grow plays time live on the store's own

@@ -306,7 +306,7 @@ days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
   for a plant not yet dead whose conditions came good. Stress follows the conditions against the kind's own needs
   (too dark, thirsty, too wet, hungry, crowded, windswept, scorched); past 0.6 it does damage (about 10 days of the
   worst to full); death is a chance each day that grows with damage (much smaller once the conditions are fixed),
-  and certain at full damage. So death depends on how bad, how long, the kind's tolerance, each plant's own
+  and certain at full damage; a plant that has not flowered yet takes no chance, only full damage kills it (decay comes last, owner 2026-12-11). So death depends on how bad, how long, the kind's tolerance, each plant's own
   hardiness (0.8 – 1.2; regular watering adds up to 30 %) and chance. Damage mends in about 25 good days; a damaged
   plant still looks wilted while it recovers. Select shows the state ("Damaged 60%", "Recovering · 30% damage
   left", "Dead (thirsty)"); Observe counts Healthy / Recovering / Stressed / Damaged and names what killed the lost.
