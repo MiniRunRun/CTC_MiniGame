@@ -21,7 +21,7 @@ import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
 import { propMeshes } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
-import { careBloom, careLook, careStep, hump, pulses } from "./care";
+import { careBloom, careLook, careStep, hump, pulses, upright } from "./care";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
@@ -213,7 +213,7 @@ function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
 //    the garden (84 plants: 44 ms per dab).
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const ready = useBuildTurn();
-  const kind = useGarden((s) => s.kinds[p.kind]);
+  const kind = upright(useGarden((s) => s.kinds[p.kind])); // leans only by sun and wind (care.ts)
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);

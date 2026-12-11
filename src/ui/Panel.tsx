@@ -2,7 +2,9 @@
 // Every section has working controls. Shape groups have a "Drawn 手绘" option that opens a drawing pad.
 import { AuraEditor } from "./AuraEditor";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+/** True inside the player site's part forms (PartForm): settings that the garden sets by care are left out there. */
+const PlayerForm = createContext(false);
 import { usePlant } from "../state/store";
 import { Choice, ColorPicker, More, RampEditor, Slider, cm, deg, mm, pct } from "./controls";
 import DrawPad from "./DrawPad";
@@ -178,6 +180,7 @@ function PartSection(props: PartSectionDef & { num: string }) {
 }
 
 function StemControls() {
+  const player = useContext(PlayerForm);
   const [s, set] = useLayer("stem", "shape");
   const mode = usePlant((st) => st.spec.architecture.mode);
   return (
@@ -198,8 +201,9 @@ function StemControls() {
       {/* ranges widened for the big plants (palm trunks, 2026-12-10): length 2 → 4 m, thickness 0.08 → 0.2 */}
       <Slider label="Length 长度" value={s.length} min={0.1} max={4} step={0.01} format={cm} onChange={(length) => set({ length })} />
       <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.2} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
-      <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />
-      <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
+      {/* Player site (2026-12-11): a plant leans toward the sun and downwind in the garden, it isn't designed to */}
+      {!player && <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />}
+      {!player && <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />}
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
       <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />
       {mode !== "branched" && mode !== "tree" && mode !== "crown" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
@@ -783,10 +787,10 @@ export const PART_SECTIONS: PartSectionDef[] = [
 export function PartForm({ part }: { part: PartName }) {
   const Shape = PART_SECTIONS.find((x) => x.part === part)!.Shape;
   return (
-    <>
+    <PlayerForm.Provider value={true}>
       <Shape />
       <BuildControls part={part} />
-    </>
+    </PlayerForm.Provider>
   );
 }
 

@@ -423,6 +423,11 @@ The global Drawing (All plants) comes with a part's Styling too: a part below 50
 (`MaterialSpec.plain`), so sunless plants are plain, not Pixel Art.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
+**Designed vs grown (2026-12-11, DECISIONS):** Construct sets what is genetic (structure, shapes, counts and sizes
+as what the plant can reach, Styling). What care changes is not designed: no Lean there; in the garden a plant leans
+toward the sun and downwind, and sun and water decide how much of its designed size and counts it reaches (about
+85 % untended, past 100 % with full care, much less when neglected); wind care makes its stem sturdier.
+
 **Seedling only (2026-12-11, `play/reveal.ts`; first version 2026-12-10 hid it in Construct):** Construct shows
 the whole plant and its whole life, so the player sets up the full design there. The Garden is where it is hidden:
 the Your plants tray shows seedlings, and a seed sown by Brush, Area or Rows comes up as a seedling (early in the

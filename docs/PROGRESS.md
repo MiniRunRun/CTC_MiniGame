@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Lean is grown, not designed; care decides how much of the design a plant reaches
+- Construct: no Lean / Lean direction (Whole, and the Stem form via `PlayerForm` context in ui/Panel.tsx); a note
+  under Whole says size and counts are what it can reach. Plants are shown and grown upright (`upright` in
+  garden/care.ts: GardenView, Construct preview and row, thumbnails).
+- `careLook` always applies (untended plants too): height 0.85, counts 0.8, leaves 0.85, flowers 0.9, stem 0.9 of
+  the design untended; full sun + water 1.08 / 1.15 / 1.05 / 1.2 / 1.05; Shade + Drier 0.7 / 0.3 / 0.65 / 0.55 /
+  0.75; full wind care stem ×1.2 and 26° lean downwind.
+- Checked in own tab: those numbers; Whole and Stem have no Lean; garden renders, no console errors. Not looked at
+  on screen.
+
 ## 2026-12-11 — Construct shows the grown plant, the Garden sows seedlings
 - Construct is back to the full picture: editor preview, flower row, tiles and the timeline's whole life (the
   Seedling-only chip is gone from there).

@@ -36,6 +36,7 @@ import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
+import { upright } from "../garden/care";
 import { seedlingDays, setSeedlingOnly, shownSpec, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
 
@@ -104,7 +105,8 @@ function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinSta
   );
 }
 /** One flower in the row: grown to `day` (null = its right end: finished, or the seedling when Seedling only). */
-function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
+function RowPlant({ spec: given, day }: { spec: PlantSpec; day: number | null }) {
+  const spec = upright(given);
   const seedling = false as boolean; // Construct shows the grown plant (2026-12-11)
   const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
   // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
@@ -354,14 +356,13 @@ function WholeForm({ spec }: { spec: PlantSpec }) {
   return (
     <>
       <Slider label="Height" value={st.length} min={0.1} max={4} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
-      <Slider label="Lean" value={st.lean} min={0} max={60} step={1} onChange={(lean) => setPart("stem", "shape", { lean })} />
-      {st.lean > 0 && <Slider label="Lean direction" value={st.leanDirection} min={0} max={360} step={1} onChange={(leanDirection) => setPart("stem", "shape", { leanDirection })} />}
       {(mode === "branched" || mode === "tree") && <Slider label="Branches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />}
       {(mode === "spike" || mode === "cluster") && <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />}
       {mode === "crown" && <CrownForm spec={spec} />}
       <Slider label="Leaves" value={spec.parts.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => setPart("leaves", "shape", { count })} />
       <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={LEAF_MAX} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
       {mode !== "none" && <Slider label="Flower size" value={spec.parts.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => setPart("petals", "shape", { size })} />}
+      <p className="pl-reach">Size and counts are what it can reach. In the garden, sun and water decide how much of it it does; it leans toward the sun and away from the wind by itself.</p>
     </>
   );
 }
@@ -482,7 +483,7 @@ function TryEnvPanel() {
 }
 /** The editor's plant, with the test environment's look while Try is open. */
 function EditorPlant() {
-  const spec = usePlant((s) => s.spec);
+  const spec = upright(usePlant((s) => s.spec)); // no designed lean (care.ts upright)
   const { on, env } = useTryEnv();
   // On the timeline the preview shows the share of its Styling the garden will show at that stage (bloomStyle.ts,
   // owner 2026-12-10: "yes, preview it"); the finished plant (timeline at the right end) shows all of it.

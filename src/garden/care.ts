@@ -39,11 +39,16 @@ export function addCare(c: Care | undefined, which: "sun" | "water" | "wind", k:
   return out;
 }
 
-/** How the care it received shapes the plant (after the environment, before its genes). `rot` = its turn about Y. */
-export function careLook(look: PlantLook, c: Care | undefined, rot: number): PlantLook {
-  if (!c) return look;
+/** How the care it received shapes the plant (after the environment, before its genes). `rot` = its turn about Y.
+ *  Reach (owner, 2026-12-11: what can change after planting is not chosen in Construct but follows how well it is
+ *  cared for): the designed height, branches / flowers / leaves (vigor), leaf and flower size are what the plant
+ *  can reach. Untended it reaches about 80 – 90 % of them; sun and water bring it to the full and a little past;
+ *  neglect (Shade, Drier) takes it lower. Wind care thickens the stem (plants shaken by wind grow sturdier). */
+export function careLook(look: PlantLook, c0: Care | undefined, rot: number): PlantLook {
+  const c = c0 ?? CARE_NONE;
   const s = c.sun, w = c.water;
-  const up = (v: number, a: number, b: number) => (v >= 0 ? 1 + a * v : 1 + b * v); // a for care, b for its lack
+  const p = (v: number) => Math.max(0, v), n = (v: number) => Math.min(0, v);
+  const reach = (base: number, sa: number, wa: number, sb: number, wb: number) => Math.max(0.3, base + sa * p(s) + wa * p(w) + sb * n(s) + wb * n(w));
   // Sun: flowering and color; heads and stem toward the sun
   let lx = look.lean * Math.cos((look.leanDir * Math.PI) / 180), lz = look.lean * Math.sin((look.leanDir * Math.PI) / 180);
   const sa = (look.sunDir * Math.PI) / 180;
@@ -55,19 +60,31 @@ export function careLook(look: PlantLook, c: Care | undefined, rot: number): Pla
   }
   return {
     ...look,
-    flower: look.flower * up(s, 0.3, 0.25) * up(w, 0.08, 0.1),
-    open: look.open * up(s, 0.18, 0.35), // past 1: wider than designed
+    flower: look.flower * reach(0.9, 0.25, 0.05, 0.25, 0.1),
+    open: look.open * (s >= 0 ? 1 + 0.18 * s : 1 + 0.35 * s), // past 1: wider than designed
     face: Math.min(1, look.face + 0.45 * Math.max(0, s)),
-    vigor: look.vigor * up(s, 0.25, 0.3) * up(w, 0.4, 0.35),
-    leaf: look.leaf * up(w, 0.28, 0.2),
+    vigor: look.vigor * reach(0.8, 0.15, 0.2, 0.3, 0.35),
+    leaf: look.leaf * reach(0.85, 0, 0.2, 0, 0.2),
     leafDroop: look.leafDroop - 18 * w,
-    height: look.height * up(w, 0.18, 0.15),
-    thick: look.thick * up(w, 0.22, 0.15),
+    height: look.height * reach(0.85, 0.05, 0.18, 0, 0.15),
+    thick: look.thick * reach(0.9, 0, 0.15, 0, 0.15) * (1 + 0.2 * c.wind),
     tint: (look.tint ?? 0) + 0.12 * s,
     hue: (look.hue ?? 0) + 0.25 * Math.max(0, s),
     lean: Math.min(60, Math.hypot(lx, lz)),
     leanDir: (Math.atan2(lz, lx) * 180) / Math.PI,
   };
+}
+/** The plant as designed but standing straight: in the garden it leans only toward the sun and downwind (careLook,
+ *  environment), never by design (2026-12-11). Cached per spec. */
+const straight = new WeakMap<object, unknown>();
+export function upright<T extends { parts: { stem: { shape: { lean: number } } } }>(spec: T): T {
+  if (!spec.parts.stem.shape.lean) return spec;
+  let out = straight.get(spec) as T | undefined;
+  if (!out) {
+    out = { ...spec, parts: { ...spec.parts, stem: { ...spec.parts.stem, shape: { ...spec.parts.stem.shape, lean: 0 } } } };
+    straight.set(spec, out);
+  }
+  return out;
 }
 /** Sun care lifts the bloom (a poor bloomer can be brought round). */
 export const careBloom = (c: Care | undefined) => 0.35 * Math.max(0, c?.sun ?? 0);

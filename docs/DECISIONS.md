@@ -11,6 +11,22 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Set up in Construct vs grown by care (phenotypic plasticity)
+- Owner: what care can change after planting (like lean) should not be chosen freely in Construct but follow how
+  well the plant is looked after; research which traits change and which are best set up first.
+- Botany (phenotypic plasticity, reaction norms): genes fix a plant's form and its range; the place and care decide
+  where in that range it lands.
+  - Set up first (genetic, hardly changed by care): structure type (single, branched, spike, cluster, crown), leaf
+    and petal shape, petal count, arrangement (phyllotaxis), inflorescence length and whether it hangs, colors and
+    Styling, life timing.
+  - Grown by care (plastic): lean and its direction (phototropism toward light, bent by wind), height (water,
+    light), branch / leaf / flower / bud counts (light and water), leaf size (water), stem thickness (water; wind
+    makes it sturdier, thigmomorphogenesis). Flower size is mostly genetic, a little plastic (sun).
+- So: Lean and Lean direction are gone from Construct (Whole and the Stem form; still in the Lab) and plants stand
+  upright by design (`care.ts upright`); in the garden they lean only toward the sun and downwind. Height, counts,
+  leaf and flower size stay in Construct as what the plant can reach; `careLook` now always applies: untended about
+  80 – 90 %, full sun and water 105 – 120 %, neglect down to 30 – 70 %; wind care thickens the stem.
+
 ## 2026-12-11 — Seedling only moves from Construct to the Garden
 - Owner: in Construct the player should still see the plant; when planting they should not see it grown.
 - Construct (editor, flower row, Classification tiles) always shows the grown plant and the full timeline. In the

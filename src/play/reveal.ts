@@ -12,6 +12,7 @@ import { shapesOf, type PlantSpec } from "../plant/spec";
 import { styledParts, styleShare } from "../garden/bloomStyle";
 import { setSowSeedlings, useGarden } from "../garden/gardenStore";
 import { usePlay } from "./playStore";
+import { upright } from "../garden/care";
 
 const KEY = "ctc-reveal";
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
@@ -45,4 +46,4 @@ export function asSeedling(spec: PlantSpec): PlantSpec {
 /** Seedling pictures: only on the garden screen. */
 export const useSeedlingView = () => useReveal((s) => s.seedling) && usePlay((s) => s.screen) === "garden";
 /** `spec` as it may be seen in pictures right now. */
-export const shownSpec = (spec: PlantSpec, seedling: boolean) => (seedling ? asSeedling(spec) : spec);
+export const shownSpec = (spec: PlantSpec, seedling: boolean) => (seedling ? asSeedling(upright(spec)) : upright(spec));
