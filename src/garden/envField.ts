@@ -38,6 +38,18 @@ export function sampleField(a: Float32Array, x: number, z: number): number {
   return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fz) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fz;
 }
 
+/** What a plant's roots find (root range, 2026-12-10): the best of its foot and 8 points round it at 0.7 × `roots`
+ *  (those a little less), so wide roots reach a watered or fed patch nearby. */
+export function sampleRoots(a: Float32Array, x: number, z: number, roots: number): number {
+  let best = sampleField(a, x, z);
+  const r = roots * 0.7;
+  for (let k = 0; k < 8; k++) {
+    const t = (k / 8) * Math.PI * 2;
+    best = Math.max(best, sampleField(a, x + Math.cos(t) * r, z + Math.sin(t) * r) * 0.85);
+  }
+  return best;
+}
+
 /** One dab: a soft round bump (gaussian, `radius` in m) of `amount` (± per dab) added and clamped to ±LIMIT. */
 export function paintField(a: Float32Array, x: number, z: number, radius: number, amount: number) {
   const cx = cell(x), cz = cell(z), rc = (radius / (2 * GROUND_HALF)) * FIELD_N;
@@ -78,9 +90,10 @@ const SEEP_PER_DAY = 0.6; // soil: share exchanged with the neighbours per day (
 const CHAN_STEPS = 40;
 const CHAN_K = 0.24; // along a channel, per step (40 steps a quarter day: about a metre a day, the length of a bed in a week)
 const tmp = new Float32Array(FIELD_N * FIELD_N);
-export function spreadWater(water: Float32Array, chan: Float32Array, days: number): boolean {
+export function spreadWater(water: Float32Array, chan: Float32Array, days: number, seep = true): boolean {
   if (!(days > 0) || !water.some((v) => v > 0.05)) return false;
-  const base = Math.min(0.24, days * SEEP_PER_DAY) / CHAN_STEPS;
+  if (!seep && !chan.some((v) => v > 0.05)) return false;
+  const base = seep ? Math.min(0.24, days * SEEP_PER_DAY) / CHAN_STEPS : 0;
   const N = FIELD_N;
   for (let step = 0; step < CHAN_STEPS; step++) {
     tmp.fill(0);

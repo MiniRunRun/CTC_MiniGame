@@ -689,6 +689,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       camera={{ position: [0, 5.4, 8.2], fov: 42 }} // far enough to see the whole bed (2026-12-10)
       shadows
       dpr={[1, 1.5]}
+      gl={{ preserveDrawingBuffer: true }} // Save image at the end of a run (play/GrowRun.tsx)
       // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).
       // (Below the bed's slab, which hides what is just under the surface: BED_DEPTH.)
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BED_DEPTH + 0.01))])}

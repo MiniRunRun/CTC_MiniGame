@@ -13,10 +13,11 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { drinkField, dryWater, emptyField, paintChannel, paintField, paintWind, sampleField, spreadWater, windAt, type EnvField } from "./envField";
+import { emptyField, paintChannel, paintField, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
+import { rootsOf, spreadOf } from "../plant/roots";
 
 export interface GardenPlant {
   id: number;
@@ -576,9 +577,10 @@ export const useGarden = create<GardenState>((set, get) => ({
     let field = s.field;
     const stepDays = dryDays;
     if (dryDays >= 0.25) {
-      const dried = dryWater(s.field.water, dryDays);
-      const spread = spreadWater(s.field.water, s.field.chan, dryDays); // seeps out, runs along channels
-      if (dried || spread) field = { ...s.field, v: s.field.v + 1 };
+      // Set up, then let it grow (owner, 2026-12-10): painted water is a lasting condition of the ground, like
+      // the soil, not care to repeat. It doesn't dry, isn't drunk away and doesn't seep; it only runs along channels.
+      const spread = spreadWater(s.field.water, s.field.chan, dryDays, false);
+      if (spread) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
       plants = selfSow(plants, s, day); // also every quarter day
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
@@ -750,7 +752,6 @@ export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
 // jumps), only plants that died in the last SOW_WINDOW days (so older gardens don't all sow at once), and only while
 // the garden has room (MAX_PLANTS, the same spacing as sowing).
 const SOW_WINDOW = 30;
-const DROP_REACH = 3; // × the plant's spacing
 
 function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number): GardenPlant[] {
   const ready = plants.filter((p) => {
@@ -766,13 +767,24 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
   for (const parent of ready) {
     const spec = s.kinds[parent.kind];
     const gap = spacingOf(spec), end = endOf(s, parent);
-    const drops = 3 + Math.floor(Math.random() * 4);
+    // how it spreads comes from its form (plant/roots.ts): wind-blown seed, dropped seed, offsets, spores
+    const how = spreadOf(spec);
+    const drops = how.count[0] + Math.floor(Math.random() * (how.count[1] - how.count[0] + 1));
+    const wind = windAt(s.env, s.field, parent.x, parent.z);
+    const wa = (wind.windDir * Math.PI) / 180, blow = Math.min(1, wind.wind / 60);
     for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
-      const a = Math.random() * Math.PI * 2, r = gap * (0.6 + Math.random() * (DROP_REACH - 0.6));
-      const x = parent.x + Math.cos(a) * r, z = parent.z + Math.sin(a) * r;
+      const r = gap * (how.reach[0] + Math.random() * (how.reach[1] - how.reach[0]));
+      // carried downwind: the stronger the wind, the more of them land on its lee side, and further
+      const a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
+      const far = how.downwind ? 1 + 0.6 * blow : 1;
+      const x = parent.x + Math.cos(a) * r * far, z = parent.z + Math.sin(a) * r * far;
       if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
-      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * SOW_CLOSEST) ** 2)) continue;
-      if (Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
+      // offsets grow in a clump, closer than seed would
+      const closest = how.mode === "offsets" ? SOW_CLOSEST * 0.6 : SOW_CLOSEST;
+      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * closest) ** 2)) continue;
+      const wet = s.env.water + sampleField(s.field.water, x, z);
+      if (how.wet && wet < 55) continue; // spores need wet ground
+      if (Math.random() >= Math.min(1, sproutChance(wet) * how.sprout)) continue;
       const p: GardenPlant = { id: nextId++, kind: parent.kind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.25,
         sowDay: end + 5 + Math.random() * 25, staggered: true, wild: true };
       added.push(p);
@@ -789,8 +801,6 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
 // poorer; one left to rot stays rich (and messy). Played time only, like the water.
 /** Nutrients a full-grown plant takes per day (in field units at its foot). */
 const USE_PER_DAY = 0.35;
-/** Water a full-grown plant drinks per day from watered ground at its foot (Ecosystem design §3 absorbed by plants). */
-const DRINK_PER_DAY = 1.2;
 /** Nutrients a full-grown plant's litter gives back over its whole rot. */
 const RETURN_TOTAL = 26;
 
@@ -802,12 +812,11 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
     const kind = s.kinds[p.kind];
     if (!kind || day < p.sowDay) continue;
     const t = kindInfo(kind, s.env).timing;
-    const reach = spacingOf(kind) * 1.5;
+    const reach = rootsOf(kind); // root range (plant/roots.ts): it drinks and feeds this far round its foot
     if (isAlive(s, p, day)) {
       const grown = Math.min(1, (day - p.sowDay) / (t.germinate + t.vegetative));
       if (grown <= 0) continue;
       paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
-      drinkField(s.field.water, p.x, p.z, reach, DRINK_PER_DAY * grown * days); // only the watered part
       changed = true;
     } else if (isLitter(s, p, day)) {
       const end = endOf(s, p);
@@ -890,8 +899,9 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   if (!kind) return { total: 0, causes: [] };
   const needs = needsInfo(kind).needs;
   const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
-  const water = s.env.water + sampleField(s.field.water, p.x, p.z);
-  const nutr = 50 + sampleField(s.field.nutr, p.x, p.z);
+  const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots);
+  const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, roots);
   const crowd = crowdMap(s).get(p.id) ?? 0;
   const wind = windAt(s.env, s.field, p.x, p.z).wind;
   // a range fit is 0.8 at the edge of what it bears and 0 at 30 beyond: only the part outside counts

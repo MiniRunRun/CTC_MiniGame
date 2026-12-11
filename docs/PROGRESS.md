@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-10 — Set up, then let it grow; roots and spreading
+- Grow bar: A season / A year / 3 years → Let it grow (40 s, tools faded) → final image: Save image, Grow on, Back
+  to setup, Keep. Painted water lasts; the garden waits while the player is away.
+- Roots and spreading from the form (`plant/roots.ts`); Select shows "Roots 0.5 m · Wind-blown seed".
+- Checked in the owner's garden (own tab, storage guarded): a season grew 96 → 238 plants (self-sown, dead
+  included), stopped exactly at day 120, water unchanged; Back to setup put back 96 plants, day and ground. After the
+  wind fix: ~500 draw calls a frame (was ~1 340), but still ~29 ms of JS a frame: more to find. No console errors.
+
 ## 2026-12-10 — Lag: painted wind had broken the garden batching
 - Measured in the owner's garden (96 plants): the simulation is cheap (a quarter-day step 2 ms; stress, steadiness,
   shading, soil together < 1 ms), but each frame drew ~1 340 times (≈ as before batching) with ~30 ms of JS.

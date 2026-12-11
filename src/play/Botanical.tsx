@@ -23,6 +23,8 @@ import { PROP_TYPES } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
+import { GrowBar, useGrowing } from "./GrowRun";
+import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
 const REAL_SPEED = 1 / 86_400; // garden days per second = real time
 
@@ -502,6 +504,7 @@ function Inspector() {
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>{meta?.name ?? "Plant"}</h2>
       <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days</p>
+      <p>Roots {rootsOf(kind).toFixed(1)} m · {SPREAD_WORDS[spreadOf(kind).mode]}</p>
       <PlantHealth p={p} />
       {actions}
     </div>
@@ -710,8 +713,10 @@ export function Botanical() {
   // White background, day light at any hour (owner, 2026-12-09): the real-time sun and dark night are off for now
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
+  // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
+  const growing = useGrowing();
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />
@@ -754,8 +759,9 @@ export function Botanical() {
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
+        <GrowBar onStart={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
-        <Tip id="garden" text="Plant: pick one of your flowers and drag on the ground to sow. Right-drag to turn, scroll to zoom. The timeline skips growth." />
+        <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then pick a span and Let it grow, and see the picture it makes." />
       </div>
       <GardenTimeline />
     </div>

@@ -1,13 +1,12 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
-// on the next visit. Growth runs in real time (owner, 2026-12-08), so the days the player was away are added.
-import { kindInfo, stressStep, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
+// on the next visit, at the day it was left: it only grows while the player runs it (owner, 2026-12-10).
+import { kindInfo, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
-import { dryWater, packField, unpackField } from "../garden/envField";
+import { packField, unpackField } from "../garden/envField";
 
 const STORAGE = "ctc-player-garden-v1";
-const DAY_MS = 86_400_000;
 
 let started = false;
 
@@ -18,12 +17,11 @@ export function startGardenSave() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
     if (s && Array.isArray(s.plants) && s.kinds) {
-      const away = Math.max(0, (Date.now() - (s.savedAt ?? Date.now())) / DAY_MS);
       // every plant in the player's garden blows away (飘散), also the ones sown before that default (owner, 2026-12-09)
       const kinds = Object.fromEntries(Object.entries(s.kinds as Record<string, PlantSpec>).map(([k, v]) => [k, { ...v, growth: { ...v.growth, death: "scatter" as const } }]));
       // Repair a garden day that ran away (timeline feedback loop, before 2026-12-09): put it back just after the
       // latest sowing, so the plants are there again.
-      let day = (s.day ?? 0) + away;
+      let day = s.day ?? 0;
       if (!Number.isFinite(day) || day > 36_500) day = Math.max(0, ...(s.plants as { sowDay: number }[]).map((p) => p.sowDay)) + 1;
       // Plants sown before sowing was staggered (2026-12-09) all share one start and grow and blow away in step:
       // spread each one once, by up to 24 % of its life cycle (the same range a new sowing gets), from its id so the
@@ -48,19 +46,13 @@ export function startGardenSave() {
       }
       if (s.field) {
         const water = unpackField(s.field.water);
-        dryWater(water, away); // the days away dry the watered ground too
         useGarden.setState({ field: { sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
       }
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
-      // Survival: stress as it was, then the days away, a day at a time (at most 30), only up to 0.6: a neglected
-      // garden comes back wilted, not dead
+      // Stress and steadiness as they were. The garden doesn't grow while the player is away (set up, then let it grow,
+      // owner 2026-12-10): it waits at its day until they run it.
       if (s.stress && typeof s.stress === "object") useGarden.setState({ stress: s.stress });
       if (s.steady && typeof s.steady === "object") useGarden.setState({ steady: s.steady });
-      for (let d = 0; d < Math.min(30, Math.floor(away)); d++) {
-        const g = useGarden.getState();
-        const st = stressStep(g, g.day, 1, 0.6);
-        useGarden.setState({ stress: st.stress, steady: st.steady });
-      }
     }
   } catch {
     // broken save: keep the empty garden

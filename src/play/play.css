@@ -990,3 +990,15 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-brush-opts button:disabled { opacity: 0.35; cursor: default; }
 /* a flower Shift-picked into the mix (Cottage planting) */
 .pl-plant.mixed { outline: 2px dashed var(--ink-soft); outline-offset: 2px; }
+
+/* Set up, then let it grow (GrowRun.tsx, 2026-12-10): bottom centre, over the timeline */
+.pl-grow { position: absolute; left: 50%; bottom: var(--above-bar); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: var(--edge, 4px); background: var(--surface); border-radius: 999px; white-space: nowrap; }
+.pl-grow button { height: 32px; padding: 0 14px; border-radius: 999px; background: none; font: inherit; cursor: pointer; }
+.pl-grow button:hover { background: var(--picked); }
+.pl-grow-spans { display: flex; gap: 2px; }
+.pl-grow-spans button.on { background: var(--picked); }
+.pl-grow .pl-grow-go { background: #000; color: #fff; font-weight: 600; }
+.pl-grow .pl-grow-go:hover { background: #222; }
+.pl-grow .pl-grow-go:disabled { opacity: 0.35; cursor: default; }
+.pl-grow-note { padding: 0 10px; font-variant-numeric: tabular-nums; }
+.pl-screen.growing .pl-tools, .pl-screen.growing .pl-dock, .pl-screen.growing .pl-plants { opacity: 0.3; pointer-events: none; transition: opacity 0.6s ease-in-out; }

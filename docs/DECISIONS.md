@@ -11,6 +11,24 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Set up, then let it grow
+**Choice:** the garden is a system the player sets up and then lets grow, not a care game. A Grow bar (bottom centre,
+`play/GrowRun.tsx`): pick A season / A year / 3 years, Let it grow (40 s, tools faded), it stops on the final image:
+Save image, Grow on, Back to setup (restores plants, ground, stress, day as set up), Keep. Painted water lasts
+(no drying, no drinking, no seeping; channels still carry it). The garden no longer grows while the player is away.
+**Why:** owner, 2026-12-10: "the user sets up a system and lets the flowers grow freely, to see what the final image
+looks like; isn't it too much like a game now?"
+**Alternatives considered:** keeping the care tools as the main loop (rejected by the owner); removing stress and
+death (kept: they are part of the system and shape the picture).
+
+## 2026-12-10 — Root range and reproduction from the form
+**Choice:** `plant/roots.ts`: roots = (0.2 + 0.45 × stem length + 4 × stem thickness) × the family's habit, 0.15 –
+1.3 m; water and nutrients are read at the best of the foot and 8 points at 0.7 × roots (those × 0.85), and the plant
+feeds over its roots. Spreading by family: wind (6 – 10 seeds, 1.5 – 6 × spacing, downwind with the wind), offsets
+(1 – 3, beside it, closer than seed, come up more often), spores (8 – 12, far, only where water ≥ 55), dropped seed
+(3 – 6, near); taller plants send seed further.
+**Why:** owner, 2026-12-10: "做根系范围和繁殖方式" (the biological genes in the ecosystem design).
+
 ## 2026-12-10 — Local wind in steps
 **Choice:** each plant's wind (strength and direction from the Wind brush) is rounded to steps of 10 and 30°.
 **Why:** the sway is part of a plant's materials, so exact painted wind gave nearly every plant its own materials and

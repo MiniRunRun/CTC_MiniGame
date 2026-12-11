@@ -223,6 +223,20 @@ to see all of it.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
+## Set up, then let it grow / 设置，然后放手 (owner, 2026-12-10)
+
+The owner: the player should set up a system and then let the flowers grow freely, to see what the final image
+looks like; it had become too much like a game. So the garden is not a care game:
+- **Set up:** sow the flowers, shape the ground (Sun, Water, Feed, Wind brushes, channels), add shapes and vines.
+  These are lasting conditions: painted water no longer dries or gets drunk away, only runs along channels.
+- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden plays it in 40 s on its own;
+  the tools wait (faded). Pause / Resume, or Back to setup at any time.
+- **The image:** it stops on the final picture: Save image (PNG), Grow on (another span from there), Back to setup
+  (the garden exactly as set up, to change it and try again), or Keep.
+- The garden doesn't grow while the player is away (it used to run in real time and add the days away).
+- What stays is the system: shading, crowding, soil used and given back, stress and death, steadiness, roots,
+  spreading, variation and bloom quality. They make one setup grow into its own picture.
+
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 
 Replaces the "Care as the picture" plan (written the same day from the professor's critique). Status per item at
@@ -249,14 +263,18 @@ genes; the system derives the biological ones from the plant's structure.
 
 Status: light and water needs and tolerance are **built** (`needsInfo`, `plant/response.ts`, from the form). Growth
 speed is **partly**: it varies per plant (genes: flowering pace, life) but not yet from the form. Root range and
-reproduction are **not yet**.
+reproduction are **built** 2026-12-10 (`plant/roots.ts`, from the family and the stem): roots 0.15 – 1.3 m (cactus
+and grasses wide, bulbs and orchids small); a plant senses water and soil at the best spot its roots reach and feeds
+over them. It spreads by wind-blown seed (daisies, grasses, orchids' dust seed: far, downwind), offsets beside it
+(bulbs, succulents, aroids: a clump), spores (ferns: far, only on wet ground) or seed dropped nearby (the rest).
+Select shows both.
 
 ### 3. Environmental system / 环境系统
 Every area of the ground has its own, changing environment. Plants respond to it and also change it.
 
 | Property | Mechanism | Status |
 | --- | --- | --- |
-| Water | spreads, evaporates, is absorbed by plants | **done**: painted locally, evaporates (`dryWater`), seeps outward (`spreadWater`, ~0.5 m a week in soil), plants drink the watered part at their foot (1.2/day when grown) |
+| Water | spreads, evaporates, is absorbed by plants | **changed** 2026-12-10 (set up, then let it grow): painted water is a lasting condition; it runs along channels only. Drying, seeping and drinking were removed (they made watering a chore) |
 | Sunlight | blocked by taller and denser plants | **done** (`shadeMap`, see 5): taller neighbours' shadows take up to 55 sun; the key light follows the Sun direction |
 | Nutrients | used up by plants, returned by decomposition | **done** (`field.nutr`, `soilStep`): a grown plant takes 0.35/day at its foot; its litter gives ~26 back over the rot; poor soil = fewer, smaller flowers, a little shorter (`nutrientLook`) |
 | Space | plants compete for it as they grow | **built** (crowding, `crowdMap`) |
@@ -362,7 +380,6 @@ player's behaviour together, not from a preset visual style.
 
 ### Open (2026-12-10)
 - Simplify Construct (the owner to choose what stays).
-- Root range and reproduction from the plant's form.
 - A quieter, more austere look outside bloom (partly: plain until budding; poor bloomers plain for life).
 - Vines: paint an area of a shape (offered, not chosen). Drawn tubes: the air sheet sits at the start's depth.
 
