@@ -276,6 +276,8 @@ to the garden's full bloom; there they tend (clear, thin, care, sow more) and gr
 - **Forecast** (under the garden, Plant and Tend): Now / **Preview full bloom** shows a possible next bloom — the
   same run on a copy, with its own weather — and a line with its day, flowers, losses and weather; Another outcome
   rolls again; Now puts the real garden back exactly. (First built as +7 / +30 / +90 days, the same day.)
+- Sowing: a seed is refused only on the spot of a standing plant or a seed not yet up (35 % of the spacing);
+  where a plant died or is withering, it can be sown again at once.
 - Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,

@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-11 — Sowing over dead and withering plants
+- gardenStore `holdsGround`: only seeds not yet up and standing plants refuse a new seed within 35 % of the spacing;
+  withering (age or harm) and dead ones no longer do, and no longer count toward MAX_PLANTS. Used by sow,
+  plantPoints and self-sowing.
+- Checked in own tab: two plants, the same spots again refused (2 → 2); one made to wither: sowing again added one
+  plant at its spot (0, 0) and none at the living one's; no errors. Not looked at on screen.
+
 ## 2026-12-11 — Grow to full bloom; setup tools in Plant; forecast previews the bloom
 - Rounds.tsx: `runToBloom(weather)` (MAX_DAYS 365, NO_BLOOM_DAYS 30; best day = most plants newly blooming; stops
   10 days under 60 % of it); `grow()` runs it in one go; `Slice`, `takeSlice`, `putSlice` shared with Forecast.

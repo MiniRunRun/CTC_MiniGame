@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Dead and withering plants don't block sowing
+- Owner: replanting where plants died should work; living plants keep the spacing rule (no two on one spot).
+- `holdsGround` (seeds not yet up, standing plants) replaces "alive or not yet sown" for the spacing check and the
+  plant cap in Plant brush, Area / Rows and self-sowing.
+
 ## 2026-12-11 — Grow jumps to full bloom
 - Owner: plant and set up the system, Grow from all the conditions straight to full bloom, then clear weeds and so
   on and grow the next round. Grow steps (day / week / month / continuous) are gone; one press runs to the day

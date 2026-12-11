@@ -481,7 +481,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   sow: (cx, cz) =>
     set((s) => {
       // standing now, or sown with a delay and still to come up (see "Staggered start" below)
-      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
+      const living = s.plants.filter((p) => holdsGround(s, p, s.day));
       if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
       let kindMeta = s.kindMeta;
@@ -554,7 +554,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   plantPoints: (rows) => {
     let placed = 0;
     set((s) => {
-      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
+      const living = s.plants.filter((p) => holdsGround(s, p, s.day));
       let kinds = s.kinds, kindMeta = s.kindMeta;
       const kindOf = (spec: PlantSpec, name: string, id?: string) => {
         let k = sameKind(kinds, spec);
@@ -879,6 +879,12 @@ export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
 }
 
 // ── Care as the picture, layer 2 (2026-12-10): chance sprouting, crowding, thinning ──────────────────────────────
+/** Holds its spot against new seeds on `day` (owner, 2026-12-11): a seed not yet up or a standing plant. A plant
+ *  withering (from age or harm) or dead no longer does, so a gap left by losses can be sown again at once. */
+export function holdsGround(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  if (p.sowDay > day) return true;
+  return isAlive(s, p, day) && (p.cut === undefined || day < p.sowDay + p.cut);
+}
 /** Seeds closer than this × their spacing are refused (the same spot). */
 const SOW_CLOSEST = 0.35;
 /** Chance a seed comes up, from the water where it lands (global + painted): 40 % at 50, 10 % dry, 85 % soaked. */
@@ -972,7 +978,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
     return end - p.sowDay >= t.germinate + t.vegetative + t.flowering * 0.5; // it flowered and set seed
   });
   if (!ready.length) return plants;
-  const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
+  const living = plants.filter((p) => holdsGround(s, p, day));
   const added: GardenPlant[] = [];
   for (const parent of ready) {
     const spec = s.kinds[parent.kind];
