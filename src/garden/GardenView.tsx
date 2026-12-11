@@ -32,7 +32,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, isDryRemains, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -154,11 +154,12 @@ function SeedWarmup() {
 //    furthest behind the garden's day (measured in parts of their own life), one small batch at a time with
 //    flushSync so the cost is measured, until GROWTH_BUDGET ms are spent. A few plants update every frame; a big
 //    garden shares the budget, the most behind first.
-interface Shown { sowDay: number; cycle: number; day: number; born?: number; set: (d: number) => void }
+interface Shown { sowDay: number; cycle: number; day: number; born?: number; hold?: number; set: (d: number) => void }
 /** A plant sown by hand grows in over this many seconds, from a seed to its age today, slow in and slow out. */
 const GROW_IN = 4;
 function targetDay(e: Shown, day: number): number {
-  const age = Math.max(0, day - e.sowDay);
+  // never past its driest: a dead plant stays standing dry instead of dissolving (2026-12-11)
+  const age = Math.min(e.hold ?? Infinity, Math.max(0, day - e.sowDay));
   if (e.born === undefined) return age;
   const t = (Date.now() - e.born) / 1000 / GROW_IN;
   if (t >= 1 || t < 0) { e.born = undefined; return age; }
@@ -193,13 +194,14 @@ function GrowthScheduler() {
   return null;
 }
 /** The plant's driver (PlantDriver): the scheduler moves its day, and PlantView grows it without a re-render. */
-function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
+function useShownDay(p: GardenPlant, cycle: number, hold?: number): PlantDriver {
   // sown by hand just now: starts as a seed and grows in (the scheduler eases it to its age)
   const fresh = p.born !== undefined && Date.now() - p.born < GROW_IN * 1000;
   const driver = useMemo<PlantDriver>(() => ({ day: fresh ? 0 : Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useRef<Shown | null>(null);
   entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, born: fresh ? p.born : undefined, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
   entry.current.cycle = cycle;
+  entry.current.hold = hold;
   entry.current.sowDay = p.sowDay;
   useEffect(() => {
     const e = entry.current!;
@@ -228,7 +230,6 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);
-  const driver = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   // Variation (Ecosystem design §6): its own genes, from its id; it flowers a little earlier or later.
   const genes = useMemo(() => genesOf(p.id), [p.id]);
@@ -236,6 +237,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const t = variedTiming(info.timing, genes);
     return p.cut === undefined ? t : { ...t, life: p.cut };
   }, [info.timing, p.cut, genes]);
+  // shown no older than fully dry (growth.ts: dry at 45 % into the decline, then it would dissolve)
+  const driver = useShownDay(p, info.cycle, timing.life + timing.decline * 0.44);
   // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
   // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
   const resp = useMemo(() => responseOf(kind), [kind]);
@@ -507,7 +510,8 @@ function BatchRunner({ batcher }: { batcher: GardenBatcher }) {
 
 function Plants() {
   // Only the plants standing on the current day (the Time slider can move the day back and forth).
-  const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
+  // and the dead left standing dry until Clean (2026-12-11)
+  const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day) || isDryRemains(s, p, s.day))));
   const batcher = useMemo(() => new GardenBatcher(), []);
   return (
     <BatchContext.Provider value={batcher}>

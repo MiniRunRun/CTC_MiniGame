@@ -595,11 +595,13 @@ export const useGarden = create<GardenState>((set, get) => ({
       let plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || !under(p));
       // Remains on the ground are cleaned away (kept in the history, so the timeline before today still shows them).
       let cleaned = false;
-      if (plants.some((p) => under(p) && isLitter(s, p, s.day))) {
+      // and so are dead plants left standing dry (2026-12-11: they stay until the player cleans them)
+      const remains = (p: GardenPlant) => under(p) && (isLitter(s, p, s.day) || isDryRemains(s, p, s.day));
+      if (plants.some(remains)) {
         cleaned = true;
         // on the quarter day, as Litter.tsx draws by quarter days (else it would show until the next quarter)
         const at = Math.floor(s.day * 4) / 4;
-        plants = plants.map((p) => (under(p) && isLitter(s, p, s.day) ? { ...p, cleared: at } : p));
+        plants = plants.map((p) => (remains(p) ? { ...p, cleared: at } : p));
       }
       // vines too: one whose stroke passes under the brush (seen from above) goes
       const near = (v: GardenVine) => {
@@ -787,11 +789,18 @@ export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): nu
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
-/** Its remains lie on the ground on `day` (care as the picture, layer 2): from its end until Clean takes them. */
+/** Its remains lie on the ground on `day` (care as the picture, layer 2): a plant pulled with Thin, from then until
+ *  Clean takes it (2026-12-11, owner: remains stay until the player cleans them; they no longer rot away). */
 export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
-  if (!s.kinds[p.kind]) return false;
-  const end = endOf(s, p);
-  return day >= end && day < end + ROT_DAYS && (p.cleared === undefined || day < p.cleared);
+  if (!s.kinds[p.kind] || p.pulled === undefined) return false;
+  return day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared);
+}
+/** A plant that died (of age or harm) and is left standing dry on `day` (owner, 2026-12-11: "the withered ones are
+ *  not cleaned away, they stay"): from the end of its decline until Clean takes it. The view keeps showing it at its
+ *  driest (GardenView), instead of dissolving away. */
+export function isDryRemains(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  if (!s.kinds[p.kind] || p.pulled !== undefined) return false;
+  return day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
 export const ROT_DAYS = 60;
@@ -1037,7 +1046,8 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
       if (grown <= 0) continue;
       paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
       changed = true;
-    } else if (isLitter(s, p, day)) {
+    } else if ((isLitter(s, p, day) || isDryRemains(s, p, day)) && day < endOf(s, p) + ROT_DAYS) {
+      // remains give their goodness back to the soil over ROT_DAYS (they stay to be seen until cleaned)
       const end = endOf(s, p);
       const size = Math.min(1, Math.max(0.08, (end - p.sowDay) / (t.germinate + t.vegetative)));
       paintField(s.field.nutr, p.x, p.z, reach, (RETURN_TOTAL * size * days) / ROT_DAYS);

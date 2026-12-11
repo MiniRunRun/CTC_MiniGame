@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Forecast and round card removed; dead plants stay standing dry until Clean
+- Botanical: no ForecastBar (Forecast.tsx deleted); Rounds: no summary card (Summary removed).
+- gardenStore: `isDryRemains`; `isLitter` only for pulled plants and permanent until cleared; Clean (erase) also
+  clears dry remains; soil return only over the first ROT_DAYS. GardenView draws dry remains and holds every
+  plant's shown age at its driest (`hold`). Litter no longer shrinks away.
+- Checked in own tab: no forecast, timeline or card after Grow; three plants killed and 400 days on: all 12 dead
+  plants still drawn (~282 k triangles); Clean over one: 11 left (~210 k); no console errors. Not looked at on
+  screen (how the standing dry plants look is unchecked).
+
 ## 2026-12-11 — Sowing over dead and withering plants
 - gardenStore `holdsGround`: only seeds not yet up and standing plants refuse a new seed within 35 % of the spacing;
   withering (age or harm) and dead ones no longer do, and no longer count toward MAX_PLANTS. Used by sow,

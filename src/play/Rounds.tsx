@@ -237,7 +237,6 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
   const r = useRound();
   const has = useGarden((s) => s.plants.length > 0 || s.vines.length > 0);
   const [saved, setSaved] = useState(0);
-  const [hide, setHide] = useState<Outcome | null>(null);
   useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(0), 1600); return () => clearTimeout(t); }, [saved]);
   const save = () => { saveShot(); setSaved(Date.now()); };
 
@@ -249,15 +248,8 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
       </div>
     );
   }
-  const o = r.mode === "tend" ? r.outcome : undefined;
   return (
     <>
-      {o && hide !== o && (
-        <div className="pl-round-card">
-          <Summary o={o} />
-          <button type="button" className="pl-round-close" onClick={() => setHide(o)} aria-label="Close the summary">✕</button>
-        </div>
-      )}
       <div className="pl-grow">
         <Modes mode={r.mode} />
         <button type="button" className="pl-grow-go" disabled={!has} onClick={() => { onGrow(); void grow(); }}
@@ -268,42 +260,5 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
         {r.mode === "tend" && r.before && <button type="button" onClick={undoRound} title="Put the garden back as it was before the last Grow">Undo round</button>}
       </div>
     </>
-  );
-}
-
-function Summary({ o }: { o: Outcome }) {
-  const days = Math.round(o.to - o.from);
-  // each kind of weather once: how many spells, their days in all, and the worst strength
-  const kinds = new Map<WeatherKind, { spells: number; days: number; k: number }>();
-  o.weather.forEach(({ w }) => {
-    if (w.kind === MILD) return;
-    const e = kinds.get(w.kind) ?? { spells: 0, days: 0, k: 0 };
-    if (w.nth === 1) e.spells++;
-    e.days++; e.k = Math.max(e.k, w.k);
-    kinds.set(w.kind, e);
-  });
-  const spells = [...kinds].map(([kind, e]) => `${kind.icon} ${kind.label}${e.spells > 1 ? ` ×${e.spells}` : ""} (${e.days} ${e.days === 1 ? "day" : "days"}${e.k >= 0.8 ? ", severe" : ""})`);
-  const bloomDelta = o.blooming - o.bloomingBefore;
-  return (
-    <span className="pl-summary">
-      <span className="pl-grow-note">
-        {o.bloomDay !== null ? <>Full bloom on day {o.bloomDay}: <b>{o.blooming}</b> in flower{o.peak < o.blooming ? ` (${o.peak} newly)` : ""}</> : <>Nothing new came into flower: sow more or change the conditions</>} · {days} {days === 1 ? "day" : "days"} grown
-      </span>
-      <span className="pl-stat"><b>+{o.sprouts}</b> New sprouts</span>
-      <span className="pl-stat"><b>{o.blooming}</b> Blooming{bloomDelta ? ` (${bloomDelta > 0 ? "+" : ""}${bloomDelta})` : ""}</span>
-      <span className={o.lost ? "pl-stat bad" : "pl-stat"} title={Object.entries(o.died).map(([c, n]) => `${c}: ${n}`).join("\n") || undefined}>
-        <b>−{o.lost}</b> Plant loss{Object.keys(o.died).length ? ` (${Object.entries(o.died).map(([c, n]) => `${c.toLowerCase()} ${n}`).join(", ")})` : ""}
-      </span>
-      {o.broken > 0 && <span className="pl-stat bad"><b>{o.broken}</b> Branches broken</span>}
-      {o.stripped > 0 && <span className="pl-stat bad"><b>{o.stripped}</b> Lost leaves</span>}
-      <span className="pl-stat pl-health-row">
-        {(["Healthy", "Recovering", "Stressed", "Damaged"] as const).map((k) => (
-          <i key={k} className={`h-${k.toLowerCase()}`}>{o.health[k]} {k}</i>
-        ))}
-      </span>
-      <span className="pl-stat weather" title={o.weather.map((x) => `Day ${x.day}: ${x.w.kind.label}${x.w.kind !== MILD ? ` (${strength(x.w.k)})` : ""}`).join("\n")}>
-        {spells.length ? spells.join(" · ") : "⛅ Mild weather"}
-      </span>
-    </span>
   );
 }

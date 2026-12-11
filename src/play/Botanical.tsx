@@ -25,7 +25,6 @@ import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
 import { enterGarden, newGarden, RoundBar, usePhase, useToolsAway } from "./Rounds";
-import { backToNow, ForecastBar, useForecasting } from "./Forecast";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -790,11 +789,8 @@ export function Botanical() {
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
   // Garden flow (Rounds.tsx): Plant shows the sowing tools, Tend every tool, Grow none
-  // a Growth Forecast on view (Forecast.tsx): the tools wait too, and none is in hand
-  const forecasting = useForecasting();
-  const growing = useToolsAway() || forecasting;
+  const growing = useToolsAway();
   const phase = usePhase();
-  useEffect(() => { if (forecasting) { setTool(null); setSide(null); } }, [forecasting]);
   const tools = (phase === "plant" ? ["plant", "prop", "select", "sun", "water", "nutr", "wind"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
   useEffect(() => { enterGarden(); }, []);
   useEffect(() => { if (tool && !tools.includes(tool)) setTool(null); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -840,12 +836,11 @@ export function Botanical() {
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
-        <RoundBar onGrow={() => { backToNow(); setTool(null); setSide(null); setPlantsOpen(false); }} />
+        <RoundBar onGrow={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
         <Tip id="garden" text="Plant: sow your flowers and set up their sun, water, soil and wind. Grow: nature takes over, weather and all, up to full bloom. Tend: clear, thin, prune, care or sow more, or leave it be. Then grow to the next bloom." />
       </div>
-      <ForecastBar hidden={phase === "grow"} />
     </div>
   );
 }

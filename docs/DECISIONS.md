@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — No numbers in the loop; the withered stay until cleaned
+- Owner: remove the forecast bar and the round's numbers card ("too much unexplained data"); Grow is to see the
+  garden in full bloom with some withered ones, then prune / clean; the withered are never taken away by themselves.
+- Forecast.tsx removed; the Tend card removed (Select still shows a plant's state).
+- Dead plants stay standing at their driest (GardenView holds their shown age at 44 % into the decline; gardenStore
+  `isDryRemains`); pulled ones lie as litter. Both stay until Clean; remains no longer rot away (nutrients are still
+  returned over ROT_DAYS). Watch performance in big neglected gardens: the dry plants are still drawn.
+
 ## 2026-12-11 — Dead and withering plants don't block sowing
 - Owner: replanting where plants died should work; living plants keep the spacing rule (no two on one spot).
 - `holdsGround` (seeds not yet up, standing plants) replaces "alive or not yet sown" for the spacing check and the

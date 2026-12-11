@@ -270,14 +270,13 @@ to the garden's full bloom; there they tend (clear, thin, care, sow more) and gr
   flower (newly: so a round begun at a bloom finds the next one). It looks up to 365 days ahead and stops once the
   bloom has clearly passed (under 60 % of its best for 10 days); with nothing new in flower it stops at 30 days and
   says so. Worked out in one go, so it takes a moment; the plants then grow into the bloom on screen.
-- **Tend** (time stands still at the bloom): the round's card ("Full bloom on day N: X in flower", days grown, new
-  sprouts, losses and causes, health counts, the weather by kind), every tool, the global sliders, Clear all,
-  Undo round, Save to Gallery. Or no care: grow straight on.
-- **Forecast** (under the garden, Plant and Tend): Now / **Preview full bloom** shows a possible next bloom — the
-  same run on a copy, with its own weather — and a line with its day, flowers, losses and weather; Another outcome
-  rolls again; Now puts the real garden back exactly. (First built as +7 / +30 / +90 days, the same day.)
-- Sowing: a seed is refused only on the spot of a standing plant or a seed not yet up (35 % of the spacing);
-  where a plant died or is withering, it can be sown again at once.
+- **Tend** (time stands still at the bloom): the player sees the garden in flower, with whatever has withered or
+  died standing dry among it, and cares: Clean (sweeps the dry and dead away), Thin, Prune, Sun, Water, Feed, Wind,
+  Shape, Plant to sow more; or no care. No numbers panel (owner, 2026-12-11: too much unexplained data); Select
+  still tells one plant's state. Undo round, Save to Gallery.
+- **Withered stays** (owner, 2026-12-11): a plant that dies (age or harm) dries and stays standing where it was,
+  never dissolving away; a pulled plant lies on the ground. Both stay until the player cleans them (they still give
+  their nutrients back to the soil over ROT_DAYS). The forecast bar is gone.
 - Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
 - **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
   crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,

@@ -1,6 +1,7 @@
 // Litter 残骸 (care as the picture, layer 2, 2026-12-10): a plant that has died, or was pulled with Thin, leaves its
-// remains on the ground (fallen stems, dry leaves, a few faded petals). They rot away into the soil over ROT_DAYS,
-// giving it nutrients back (gardenStore soilStep), unless the player sweeps them away first with Clean.
+// remains on the ground (fallen stems, dry leaves, a few faded petals). They give the soil nutrients back over ROT_DAYS
+// (gardenStore soilStep) and stay until the player sweeps them away with Clean (2026-12-11; they used to rot away).
+// Since 2026-12-11 only pulled plants lie here: one that dies stands dry where it was (gardenStore isDryRemains).
 // A tended bed stays clean; a neglected one gathers layers of them, so you can tell whose garden it is.
 // Drawn as one InstancedMesh of flat boxes for the whole garden, rebuilt when the plants or the (quarter) day change.
 import { useLayoutEffect, useMemo } from "react";
@@ -31,7 +32,8 @@ function piecesOf(p: GardenPlant, kind: PlantSpec, env: Parameters<typeof kindIn
   const frac = Math.max(0.08, Math.min(1, ageEnd / grownAt));
   const settle = Math.min(1, (day - end) / SETTLE_DAYS);
   // rotting (Ecosystem design §8 Decomposition): darker and flatter, then smaller, then gone into the soil
-  const rot = Math.max(0, Math.min(1, (day - end) / ROT_DAYS));
+  // they darken and flatten but stay until Clean (2026-12-11: remains are no longer taken away by themselves)
+  const rot = Math.max(0, Math.min(0.4, (day - end) / ROT_DAYS));
   const shrink = 1 - Math.max(0, (rot - 0.4) / 0.6) ** 1.5;
   const k = settle * settle * (3 - 2 * settle) * p.scale * shrink; // slow in, slow out
   if (k <= 0.01) return;
