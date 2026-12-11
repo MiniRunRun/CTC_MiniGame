@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Grown form is irreversible; wind snaps branches
+- Growth memory now also keeps the grown form as a ratchet (`formUnder` in gardenStore, h / v / l / t in `grewIn`,
+  saved); GardenView uses the larger of it and the remembered conditions' form.
+- Snapped branches: wind beyond what a branched plant or tree bears ("Windswept" > 0.3) can snap a branch, about
+  one per SNAP_DAYS (12) days of full exposure, less on flexible stems; `GardenPlant.broken`, taken off the branch
+  count in `layout.ts shapedBy`; never more than all but one.
+- Checked in own tab: grown at water 45 (h 1.06, counts 1.23, leaves 1.09), then flooded at 100 for the same time:
+  the memory's water went to 85 and the form stayed 1.06 / 1.23 / 1.09; three trees in wind 100 for 40 days lost 2
+  branches each; garden renders, no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Two maps top right; planted areas and rows keep an outline
 - The Global tile is now two map tiles (Botanical `Weather`): **Environment** (the bed from above: water, sun or
   wind where it stands, global + painted; opened: a big map, a Water / Sun / Wind choice and the global sliders and

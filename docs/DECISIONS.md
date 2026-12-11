@@ -11,6 +11,17 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Reversible vs irreversible change
+- Owner: grown branches, stem curvature, leaves formed, snapped branches and death stay; leaf posture, sway, petal
+  opening, drought droop and passing color changes come and go.
+- Irreversible: the grown form ratchets (gardenStore `GrewIn` h / v / l / t: the most height, count, leaf size and
+  stem thickness reached under the remembered conditions; a poor spell later only slows new growth). Stem lean and
+  branch direction come from the growth memory (eased only while growing, frozen after). Branches snapped by wind
+  (`GardenPlant.broken`) and death (`cut`) are permanent.
+- Reversible (today's conditions): petal opening, leaf droop and drought curl, head turning, bud drop, sway, wilt
+  colour, Styling share.
+- Still current, not ratcheted: crowding, soil nutrients and care brushes act on top of the grown form.
+
 ## 2026-12-11 — Growth memory; environment response is read, not designed
 - Owner: appearance should come from environmental history, not today's conditions; grown stems shouldn't vanish
   when watering stops nor the structure flip when the wind turns. And Adjust (sun / water preference, wind bend,

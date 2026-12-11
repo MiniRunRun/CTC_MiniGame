@@ -859,6 +859,7 @@ export interface PlantLook {
   sunDir: number; // ° where the sun is, in the plant's own space
   face: number; // 0 – 1, how far flower heads turn to face the sun
   vigor: number; // × how many leaves, flowers and branches it grows (lush in the sun, sparse in the shade)
+  broken?: number; // branches snapped off by wind (garden, irreversible), taken from the branch count
   toLight?: number; // 0 – 1 (2026-12-11): how far new branches turn toward the sun (sunDir); later ones more
   buds?: number; // × buds kept (2026-12-11): short of water a plant drops its buds; missing = 1
   wilt?: number; // 0 – 1 (garden stress, 2026-12-10): leaves, flowers and stem dry toward brown by this much

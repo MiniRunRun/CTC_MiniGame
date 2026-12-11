@@ -267,14 +267,19 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
   // Growth memory (gardenStore grewIn): the form grown so far follows the conditions it grew under; today's sun and
   // water still open the flowers, lift or drop the leaves and turn the heads. Steps of 10, so it redraws seldom.
-  const grewKey = useGarden((s) => { const m = s.grewIn[p.id]; return m ? `${Math.round(m.sun / 10) * 10}|${Math.round(m.water / 10) * 10}|${Math.round(m.wx / 10) * 10}|${Math.round(m.wz / 10) * 10}` : ""; });
+  const grewKey = useGarden((s) => {
+    const m = s.grewIn[p.id];
+    const r = (v: number | undefined) => Math.round((v ?? 0) * 20) / 20; // grown form in steps of 0.05
+    return m ? `${Math.round(m.sun / 10) * 10}|${Math.round(m.water / 10) * 10}|${Math.round(m.wx / 10) * 10}|${Math.round(m.wz / 10) * 10}|${r(m.h)}|${r(m.v)}|${r(m.l)}|${r(m.t)}` : "";
+  });
   const look = useMemo(() => {
     const today = lookOf(here, p.rot, { sun: localSun, water: localWater }, resp);
     let base = today;
     if (grewKey) {
-      const [sun, water, wx, wz] = grewKey.split("|").map(Number);
+      const [sun, water, wx, wz, h, v, l, t] = grewKey.split("|").map(Number);
       const g = lookOf({ ...here, sun, water, wind: Math.hypot(wx, wz), windDir: (Math.atan2(wz, wx) * 180) / Math.PI }, p.rot, undefined, resp);
-      base = { ...today, height: g.height, thick: g.thick, leaf: g.leaf, vigor: g.vigor, flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
+      // irreversible: the grown height, counts, leaf size and stem never fall below what it has reached
+      base = { ...today, height: Math.max(g.height, h), thick: Math.max(g.thick, t), leaf: Math.max(g.leaf, l), vigor: Math.max(g.vigor, v), flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
     }
     return bloomLook(variedLook(careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot), genes), bloom);
   }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey]);
@@ -282,7 +287,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
   const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
-  const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
+  const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken }), [look, p.pruned, stress, p.broken]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
   // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
