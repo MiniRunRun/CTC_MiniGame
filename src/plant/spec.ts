@@ -22,7 +22,7 @@ export interface StemSpec {
 // succulent 肉质 = thick, puffed leaf (two bulging faces); compound 复叶 = pinnate frond, leaflets along a midrib.
 // Big foliage (2026-12-10): frond 棕榈羽叶 = a palm / cycad leaf, a bare stalk then many long narrow leaflets in a
 // V along the rachis; paddle 桨叶 = a banana / bird-of-paradise leaf, a long stalk then a broad oblong blade.
-export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "frond" | "paddle" | "drawn";
+export type LeafShape = "heart" | "oval" | "slender" | "serrated" | "succulent" | "compound" | "frond" | "fern" | "paddle" | "drawn";
 // rosette 莲座 = all leaves at the base of the stem, spiraling out in rings (succulents, ferns)
 // crown 顶生叶冠 = all leaves at the top of the stem (palms)
 export type LeafArrangement = "alternate" | "opposite" | "whorled" | "rosette" | "crown";

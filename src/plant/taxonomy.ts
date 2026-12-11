@@ -46,7 +46,7 @@ export interface PlantClass {
 export function bigCrown(s: { architecture: ArchitectureSpec; parts?: { leaves: { shape: LeafSpec } }; leaves?: LeafSpec }): boolean {
   if (s.architecture.mode === "crown") return true;
   const l = s.leaves ?? s.parts?.leaves.shape;
-  return !!l && l.arrangement === "crown" && (l.shape === "frond" || l.shape === "paddle");
+  return !!l && l.arrangement === "crown" && (l.shape === "frond" || l.shape === "fern" || l.shape === "paddle");
 }
 
 // ---- feature helpers ----
@@ -69,7 +69,7 @@ const bilateral = (s: PlantShapes) => flowering(s) && s.petals.symmetry === "bil
 /** Big foliage (2026-12-10). Every feature of the new families needs the Crown structure or a frond / paddle leaf,
  *  which no plant had before, so plants saved before score 0 there and keep their family, timing and needs. */
 const crownMode = (s: PlantShapes) => s.architecture.mode === "crown";
-const frondLeaf = (s: PlantShapes) => leafIs(s, "frond");
+const frondLeaf = (s: PlantShapes) => leafIs(s, "frond", "fern");
 const paddleLeaf = (s: PlantShapes) => leafIs(s, "paddle");
 
 // ---- presets ----
@@ -151,13 +151,14 @@ const CYCAD = preset({
   center: { type: "column", size: 0.12, height: 0.28, density: 120, color: "#c9a24a" },
   sepals: { count: 0, budCount: 0 },
   fruit: { count: 0 },
-  architecture: { mode: "crown", flowers: 1, bunchLength: 0.05, bunchHang: 0 },
+  // the cone on a short upright stalk, so it stands clear of the frond bases (2026-12-11: it sat hidden inside them)
+  architecture: { mode: "crown", flowers: 1, bunchLength: 0.24, bunchHang: 0 },
   patterns: { stem: { type: "scales", scale: 14, color: "#3a2e22", amount: 0.7, bump: 0.8 } },
 });
 /** Tree fern 树蕨 (Cyatheaceae): a slender dark trunk and a crown of big arching fronds; no flowers (spores). */
 const TREE_FERN = preset({
   stem: { shape: "curved", length: 2.0, thickness: 0.08, bend: 0.2, lean: 5, branches: 1, color: "#4a3a2a" },
-  leaves: { shape: "frond", count: 14, size: 1.4, arrangement: "crown", angle: 50, color: "#4f9a3a" },
+  leaves: { shape: "fern", count: 14, size: 1.4, arrangement: "crown", angle: 50, color: "#4f9a3a" },
   sepals: { budCount: 0 },
   fruit: { count: 0 },
   architecture: { mode: "none" },
@@ -500,7 +501,7 @@ export const CLASSES: PlantClass[] = [
       // (2026-12-10: the Crown structure and frond leaves count too; a flowerless frond plant is a tree fern instead.
       // The size / thickness / height ranges reach past the old slider ends only, so older plants score as before.)
       [4, "crown of leaves 顶生叶冠", (s) => is(arranged(s, "crown") === 1 || crownMode(s))],
-      [2, "big fronds 大羽状叶", (s) => leafIs(s, "compound", "slender", "frond") * near(s.leaves.size, 0.2, 2, 0.08) * (frondLeaf(s) && !flowering(s) ? 0 : 1)],
+      [2, "big fronds 大羽状叶", (s) => leafIs(s, "compound", "slender", "frond", "fern") * near(s.leaves.size, 0.2, 2, 0.08) * (frondLeaf(s) && !flowering(s) ? 0 : 1)],
       [2, "unbranched trunk 不分枝树干", (s) => is(s.architecture.mode !== "branched" && s.architecture.mode !== "tree") * near(s.stem.thickness, 0.02, 0.2, 0.012)],
       [1, "tall 高", (s) => near(s.stem.length, 0.9, 5, 0.4)],
     ],

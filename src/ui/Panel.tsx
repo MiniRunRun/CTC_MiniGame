@@ -225,6 +225,7 @@ function LeafControls() {
           { value: "succulent", label: "Succulent 肉质厚叶" },
           { value: "compound", label: "Compound 羽状复叶" },
           { value: "frond", label: "Frond 棕榈羽叶" },
+          { value: "fern", label: "Fern 蕨叶" },
           { value: "paddle", label: "Paddle 桨叶" },
           DRAWN,
         ]}

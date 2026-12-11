@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-11 — Big plants finished: lacy tree fern, frond skirt, cycad cone
+- New leaf shape **Fern** (`plant/leaf.ts` `fern`, Builder "Fern 蕨叶"): a tree-fern frond twice cut, lobed pinnae
+  almost square to the rachis and nearly flat; the Tree Fern uses it (was a palm frond). Counts as a frond for
+  families and big-crown spacing (taxonomy `frondLeaf`, `bigCrown`). ≈ 1 500 triangles per frond in the garden
+  (palm frond 670), 5 000 at full detail.
+- **Skirt** (`layout.ts`, crown): a grown palm or tree fern (trunk over 0.8 m, whole crown grown) keeps 3–6 dead
+  brown fronds hanging straight down under the crown; none while young.
+- **Cycad cone** on a 0.24 m upright stalk (was 0.05), so it stands above the frond bases.
+- Checked in own tab: all six big plants lay out young / in flower / finished with no NaN; the skirt shows on a grown
+  palm and tree fern (5 fronds) and not on young ones; palm, tree fern and cycad in the garden: all programs link,
+  no console errors. Not looked at on screen.
+- Still open from the first pass: palms, cycads and tree ferns keep their long family timing (a one-year Let it grow
+  from seed shows them young; planted ones start grown).
+
 ## 2026-12-11 — Draw and Area / Rows did nothing in an open page
 - Owner: Shape → Draw from a shape did nothing, and drawn Rows / Area planted nothing. Their open page had hot-loaded
   a half-written GardenView (planRows without the spacingOf import), so every pointer-up threw before endDraw.

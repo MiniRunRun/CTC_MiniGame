@@ -59,6 +59,9 @@ starting plants after the owner's presets: **Palm**, **Banana**, **Bird of Parad
 (a banana flowers in ~9 months; palms, cycads and tree ferns take years), needs, roots and way of spreading
 (banana and bird of paradise sucker beside themselves, tree ferns spread spores). In the garden they get room for
 their crown: spacing up to 2 m and roots up to 1.8 m, by leaf length.
+(2026-12-11) A third leaf shape, **Fern** (a tree-fern frond, twice cut and lacy), is the Tree Fern's. A grown palm
+or tree fern wears a **skirt** of 3–6 dead brown fronds hanging under its crown. The cycad's cone stands on a short
+stalk above the frond bases.
 
 ### Extra controls added beyond the user's list (milestone 2)
 

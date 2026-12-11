@@ -586,6 +586,21 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
       const q = frameAt(tangent, az).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - angle) * DEG));
       leaves.push({ position: p, quaternion: q, scale: (1 - 0.3 * s * s) * lf.size, openness: 0, wither: lf.wither, tint: lf.tint, seed: lf.seed, unfold: lf.unfold });
     }
+    // Skirt 枯叶裙 (2026-12-11): a grown palm or tree fern keeps its old fronds a while: dead, brown, hanging straight
+    // down round the trunk under the crown. They come once the oldest frond is full grown (so not on a young plant).
+    if ((leafSpec.shape === "frond" || leafSpec.shape === "fern") && L > 0.8 && !fan) {
+      const old = leafAt(g ? g.bornAt(0) : 0, 900);
+      const newest = leafAt(g ? g.bornAt(0.95) : 0, 901); // the whole crown grown: a mature plant
+      if (old.size >= 0.95 && newest.size >= 0.9) {
+        const at = main.getPointAt(0.975), tan = main.getTangentAt(0.975).normalize();
+        const k = Math.min(6, Math.max(3, Math.round(n * 0.35)));
+        for (let j = 0; j < k; j++) {
+          const droop = 162 + hash01(j + 910, 2) * 14; // nearly straight down, a little ragged
+          const q = frameAt(tan, j * GOLDEN_ANGLE + 0.7).multiply(new THREE.Quaternion().setFromAxisAngle(Z, (90 - droop) * DEG));
+          leaves.push({ position: at, quaternion: q, scale: (0.7 + 0.15 * hash01(j + 920, 3)) * old.size, openness: 0, wither: 0.92, tint: old.tint, seed: 900 + j, unfold: 1 });
+        }
+      }
+    }
     return done();
   }
   if (leafSpec.arrangement === "rosette" || leafSpec.arrangement === "crown") {
