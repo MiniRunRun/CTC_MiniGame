@@ -150,34 +150,48 @@ function moveCamera(to: { polar: number; azim: number; dist: number }, done?: ()
   step();
 }
 
+/** Fixed views (owner, 2026-12-10, professor's feedback "Fixed Views": for planting, irrigation and composition).
+ *  Top plans the ground; Front, 45° and Low are set angles to make the same picture again (Let it grow → Save image).
+ *  In a fixed view the camera doesn't turn (zoom still works); 3D turns freely and comes back to where it was. */
+type ViewId = "free" | "top" | "front" | "corner" | "low";
+const VIEWS: { id: ViewId; label: string; title: string; at?: { polar: number; azim: number; dist: number } }[] = [
+  { id: "free", label: "3D", title: "Turn the view freely" },
+  { id: "top", label: "Top", title: "Straight down: plan planting and water", at: { polar: 0, azim: 0, dist: TOP_DISTANCE } },
+  { id: "front", label: "Front", title: "From the front, a little above", at: { polar: 1.2, azim: 0, dist: 10 } },
+  { id: "corner", label: "45°", title: "From a corner, at 45°", at: { polar: 0.95, azim: Math.PI / 4, dist: 10.5 } },
+  { id: "low", label: "Low", title: "Low among the plants", at: { polar: 1.45, azim: 0, dist: 6.5 } },
+];
+
 /** `auto` (owner, 2026-12-10): while true the view goes to Top on its own (the Sun / Water / Feed / Wind brushes paint
- *  the ground, best seen from above), and back to 3D when it ends, unless the player picked a view in between. */
+ *  the ground, best seen from above), and back to where it was when it ends, unless the player picked a view between. */
 export function ViewSwitch({ auto = false }: { auto?: boolean }) {
-  const [top, setTop] = useState(false);
-  const autoTop = useRef(false); // the view is Top because of `auto`, not the player
+  const [cur, setCur] = useState<ViewId>("free");
+  const autoFrom = useRef<ViewId | null>(null); // the view before `auto` took it to Top
   useEffect(() => () => { cancelAnimationFrame(easing); if (view.controls) view.controls.enableRotate = true; saved = null; }, []);
-  const go = (next: boolean, byAuto = false) => {
+  const go = (next: ViewId, byAuto = false) => {
     const c = view.controls, cam = view.camera;
-    autoTop.current = byAuto && next;
-    if (!c || !cam || next === top) return;
-    setTop(next);
-    if (next) {
-      saved = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: cam.position.distanceTo(c.target) };
+    if (!c || !cam || next === cur) return;
+    autoFrom.current = byAuto && next === "top" ? cur : null;
+    if (cur === "free") saved = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: cam.position.distanceTo(c.target) };
+    setCur(next);
+    const v = VIEWS.find((x) => x.id === next)!;
+    if (v.at) {
       c.enableRotate = false;
-      moveCamera({ polar: 0, azim: 0, dist: TOP_DISTANCE });
+      moveCamera(v.at);
     } else {
       moveCamera(saved ?? { polar: 0.98, azim: 0, dist: 9.8 }, () => { c.enableRotate = true; });
       saved = null;
     }
   };
   useEffect(() => {
-    if (auto && !top) go(true, true);
-    else if (!auto && top && autoTop.current) go(false, true);
+    if (auto && cur !== "top") go("top", true);
+    else if (!auto && cur === "top" && autoFrom.current) go(autoFrom.current, true);
   }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="pl-view" role="group" aria-label="View">
-      <button type="button" className={top ? "" : "on"} aria-pressed={!top} onClick={() => go(false)}>3D</button>
-      <button type="button" className={top ? "on" : ""} aria-pressed={top} onClick={() => go(true)}>Top</button>
+      {VIEWS.map((v) => (
+        <button key={v.id} type="button" className={cur === v.id ? "on" : ""} aria-pressed={cur === v.id} title={v.title} onClick={() => go(v.id)}>{v.label}</button>
+      ))}
     </div>
   );
 }

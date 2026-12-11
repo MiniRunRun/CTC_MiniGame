@@ -351,7 +351,9 @@ the result.
 | Sweep | clear dead plants | **built** (Clean) |
 | Irrigate | guide the water's flow | **done**: Water brush → Channel draws grooves (Rub out removes them); water runs along them about a metre a day; shown pale grey, blue where water is in them |
 
-Also built: a **3D | Top** view switch, Top locked straight down for planning water and planting patterns.
+Also built: fixed views **3D · Top · Front · 45° · Low** (2026-12-10). 3D turns freely; Top looks straight down
+for planning water and planting (the ground brushes go there on their own); Front, 45° and Low are set angles for
+composing the picture, the same every time (Let it grow → Save image). Fixed views don't turn; zoom still works.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
 | State | Visual behaviour |

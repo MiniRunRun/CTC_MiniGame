@@ -505,7 +505,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-axes { position: absolute; left: var(--m); top: var(--m); z-index: 3; }
 /* 3D | Top under the axes tile (care as the picture, 2026-12-10) */
 .pl-view { display: flex; margin-top: var(--m); padding: var(--edge); background: var(--surface); border-radius: var(--r); width: max-content; }
-.pl-view button { min-width: 56px; height: var(--block); background: none; color: var(--ink-off); font-weight: 500; }
+.pl-view button { min-width: 44px; padding: 0 8px; height: var(--block); background: none; color: var(--ink-off); font-weight: 500; }
 .pl-view button.on { background: var(--picked); color: var(--ink-soft); }
 .pl-header { top: var(--m); gap: var(--m) calc(var(--m) * 3); padding: var(--m) calc(var(--m) * 2); }
 .pl-weather { top: var(--m); right: var(--m); }

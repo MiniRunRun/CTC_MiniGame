@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-10 — Fixed views for composition
+- The view switch under the axes is now 3D · Top · Front · 45° · Low (the professor's "Fixed Views": planting,
+  irrigation, composition). The camera eases there; fixed views don't turn; 3D comes back to where it was; the
+  ground brushes still go to Top and back to the view before.
+- Checked in the owner's garden (own tab): Front, 45° and Low each frame the bed; no console errors.
+
 ## 2026-12-10 — Lag while growing: vines laid out every frame
 - Idle the garden was already fast (~1 ms of script a frame, GPU ~5–8 ms in the owner's current garden). The lag was
   in Let it grow: 3–4 frames a second, 12 garden days in 10 s instead of 91. Taking the vines away: 34 frames a

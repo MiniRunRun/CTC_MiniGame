@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Fixed views
+**Choice:** five views: 3D (free), Top (polar 0, 10.5 m), Front (polar 1.2, 10 m), 45° (polar 0.95, azimuth 45°,
+10.5 m), Low (polar 1.45, 6.5 m). Fixed views lock turning, not zoom.
+**Why:** owner, 2026-12-10, from the professor's feedback ("Fixed Views: planting, irrigation and composition");
+3D and Top only covered the first two.
+
 ## 2026-12-10 — Vines stop at full growth
 **Choice:** a vine's shown day is capped at VINE_FULL (= 60 × 1.1 / 0.35 ≈ 189 days, past which vineLayout
 changes nothing) and, while the garden plays, it is laid out every half garden day. Plant stress redraws only from
