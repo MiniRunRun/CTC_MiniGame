@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Water competition by root overlap
+**Choice:** `waterTakenMap` (gardenStore): for each pair of standing plants closer than 0.6 × (roots A + roots B),
+each takes 6 × overlap × the other's growth from the other's water; at most 30 a plant; whole numbers, cached per
+day. The painted water itself is not used up.
+**Why:** owner, 2026-12-10: "Resource Competition" (thinning and weeding give the others more) was missing its water
+part once painted water became a lasting condition.
+**Alternatives considered:** plants drinking the field again (makes watering a chore, against "set up, then let it
+grow"); the full root reach (every plant in the owner's garden hit the cap).
+
 ## 2026-12-10 — Fixed views
 **Choice:** five views: 3D (free), Top (polar 0, 10.5 m), Front (polar 1.2, 10 m), 45° (polar 0.95, azimuth 45°,
 10.5 m), Low (polar 1.45, 6.5 m). Fixed views lock turning, not zoom.

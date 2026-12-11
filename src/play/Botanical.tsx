@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { growUntil, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -432,7 +432,8 @@ function PlantHealth({ p }: { p: GardenPlant }) {
   const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
   const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
   const steady = useGarden((s) => (s.steady[p.id] ?? 0) >= 0.5);
-  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
+  const sharing = useGarden((s) => (waterTakenMap(s).get(p.id) ?? 0) >= 8);
+  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{sharing ? " · Sharing water with neighbours" : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
 }
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */

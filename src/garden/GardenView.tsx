@@ -31,7 +31,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, useGarden, type GardenPlant } from "./gardenStore";
 import { gardenParts } from "./gardenParts";
 
 /**
@@ -227,7 +227,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)));
+  // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)) - (waterTakenMap(s).get(p.id) ?? 0));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
   const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).

@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-10 — Plants share water again
+- Painted water lasts, so competition for it is now sharing: where two plants' roots cross (within 0.6 × their
+  roots together), each grown neighbour takes up to 6 of the plant's water (0 – 100), 30 at most. Used in stress
+  (Thirsty, slower growth) and in the look; Select says "Sharing water with neighbours" from 8.
+- In the owner's dense garden: median 11 taken, a quarter of the plants 19 or more; thinning the 14 plants within
+  50 cm of one gave it back 12 (19 → 7). No console errors.
+
 ## 2026-12-10 — Fixed views for composition
 - The view switch under the axes is now 3D · Top · Front · 45° · Low (the professor's "Fixed Views": planting,
   irrigation, composition). The camera eases there; fixed views don't turn; 3D comes back to where it was; the

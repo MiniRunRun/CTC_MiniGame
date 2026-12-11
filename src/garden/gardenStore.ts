@@ -745,6 +745,41 @@ export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
   return map;
 }
 
+// ── Sharing water 争水 (Resource Competition, 2026-12-10) ─────────────────────────────────────────────────────────
+// Painted water lasts (set up, then let it grow), so plants don't drink it away; instead neighbours whose roots
+// overlap share it. Each grown neighbour takes up to WATER_TAKE of a plant's water (0 – 100 scale), by how much their
+// roots overlap (plant/roots.ts) and how grown it is; at most WATER_TAKE_MAX in all. Thinning gives it back.
+export const WATER_TAKE = 6;
+const WATER_TAKE_MAX = 30;
+/** Roots compete where they really cross: within this share of the two roots' reach together. */
+const ROOT_SHARE = 0.6;
+let waterCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: number; map: Map<number, number> } | null = null;
+/** Water each standing plant loses to its neighbours (whole numbers; cached per plants list, kinds and whole day). */
+export function waterTakenMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
+  const day = Math.floor(s.day);
+  if (waterCache && waterCache.plants === s.plants && waterCache.kinds === s.kinds && waterCache.day === day) return waterCache.map;
+  const up = s.plants.filter((p) => s.kinds[p.kind] && isAlive(s, p, day));
+  const roots = up.map((p) => rootsOf(s.kinds[p.kind]) * Math.max(0.3, p.scale));
+  const grown = up.map((p) => {
+    const t = timingOf(s, p);
+    return Math.max(0, Math.min(1, (day - p.sowDay) / Math.max(1, t.germinate + t.vegetative)));
+  });
+  const take = new Float32Array(up.length);
+  for (let i = 0; i < up.length; i++)
+    for (let j = i + 1; j < up.length; j++) {
+      const reach = (roots[i] + roots[j]) * ROOT_SHARE;
+      const d = Math.hypot(up[i].x - up[j].x, up[i].z - up[j].z);
+      if (d >= reach) continue;
+      const o = 1 - d / reach;
+      take[i] += WATER_TAKE * o * grown[j];
+      take[j] += WATER_TAKE * o * grown[i];
+    }
+  const map = new Map<number, number>();
+  up.forEach((p, i) => map.set(p.id, Math.round(Math.min(WATER_TAKE_MAX, take[i]))));
+  waterCache = { plants: s.plants, kinds: s.kinds, day, map };
+  return map;
+}
+
 // ── Self-sowing 自播 (care as the picture, layer 2, 2026-12-10) ──────────────────────────────────────────────────
 // A plant that flowered and set seed drops 3–6 seeds around it when it dies; each comes up by the same chance as a
 // sown seed (sproutChance, the water there), 5–30 days later. Left alone, a patch fills in and goes wild; Clean over
@@ -900,7 +935,7 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   const needs = needsInfo(kind).needs;
   const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
   const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots);
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) - (waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
   const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, roots);
   const crowd = crowdMap(s).get(p.id) ?? 0;
   const wind = windAt(s.env, s.field, p.x, p.z).wind;
