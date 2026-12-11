@@ -17,7 +17,9 @@ Template:
 - Spells (Rounds.tsx) replace the one-day events; they change the day's environment only, so every effect goes
   through the existing stress / memory / snap model and each kind's needs. New stress cause "Scorched", only while
   a heatwave is on (`gardenStore heat`), so ordinary sunny gardens don't change.
-- Not done: leaves blown off by wind (only branches snap).
+- Follow-up (same day): strong wind also strips leaves (`GardenPlant.stripped`, at most 70 %, 25 % a day in the
+  worst wind, less on flexible plants); unlike snapped branches they grow back, 1.5 % a day while growing and a
+  quarter of that once grown.
 
 ## 2026-12-11 — Turn-based ecosystem: Care, Grow, Observe
 - Owner's pasted design: instead of everything running at once, a loop on one Garden canvas — Care (tools, time

@@ -194,7 +194,7 @@ function shapedBy(spec: PlantShapes, look: PlantLook): PlantShapes {
   return {
     ...spec,
     stem: { ...s, length: s.length * look.height, thickness: s.thickness * look.thick, branches: Math.max(1, Math.round(s.branches * look.vigor) - (look.broken ?? 0)), lean, leanDirection: (Math.atan2(z, x) / DEG + 360) % 360 },
-    leaves: { ...spec.leaves, angle: Math.max(10, Math.min(120, spec.leaves.angle + look.leafDroop)), count: Math.round(spec.leaves.count * look.vigor) },
+    leaves: { ...spec.leaves, angle: Math.max(10, Math.min(120, spec.leaves.angle + look.leafDroop)), count: Math.round(spec.leaves.count * look.vigor * (1 - (look.stripped ?? 0))) },
     sepals: { ...spec.sepals, budCount: Math.round(spec.sepals.budCount * look.vigor * (look.buds ?? 1)) },
     architecture: { ...spec.architecture, flowers: Math.max(1, Math.round(spec.architecture.flowers * look.vigor)) },
   };

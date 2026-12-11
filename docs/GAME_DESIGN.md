@@ -288,7 +288,7 @@ A gardener comes back now and then, looks at what changed and decides how to car
   | Drought | 12 % | 5 – 12 | water −30–65, sun +k·8 |
 
   What it does depends on each plant's own tolerance (its needs): Scorched counts only from 15 below the most sun it
-  bears; heavy rain drowns the ones that want it dry; wind snaps stiff stems and spares flexible ones.
+  bears; heavy rain drowns the ones that want it dry; wind snaps stiff stems and spares flexible ones, and blows leaves off (up to 70 %), which grow back over weeks.
 - **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
   the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
 - Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life

@@ -294,7 +294,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
   const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
-  const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken }), [look, p.pruned, stress, p.broken]);
+  // leaves blown off, in steps of 0.1 so it redraws seldom
+  const stripped = Math.round((p.stripped ?? 0) * 10) / 10;
+  const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken, stripped }), [look, p.pruned, stress, p.broken, stripped]);
   // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
   // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
   // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").

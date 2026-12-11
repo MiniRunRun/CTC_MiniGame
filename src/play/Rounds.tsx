@@ -76,7 +76,7 @@ function nextDay(): { kind: WeatherKind; k: number; nth: number; of: number } {
 type Weather = ReturnType<typeof nextDay>;
 
 interface Before { plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
-export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stressed: number; weather: { day: number; w: Weather }[] }
+export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stripped: number; stressed: number; weather: { day: number; w: Weather }[] }
 interface Round { mode: Mode; step: StepId; stop: boolean; day: number; today?: Weather; before?: Before; outcome?: Outcome }
 
 // kept outside React so the round survives the panels coming and going
@@ -123,6 +123,8 @@ function outcomeOf(b: Before, weather: Outcome["weather"]): Outcome {
     // alive when the round began, gone now (not pulled by the player: that happens in Care)
     lost: b.plants.filter((p) => { const q = byId.get(p.id); return isAlive(s, p, from) && q && q.pulled === undefined && !isAlive(s, q, to); }).length,
     broken: Math.max(0, sum(s.plants) - sum(b.plants)),
+    // plants that lost a tenth of their leaves or more to the wind this round
+    stripped: s.plants.filter((p) => (p.stripped ?? 0) - (b.plants.find((q) => q.id === p.id)?.stripped ?? 0) >= 0.1).length,
     stressed: s.plants.filter((p) => isAlive(s, p, to) && (s.stress[p.id] ?? 0) >= WILT_FROM).length,
   };
 }
@@ -258,6 +260,7 @@ function Summary({ o }: { o: Outcome }) {
       <span className="pl-stat"><b>{o.blooming}</b> Blooming{bloomDelta ? ` (${bloomDelta > 0 ? "+" : ""}${bloomDelta})` : ""}</span>
       <span className={o.lost ? "pl-stat bad" : "pl-stat"}><b>−{o.lost}</b> Plant loss</span>
       {o.broken > 0 && <span className="pl-stat bad"><b>{o.broken}</b> Branches broken</span>}
+      {o.stripped > 0 && <span className="pl-stat bad"><b>{o.stripped}</b> Lost leaves</span>}
       {o.stressed > 0 && <span className="pl-stat bad"><b>{o.stressed}</b> Struggling</span>}
       <span className="pl-stat weather" title={o.weather.map((x) => `Day ${x.day}: ${x.w.kind.label}${x.w.kind !== MILD ? ` (${strength(x.w.k)})` : ""}`).join("\n")}>
         {spells.length ? spells.map((e) => `${e.w.kind.icon} ${strength(e.w.k)} ${e.w.kind.label.toLowerCase()}${e.n > 1 ? ` (${e.n} days)` : ""}`).join(" · ") : "⛅ Mild weather"}

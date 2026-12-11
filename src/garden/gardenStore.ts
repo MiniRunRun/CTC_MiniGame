@@ -41,6 +41,8 @@ export interface GardenPlant {
   pruned?: number;
   /** Branches snapped off by strong wind (2026-12-11, irreversible): they don't grow back. */
   broken?: number;
+  /** Share of its leaves blown off by strong wind (0 – STRIP_MOST, 2026-12-11); they grow back slowly. */
+  stripped?: number;
   /** Came up from a neighbour's dropped seed, not sown by the player. */
   wild?: boolean;
   /** When it was sown by hand (ms): it grows in on screen over a few seconds (GardenView), as a drawn vine does. */
@@ -757,6 +759,9 @@ function formUnder(s: GardenState, p: GardenPlant, c: GrewIn): { h: number; v: n
 }
 /** Days of wind over its tolerance it takes, on average, to snap one branch of a stiff plant (flexible ones bend). */
 const SNAP_DAYS = 12;
+/** Leaves blown off (owner, 2026-12-11): at most this share; a full day of the worst wind takes STRIP_DAY of them,
+ *  and they grow back by REGROW_DAY a day while it grows (a quarter of that once grown). */
+const STRIP_MOST = 0.7, STRIP_DAY = 0.25, REGROW_DAY = 0.015;
 /** Share of its growing time over which the memory catches up with new conditions (time constant). */
 const MEMORY_SPAN = 0.3;
 /** Sun, water and wind where a plant stands now, as stressOf reads them. */
@@ -1171,6 +1176,19 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
       const stiff = 1 / Math.max(0.5, responseOf(kind).flex);
       if ((p.broken ?? 0) < most && Math.random() < (days / SNAP_DAYS) * windHit * stiff) {
         plants = plants.map((q) => (q.id === p.id ? { ...q, broken: (q.broken ?? 0) + 1 } : q));
+      }
+    }
+    // Leaves blown off: wind past what it bears strips some (soft, floppy leaves hold on better); once a day, so
+    // the plants array (and the view) changes seldom. They grow back slowly.
+    if (Math.floor(day) !== Math.floor(day - days)) {
+      const was = p.stripped ?? 0;
+      const soft = kind ? Math.min(1.3, Math.max(0.6, 1 / Math.max(0.5, responseOf(kind).flex))) : 1;
+      const lose = windHit > 0.3 ? STRIP_DAY * ((windHit - 0.3) / 0.7) * soft : 0;
+      const grow = day - p.sowDay < until ? REGROW_DAY : REGROW_DAY / 4;
+      const next = Math.max(0, Math.min(STRIP_MOST, was + lose - (lose ? 0 : grow)));
+      if (Math.abs(next - was) > 1e-4) {
+        const v = next < 0.01 ? undefined : Math.round(next * 1000) / 1000;
+        plants = plants.map((q) => (q.id === p.id ? { ...q, stripped: v } : q));
       }
     }
     let now: number;

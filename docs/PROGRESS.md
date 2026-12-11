@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Strong wind blows leaves off
+- gardenStore stressStep: once a day, wind past what a plant bears (Windswept > 0.3) strips leaves
+  (`stripped`, STRIP_DAY 0.25 at worst, ×0.6–1.3 by stiffness, at most STRIP_MOST 0.7); calm days grow them back
+  (REGROW_DAY 0.015 while growing, a quarter once grown). layout.ts takes the share off the leaf count; GardenView
+  passes it in steps of 0.1. Observe shows "Lost leaves" (plants that lost ≥ 10 % this round).
+- Checked in own tab: calm 10 days 0; three days at wind 100: 0.08 → 0.17 → 0.25; three grown plants at 0.6 drew
+  ~3 000 fewer leaf triangles; once grown, 10 calm days took 0.60 back to 0.56; no console errors. Not looked at on
+  screen.
+
 ## 2026-12-11 — Weather spells: six events with strength, length and frequency
 - Rounds.tsx: `EVENTS` (Gentle rain, Cloudy days, Heavy rain, Heatwave, Strong wind, Drought), `nextDay()` spells
   (SPELL_START 0.22, strength 0.35–1, length from its range, longer when stronger; runs on across rounds). Grow bar
