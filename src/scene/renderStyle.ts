@@ -49,7 +49,7 @@ export function withRender(spec: PlantSpec, d: DrawingSpec): PlantSpec {
   const parts = { ...spec.parts } as PlantSpec["parts"];
   for (const p of Object.keys(parts) as PartName[]) {
     const m = parts[p].material;
-    if (m.type !== "natural") continue;
+    if (m.type !== "natural" || m.plain) continue; // own shader, or not yet styled (garden, bloomStyle.ts)
     parts[p] = { ...parts[p], material: { ...m, drawing } } as never;
   }
   return { ...spec, parts };

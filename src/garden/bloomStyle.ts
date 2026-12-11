@@ -97,6 +97,7 @@ export function styledParts(parts: PlantSpec["parts"], k: number, sun?: number):
       lightMap: s(base.lightMap), sheen: base.sheen * kp, iridescence: base.iridescence * kp, metal: s(base.metal),
       saturation: (base.saturation ?? 1) * (0.55 + 0.45 * kp),
       contrast: 1 + ((base.contrast ?? 1) - 1) * kp,
+      plain: kp < 0.5, // the global Drawing comes with the part's own looks, from 50 %
     } as typeof m;
     const ramp = p.color.ramp.map((c) => mixHex(p.color.ramp[0], c, kp));
     (out as Record<string, unknown>)[name] = { ...p, material, color: { ...p.color, ramp }, mix: { ...p.mix, on: p.mix.on && kp >= 0.7 } };

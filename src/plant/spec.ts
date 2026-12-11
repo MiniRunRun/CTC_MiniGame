@@ -477,6 +477,9 @@ export interface MaterialSpec {
   /** Drawing 画法 (scene/drawing.ts): the global Drawing, written in by scene/renderStyle.ts withRender when the
    *  plant is drawn; never saved with a flower. */
   drawing?: { steps: number; screen: "none" | "dots" | "grain" | "pixels"; size: number; outline: number; wobble: number };
+  /** Garden only (bloomStyle.ts styledParts): the part hasn't come into its Styling yet, so the global Drawing leaves
+   *  it plain too (2026-12-11: sunless plants came out all Pixel Art). */
+  plain?: boolean;
   pattern: PatternSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)

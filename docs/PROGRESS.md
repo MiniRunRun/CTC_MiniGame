@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Plain parts skip the global Drawing
+- Owner: "why do all the flowers have pixelate?" This browser's global Drawing is Pixel Art (pixels, size 15,
+  outline 0.36). With sun, unstyled parts turned Natural, and the global Drawing draws every Natural part, so whole
+  sunless plants came out pixelated.
+- `styledParts` marks a part `plain` below 50 % of its Styling; `withRender` skips plain parts.
+- Checked in own tab with that Drawing: sunless plants have no drawn parts except where sun is painted on the
+  ground; sunned plants pick it up. All programs link. The Drawing itself is unchanged (Construct → Drawing (All
+  plants) → Realistic turns it off).
+
 ## 2026-12-11 — Sun brings out the Styling, part by part
 - bloomStyle.ts: `styledParts(parts, k, sun?)` with `SUN_ORDER` windows (petals → center → sepals → fruit → leaves
   → stem, smoothstep each); cached per parts, k and sun.

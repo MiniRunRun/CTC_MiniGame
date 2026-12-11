@@ -407,6 +407,8 @@ first (sun 0–0.35), then center (0.1–0.45), sepals and buds (0.2–0.55), fr
 last (0.6–1), each part easing in. Half sun gives a half-and-half plant: fully styled flowers on plain leaves and stem.
 Sun = Sun-brush care + sun painted where it stands (÷60) + the garden's Sun above 50 (÷80), in steps of 0.1, still
 times the life-stage share. Each step is a look change, so the new look coats the plant from the flower down.
+The global Drawing (All plants) comes with a part's Styling too: a part below 50 % of it is drawn plain
+(`MaterialSpec.plain`), so sunless plants are plain, not Pixel Art.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
 **Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
