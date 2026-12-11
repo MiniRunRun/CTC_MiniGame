@@ -6,13 +6,14 @@
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
 import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
-import { emptyField } from "../garden/envField";
+import { emptyField, sampleField, windAt } from "../garden/envField";
+import { GROUND_HALF } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -46,23 +47,107 @@ function Clock() {
   );
 }
 
-/** Global Control: a tile like the editor's data tile (bars for sun / irrigation / wind); open = their sliders. */
+// ── Two maps, top right (owner, 2026-12-11: "global control 改为两个 map，一个是 water 那些 global control 的 map，
+// 一个是 plant 的规划 map"). Both are the bed seen from above (x right, z down, ±GROUND_HALF). Environment: the
+// sun, water or wind where it stands (global + painted), and the global sliders when opened. Planting: the plants
+// as dots in their flower color and the outlines of every Area / Rows planting, with the ground outlines' switch.
+type EnvLayer = "water" | "sun" | "wind";
+const MAP_PX = 64; // canvas cells across (drawn at the tile's size by CSS)
+const toWorld = (i: number) => ((i + 0.5) / MAP_PX * 2 - 1) * GROUND_HALF;
+const toMap = (v: number, size: number) => ((v / GROUND_HALF + 1) / 2) * size;
+function useMapCanvas(draw: (c: CanvasRenderingContext2D, size: number) => void, deps: unknown[]) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current?.getContext("2d");
+    if (c) draw(c, MAP_PX);
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  return ref;
+}
+function EnvMapCanvas({ layer, className }: { layer: EnvLayer; className?: string }) {
+  const env = useGarden((s) => s.env);
+  const field = useGarden((s) => s.field);
+  const v = useGarden((s) => s.field.v);
+  const ref = useMapCanvas((c, n) => {
+    const img = c.createImageData(n, n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = toWorld(i), z = toWorld(j), o = (j * n + i) * 4;
+      if (layer === "wind") {
+        const w = Math.min(1, windAt(env, field, x, z).wind / 100);
+        img.data.set([225 - 90 * w, 232 - 60 * w, 238 - 20 * w, 255], o);
+      } else {
+        const k = Math.max(0, Math.min(1, ((layer === "sun" ? env.sun + sampleField(field.sun, x, z) : env.water + sampleField(field.water, x, z))) / 100));
+        img.data.set(layer === "sun" ? [250 - 10 * k, 246 - 60 * k, 236 - 190 * k, 255] : [238 - 200 * k, 242 - 120 * k, 236 - 20 * k, 255], o);
+      }
+    }
+    c.putImageData(img, 0, 0);
+    if (layer === "wind") {
+      // arrows every 16 cells, pointing downwind
+      c.strokeStyle = "rgba(40,60,80,.8)"; c.lineWidth = 1.5;
+      for (let j = 8; j < n; j += 16) for (let i = 8; i < n; i += 16) {
+        const w = windAt(env, field, toWorld(i), toWorld(j)), a = (w.windDir * Math.PI) / 180, l = 3 + 4 * Math.min(1, w.wind / 100);
+        c.beginPath(); c.moveTo(i - Math.cos(a) * l, j - Math.sin(a) * l); c.lineTo(i + Math.cos(a) * l, j + Math.sin(a) * l); c.stroke();
+      }
+    }
+  }, [layer, env, v]);
+  return <canvas ref={ref} width={MAP_PX} height={MAP_PX} className={className ?? "pl-map-canvas"} />;
+}
+function PlotMapCanvas({ className }: { className?: string }) {
+  const plots = useGarden((s) => s.plots);
+  const kinds = useGarden((s) => s.kinds);
+  // the living plants: redrawn when the plant list changes or a day passes (selectors stay cheap: they run every frame)
+  const plants = useGarden((s) => s.plants);
+  const day = useGarden((s) => Math.floor(s.day));
+  const ref = useMapCanvas((c, n) => {
+    const g = useGarden.getState();
+    c.clearRect(0, 0, n, n);
+    c.fillStyle = "#e9e4d8"; c.fillRect(0, 0, n, n);
+    for (const p of plots) {
+      c.beginPath();
+      p.outline.forEach(([x, z], k) => (k ? c.lineTo(toMap(x, n), toMap(z, n)) : c.moveTo(toMap(x, n), toMap(z, n))));
+      c.closePath();
+      c.fillStyle = "rgba(43,200,94,.18)"; c.fill();
+      c.setLineDash([3, 2]); c.strokeStyle = "rgba(30,120,60,.9)"; c.lineWidth = 1; c.stroke(); c.setLineDash([]);
+    }
+    for (const p of plants) {
+      if (!isAlive(g, p, day)) continue;
+      c.fillStyle = kinds[p.kind]?.parts.petals.color.ramp?.[0] ?? "#5a8a3a";
+      c.beginPath(); c.arc(toMap(p.x, n), toMap(p.z, n), 1.6, 0, Math.PI * 2); c.fill();
+    }
+  }, [plots, kinds, plants, day]);
+  return <canvas ref={ref} width={MAP_PX} height={MAP_PX} className={className ?? "pl-map-canvas"} />;
+}
 function Weather() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"env" | "plots" | null>(null);
+  const [layer, setLayer] = useState<EnvLayer>("water");
   const env = useGarden((s) => s.env);
   const setEnv = useGarden((s) => s.setEnv);
+  const plots = useGarden((s) => s.plots);
+  const showPlots = useGarden((s) => s.showPlots);
+  const removePlot = useGarden((s) => s.removePlot);
   return (
     <div className="pl-weather">
-      {/* Same tile as the editor's plant data tile: one bar per setting (sun, irrigation, wind) */}
-      <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
-        title="Global control: sun, irrigation, wind" aria-expanded={open}>
-        <b>Global</b>
-        {([["Sun", env.sun], ["Water", env.water], ["Wind", env.wind]] as const).map(([icon, v]) => (
-          <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
-        ))}
-      </button>
-      {open && (
+      <div className="pl-maps">
+        <button type="button" className={open === "env" ? "ed-tile pl-map on" : "ed-tile pl-map"} onClick={() => setOpen(open === "env" ? null : "env")}
+          title="Environment map: sun, water and wind across the bed" aria-expanded={open === "env"}>
+          <EnvMapCanvas layer={layer} />
+          <b>Environment</b>
+        </button>
+        <button type="button" className={open === "plots" ? "ed-tile pl-map on" : "ed-tile pl-map"} onClick={() => setOpen(open === "plots" ? null : "plots")}
+          title="Planting map: your plants and the areas and rows you planted" aria-expanded={open === "plots"}>
+          <PlotMapCanvas />
+          <b>Planting</b>
+        </button>
+      </div>
+      {plots.length > 0 && (
+        <button type="button" className="pl-pill pl-plots-toggle" onClick={() => useGarden.setState({ showPlots: !showPlots })}>
+          {showPlots ? "Hide planted areas" : "Show planted areas"}
+        </button>
+      )}
+      {open === "env" && (
         <div className="pl-float pl-editor">
+          <EnvMapCanvas layer={layer} className="pl-map-big" />
+          <Choice label="Map" value={layer} onChange={(v) => setLayer(v as EnvLayer)}
+            options={[{ value: "water", label: "Water" }, { value: "sun", label: "Sun" }, { value: "wind", label: "Wind" }]} />
           {/* 50 = the plants as designed; each control has its own Reset (owner, 2026-12-09) */}
           <div className="pl-env-row"><Slider label="☀ Sun" value={env.sun} min={0} max={100} step={1} onChange={(sun) => setEnv({ sun })} />
             <button type="button" className="pl-env-reset" onClick={() => setEnv({ sun: ENV_DEFAULT.sun, sunDir: ENV_DEFAULT.sunDir })}>Reset</button></div>
@@ -72,6 +157,26 @@ function Weather() {
           <div className="pl-env-row"><Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
             <button type="button" className="pl-env-reset" onClick={() => setEnv({ wind: ENV_DEFAULT.wind, windDir: ENV_DEFAULT.windDir })}>Reset</button></div>
           <Dial label="Wind direction" value={env.windDir} icon="➤" onChange={(windDir) => setEnv({ windDir })} />
+        </div>
+      )}
+      {open === "plots" && (
+        <div className="pl-float pl-editor">
+          <PlotMapCanvas className="pl-map-big" />
+          {plots.length === 0 ? <p>Plant by Area or Rows (Plant tool) and the patch shows here and on the ground.</p> : (
+            <>
+              <Choice label="Outlines on the ground" value={showPlots ? "on" : "off"} onChange={(v) => useGarden.setState({ showPlots: v === "on" })}
+                options={[{ value: "on", label: "Show" }, { value: "off", label: "Hide" }]} />
+              <ul className="pl-plot-list">
+                {plots.map((p) => (
+                  <li key={p.id}>
+                    <span>{p.how === "rows" ? "Rows" : "Area"} · {p.name} · {p.planted}</span>
+                    <button type="button" className="pl-env-reset" title="Remove this outline (the plants stay)" onClick={() => removePlot(p.id)}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="pl-env-reset" onClick={() => useGarden.setState({ plots: [] })}>Remove all outlines</button>
+            </>
+          )}
         </div>
       )}
     </div>

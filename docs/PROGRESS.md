@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-11 — Two maps top right; planted areas and rows keep an outline
+- The Global tile is now two map tiles (Botanical `Weather`): **Environment** (the bed from above: water, sun or
+  wind where it stands, global + painted; opened: a big map, a Water / Sun / Wind choice and the global sliders and
+  dials as before) and **Planting** (plants as dots in their flower color, every planted area / rows outline;
+  opened: a big map, Outlines on the ground Show / Hide, the list of plantings with Remove, Remove all outlines).
+- `gardenStore` `plots` (+ `showPlots`, `addPlot`, `removePlot`; saved; cleared with Clear all): an Area / Rows
+  planting that put plants down adds its outline. GardenView `PlotOutlines`: a dashed white outline and a faint green
+  fill on the ground. A "Hide planted areas" / "Show planted areas" pill under the maps switches them.
+- Checked in own tab: both tiles show; two plots give two dashed outlines, the pill hides them (0) and reads Show;
+  the Planting list names both; the big maps draw; the Environment panel keeps its 3 sliders; no console errors.
+  Not looked at on screen; the outline after a real drag was not driven (the call it makes was).
+
 ## 2026-12-11 — Stalls while time runs: plants no longer re-render every quarter day
 - Timed in own tab (temporary counters, removed): a plant's growth step (layout + assembly + part updates) was only
   9 ms over 5 days for 120 plants; the stalls were re-renders: every plant re-rendered ~15 times per 5 days (1 860).

@@ -210,6 +210,10 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
 4. **Botanical Garden 植物园** (sowing):
    - Top: title, date and clock.
    - Top corners: an XYZ axis to change the view, and a **Global Control** for wind 风, sun 阳光 and irrigation 灌溉.
+     (2026-12-11) The Global Control is now two maps of the bed from above: **Environment** (water / sun / wind
+     where it stands, opening to the global sliders) and **Planting** (the plants and the outline of every Area /
+     Rows planting). Planted areas also show on the ground as a dashed outline; a "Hide planted areas" button
+     takes them away.
    - Left: **Plant** (a panel previewing the built flowers to sow), **Select** and **Clean**.
    - Right: **Scene / Light / Filter**, and the **Species / Color / Materials** panel.
      - The player picks a species already planted and changes its color or materials.

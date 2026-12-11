@@ -1025,3 +1025,15 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .ed-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: var(--fs); }
 .pl-app .ed-traits dt { color: var(--ink-3); }
 .pl-app .ed-traits dd { margin: 0; }
+
+/* Two maps, top right (2026-12-11): Environment and Planting, the bed from above */
+.pl-maps { display: flex; gap: var(--m, 8px); justify-content: flex-end; }
+.pl-map { display: grid; justify-items: center; gap: 4px; width: 96px; height: auto; padding: 8px; border: 0; cursor: pointer; font: inherit; color: var(--ink); }
+.pl-map b { font-size: var(--fs); font-weight: 500; }
+.pl-map.on { background: var(--picked); }
+.pl-map-canvas { width: 72px; height: 72px; border-radius: 6px; image-rendering: auto; display: block; }
+.pl-map-big { width: 100%; aspect-ratio: 1; border-radius: 8px; display: block; }
+.pl-weather .pl-plots-toggle { display: block; margin: 6px 0 0 auto; }
+.pl-weather .pl-float { top: auto; margin-top: 6px; position: relative; right: 0; width: 260px; margin-left: auto; }
+.pl-plot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs); }
+.pl-plot-list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; }

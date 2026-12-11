@@ -54,6 +54,7 @@ export function startGardenSave() {
       if (s.stress && typeof s.stress === "object") useGarden.setState({ stress: s.stress });
       if (s.steady && typeof s.steady === "object") useGarden.setState({ steady: s.steady });
       if (s.grewIn && typeof s.grewIn === "object") useGarden.setState({ grewIn: s.grewIn });
+      if (Array.isArray(s.plots)) useGarden.setState({ plots: s.plots });
     }
   } catch {
     // broken save: keep the empty garden
@@ -63,7 +64,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), grewIn: Object.fromEntries(Object.entries(g.grewIn).map(([k, m]) => [k, { sun: Math.round(m.sun), water: Math.round(m.water), wx: Math.round(m.wx), wz: Math.round(m.wz) }])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), plots: g.plots.map((p) => ({ ...p, outline: p.outline.map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]) })), grewIn: Object.fromEntries(Object.entries(g.grewIn).map(([k, m]) => [k, { sun: Math.round(m.sun), water: Math.round(m.water), wx: Math.round(m.wx), wz: Math.round(m.wz) }])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

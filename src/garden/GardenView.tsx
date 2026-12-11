@@ -618,7 +618,9 @@ function Bed() {
       if (pl) {
         plan.current = null;
         redrawPlan((n) => n + 1);
-        useGarden.getState().plantPoints(planRows(pl));
+        const n = useGarden.getState().plantPoints(planRows(pl));
+        // keep its outline: where this was planted (Plot, shown on the ground and on the Planting map)
+        if (n > 0) useGarden.getState().addPlot(pl.how, planOutline(pl), n);
       }
     };
     window.addEventListener("pointerup", up);
@@ -708,6 +710,7 @@ function Bed() {
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
+      <PlotOutlines />
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
@@ -723,6 +726,35 @@ function planRows(pl: { how: "area" | "rows"; pts: Pt[] }): Pt[][] {
   const gap = spacingOf(g.seed) * (g.brush.space ?? 1.2);
   if (pl.how === "rows") return pl.pts.length < 2 ? [] : rowPoints(pl.pts[0], pl.pts[1], gap, gap);
   return [areaPoints(pl.pts, gap)];
+}
+/** The outline of an Area (the lasso) or Rows (the rectangle between the two corners). */
+function planOutline(plan: { how: "area" | "rows"; pts: Pt[] }): Pt[] {
+  if (plan.how === "rows" && plan.pts.length === 2) {
+    const [[ax, az], [bx, bz]] = plan.pts;
+    return [[ax, az], [bx, az], [bx, bz], [ax, bz]];
+  }
+  return plan.pts;
+}
+/** Planted areas and rows (gardenStore plots): a dashed outline and a faint fill on the ground, so the player sees
+ *  where they have planted. Hidden with the Planting map's switch. */
+function PlotOutlines() {
+  const plots = useGarden((s) => s.plots);
+  const show = useGarden((s) => s.showPlots);
+  const objs = useMemo(() => plots.map((p) => {
+    const y = 0.012;
+    const lg = new THREE.BufferGeometry().setFromPoints([...p.outline, p.outline[0]].map(([x, z]) => new THREE.Vector3(x, y, z)));
+    const line = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: 0.12, gapSize: 0.08, depthTest: false, transparent: true, opacity: 0.85 }));
+    line.computeLineDistances();
+    line.renderOrder = 10;
+    const shape = new THREE.Shape(p.outline.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const fg = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, y - 0.002, 0);
+    const fill = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: GLOW_GREEN, transparent: true, opacity: 0.1, depthWrite: false }));
+    fill.renderOrder = 9;
+    return { id: p.id, line, fill };
+  }), [plots]);
+  useEffect(() => () => { for (const o of objs) { o.line.geometry.dispose(); (o.line.material as THREE.Material).dispose(); o.fill.geometry.dispose(); (o.fill.material as THREE.Material).dispose(); } }, [objs]);
+  if (!show) return null;
+  return <>{objs.map((o) => <group key={o.id}><primitive object={o.fill} /><primitive object={o.line} /></group>)}</>;
 }
 /** The outline being drawn (lasso or rectangle) and a dot where each plant will go. */
 function PlanPreview({ plan }: { plan: { how: "area" | "rows"; pts: Pt[] } }) {

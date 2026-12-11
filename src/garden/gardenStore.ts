@@ -192,6 +192,11 @@ interface GardenState {
    *  the water or turning the wind doesn't undo grown stems and leaves. GardenView shapes height, thickness, sizes,
    *  counts and lean from it; opening, droop, curl and buds follow the conditions of today. */
   grewIn: Record<number, GrewIn>;
+  /** Planted areas and rows (owner, 2026-12-11: "area row 画完之后请画一个范围告知 user 这里是被 plant 过的"): the
+   *  outline of every Area / Rows planting, drawn on the ground and on the Planting map. Saved. */
+  plots: Plot[];
+  /** Outlines shown on the ground (the Planting map keeps them either way). */
+  showPlots: boolean;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
@@ -210,6 +215,8 @@ interface GardenState {
   /** Area / Rows (plantPlan.ts): a plant at each point (or row by row, a mix going one kind per row). Planted grown,
    *  every one comes up (not seeds): the shape drawn is what you get. */
   plantPoints: (rows: [number, number][][]) => number;
+  addPlot: (how: "area" | "rows", outline: [number, number][], planted: number) => void;
+  removePlot: (id: number) => void;
   erase: (cx: number, cz: number) => void;
   /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
   thin: (cx: number, cz: number) => void;
@@ -429,6 +436,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   stress: {},
   steady: {},
   grewIn: {},
+  plots: [],
+  showPlots: true,
   canDie: true,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
@@ -622,7 +631,12 @@ export const useGarden = create<GardenState>((set, get) => ({
       });
       return changed ? { plants } : s;
     }),
-  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
+  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [], plots: [] }),
+  addPlot: (how, outline, planted) => set((s) => ({
+    plots: [...s.plots, { id: Date.now() % 1e9, how, outline, planted, name: s.seedName || "Plants", day: s.day }],
+    showPlots: true,
+  })),
+  removePlot: (id) => set((s) => ({ plots: s.plots.filter((p) => p.id !== id) })),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
@@ -721,6 +735,7 @@ export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant):
   return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
 }
 /** Age at which a plant's first flower opens: until then thirst slows it (stressStep). */
+export interface Plot { id: number; how: "area" | "rows"; outline: [number, number][]; planted: number; name: string; day: number }
 export interface GrewIn { sun: number; water: number; wx: number; wz: number }
 /** Share of its growing time over which the memory catches up with new conditions (time constant). */
 const MEMORY_SPAN = 0.3;
