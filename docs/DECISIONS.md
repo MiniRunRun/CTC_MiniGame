@@ -11,6 +11,17 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Growth memory; environment response is read, not designed
+- Owner: appearance should come from environmental history, not today's conditions; grown stems shouldn't vanish
+  when watering stops nor the structure flip when the wind turns. And Adjust (sun / water preference, wind bend,
+  sun tracking) should be worked out, not set by hand; Try stays.
+- `grewIn` per plant (gardenStore, saved): the sun, water and wind vector it grew under. Set to the conditions it
+  came up in, then eased toward the current ones (time constant 30 % of its growing time) only until it flowers;
+  frozen after. GardenView takes height, thickness, leaf and flower size, counts (vigor) and lean from it; flower
+  opening, leaf droop and curl, head turning and bud drop follow today. Care brushes (care.ts) were already kept.
+- Construct: Adjust is replaced by Traits, a read-only list (Best sun, Sun range, Best water, Water range, Wind
+  bend, Sun tracking) from `derivedResponse`; the saved response is kept in step with the form.
+
 ## 2026-12-11 — Construct is the genotype, the Garden grows the phenotype
 - Owner's research (phenotypic plasticity, phototropism, shade avoidance, turgor, thigmomorphogenesis) splits the
   Construct settings in two. Builds on the entry below (Lean out, care sets reach).

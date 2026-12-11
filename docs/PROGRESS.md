@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-11 — Growth memory; Traits instead of Adjust
+- Garden: `grewIn` growth memory (gardenStore `conditionsAt`, `stressStep`, saved in gardenSave). GardenView shapes
+  the grown form from it and the momentary look from today (see DECISIONS).
+- Construct: Traits (read-only) replaces Adjust; the response follows the form.
+- Checked in own tab: a plant sown at water 63, watered to 70: memory 82 a third of the way, 91 when it flowered;
+  then water 10 and wind 100 for 5 days: still 91 / 29 (its form kept). Traits lists six words, no sliders; garden
+  renders, no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Dry leaves curl, dry plants drop buds
 - Drought curl: a plant short of water rolls its leaf margins in, folds the halves into a V and lets them hang
   (`leafPose.ts dryPose`, LeafSpec `dryCurl` set by GardenView from the look's leaf droop in steps of 0.5, so a kind

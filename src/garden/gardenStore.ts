@@ -186,6 +186,12 @@ interface GardenState {
   /** Regular watering (2026-12-10): each standing plant's steadiness 0 – 1 by id (stressStep). It builds while the
    *  water where it stands stays in its range and is lost when it goes thirsty or too wet. */
   steady: Record<number, number>;
+  /** Growth memory (owner, 2026-12-11: "Environmental History → Accumulated Growth → Current Appearance"): the sun,
+   *  water and wind (as a vector) each plant has grown under, by id (stressStep). It follows the conditions only
+   *  while the plant is still growing (until it flowers), slowly, so its form keeps what it went through: stopping
+   *  the water or turning the wind doesn't undo grown stems and leaves. GardenView shapes height, thickness, sizes,
+   *  counts and lean from it; opening, droop, curl and buds follow the conditions of today. */
+  grewIn: Record<number, GrewIn>;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
@@ -422,6 +428,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   styleSun: true,
   stress: {},
   steady: {},
+  grewIn: {},
   canDie: true,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
@@ -687,7 +694,7 @@ function stepGarden(days: number) {
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
-      set({ stress: st.stress, steady: st.steady });
+      set({ stress: st.stress, steady: st.steady, grewIn: st.grewIn });
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   }
@@ -714,6 +721,17 @@ export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant):
   return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
 }
 /** Age at which a plant's first flower opens: until then thirst slows it (stressStep). */
+export interface GrewIn { sun: number; water: number; wx: number; wz: number }
+/** Share of its growing time over which the memory catches up with new conditions (time constant). */
+const MEMORY_SPAN = 0.3;
+/** Sun, water and wind where a plant stands now, as stressOf reads them. */
+function conditionsAt(s: GardenState, p: GardenPlant): GrewIn {
+  const kind = s.kinds[p.kind];
+  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, rootsOf(kind)) - (waterTakenMap(s).get(p.id) ?? 0);
+  const w = windAt(s.env, s.field, p.x, p.z), a = (w.windDir * Math.PI) / 180;
+  return { sun, water, wx: w.wind * Math.cos(a), wz: w.wind * Math.sin(a) };
+}
 export function growUntil(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = timingOf(s, p);
   return t.germinate + t.vegetative + t.bud;
@@ -1060,13 +1078,14 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
 
 /** One step of `days` (played time, or the days away with `cap`). Returns the new stress map and the plants, with
  *  the ones it killed starting their decline. */
-export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; steady: Record<number, number>; plants: GardenPlant[] } {
+export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; plants: GardenPlant[] } {
   const stress: Record<number, number> = {};
   const steady: Record<number, number> = {};
+  const grewIn: Record<number, GrewIn> = {};
   let plants = s.plants;
   for (const p of s.plants) {
     if (!isAlive(s, p, day) || p.cut !== undefined) continue;
-    const was = s.stress[p.id] ?? 0;
+    const before = s.stress[p.id] ?? 0;
     const { total, causes } = stressOf({ ...s, plants }, p);
     // Too little water slows growth (with or without death): until its first flower opens, a thirsty plant's age
     // runs slower, down to THIRST_SLOW of the pace when as dry as it gets. Done by moving sowDay on, as Prune does.
@@ -1081,14 +1100,22 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     const badWater = causes.some((c) => (c[0] === "Thirsty" || c[0] === "Too wet") && c[1] > 0.02);
     const st = Math.max(0, Math.min(1, (s.steady[p.id] ?? 0) + (badWater ? -days / STEADY_LOSE : days / STEADY_DAYS)));
     if (st > 0) steady[p.id] = st;
+    // Growth memory: starts at the conditions it came up in; moves toward today's only while it grows
+    const was = s.grewIn[p.id];
+    const until = growUntil(s, p);
+    if (!was) grewIn[p.id] = conditionsAt(s, p);
+    else if (day - p.sowDay < until) {
+      const now = conditionsAt(s, p), k = 1 - Math.exp(-days / Math.max(0.5, until * MEMORY_SPAN));
+      grewIn[p.id] = { sun: was.sun + (now.sun - was.sun) * k, water: was.water + (now.water - was.water) * k, wx: was.wx + (now.wx - was.wx) * k, wz: was.wz + (now.wz - was.wz) * k };
+    } else grewIn[p.id] = was;
     let now: number;
-    if (!s.canDie) now = Math.max(0, was - days / MEND_DAYS);
+    if (!s.canDie) now = Math.max(0, before - days / MEND_DAYS);
     else {
       const t = kindInfo(s.kinds[p.kind], s.env).timing;
       const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
       const hardy = 1 - STEADY_HARDY * st; // a steady plant weathers a bad spell longer
-      now = total > 0.05 ? was + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : was - days / MEND_DAYS;
-      now = Math.max(0, Math.min(Math.max(was, cap), now));
+      now = total > 0.05 ? before + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : before - days / MEND_DAYS;
+      now = Math.max(0, Math.min(Math.max(before, cap), now));
     }
     if (now >= 1) {
       // dead of it: its decline begins now (the same as a plant reaching its life)
@@ -1098,5 +1125,5 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     }
     if (now > 0) stress[p.id] = now;
   }
-  return { stress, steady, plants };
+  return { stress, steady, grewIn, plants };
 }

@@ -5,7 +5,7 @@
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch } from "./LookSwitch";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
@@ -14,7 +14,7 @@ import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { BIG_PLANTS, CLASSES, bigCrown, classify } from "../plant/taxonomy";
-import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
+import { derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
 import { RenderSwitch } from "./RenderSwitch";
@@ -415,32 +415,29 @@ const RESP_ROWS: { key: keyof EnvResponse; label: string; step: number; word: (v
 function DataTile({ spec }: { spec: PlantSpec }) {
   const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
   const resp = useMemo(() => responseOf(spec), [spec]);
-  const [open, setOpen] = useState<"adjust" | "try" | null>(null);
-  const setResp = (patch: Partial<EnvResponse>) => usePlant.setState((st) => ({ spec: { ...st.spec, response: { ...responseOf(st.spec), ...patch } } }));
+  const [open, setOpen] = useState<"traits" | "try" | null>(null);
+  // Not designed by hand (owner, 2026-12-11): sun and water preference come from its family, wind bend from its stem,
+  // sun tracking from its kind, all worked out from the form (plant/response.ts derivedResponse) and kept in step
+  // with it. The player reads them (Traits) and tests them (Try).
   const auto = derivedResponse(spec);
   const isAuto = (Object.keys(auto) as (keyof EnvResponse)[]).every((k) => auto[k] === resp[k]);
+  useEffect(() => { if (!isAuto) usePlant.setState((st) => ({ spec: { ...st.spec, response: derivedResponse(st.spec) } })); }, [isAuto]);
   useEffect(() => () => useTryEnv.setState({ on: false }), []);
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
       <b>{matches[0].cls.en}</b>
       <span className="ed-resp-words">{responseWords(resp).map((w) => <span key={w}>{w}</span>)}</span>
       <span className="ed-resp-btns">
-        <button type="button" className={open === "adjust" ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(open === "adjust" ? null : "adjust")}>Adjust</button>
+        <button type="button" className={open === "traits" ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(open === "traits" ? null : "traits")}>Traits</button>
         <button type="button" className={open === "try" ? "ed-resp-btn on" : "ed-resp-btn"}
           onClick={() => { const o = open === "try" ? null : "try"; setOpen(o); useTryEnv.setState({ on: o === "try" }); }}>Try</button>
       </span>
-      {open === "adjust" && (
+      {open === "traits" && (
         <div className="ed-resp">
-          <p>How it takes the garden's sun, water and wind. It grows best near its best sun and water, and less well outside its range.</p>
-          {RESP_ROWS.map((r) => {
-            const [lo, hi] = RESPONSE_RANGES[r.key];
-            const v = resp[r.key];
-            // the word sits in the label (Construct hides slider values)
-            return <Slider key={r.key} label={`${r.label}: ${r.word(v)}`} value={v} min={lo} max={hi} step={r.step} onChange={(x) => setResp({ [r.key]: x })} format={() => r.word(v)} />;
-          })}
-          <div className="ed-ask-row">
-            <button type="button" disabled={isAuto} title="Work it out again from the current form" onClick={() => usePlant.setState((st) => ({ spec: { ...st.spec, response: derivedResponse(st.spec) } }))}>Auto</button>
-          </div>
+          <p>How it takes the garden's sun, water and wind, from its family and its stem. It grows best near its best sun and water, less well outside its range.</p>
+          <dl className="ed-traits">
+            {RESP_ROWS.map((r) => <Fragment key={r.key}><dt>{r.label}</dt><dd>{r.word(resp[r.key])}</dd></Fragment>)}
+          </dl>
         </div>
       )}
       {open === "try" && <TryEnvPanel />}

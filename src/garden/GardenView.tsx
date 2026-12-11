@@ -263,7 +263,19 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const careKey = JSON.stringify(careStep(p.care) ?? null);
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
-  const look = useMemo(() => bloomLook(variedLook(careLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), care, p.rot), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care]);
+  // Growth memory (gardenStore grewIn): the form grown so far follows the conditions it grew under; today's sun and
+  // water still open the flowers, lift or drop the leaves and turn the heads. Steps of 5, so it redraws seldom.
+  const grewKey = useGarden((s) => { const m = s.grewIn[p.id]; return m ? [m.sun, m.water, m.wx, m.wz].map((v) => Math.round(v / 5) * 5).join("|") : ""; });
+  const look = useMemo(() => {
+    const today = lookOf(here, p.rot, { sun: localSun, water: localWater }, resp);
+    let base = today;
+    if (grewKey) {
+      const [sun, water, wx, wz] = grewKey.split("|").map(Number);
+      const g = lookOf({ ...here, sun, water, wind: Math.hypot(wx, wz), windDir: (Math.atan2(wz, wx) * 180) / Math.PI }, p.rot, undefined, resp);
+      base = { ...today, height: g.height, thick: g.thick, leaf: g.leaf, vigor: g.vigor, flower: g.flower, lean: g.lean, leanDir: g.leanDir };
+    }
+    return bloomLook(variedLook(careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot), genes), bloom);
+  }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
