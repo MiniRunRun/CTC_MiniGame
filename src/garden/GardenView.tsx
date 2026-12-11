@@ -252,8 +252,10 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
   const resp = useMemo(() => responseOf(kind), [kind]);
   // The wind where it stands: global plus the Wind Brush (envField.ts windAt, whole numbers).
-  const localWind = useGarden((s) => windAt(s.env, s.field, p.x, p.z).wind);
-  const localWindDir = useGarden((s) => windAt(s.env, s.field, p.x, p.z).windDir);
+  // In steps (wind 10, direction 30°): the sway goes into the plant's materials, so every distinct value is a batch of
+  // its own; exact painted wind gave 73 batches for 96 plants (≈1 300 draw calls, 2026-12-10).
+  const localWind = useGarden((s) => Math.round(windAt(s.env, s.field, p.x, p.z).wind / 10) * 10);
+  const localWindDir = useGarden((s) => (Math.round(windAt(s.env, s.field, p.x, p.z).windDir / 30) * 30) % 360);
   const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
   const windAmt = swayOf(here) * resp.flex;
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: here.windDir }), [kind, windAmt, here.windDir]);

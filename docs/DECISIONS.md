@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Local wind in steps
+**Choice:** each plant's wind (strength and direction from the Wind brush) is rounded to steps of 10 and 30°.
+**Why:** the sway is part of a plant's materials, so exact painted wind gave nearly every plant its own materials and
+broke the garden batching (73 sets for 96 plants, ~1 340 draw calls a frame; owner: "it has got laggy").
+**Alternatives considered:** the wind per copy in the batch (no steps; more work in the shader, later if needed).
+
 ## 2026-12-10 — Regular watering makes a steadier plant
 **Choice:** a per-plant steadiness 0 – 1 (`steady` in the garden store, saved like stress), worked out in
 `stressStep` every quarter day: water in its range (no Thirsty / Too wet) adds 1 per 10 days, a dry or waterlogged

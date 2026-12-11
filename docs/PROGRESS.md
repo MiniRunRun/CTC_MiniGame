@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-10 — Lag: painted wind had broken the garden batching
+- Measured in the owner's garden (96 plants): the simulation is cheap (a quarter-day step 2 ms; stress, steadiness,
+  shading, soil together < 1 ms), but each frame drew ~1 340 times (≈ as before batching) with ~30 ms of JS.
+- Cause: the Wind brush makes the wind differ at every spot, the sway goes into a plant's materials, so 96 plants
+  had 73 different material sets and almost nothing was batched. Fix: local wind in steps of 10 and 30°
+  (GardenView) → 16 sets. Frame time after the fix not measured: the background tab stopped drawing.
+- Also seen, not fixed: ~74 buffer uploads a frame even when nothing changes.
+- Roots and spreading (plant/roots.ts, used in gardenStore) written and type-checked, not committed: waiting on the
+  owner's direction ("set up a system and let it grow" rather than a care game).
+
 ## 2026-12-10 — Regular watering makes a steadier plant
 - Each plant builds a steadiness while its water stays in range (full in 10 days, lost in 7 dry or waterlogged);
   steady plants take stress half as fast and bloom better; Select says "Watered regularly, blooms better"; saved.
