@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Lag: the garden was GPU-bound on triangles
+- Measured in the owner's garden (96 plants, own tab, storage guarded): scripts were not the problem (per-frame
+  callbacks ~1–2 ms, the simulation ~2 ms a quarter day). The GPU took 85–150 ms a frame on an M4 Pro: the scene
+  had 41 million triangles (100 million drawn with the shadow pass). One 6.5 cm part built of 462 pieces was 22 000
+  triangles, copied ~570 times.
+- Fixes: a part built of pieces past its garden budget keeps an even share of them, each a little bigger
+  (plant/build.ts); the garden budget 40 000 → 2 000 triangles a part; Fused detail in the garden 26 → 18; vines'
+  wind in steps like the plants'.
+- After: 15 million triangles, ~660 draw calls (were ~1 500), GPU ~40–50 ms a frame (timings in a background tab are
+  noisy). Side by side the garden looks the same (the pink pixel heads are the owner's own style).
+- Still heavy: the Styled flowers' MeshPhysical materials and their Mix layers (each a second copy of the mesh).
+
 ## 2026-12-10 — Set up, then let it grow; roots and spreading
 - Grow bar: A season / A year / 3 years → Let it grow (40 s, tools faded) → final image: Save image, Grow on, Back
   to setup, Keep. Painted water lasts; the garden waits while the player is away.

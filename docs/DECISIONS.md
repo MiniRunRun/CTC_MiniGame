@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Garden triangle budgets
+**Choice:** in the garden a part built of pieces gets at most 2 000 triangles (was 40 000): first simpler primitives,
+then an even share of the pieces, each up to 1.8 × bigger so they cover the same; Fused parts melt on an 18 grid
+(was 26). The Builder and Lab keep full detail.
+**Why:** owner, 2026-12-10: "it has got laggy". The garden was GPU-bound: 41 million triangles, one small part of 462
+pieces copied ~570 times. Now 15 million.
+**Alternatives considered:** lower resolution (pixel ratio 1 saved only ~25 %); fewer shadow casters (little gain).
+
 ## 2026-12-10 — Set up, then let it grow
 **Choice:** the garden is a system the player sets up and then lets grow, not a care game. A Grow bar (bottom centre,
 `play/GrowRun.tsx`): pick A season / A year / 3 years, Let it grow (40 s, tools faded), it stops on the final image:

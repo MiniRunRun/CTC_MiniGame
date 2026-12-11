@@ -68,7 +68,7 @@ function BreezeDecay() {
 //    grid of at most GARDEN_DETAIL.
 // 2. New plants aren't all built in the frame they're sown (a dab sows several): each waits in BUILD_QUEUE, and one
 //    is let in per frame (two while a long line is waiting, e.g. a garden loading).
-const GARDEN_DETAIL = 26;
+const GARDEN_DETAIL = 18; // 26 → 18 (2026-12-10, lag): a fused part is a few dozen pixels in the garden
 const BUILD_QUEUE: (() => void)[] = [];
 function BuildQueue() {
   useFrame(() => {
@@ -98,7 +98,7 @@ function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
 /** Garden blade mesh detail (rows and columns × this). */
 const GARDEN_BLADE_DETAIL = 0.5;
 /** Most triangles one Pieces part may have in the garden. */
-const GARDEN_PIECE_TRIS = 40_000;
+const GARDEN_PIECE_TRIS = 2_000; // 40 000 → 2 000 (2026-12-10, lag): one part is copied hundreds of times
 function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   let out = parts;
   for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {

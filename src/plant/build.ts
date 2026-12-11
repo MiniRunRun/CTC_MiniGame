@@ -448,6 +448,20 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
   const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute("position").count) / 3;
   const budget = input.spec.budget;
   if (budget) while (level < 2 && pieces.length * tris(tpl) > budget) tpl = template(input.spec.primitive, input.fine, ++level);
+  // Still past it at the simplest primitive (a part of hundreds of pieces, 2026-12-10: 462 spheres, 22 000 triangles
+  // a leaf, ~40 million in the garden): keep an even share of the pieces, each a little bigger so they cover the same.
+  if (budget && pieces.length * tris(tpl) > budget) {
+    const keep = Math.max(1, Math.floor(budget / tris(tpl)));
+    const step = pieces.length / keep;
+    const grow = Math.min(1.8, Math.sqrt(step));
+    const kept: Piece[] = [];
+    for (let i = 0; i < keep; i++) {
+      const q = pieces[Math.floor(i * step)];
+      kept.push({ ...q, dims: q.dims.clone().multiplyScalar(grow) });
+    }
+    pieces.length = 0;
+    pieces.push(...kept);
+  }
   if (input.instanced) return writePiecesInstanced(pieces, tpl, input.axis, lo, span);
   return writePieces(pieces, tpl, along, lo, span);
 }

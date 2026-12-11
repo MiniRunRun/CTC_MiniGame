@@ -295,8 +295,9 @@ function Vine({ v }: { v: GardenVine }) {
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, at[0], at[1])));
   const localWater = useGarden((s) => Math.round(sampleField(s.field.water, at[0], at[1])));
   const resp = useMemo(() => responseOf(v.spec), [v.spec]);
-  const localWind = useGarden((s) => windAt(s.env, s.field, at[0], at[1]).wind);
-  const localWindDir = useGarden((s) => windAt(s.env, s.field, at[0], at[1]).windDir);
+  // in steps, as for plants (GardenView): exact painted wind gives every vine its own materials, outside the batch
+  const localWind = useGarden((s) => Math.round(windAt(s.env, s.field, at[0], at[1]).wind / 10) * 10);
+  const localWindDir = useGarden((s) => (Math.round(windAt(s.env, s.field, at[0], at[1]).windDir / 30) * 30) % 360);
   const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
   const look = useMemo(() => lookOf(here, host?.rot ?? 0, { sun: localSun, water: localWater }, resp), [here, host?.rot, localSun, localWater, resp]);
   // The skeleton grows from the vine's own settings only, so its form stays when Sun / Water change (owner,
