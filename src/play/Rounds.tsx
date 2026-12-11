@@ -11,7 +11,7 @@
 // form, growth memory), 6 Life cycle (flowering, decline, death) — and 7 Visual (the view catches up before the
 // next day). A week is seven such days, never a jump to the end.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { isAlive, isBlooming, sproutDay, useGarden, WILT_FROM, type GardenPlant, type GrewIn } from "../garden/gardenStore";
+import { healthOf, isAlive, isBlooming, sproutDay, useGarden, type Health, type GardenPlant, type GrewIn } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 import type { Environment } from "../plant/environment";
 import { gardenSettled } from "../garden/GardenView";
@@ -75,8 +75,8 @@ function nextDay(): { kind: WeatherKind; k: number; nth: number; of: number } {
 }
 type Weather = ReturnType<typeof nextDay>;
 
-interface Before { plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
-export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stripped: number; stressed: number; weather: { day: number; w: Weather }[] }
+interface Before { plants: GardenPlant[]; field: EnvField; stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; day: number; env: Environment }
+export interface Outcome { from: number; to: number; sprouts: number; blooming: number; bloomingBefore: number; lost: number; broken: number; stripped: number; health: Record<Health, number>; died: Record<string, number>; weather: { day: number; w: Weather }[] }
 interface Round { mode: Mode; step: StepId; stop: boolean; day: number; today?: Weather; before?: Before; outcome?: Outcome }
 
 // kept outside React so the round survives the panels coming and going
@@ -113,26 +113,39 @@ async function showDay(ms: number) {
 function outcomeOf(b: Before, weather: Outcome["weather"]): Outcome {
   const s = useGarden.getState();
   const to = s.day, from = b.day;
-  const byId = new Map(s.plants.map((p) => [p.id, p]));
   const sum = (list: GardenPlant[]) => list.reduce((n, p) => n + (p.broken ?? 0), 0);
   return {
     from, to, weather,
     sprouts: s.plants.filter((p) => { const d = sproutDay(s, p); return d > from && d <= to && isAlive(s, p, to); }).length,
     blooming: s.plants.filter((p) => isBlooming(s, p, to)).length,
     bloomingBefore: b.plants.filter((p) => isBlooming(s, p, from)).length,
-    // alive when the round began, gone now (not pulled by the player: that happens in Care)
-    lost: b.plants.filter((p) => { const q = byId.get(p.id); return isAlive(s, p, from) && q && q.pulled === undefined && !isAlive(s, q, to); }).length,
+    // died this round: killed by conditions (the day it began to wither: see `died` below) or gone with age (not
+    // pulled: that's Care)
+    lost: s.plants.filter((q) => {
+      if (q.pulled !== undefined) return false;
+      if (q.died !== undefined) { const at = q.sowDay + (q.cut ?? 0); return at > from && at <= to; }
+      return isAlive(s, q, from) && !isAlive(s, q, to);
+    }).length,
     broken: Math.max(0, sum(s.plants) - sum(b.plants)),
     // plants that lost a tenth of their leaves or more to the wind this round
     stripped: s.plants.filter((p) => (p.stripped ?? 0) - (b.plants.find((q) => q.id === p.id)?.stripped ?? 0) >= 0.1).length,
-    stressed: s.plants.filter((p) => isAlive(s, p, to) && (s.stress[p.id] ?? 0) >= WILT_FROM).length,
+    // how the standing plants are now (P0.3), and what killed the ones bad conditions killed this round
+    health: s.plants.reduce((h, p) => {
+      if (isAlive(s, p, to) && (p.cut === undefined || p.died !== undefined)) { const k = healthOf(s, p, to); if (k !== "Dead") h[k]++; }
+      return h;
+    }, { Healthy: 0, Stressed: 0, Damaged: 0, Recovering: 0, Dead: 0 } as Record<Health, number>),
+    died: s.plants.reduce((d, p) => {
+      const at = p.died !== undefined ? p.sowDay + (p.cut ?? 0) : NaN;
+      if (at > from && at <= to) d[p.died!] = (d[p.died!] ?? 0) + 1;
+      return d;
+    }, {} as Record<string, number>),
   };
 }
 
 async function grow(step: StepId) {
   const g = useGarden.getState();
   const st = STEPS.find((x) => x.id === step) ?? STEPS[1];
-  const before: Before = { plants: g.plants, field: copyField(g.field), stress: g.stress, steady: g.steady, grewIn: g.grewIn, day: g.day, env: g.env };
+  const before: Before = { plants: g.plants, field: copyField(g.field), stress: g.stress, damage: g.damage, steady: g.steady, grewIn: g.grewIn, day: g.day, env: g.env };
   Object.assign(round, { mode: "grow", step, stop: false, day: g.day, before, outcome: undefined, today: undefined });
   useGarden.setState({ playing: false, selected: [] });
   changed();
@@ -168,7 +181,7 @@ function care() {
 function undoRound() {
   const b = round.before;
   if (!b) return;
-  useGarden.setState({ plants: b.plants, field: copyField(b.field), stress: b.stress, steady: b.steady, grewIn: b.grewIn, day: b.day, env: b.env, selected: [] });
+  useGarden.setState({ plants: b.plants, field: copyField(b.field), stress: b.stress, damage: b.damage, steady: b.steady, grewIn: b.grewIn, day: b.day, env: b.env, selected: [] });
   round.before = undefined;
   round.outcome = undefined;
   care();
@@ -258,10 +271,16 @@ function Summary({ o }: { o: Outcome }) {
       <span className="pl-grow-note">Day {Math.floor(o.from)} → {Math.floor(o.to)} ({days} {days === 1 ? "day" : "days"})</span>
       <span className="pl-stat"><b>+{o.sprouts}</b> New sprouts</span>
       <span className="pl-stat"><b>{o.blooming}</b> Blooming{bloomDelta ? ` (${bloomDelta > 0 ? "+" : ""}${bloomDelta})` : ""}</span>
-      <span className={o.lost ? "pl-stat bad" : "pl-stat"}><b>−{o.lost}</b> Plant loss</span>
+      <span className={o.lost ? "pl-stat bad" : "pl-stat"} title={Object.entries(o.died).map(([c, n]) => `${c}: ${n}`).join("\n") || undefined}>
+        <b>−{o.lost}</b> Plant loss{Object.keys(o.died).length ? ` (${Object.entries(o.died).map(([c, n]) => `${c.toLowerCase()} ${n}`).join(", ")})` : ""}
+      </span>
       {o.broken > 0 && <span className="pl-stat bad"><b>{o.broken}</b> Branches broken</span>}
       {o.stripped > 0 && <span className="pl-stat bad"><b>{o.stripped}</b> Lost leaves</span>}
-      {o.stressed > 0 && <span className="pl-stat bad"><b>{o.stressed}</b> Struggling</span>}
+      <span className="pl-stat pl-health-row">
+        {(["Healthy", "Recovering", "Stressed", "Damaged"] as const).map((k) => (
+          <i key={k} className={`h-${k.toLowerCase()}`}>{o.health[k]} {k}</i>
+        ))}
+      </span>
       <span className="pl-stat weather" title={o.weather.map((x) => `Day ${x.day}: ${x.w.kind.label}${x.w.kind !== MILD ? ` (${strength(x.w.k)})` : ""}`).join("\n")}>
         {spells.length ? spells.map((e) => `${e.w.kind.icon} ${strength(e.w.k)} ${e.w.kind.label.toLowerCase()}${e.n > 1 ? ` (${e.n} days)` : ""}`).join(" · ") : "⛅ Mild weather"}
       </span>

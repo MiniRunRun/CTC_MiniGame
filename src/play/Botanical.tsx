@@ -11,7 +11,7 @@ import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
-import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { growUntil, healthOf, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField, sampleField, windAt } from "../garden/envField";
 import { GROUND_HALF } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
@@ -572,7 +572,12 @@ function PlantHealth({ p }: { p: GardenPlant }) {
   const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
   const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
   const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
-  const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
+  // P0.3: Healthy → Stressed → Damaged → Dead, or Recovering
+  const health = useGarden((s) => healthOf(s, p, s.day));
+  const damage = useGarden((s) => Math.round((s.damage[p.id] ?? 0) * 10) * 10);
+  const state = health === "Dead" ? `Dead${p.died ? ` (${p.died.toLowerCase()})` : ""}` : dying ? "Fading with age"
+    : health === "Damaged" ? `Damaged ${damage}%` : health === "Recovering" ? `Recovering · ${damage}% damage left`
+    : health === "Stressed" ? "Stressed" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
   const steady = useGarden((s) => (s.steady[p.id] ?? 0) >= 0.5);
   const sharing = useGarden((s) => (waterTakenMap(s).get(p.id) ?? 0) >= 8);
   return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{sharing ? " · Sharing water with neighbours" : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
@@ -589,7 +594,7 @@ function ScenePanel() {
       <h2>Scene</h2>
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
-      <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
+      <p>{canDie ? "Plants in bad conditions get stressed, then damaged; the longer and worse it is, the likelier they die, as their kind and their own hardiness allow. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
       <Choice label="Styling shows" value={styleSun && bloomOnly ? "sun" : bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v !== "always", styleSun: v === "sun" })}
         options={[{ value: "sun", label: "With sun" }, { value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
       <p>{styleSun && bloomOnly ? "Plants start plain. Sun brings out their Styling, flower first, then leaves and stem: half sun gives styled flowers on a plain plant, full sun the whole look. Still by life stage." : bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Survival & Damage: Healthy, Stressed, Damaged, Recovering, Dead
+- gardenStore: `damage` map, `healthOf`, `hardinessOf`, `GardenPlant.died`; stressStep builds and mends damage and
+  rolls death (DAMAGE_FROM 0.6, DAMAGE_DAYS 10, HEAL_DAYS 25, DIE_RISK 0.3). Saved with the garden; Undo round puts
+  it back.
+- GardenView: damage keeps the wilt while a plant recovers. Select (PlantHealth) shows the state with damage %.
+  Observe: counts of Healthy / Recovering / Stressed / Damaged, and Plant loss with its causes.
+- Checked in own tab (20 plants, water 45 → 0): Stressed by day 8, Damaged from ~16, all dead by 24 if it stays dry;
+  16 dry days then water: 4 dead at once, 15 Recovering, 14 Healthy after 30 days (6 lost in all); 20 dry days: all
+  dead; a week round after a drought read "−9 Plant loss (thirsty 9)"; no console errors. Not looked at on screen.
+
 ## 2026-12-11 — Strong wind blows leaves off
 - gardenStore stressStep: once a day, wind past what a plant bears (Windswept > 0.3) strips leaves
   (`stripped`, STRIP_DAY 0.25 at worst, ×0.6–1.3 by stiffness, at most STRIP_MOST 0.7); calm days grow them back

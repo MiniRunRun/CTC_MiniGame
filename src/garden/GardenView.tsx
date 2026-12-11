@@ -293,7 +293,12 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
-  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
+  // Survival & Damage (P0.3): a damaged plant still looks hurt while it recovers (its damage as wilt), in steps of 0.1
+  const stress = useGarden((s) => {
+    const dmg = s.damage[p.id] ?? 0;
+    const v = Math.max(s.stress[p.id] ?? 0, dmg >= 0.05 ? WILT_FROM + 0.6 * dmg : 0);
+    return v < WILT_FROM ? 0 : Math.round(v * 10) / 10;
+  });
   // leaves blown off, in steps of 0.1 so it redraws seldom
   const stripped = Math.round((p.stripped ?? 0) * 10) / 10;
   const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken, stripped }), [look, p.pruned, stress, p.broken, stripped]);

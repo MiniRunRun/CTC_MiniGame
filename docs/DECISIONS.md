@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Survival & Damage: health states and a chance of death
+- Owner's P0.3: Healthy → Stressed → Damaged → Dead, plus Recovering; death from stress, duration, tolerance and
+  chance (the log's "environment changes form but doesn't kill" was out of date: stress at 1 already killed, surely).
+- Now stress (0 – 1) no longer kills by itself; `damage` (gardenStore, saved) builds while stress is past 0.6 and
+  conditions are still bad, mends once fixed; death is a daily chance DIE_RISK × damage² (× 0.15 once fixed) ÷
+  hardiness, certain at damage 1. `GardenPlant.died` keeps the cause that did the damage.
+- Tuned so a 16-day drought from water 45 to 0 killed about a third and the rest recovered; 20 days killed all.
+
 ## 2026-12-11 — Weather as spells with strength, length and frequency
 - Owner's P0.2: Heatwave, Drought, Heavy rain, Strong wind, Cloudy days, Gentle rain, each with random strength,
   duration and frequency; plants answer by their own tolerance.

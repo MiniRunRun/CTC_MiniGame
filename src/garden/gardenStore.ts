@@ -37,6 +37,8 @@ export interface GardenPlant {
   cleared?: number;
   /** It has dropped its seed (self-sowing, care as the picture, layer 2), so it does it only once. */
   sowed?: boolean;
+  /** What killed it, when bad conditions did (P0.3 Survival & Damage): its worst stress cause that day. */
+  died?: StressCause;
   /** Times it was cut back with Prune (Ecosystem design §7, 2026-12-10): each makes it bushier and a little lower. */
   pruned?: number;
   /** Branches snapped off by strong wind (2026-12-11, irreversible): they don't grow back. */
@@ -188,6 +190,9 @@ interface GardenState {
   /** Survival (Ecosystem design §4, 2026-12-10): each standing plant's stress 0 – 1 by id (stressStep). Kept apart
    *  from the plants so a small change doesn't redraw them. */
   stress: Record<number, number>;
+  /** Damage 损伤 (owner's P0.3, 2026-12-11): each standing plant's harm 0 – 1 by id. It builds while stress stays past
+   *  DAMAGE_FROM and mends slowly once conditions are good; the more of it, the likelier the plant dies each day. */
+  damage: Record<number, number>;
   /** Regular watering (2026-12-10): each standing plant's steadiness 0 – 1 by id (stressStep). It builds while the
    *  water where it stands stays in its range and is lost when it goes thirsty or too wet. */
   steady: Record<number, number>;
@@ -441,6 +446,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   bloomOnly: true,
   styleSun: true,
   stress: {},
+  damage: {},
   steady: {},
   grewIn: {},
   plots: [],
@@ -716,7 +722,7 @@ function stepGarden(days: number) {
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
-      set({ stress: st.stress, steady: st.steady, grewIn: st.grewIn });
+      set({ stress: st.stress, damage: st.damage, steady: st.steady, grewIn: st.grewIn });
     }
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   }
@@ -1087,6 +1093,28 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
 // DIE_DAYS of one full problem and it dies; several add up — and good ones take it away in about half that. It wilts
 // from WILT_FROM, flowers less from 0.6, and at 1 its decline begins (cut), then litter and rot as for any plant.
 export const DIE_DAYS = 14;
+// Survival & Damage (owner's P0.3, 2026-12-11): Healthy → Stressed → Damaged → Dead, and Recovering for a plant
+// not yet dead whose conditions came good. Stress (0 – 1) follows the conditions; past DAMAGE_FROM it does damage
+// (0 – 1), about DAMAGE_DAYS of the worst stress to full damage. Death is a chance each day that grows with damage
+// (DIE_RISK × damage², much less once the stress is gone), and certain at full damage; so it comes from how bad it
+// is, for how long, how much the kind bears (its needs, in stressOf) and its own hardiness (per plant, 0.8 – 1.2,
+// more when watered regularly), and chance. Damage mends in about HEAL_DAYS of good conditions.
+export const DAMAGE_FROM = 0.6;
+const DAMAGE_DAYS = 10, HEAL_DAYS = 25, DIE_RISK = 0.3;
+/** A plant's own hardiness 0.8 – 1.2 (from its id, so it stays the same). */
+/** The cause that last did a plant damage (so a death after the stress eased still names it). */
+const hurtBy = new Map<number, StressCause>();
+export const hardinessOf = (p: GardenPlant) => 0.8 + 0.4 * (((Math.sin(p.id * 12.9898) * 43758.5453) % 1 + 1) % 1);
+export type Health = "Healthy" | "Stressed" | "Damaged" | "Recovering" | "Dead";
+/** Its state on `day` (P0.3). Dead: killed by bad conditions (it lies withering, then as litter). */
+export function healthOf(s: Pick<GardenState, "kinds" | "env" | "stress" | "damage" | "plants" | "field" | "day">, p: GardenPlant, day: number): Health {
+  if (p.died !== undefined && day >= p.sowDay + (p.cut ?? Infinity)) return "Dead";
+  const st = s.stress[p.id] ?? 0, dmg = s.damage[p.id] ?? 0;
+  // conditions fixed: it is on the mend even while the wilt (stress) still eases
+  if (dmg >= 0.05 && st >= WILT_FROM && stressOf(s, p).total <= 0.05) return "Recovering";
+  if (st >= WILT_FROM) return dmg >= 0.25 ? "Damaged" : "Stressed";
+  return dmg >= 0.05 ? "Recovering" : "Healthy";
+}
 const MEND_DAYS = 7;
 export const WILT_FROM = 0.3;
 /** Days of water in its range for a plant to grow fully steady; a dry or waterlogged spell takes it in STEADY_LOSE. */
@@ -1130,8 +1158,9 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
 
 /** One step of `days` (played time, or the days away with `cap`). Returns the new stress map and the plants, with
  *  the ones it killed starting their decline. */
-export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; plants: GardenPlant[] } {
+export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; plants: GardenPlant[] } {
   const stress: Record<number, number> = {};
+  const damage: Record<number, number> = {};
   const steady: Record<number, number> = {};
   const grewIn: Record<number, GrewIn> = {};
   let plants = s.plants;
@@ -1192,21 +1221,37 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
       }
     }
     let now: number;
-    if (!s.canDie) now = Math.max(0, before - days / MEND_DAYS);
+    let dmg = s.damage[p.id] ?? 0;
+    if (!s.canDie) { now = Math.max(0, before - days / MEND_DAYS); dmg = Math.max(0, dmg - days / HEAL_DAYS); }
     else {
       const t = kindInfo(s.kinds[p.kind], s.env).timing;
       const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
       const hardy = 1 - STEADY_HARDY * st; // a steady plant weathers a bad spell longer
       now = total > 0.05 ? before + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : before - days / MEND_DAYS;
-      now = Math.max(0, Math.min(Math.max(before, cap), now));
-    }
-    if (now >= 1) {
-      // dead of it: its decline begins now (the same as a plant reaching its life)
-      const age = day - p.sowDay;
-      plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
-      continue;
+      now = Math.max(0, Math.min(1, Math.max(before, cap), now));
+      // Damage: built by stress past DAMAGE_FROM, mended once it is gone; its own hardiness and steadiness slow it
+      const tough = hardinessOf(p) * (1 + 0.3 * st);
+      // only while conditions are still bad: once fixed, the stress falls and no more harm is done
+      const bad = total > 0.05;
+      if (bad && now >= DAMAGE_FROM) {
+        dmg += ((now - DAMAGE_FROM) / (1 - DAMAGE_FROM)) * young * (days / DAMAGE_DAYS) / tough;
+        const worst = causes.slice().sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (worst) hurtBy.set(p.id, worst);
+      }
+      else if (!bad || now < WILT_FROM) dmg -= (days / HEAL_DAYS) * tough;
+      dmg = Math.max(0, Math.min(1, dmg));
+      // Death: a chance each day, growing with the damage (a fifth of it once the stress has eased); sure at full
+      const risk = dmg >= 1 ? 1 : 1 - (1 - (DIE_RISK * dmg * dmg * (bad && now >= WILT_FROM ? 1 : 0.15)) / tough) ** days;
+      if (dmg > 0 && Math.random() < risk) {
+        // dead of it: its decline begins now (withering, then litter), and it remembers why
+        const age = day - p.sowDay;
+        const died = hurtBy.get(p.id) ?? causes.slice().sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Thirsty";
+        plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age, died } : q));
+        continue;
+      }
     }
     if (now > 0) stress[p.id] = now;
+    if (dmg > 0.001) damage[p.id] = dmg;
   }
-  return { stress, steady, grewIn, plants };
+  return { stress, damage, steady, grewIn, plants };
 }

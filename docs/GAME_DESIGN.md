@@ -289,6 +289,15 @@ A gardener comes back now and then, looks at what changed and decides how to car
 
   What it does depends on each plant's own tolerance (its needs): Scorched counts only from 15 below the most sun it
   bears; heavy rain drowns the ones that want it dry; wind snaps stiff stems and spares flexible ones, and blows leaves off (up to 70 %), which grow back over weeks.
+- **Survival & Damage** (owner's P0.3, 2026-12-11): **Healthy → Stressed → Damaged → Dead**, and **Recovering**
+  for a plant not yet dead whose conditions came good. Stress follows the conditions against the kind's own needs
+  (too dark, thirsty, too wet, hungry, crowded, windswept, scorched); past 0.6 it does damage (about 10 days of the
+  worst to full); death is a chance each day that grows with damage (much smaller once the conditions are fixed),
+  and certain at full damage. So death depends on how bad, how long, the kind's tolerance, each plant's own
+  hardiness (0.8 – 1.2; regular watering adds up to 30 %) and chance. Damage mends in about 25 good days; a damaged
+  plant still looks wilted while it recovers. Select shows the state ("Damaged 60%", "Recovering · 30% damage
+  left", "Dead (thirsty)"); Observe counts Healthy / Recovering / Stressed / Damaged and names what killed the lost.
+  Plants can die (Scene) Off: no damage, no death.
 - **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
   the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
 - Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life

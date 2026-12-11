@@ -1065,3 +1065,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-gallery-big { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; border: 0; padding: 32px; background: rgba(255,255,255,.94); cursor: zoom-out; }
 .pl-gallery-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 .pl-screen.gallery .pl-pill.back { position: fixed; }
+/* Observe: how the standing plants are (P0.3) */
+.pl-health-row { display: inline-flex; gap: 8px; }
+.pl-health-row i { font-style: normal; }
+.pl-health-row i::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: currentColor; }
+.pl-health-row .h-healthy::before { background: #3aa35c; }
+.pl-health-row .h-recovering::before { background: #8fc46a; }
+.pl-health-row .h-stressed::before { background: #e0a22a; }
+.pl-health-row .h-damaged::before { background: #b5402a; }
