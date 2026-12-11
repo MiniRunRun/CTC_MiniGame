@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-11 — Draw and Area / Rows did nothing in an open page
+- Owner: Shape → Draw from a shape did nothing, and drawn Rows / Area planted nothing. Their open page had hot-loaded
+  a half-written GardenView (planRows without the spacingOf import), so every pointer-up threw before endDraw.
+  A reload fixes it; the code itself was already right.
+- The pointer-up handler now ends a Draw stroke first, then plants Area / Rows, so an error there can't keep Draw open.
+- Checked in a fresh own tab through R3F's own event handlers (synthetic DOM events land at half the offset in a
+  background tab): Area planted 22, Rows 32 with the preview shown, then Draw made a tube; no console errors.
+
 ## 2026-12-11 — Plant by Area and Rows
 - New `src/garden/plantPlan.ts`: `inside` (even-odd), `areaPoints` (staggered rows, seeded jitter), `rowPoints`
   (rows along the long side, centred).

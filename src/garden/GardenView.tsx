@@ -583,13 +583,15 @@ function Bed() {
   useEffect(() => {
     const up = () => {
       painting.current = null;
+      // the Draw stroke ends first, whatever happens below (2026-12-11: an error in the Area / Rows planting after
+      // it left every Draw stroke open, so no tube was ever made)
+      if (useGarden.getState().drawing) useGarden.getState().endDraw();
       const pl = plan.current;
       if (pl) {
         plan.current = null;
         redrawPlan((n) => n + 1);
         useGarden.getState().plantPoints(planRows(pl));
       }
-      if (useGarden.getState().drawing) useGarden.getState().endDraw();
     };
     window.addEventListener("pointerup", up);
     return () => window.removeEventListener("pointerup", up);
