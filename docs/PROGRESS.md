@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-11 — Turn-based ecosystem (Care → Grow → Observe) and a Gallery
+- `src/play/Rounds.tsx` (new): the round loop and its bottom bar (mode strip Care / Grow / Observe; steps; Grow;
+  Stop; the Observe summary with Care →, Save to Gallery, Undo round). Weather table and the daily order there.
+- `gardenStore`: `isBlooming`, `sproutDay` for the summary.
+- `src/garden/gallery.ts` + `src/play/Gallery.tsx` (new): Save to Gallery, the Gallery screen (playStore screen
+  "gallery"; "Gallery →" pill in the garden, "← Garden" back).
+- Botanical: RoundBar replaces GrowBar; tools away in Grow and Observe; Time side panel removed;
+  `GrowRun.tsx` deleted; new garden tip.
+- Checked in own tab: the bar reads Care / steps / Grow / Save; a week round hid the tools, showed "Day 1 · 1 of 7 ·
+  ☀ Heat", ended on Observe "Day 0 → 7 … ☁ Overcast · ☀ Heat" with the player's env restored; Undo round put day
+  0 back; a week near flowering gave "2 Blooming (+2)"; Save to Gallery → the Gallery page showed the picture
+  (Day 30 · 12 plants); no console errors. In a background tab a week took ~17 s (frames are throttled there; the
+  aim is ~5 s); not looked at on screen.
+
 ## 2026-12-11 — Crowding, soil and care are irreversible too
 - `gardenStore formUnder` takes the plant's crowding, the soil at its foot and its care on top of the remembered
   conditions; the grown form (h / v / l / t) grows toward it at the memory's pace and never back (was a plain max of

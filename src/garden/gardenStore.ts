@@ -808,6 +808,16 @@ export function lapsePace(s: Pick<GardenState, "kinds" | "env" | "plants">, span
   const share = nL && nD ? living : nL ? 1 : 0;
   return alive.map((on) => size / ((on ? share / nL : (1 - share) / nD) * seconds));
 }
+/** In flower on `day`: alive, grown, and not yet past its life. */
+export function isBlooming(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  if (!isAlive(s, p, day)) return false;
+  const age = day - p.sowDay;
+  return age >= growUntil(s, p) && age < (p.cut ?? timingOf(s, p).life);
+}
+/** Day it comes up out of the ground. */
+export function sproutDay(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
+  return s.kinds[p.kind] ? p.sowDay + timingOf(s, p).germinate : Infinity;
+}
 /** Sown by `day` and not gone yet. */
 export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   return day >= p.sowDay && day < endOf(s, p) && !!s.kinds[p.kind];

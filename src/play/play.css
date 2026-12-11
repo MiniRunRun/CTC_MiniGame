@@ -1037,3 +1037,31 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-weather .pl-float { top: auto; margin-top: 6px; position: relative; right: 0; width: 260px; margin-left: auto; }
 .pl-plot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs); }
 .pl-plot-list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+/* Turn-based ecosystem (2026-12-11, Rounds.tsx): Care / Grow / Observe in the bottom bar */
+.pl-modes { display: flex; gap: 2px; padding: 0 6px 0 4px; }
+.pl-modes i { font-style: normal; font-size: var(--fs); padding: 4px 8px; border-radius: 999px; opacity: .4; }
+.pl-modes i.on { opacity: 1; background: var(--picked); font-weight: 600; }
+.pl-weather-now { padding: 0 8px; }
+.pl-weather-now.event { font-weight: 600; }
+.pl-observe { flex-wrap: wrap; justify-content: center; white-space: normal; max-width: min(92vw, 980px); border-radius: 18px; }
+.pl-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.pl-stat b { font-variant-numeric: tabular-nums; margin-right: 3px; }
+.pl-stat.bad b { color: #b5402a; }
+.pl-stat.weather { opacity: .8; }
+.pl-screen.garden .pl-pill.gallery { position: absolute; right: var(--m); bottom: var(--above-bar); }
+/* Observe: the view can still be turned, the tools stay away */
+/* Gallery screen */
+.pl-screen.gallery { position: fixed; inset: 0; overflow: auto; background: var(--bg, #fff); padding: 48px 32px 96px; }
+.pl-gallery-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
+.pl-gallery-head h1 { margin: 0; font-size: 28px; font-weight: 600; }
+.pl-gallery-head span, .pl-gallery-empty { opacity: .6; }
+.pl-gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.pl-gallery-pic { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.pl-gallery-pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.pl-gallery-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--fs); }
+.pl-gallery-meta button { border: 0; background: none; font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
+.pl-gallery-meta button:hover { background: var(--picked); }
+.pl-gallery-big { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; border: 0; padding: 32px; background: rgba(255,255,255,.94); cursor: zoom-out; }
+.pl-gallery-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+.pl-screen.gallery .pl-pill.back { position: fixed; }

@@ -258,22 +258,28 @@ to see all of it.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
-## Set up, then let it grow / 设置，然后放手 (owner, 2026-12-10)
+## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11; replaces "Set up, then let it grow")
 
-The owner: the player should set up a system and then let the flowers grow freely, to see what the final image
-looks like; it had become too much like a game. So the garden is not a care game:
-- **Set up:** sow the flowers, shape the ground (Sun, Water, Feed, Wind brushes, channels), add shapes and vines.
-  These are lasting conditions: painted water no longer dries or gets drunk away, only runs along channels.
-- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden is calculated ahead, without
-  drawing each day, and a keyframe is taken at even steps (12 / 18 / 24 frames) with the view held still; a bar shows
-  how far it is. Cancel at any time (back to setup). Then the keyframes play as a time-lapse, each fading into the
-  next (0.55 s a frame), ending on the live garden. Skip jumps to the end. (2026-12-10: drawing it live ran at 3–4
-  frames a second.)
-- **The image:** it stops on the final picture: Save image (PNG), Replay, Grow on (another span from there), Back to
-  setup (the garden exactly as set up, to change it and try again), or Keep.
-- The garden doesn't grow while the player is away (it used to run in real time and add the days away).
-- What stays is the system: shading, crowding, soil used and given back, stress and death, steadiness, roots,
-  spreading, variation and bloom quality. They make one setup grow into its own picture.
+A gardener comes back now and then, looks at what changed and decides how to care next. Three pages: **Construct**
+(make a kind) → **Garden** (the Care → Grow → Observe loop, one canvas) → **Gallery** (saved pictures).
+- **Care** (time stands still): every tool — Plant, Thin, Prune, Select, Clean, Sun, Water, Feed, Wind, Shape, Fill.
+  Nothing dies while the player plans. Pick a step and press Grow.
+- **Grow** (time runs): the tools are put away. Time steps: **Next day / Next week** (default) **/ Next month /
+  Continuous** (on until Stop). The bar shows the day, the day's weather and how far the step is.
+- **Observe** (time stands still): the round's summary — Day from → to, New sprouts, Blooming (and the change),
+  Plant loss, Branches broken, the weather it had — then **Care →** for the next round, **Save to Gallery** or
+  **Undo round** (the garden as it was before the round).
+- **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
+  crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
+  decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so
+  weather, growth history and care all stay in the plants.
+- **Weather** (chance, in Grow only, never while the player works): one event a day on top of the player's own
+  sun / water / wind, which come back after the round — Mild 45 %, Rain 20 % (water +30, sun −15), Overcast 13 %
+  (sun −30), Heat 12 % (sun +30, water −25), Strong wind 10 % (wind ≥ 85). The player can't know the outcome ahead.
+- **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
+  the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
+- Gone with this: Let it grow (season / year / 3 years time-lapse) and the Time panel (Play / Speed / whole-life
+  time-lapse); Continuous takes their place. The bottom timeline stays for looking back.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 

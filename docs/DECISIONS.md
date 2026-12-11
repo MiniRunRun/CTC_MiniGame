@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Turn-based ecosystem: Care, Grow, Observe
+- Owner's pasted design: instead of everything running at once, a loop on one Garden canvas — Care (tools, time
+  paused) → Grow (tools away, time runs a chosen step with weather) → Observe (time paused, summary) → Care.
+- Time steps Next day / Next week (default) / Next month / Continuous; each round runs day by day in a fixed order
+  (weather first, then gardenStore's day, then the view catches up), never a jump.
+- Weather is chance only in Grow, as a day's change on top of the player's settings, restored after the round.
+- Pages are Construct, Garden, Gallery (new: saved pictures in localStorage, newest first, ≤ 24).
+- Replaces Let it grow and the Time panel (GrowRun.tsx removed); Observe keeps "Undo round" in place of Back to setup.
+
 ## 2026-12-11 — Reversible vs irreversible change
 - Owner: grown branches, stem curvature, leaves formed, snapped branches and death stay; leaf posture, sway, petal
   opening, drought droop and passing color changes come and go.

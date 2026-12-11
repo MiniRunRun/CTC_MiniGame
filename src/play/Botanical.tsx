@@ -11,7 +11,7 @@ import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import { TickTimeline } from "./Construct";
 import { setSeedlingOnly, useReveal } from "./reveal";
 import GardenView from "../garden/GardenView";
-import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField, sampleField, windAt } from "../garden/envField";
 import { GROUND_HALF } from "../garden/gardenStore";
 import { CLASS_BY_ID } from "../plant/taxonomy";
@@ -25,7 +25,7 @@ import { PROP_TYPES } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
-import { GrowBar, useGrowing } from "./GrowRun";
+import { RoundBar, useToolsAway } from "./Rounds";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -746,78 +746,7 @@ function LightPanel() {
   );
 }
 
-/** Time 时间 (owner, 2026-12-09: "the user chooses when the timeline plays and adjusts its speed"; it took Filter's
- *  place on the right): Play / Pause and how fast garden time runs while playing, from real time up to a month a
- *  second. The timeline itself never starts by itself. */
-// Speed slider (owner, 2026-12-09: "make speed a slider"): log scale from real time to a month a second, so
-// each step of the slider multiplies the speed by the same amount. The far left snaps to exactly real time.
-const LOG_MIN = Math.log10(REAL_SPEED), LOG_MAX = Math.log10(30);
-const speedText = (v: number) => {
-  if (v <= REAL_SPEED * 1.001) return "Real time";
-  const perSec = [[30, "month"], [7, "week"], [1, "day"], [1 / 24, "hour"], [1 / 1440, "min"]] as const;
-  for (const [d, unit] of perSec) if (v >= d * 0.999) return `${+(v / d).toFixed(v / d < 10 ? 1 : 0)} ${unit}/s`;
-  return `${+(v * 86_400).toFixed(1)} s/s`;
-};
-/** Time-lapse 一生 (owner, 2026-12-09): back to the first sowing, then the plants' whole lives in LAPSE_SECONDS;
- *  it stops at the end and the speed goes back to what it was. Pause, a speed change or moving the timeline ends it.
- *  Paced so the living time takes 90 % of it and the dying goes by quickly (gardenStore lapsePace). */
-const LAPSE_SECONDS = 30;
-const lapse = { from: 0, to: 0, speed: 0, on: false, pace: [] as number[] };
-function TimeLapse() {
-  const day = useGarden((s) => s.day);
-  const playing = useGarden((s) => s.playing);
-  const [on, setOn] = useState(lapse.on);
-  useEffect(() => {
-    if (!lapse.on) return;
-    const end = () => { lapse.on = false; setOn(false); };
-    if (day >= lapse.to) { useGarden.setState({ playing: false, speed: lapse.speed }); end(); }
-    else if (!playing) { useGarden.setState({ speed: lapse.speed }); end(); }
-    else {
-      const i = Math.min(lapse.pace.length - 1, Math.max(0, Math.floor(((day - lapse.from) / (lapse.to - lapse.from)) * lapse.pace.length)));
-      const v = lapse.pace[i];
-      if (v && Math.abs(v - useGarden.getState().speed) > 1e-9) useGarden.setState({ speed: v });
-    }
-  }, [day, playing]);
-  const start = () => {
-    const g = useGarden.getState();
-    const span = lifeSpan(g);
-    if (!span) return;
-    if (!lapse.on) lapse.speed = g.speed;
-    lapse.from = span.from;
-    lapse.to = span.to;
-    lapse.pace = lapsePace(g, span, LAPSE_SECONDS).map((v) => Math.max(REAL_SPEED, v));
-    lapse.on = true;
-    setOn(true);
-    g.setDay(span.from);
-    useGarden.setState({ speed: lapse.pace[0], playing: true });
-  };
-  const has = useGarden((s) => s.plants.length > 0);
-  return (
-    <button type="button" className={on ? "pl-lapse on" : "pl-lapse"} disabled={!has} onClick={start}
-      title={`Play the plants' whole lives, from the first sowing, in ${LAPSE_SECONDS} s`}>
-      {on ? `Time-lapse · ${Math.max(0, Math.round(lapse.to - day))} days to go` : "▶ Time-lapse: their whole life"}
-    </button>
-  );
-}
-
-function TimePanel() {
-  const playing = useGarden((s) => s.playing);
-  const speed = useGarden((s) => s.speed);
-  const { setPlaying, setSpeed } = useGarden.getState();
-  const pos = Math.min(LOG_MAX, Math.max(LOG_MIN, Math.log10(speed)));
-  return (
-    <div className="pl-editor">
-      <h2>Time</h2>
-      <TimeLapse />
-      <Choice label="Timeline" value={playing ? "play" : "pause"} onChange={(v) => setPlaying(v === "play")}
-        options={[{ value: "pause", label: "❚❚ Pause" }, { value: "play", label: "▶ Play" }]} />
-      <Slider label="Speed" value={pos} min={LOG_MIN} max={LOG_MAX} step={(LOG_MAX - LOG_MIN) / 200}
-        format={(p) => speedText(10 ** p)} onChange={(p) => { lapse.on = false; setSpeed(p <= LOG_MIN + 1e-6 ? REAL_SPEED : 10 ** p); }} />
-    </div>
-  );
-}
-
-type Side = "species" | "scene" | "light" | "time";
+type Side = "species" | "scene" | "light";
 
 /** Bottom timeline: the garden's days; drag or scroll to skip ahead or go back. It stays where it is put: no
  *  playing on by itself (owner, 2026-12-09). */
@@ -857,13 +786,12 @@ export function Botanical() {
     { id: "species" as const, label: "Species" },
     { id: "scene" as const, label: "Scene" },
     { id: "light" as const, label: "Light" },
-    { id: "time" as const, label: "Time" },
   ], []);
   // White background, day light at any hour (owner, 2026-12-09): the real-time sun and dark night are off for now
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
-  // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
-  const growing = useGrowing();
+  // Turn-based ecosystem (Rounds.tsx): Care has the tools; in Grow and Observe they wait
+  const growing = useToolsAway();
   return (
     <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
@@ -894,7 +822,6 @@ export function Botanical() {
               {side === "species" && <SpeciesPanel />}
               {side === "light" && <LightPanel />}
               {side === "scene" && <ScenePanel />}
-              {side === "time" && <TimePanel />}
             </div>
           )}
           {tool === "select" && <Inspector />}
@@ -908,9 +835,10 @@ export function Botanical() {
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
-        <GrowBar onStart={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
+        <RoundBar onGrow={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
-        <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then pick a span and Let it grow, and see the picture it makes." />
+        <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
+        <Tip id="garden" text="Care: sow your flowers and shape their sun, water and soil while time stands still. Then pick a step and Grow: nature takes over, weather and all. Observe what changed, and care again." />
       </div>
       <GardenTimeline />
     </div>

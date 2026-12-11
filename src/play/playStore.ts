@@ -7,7 +7,7 @@ import { usePlant } from "../state/store";
 import { withResponse } from "../plant/response";
 import STARTERS from "./starters.json";
 
-export type Screen = "title" | "construct" | "edit" | "garden";
+export type Screen = "title" | "construct" | "edit" | "garden" | "gallery";
 
 export interface Flower {
   id: string;
