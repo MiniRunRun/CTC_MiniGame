@@ -17,6 +17,7 @@ import { CLASSES, classify } from "../plant/taxonomy";
 import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
+import { RenderSwitch } from "./RenderSwitch";
 import SimpleStyle from "./SimpleStyle";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
@@ -875,9 +876,9 @@ export function FlowerEditor() {
         <div className="ed-head">Styling</div>
         <div className="ed-body ed-style">
           <div className="ed-style-scroll">
-          {/* Styling in four modules (owner, 2026-12-10; play/SimpleStyle.tsx): Looks (the recipes) to start,
-              then Surface, Color, Rendering, Texture for the whole plant or the picked part. The full settings
-              wait under Advanced (a part only). */}
+          {/* Styling (owner, 2026-12-10; play/SimpleStyle.tsx): Looks (the recipes) to start, then Color and Surface
+              for the whole plant or the picked part, and Rendering for every plant (RenderSwitch). The full
+              settings wait under Advanced (a part only). */}
           <p className="ss-scope">Editing: <b>{sel === "whole" ? "Whole plant" : GRID_PARTS.find((t) => t.value === sel)?.label}</b></p>
           <section className="ss-mod">
             <h4>Looks</h4>
@@ -887,6 +888,7 @@ export function FlowerEditor() {
             {recipes.length > 6 && <button type="button" className="ss-ghost" onClick={() => setMoreLooks(!moreLooks)}>{moreLooks ? "Fewer looks" : `All looks (${recipes.length})`}</button>}
           </section>
           <SimpleStyle scope={sel} />
+          <RenderSwitch />
           {sel !== "whole" && (
             <button type="button" className={fine ? "ed-fine on" : "ed-fine"} aria-expanded={fine} onClick={() => setFine(!fine)}>
               {fine ? "Hide advanced" : "Advanced"}

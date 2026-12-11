@@ -195,7 +195,7 @@ export function applySurface(material: THREE.Material, o: SurfaceOptions) {
   if (o.image) defs.push("SF_IMAGE", o.image.project ? "SF_IMAGE_PROJECT" : "SF_IMAGE_WRAP");
   // the Pattern's texture: the shared engine (texture.ts), prefix "Sp"
   const t = pat
-    ? textureSetup("Sp", { tex: pat.type, scale: pat.scale, params: pat.params, colors: pat.colors, map: pat.map, flow: pat.flow, sharp: pat.sharp, bleed: pat.bleed }, o.size, o.bounds, o.round)
+    ? textureSetup("Sp", { tex: pat.type, scale: pat.scale, params: pat.params, colors: pat.colors, map: pat.map, flow: pat.flow, sharp: pat.sharp, bleed: pat.bleed, density: pat.density }, o.size, o.bounds, o.round)
     : null;
   if (pat) {
     defs.push("SF_PATTERN");

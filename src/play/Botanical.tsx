@@ -24,6 +24,7 @@ import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
 import { GrowBar, useGrowing } from "./GrowRun";
+import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
 const REAL_SPEED = 1 / 86_400; // garden days per second = real time
@@ -465,6 +466,7 @@ function ScenePanel() {
       <Choice label="Styling shows" value={bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v === "bloom" })}
         options={[{ value: "bloom", label: "In bloom" }, { value: "always", label: "Always" }]} />
       <p>{bloomOnly ? "Plants stay plain while they grow and burst into their Styling when they flower." : "Plants wear their Styling all their life."}</p>
+      <RenderSwitch />
     </>
   );
 }

@@ -1,3 +1,8 @@
+// Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (palette,
+// part colors, Color Distribution: Solid or Gradient with a direction) and Surface (material, Pattern: Organic ·
+// Linear · Noise with Scale · Density · Intensity, Effect). Rendering is no longer per plant: one setting for every
+// plant (scene/renderStyle.ts, RenderSwitch). The rest stays in Advanced.
+//
 // Simple Styling for players (owner, 2026-12-10: "Styling is too complex; how can every player still make their
 // own plant easily?"). Four questions instead of 16 materials and 54 patterns, after a design review that sorts
 // styling by how it is drawn (docs/DECISIONS.md "Styling in four modules"):
@@ -91,7 +96,7 @@ function texOfFields(m: MaterialSpec): Tex {
     const p = m.pattern;
     const apply: Apply = p.holes > 0.05 ? "cutout" : p.glow > 0.05 ? "glow" : p.bump > 0.05 && p.amount < 0.05 ? "relief" : "color";
     const amount = apply === "cutout" ? p.holes : apply === "glow" ? p.glow : apply === "relief" ? p.bump : p.amount;
-    return { tex: p.type, apply, amount, scale: p.scale };
+    return { tex: p.type, apply, amount, scale: p.scale, density: p.density };
   }
   const i = m.input ?? TEX_INPUT_DEFAULT;
   if (i.tex === "none" || i.tex === "along" || i.tex === "up") return { tex: "none", apply: "color", amount: 0.8, scale: 6 };
@@ -145,7 +150,7 @@ function writeChoice(m: MaterialSpec, change: Partial<Choice>): Partial<Material
       Object.assign(out, {
         input: offInput,
         pattern: {
-          ...m.pattern, type: t.tex, scale: t.scale,
+          ...m.pattern, type: t.tex, scale: t.scale, density: t.density,
           amount: t.apply === "color" || t.apply === "glow" ? t.amount : 0,
           bump: t.apply === "relief" ? t.amount : t.apply === "color" ? Math.min(m.pattern.bump, 0.3) : 0,
           glow: t.apply === "glow" ? t.amount : 0,
@@ -176,18 +181,21 @@ const SURFACE_SLIDER: Partial<Record<Surface, { label: string; get: (m: Material
   iridescent: { label: "Rainbow", get: (m) => m.iridescence, set: (v) => ({ iridescence: v }) },
   translucent: { label: "Light through", get: (m) => m.translucency, set: (v) => ({ translucency: v }) },
 };
-function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scope; children?: React.ReactNode }) {
   const m = spec.parts[shownPart(spec, scope)].material;
   const s = choiceAcross(spec, scope, "surface");
   const effect = readChoice(m).effect;
   const render = readChoice(m).render;
   const sl = SURFACE_SLIDER[s.value];
+  const tx = across(spec, scope, (p) => readChoice(spec.parts[p].material).tex.tex);
   return (
-    <Module title="Surface" mixed={s.mixed}>
+    <Module title="Surface" mixed={s.mixed || tx.mixed}>
+      <h5 className="ss-sub">Material</h5>
       <Chips value={s.mixed ? null : s.value} options={SURFACES} cols={4} disabled={effect !== "none"} onPick={(surface) => choose(scope, { surface })} />
       {effect === "none" && sl && !s.mixed && <Slider label={sl.label} value={sl.get(m)} min={s.value === "glass" || s.value === "metal" || s.value === "glossy" ? 0.3 : 0.2} max={1} step={0.01} onChange={(v) => setMaterial(scope, () => sl.set(v))} />}
       {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own surface. Set Effect to None to use these; your surface comes back.</p>}
-      {effect === "none" && s.value === "pearl" && render !== "natural" && <p className="ss-note">Pearl shows only with Realistic rendering. It comes back when you pick Realistic.</p>}
+      {effect === "none" && s.value === "pearl" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced), so Pearl doesn't show.</p>}
+      {children}
     </Module>
   );
 }
@@ -210,6 +218,8 @@ const CHIP_PARTS: [PartName, string][] = [["petals", "Petals"], ["center", "Cent
 // Advanced still offers Color By Texture underneath).
 type Spread = "part" | "along" | "up" | "facing" | "noise";
 const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Base to tip"], ["up", "Bottom to top"], ["facing", "Center to rim"], ["noise", "Blotchy"]];
+/** Color Distribution: Solid, or a Gradient of the two colors in one direction. */
+const DIRECTIONS = SPREADS.filter(([v]) => v !== "part") as [Exclude<Spread, "part">, string][];
 
 /** A part's main color: its Form color when solid, else the first color of its ramp. */
 const mainOf = (spec: PlantSpec, p: PartName) => {
@@ -279,97 +289,84 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           </label>
         )}
       </div>
-      <Chips value={!spread.mixed && SPREADS.some(([v]) => v === by) ? (by as Spread) : null} options={SPREADS} onPick={setSpread} cols={3} />
+      <h5 className="ss-sub">Color Distribution</h5>
+      <Chips value={spread.mixed || !SPREADS.some(([v]) => v === by) ? null : by === "part" ? "solid" : "gradient"}
+        options={[["solid", "Solid"], ["gradient", "Gradient"]]} cols={2}
+        onPick={(d) => setSpread(d === "solid" ? "part" : by !== "part" && SPREADS.some(([v]) => v === by) ? (by as Spread) : "along")} />
+      {!spread.mixed && by !== "part" && SPREADS.some(([v]) => v === by) && (
+        <Chips value={by as Spread} options={DIRECTIONS} onPick={setSpread} cols={2} />
+      )}
       {!spread.mixed && !SPREADS.some(([v]) => v === by) && <p className="ss-note">This part's colors are set in Advanced.</p>}
       <button type="button" className="ss-ghost" onClick={() => shuffleColors(scope)}>Shuffle colors</button>
     </Module>
   );
 }
 
-// ── Rendering ───────────────────────────────────────────────────────────────────────────────────────────────
-type Group = "realistic" | "illustration" | "print" | "digital";
-const v = (types: MaterialType[]) => types.map((t) => [t, STYLE_NAME[t]] as [MaterialType, string]);
-const GROUPS: [Group, string, [MaterialType, string][]][] = [
-  ["realistic", "Realistic", []],
-  ["illustration", "Illustration", v(["paint", "ink", "toon", "airbrush"])],
-  ["print", "Print", v(["halftone", "dither"])],
-  ["digital", "Digital", v(["pixel", "ps1"])],
+// ── Pattern (in Surface) ────────────────────────────────────────────────────────────────────────────────────
+// Eight patterns in three families that work the same way (the professor's review): Organic (Spots, Dots, Cells),
+// Linear (Stripes, Veins, Wood grain), Noise (Marble, Blotches). Each has three controls: Scale (how big),
+// Density (how much of the part it covers), Intensity (how strongly it shows). How it is applied (Bumps, Glow,
+// Holes, Contours) stays in Advanced; a new pattern is applied as color.
+type Family = "none" | "organic" | "linear" | "noise";
+const FAMILIES: [Family, string, [PatternType, string][]][] = [
+  ["none", "None", []],
+  ["organic", "Organic", [["spots", "Spots"], ["dots", "Dots"], ["cells", "Cells"]]],
+  ["linear", "Linear", [["stripes", "Stripes"], ["veins", "Veins"], ["wood", "Wood"]]],
+  ["noise", "Noise", [["marble", "Marble"], ["noise", "Blotches"]]],
 ];
-const groupOf = (t: MaterialType): Group => GROUPS.find(([, , vs]) => vs.some(([x]) => x === t))?.[0] ?? "realistic";
-function RenderingModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
-  const m = spec.parts[shownPart(spec, scope)].material;
-  const r = choiceAcross(spec, scope, "render");
-  const effect = readChoice(m).effect;
-  const g = groupOf(r.value);
-  const variants = GROUPS.find(([x]) => x === g)![2];
-  const look = (patch: Partial<MaterialSpec["look"]>) => setMaterial(scope, (x) => ({ look: { ...x.look, ...patch } }));
-  const t = r.value, on = effect === "none" && !r.mixed;
-  return (
-    <Module title="Rendering" mixed={r.mixed}>
-      <Chips value={r.mixed ? null : g} options={GROUPS.map(([x, l]) => [x, l] as [Group, string])} cols={4} disabled={effect !== "none"}
-        onPick={(x) => choose(scope, { render: x === "realistic" ? "natural" : GROUPS.find(([y]) => y === x)![2][0][0] })} />
-      {variants.length > 0 && <Chips value={r.mixed ? null : t} options={variants} cols={variants.length === 4 ? 2 : variants.length} disabled={effect !== "none"} onPick={(render) => choose(scope, { render })} />}
-      {on && (t === "halftone" || t === "dither" || t === "pixel") && (
-        <Slider label={t === "pixel" ? "Pixel size" : t === "halftone" ? "Dot size" : "Grain size"} value={m.look.size} min={2} max={24} step={1} onChange={(size) => look({ size })} />
-      )}
-      {on && (t === "paint" || t === "ink" || t === "toon") && (
-        <Slider label="Bands" value={m.look.levels} min={2} max={t === "toon" ? 4 : 12} step={1} onChange={(levels) => look({ levels })} />
-      )}
-      {on && (t === "ink" || t === "toon") && <Slider label="Outline" value={m.look.outline} min={0} max={1} step={0.01} onChange={(outline) => look({ outline })} />}
-      {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own shading. Set Effect to None to use these; your rendering comes back.</p>}
-    </Module>
-  );
-}
-
-// ── Texture & Effects ───────────────────────────────────────────────────────────────────────────────────────
-const TEXTURES: [PatternType | "none", string][] = [
-  ["none", "None"], ["spots", "Spots"], ["stripes", "Stripes"], ["veins", "Veins"], ["marble", "Marble"],
-  ["cells", "Cells"], ["dots", "Dots"], ["wood", "Wood grain"], ["noise", "Blotches"],
-];
-const APPLIES: [Apply, string][] = [["color", "Color"], ["relief", "Bumps"], ["glow", "Glow"], ["cutout", "Holes"], ["lines", "Contours"]];
+const familyOf = (t: PatternType | "none"): Family | null => (t === "none" ? "none" : FAMILIES.find(([, , vs]) => vs.some(([x]) => x === t))?.[0] ?? null);
 const EFFECT_CHIPS: [Effect, string][] = [["none", "None"], ...EFFECTS.map((e) => [e, STYLE_NAME[e]] as [Effect, string])];
-function TextureModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+function PatternControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const m = spec.parts[shownPart(spec, scope)].material;
-  // Mixed = the parts use different textures or uses; their amounts and scales may differ (the sliders show the shown
-  // part's and set all)
-  const tx = { value: readChoice(m).tex, mixed: across(spec, scope, (p) => { const x = readChoice(spec.parts[p].material).tex; return x.tex === "none" ? "none" : `${x.tex}:${x.apply}`; }).mixed };
-  const ef = choiceAcross(spec, scope, "effect");
+  const tx = { value: readChoice(m).tex, mixed: across(spec, scope, (p) => readChoice(spec.parts[p].material).tex.tex).mixed };
   const t = tx.value;
-  const known = TEXTURES.some(([x]) => x === t.tex);
+  const fam = familyOf(t.tex);
+  const variants = FAMILIES.find(([f]) => f === fam)?.[2] ?? [];
   const put = (patch: Partial<Tex>) => setMaterial(scope, (x) => {
     const cur = readChoice(x).tex;
     const next = { ...cur, ...patch };
-    if (patch.tex && cur.tex === "none") next.amount = 0.8;
+    if (patch.tex && cur.tex === "none") Object.assign(next, { amount: 0.6, apply: "color" as Apply, density: 0.5 });
     return writeChoice(x, { tex: next });
   });
   const off = t.tex !== "none" && !canApply(m.type, t.apply);
   return (
-    <Module title="Texture & Effects" mixed={tx.mixed || ef.mixed}>
-      <Chips value={tx.mixed || !known ? null : t.tex} options={TEXTURES} cols={3} onPick={(tex) => put({ tex })} />
-      {!tx.mixed && !known && <p className="ss-note">A pattern set in Advanced is on this part.</p>}
+    <>
+      <h5 className="ss-sub">Pattern</h5>
+      <Chips value={tx.mixed || fam === null ? null : fam} options={FAMILIES.map(([f, l]) => [f, l] as [Family, string])} cols={4}
+        onPick={(f) => put({ tex: f === "none" ? "none" : f === fam ? t.tex : FAMILIES.find(([x]) => x === f)![2][0][0] })} />
+      {!tx.mixed && fam === null && <p className="ss-note">A pattern set in Advanced is on this part.</p>}
+      {!tx.mixed && variants.length > 0 && <Chips value={t.tex as PatternType} options={variants} cols={variants.length} onPick={(tex) => put({ tex })} />}
       {t.tex !== "none" && (
         <>
-          <Chips value={tx.mixed ? null : t.apply} options={APPLIES} cols={3} disabled={(a) => !canApply(m.type, a)} onPick={(apply) => put({ apply })} />
-          {off && !tx.mixed && <p className="ss-note">{t.apply === "relief" ? "Bumps" : "Holes"} don't show with {STYLE_NAME[m.type]}. They are kept and come back when the effect is off.</p>}
-          <Slider label="Amount" value={t.amount} min={0} max={1} step={0.01} onChange={(amount) => put({ amount })} />
+          {off && !tx.mixed && <p className="ss-note">This pattern's {t.apply === "relief" ? "bumps" : "holes"} don't show with {STYLE_NAME[m.type]}. They come back when the effect is off.</p>}
           <Slider label="Scale" value={t.scale} min={1} max={40} step={0.5} onChange={(scale) => put({ scale })} />
+          {patternCapable(m.type) && <Slider label="Density" value={t.density ?? 0.5} min={0.05} max={1} step={0.01} onChange={(density) => put({ density })} />}
+          <Slider label="Intensity" value={t.amount} min={0} max={1} step={0.01} onChange={(amount) => put({ amount })} />
         </>
       )}
+    </>
+  );
+}
+function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+  const ef = choiceAcross(spec, scope, "effect");
+  return (
+    <>
       <h5 className="ss-sub">Effect</h5>
       <Chips value={ef.mixed ? null : ef.value} options={EFFECT_CHIPS} cols={3} onPick={(effect) => choose(scope, { effect })} />
-    </Module>
+    </>
   );
 }
 
-/** The four modules, for the whole plant or one part. */
+/** Color, then Surface (material, pattern, effect), for the whole plant or one part. */
 export default function SimpleStyle({ scope }: { scope: Scope }) {
   const spec = usePlant((s) => s.spec);
   return (
     <div className="ss">
-      <SurfaceModule spec={spec} scope={scope} />
       <ColorModule spec={spec} scope={scope} />
-      <RenderingModule spec={spec} scope={scope} />
-      <TextureModule spec={spec} scope={scope} />
+      <SurfaceModule spec={spec} scope={scope}>
+        <PatternControls spec={spec} scope={scope} />
+        <EffectControls spec={spec} scope={scope} />
+      </SurfaceModule>
     </div>
   );
 }

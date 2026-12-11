@@ -392,6 +392,7 @@ export interface PatternSpec {
   map?: "solid" | "surface"; // solid 实体 (3D, through the part) or surface 沿表面 (follows each blade / wraps round)
   sharp?: number; // 0 – 1, soft gradient → hard two-tone edge
   bleed?: number; // 0 – 1, ikat 扎染: edges smeared in ragged threads along the part
+  density?: number; // 0 – 1, Simple Styling's Density: how much of the part the pattern covers (missing = as drawn)
 }
 
 /**
@@ -463,7 +464,7 @@ export interface MaterialSpec {
 export interface SimpleChoice {
   surface?: "matte" | "glossy" | "metal" | "glass" | "velvet" | "iridescent" | "translucent" | "pearl";
   render?: MaterialType; // natural or a drawn look
-  tex?: { tex: PatternType | "none"; apply: "color" | "relief" | "glow" | "cutout" | "lines"; amount: number; scale: number };
+  tex?: { tex: PatternType | "none"; apply: "color" | "relief" | "glow" | "cutout" | "lines"; amount: number; scale: number; density?: number };
 }
 
 /**

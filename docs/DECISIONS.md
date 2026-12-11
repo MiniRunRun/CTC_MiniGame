@@ -11,6 +11,17 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-10 — Styling consolidated; Rendering global
+**Choice:** the simple Styling panel is Color (with Color Distribution) and Surface (Material, Pattern, Effect).
+Eight patterns become three families with the same three controls (Scale, Density, Intensity); Density is a new
+threshold in the shared texture engine. Rendering is one setting for all plants (localStorage), applied in
+PlantView to Natural parts only. Per-part looks from Advanced or Looks recipes are kept.
+**Why:** owner, 2026-12-10, from the professor's review ("merge Styling that works the same way"; "Realistic,
+Illustration, Print, Digital move to a global Rendering, not an overlay per plant"). The owner chose to do this
+first ("I want to consolidate the current style first").
+**Alternatives considered:** migrating saved flowers' per-part looks to Natural (would change the owner's flowers);
+a Density per texture from each texture's own sliders (they differ; a threshold works for all).
+
 ## 2026-12-10 — Shapes can be hidden
 **Choice:** a Shapes | Hidden view switch (store `hideShapes`, not saved). Hidden shapes aren't drawn, cast no
 shadow and take no clicks; they still hold the vines, and show while the Shape tool is in hand.

@@ -31,6 +31,8 @@ export interface TextureSettings {
   flow: number;
   sharp?: number; // 0 – 1
   bleed?: number; // 0 – 1
+  /** Density 密度 (Simple Styling, 2026-12-10): how much of the part the pattern covers, 0 – 1; missing = as drawn. */
+  density?: number;
 }
 
 const TEX_ID = { ...PATTERN_TYPE, along: 100, up: 101 } as Record<string, number>;
@@ -80,7 +82,7 @@ const VERT_MAIN_T = /* glsl */ `
 `;
 const FRAG_HEAD_T = /* glsl */ `
 uniform int uMxType;
-uniform float uMxScale, uMxFlow, uMxTime, uMxSharp, uMxBleed;
+uniform float uMxScale, uMxFlow, uMxTime, uMxSharp, uMxBleed, uMxDensity;
 varying vec3 vMxObj;
 varying vec3 vMxLoc;
 varying vec3 vMxOff;
@@ -139,7 +141,10 @@ const VALUE_T = /* glsl */ `
         #endif
         mxV = mxSolid(vMxObj * uMxScale);
       #endif
-      if (uMxSharp > 0.0) { // Sharp: soft → hard two-tone edge
+      if (uMxDensity >= 0.0) { // Density: the share of the part the pattern covers (its threshold moves)
+        float mxC = 1.0 - uMxDensity, mxW = 0.22 * (1.0 - uMxSharp) + 0.02;
+        mxV = smoothstep(mxC - mxW, mxC + mxW, mxV);
+      } else if (uMxSharp > 0.0) { // Sharp: soft → hard two-tone edge
         float mxW = 0.5 * (1.0 - uMxSharp) + 0.015;
         mxV = smoothstep(0.5 - mxW, 0.5 + mxW, mxV);
       }
@@ -191,6 +196,7 @@ export function textureSetup(P: string, s: TextureSettings, size: number, bounds
     [`u${P}Time`]: { value: 0 },
     [`u${P}Sharp`]: { value: s.sharp ?? 0 },
     [`u${P}Bleed`]: { value: s.bleed ?? 0 },
+    [`u${P}Density`]: { value: s.density ?? -1 },
   };
   const masked = s.tex !== "along" && s.tex !== "up";
   const surface = masked && (s.map === "surface" || isSurfacePattern(s.tex as Parameters<typeof isSurfacePattern>[0]));

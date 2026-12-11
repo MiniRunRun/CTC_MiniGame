@@ -13,6 +13,7 @@ import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../
 import { assemble, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
+import { useRenderStyle, withRender } from "./renderStyle";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
@@ -576,7 +577,10 @@ export default function Plant() {
 }
 
 /** One plant drawn from its settings: used by the builder and, once per sown plant, by the Digital Garden. */
-export function PlantView({ spec, driver }: { spec: PlantSpec; driver?: PlantDriver }) {
+export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: PlantDriver }) {
+  // the global Rendering (renderStyle.ts): one look for every plant
+  const render = useRenderStyle();
+  const spec = useMemo(() => withRender(given, render), [given, render]);
   const p = spec.parts;
 
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.

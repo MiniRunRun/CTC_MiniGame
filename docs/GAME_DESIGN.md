@@ -174,6 +174,14 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - Editing one flower:
      - Hover a part and it glows; click it to select it.
      - Left panel: **Form 形态**. Right panel: **Styling 风格材质**.
+     - Styling, consolidated (2026-12-10, the professor's review): Looks, then **Color** (palette, part colors,
+       **Color Distribution**: Solid or Gradient with a direction: Base to tip, Bottom to top, Center to rim,
+       Blotchy) and **Surface** (Material: Matte … Pearl; **Pattern**: Organic = Spots · Dots · Cells, Linear =
+       Stripes · Veins · Wood, Noise = Marble · Blotches, each with Scale · Density · Intensity; Effect).
+       How a pattern is applied (Bumps, Glow, Holes, Contours) is in Advanced.
+     - **Rendering** (Realistic · Illustration · Print · Digital) is one setting for every plant, in the Construct
+       and in the garden's Scene panel (`scene/renderStyle.ts`), not per plant. Parts with their own shader (Pearl,
+       Effects) or a look set in Advanced keep it.
      - **Name your plant** at the top, **Save the plant** at the bottom.
      - A timeline to drag through the plant's growth and death.
 4. **Botanical Garden 植物园** (sowing):

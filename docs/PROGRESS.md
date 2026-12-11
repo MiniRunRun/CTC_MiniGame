@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-10 — Styling consolidated
+- Right panel: Looks, Color, Surface, then Rendering (all plants). Color has Color Distribution (Solid | Gradient,
+  then a direction). Surface has Material, Pattern (None · Organic · Linear · Noise, then the variant) with Scale,
+  Density, Intensity, and Effect. The Apply chips (Bumps, Glow, Holes, Contours) left the simple panel.
+- Density is new in the shared texture engine (`density` on PatternSpec / TextureSettings, `u<P>Density`): it moves
+  the pattern's threshold so it covers that share of the part. Missing = drawn as before.
+- Rendering is global (`scene/renderStyle.ts`, kept in this browser as ctc-render): PlantView draws every Natural
+  part in the chosen look. Control `play/RenderSwitch.tsx` in the Construct and the garden's Scene panel.
+- Checked in own tab (owner's flower 1): the panel's sections and chips as above; Linear → Veins and Density 0.2
+  reach the shader (the program links, uSpDensity 0.2); Halftone and Ink swap the Natural parts' shaders and back.
+  Not seen on screen: the background tab doesn't draw frames.
+
 ## 2026-12-10 — Hide the shapes
 - A Shapes | Hidden switch under the view switch (only when the garden has shapes). Hidden: the shapes placed with
   the Shape tool aren't drawn and can't be clicked; vines on them stay. With the Shape tool in hand they show again.
