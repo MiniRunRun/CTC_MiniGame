@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-12 — Walls bend along the drag
+- Owner: "walls can also bend along the dragged curve". Hold and drag with Wall now draws one wall along the line
+  (green preview on the ground); released, `addWall` stores the points as the prop's path (its frame, size 1).
+  props.ts `curvedWall`: a smooth centripetal Catmull-Rom every 5 cm, two faces, top and ends, flat shaded, its foot
+  following the ground under each point (cached per path, size, place and ground version `ground.v`). A click still
+  places one straight wall. Walls left the row builder (Grid, Arch, Pillar keep it).
+- shapeEffects: a curved wall shades and shelters as a run of short straight pieces along it.
+- Checked in own tab: a real drag made a path wall; S- and C-shaped walls render smooth and lit on both faces; shade
+  −42 sun beside them; no errors.
+
 ## 2026-12-12 — Hold and drag builds rows of shapes
 - Owner: "if you don't let go, keep building, e.g. pillars and walls". props.ts ROW_BUILD: Wall (every 1.2 m × size,
   end to end along the drag), Frame → Grid (a trellis fence, 1 m), Arch (every 0.6 m, spanning the drag: a tunnel),

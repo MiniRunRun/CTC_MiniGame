@@ -2,7 +2,7 @@
 // mound (props.ts) and the shape effects. A copy of the field's height layer, kept in step by gardenStore. Imports
 // nothing, so the vine worker (vine.ts → props.ts) can load it without the store; there it stays flat, which is right:
 // the worker gets shapes already placed relative to their host (props.ts propsAround).
-export const ground = { h: new Float32Array(64 * 64), n: 64, half: 4, any: false };
+export const ground = { h: new Float32Array(64 * 64), n: 64, half: 4, any: false, v: 0 }; // v: bumped on each change
 /** Ground height here (m), bilinear like envField.sampleField. */
 export function groundAt(x: number, z: number): number {
   if (!ground.any) return 0;

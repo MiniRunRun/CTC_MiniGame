@@ -163,6 +163,8 @@ export interface GardenState {
   propType: PropType;
   propSize: number;
   vineOptions: VineOptions;
+  /** Curved wall (2026-12-12): one wall along these ground points (garden x, z), at the Shape size. */
+  addWall: (pts: [number, number][]) => void;
   /** `rot`: its turn (radians about Y); random if not given. */
   addProp: (x: number, y: number, z: number, rot?: number) => void;
   /** Draw (Shape tool, 2026-12-10): the stroke being drawn (garden x, y, z of the surface under the pointer), the
@@ -364,6 +366,15 @@ export const useGarden = create<GardenState>((set, get) => ({
   propType: "rock",
   propSize: 1,
   vineOptions: VINE_DEFAULT,
+  addWall: (pts) =>
+    set((s) => {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, size = s.propSize;
+      const path = pts.flatMap(([x, z]) => [(x - cx) / size, 0, (z - cz) / size]);
+      const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3));
+      return { props: [...s.props, { id, type: "wall" as const, x: cx, y: 0, z: cz, size, rot: 0, path }] };
+    }),
   addProp: (x, y, z, turn) =>
     set((s) => {
       // unique even when several are set in one millisecond (a group of three, quick clicks)
@@ -1327,7 +1338,7 @@ function syncShapeFx(s: GardenState) {
     fxSeen.pebble = ps;
   } else fxSeen = { props: s.props, pebble: pebbleSum(s.field.pebble, s.field.height), sunDir: s.env.sunDir, windDir: s.env.windDir };
   // the ground's height, for code without the store (shapes standing on a mound)
-  if (s.field.height) { ground.h.set(s.field.height); ground.half = GROUND_HALF; ground.any = s.field.height.some((v) => v > 0); }
+  if (s.field.height) { ground.h.set(s.field.height); ground.half = GROUND_HALF; ground.any = s.field.height.some((v) => v > 0); ground.v++; }
   computeShapeFx(s.props, s.field.pebble, GROUND_HALF, s.env.sunDir, s.env.windDir, s.field.height);
 }
 let fxField: EnvField | null = null;

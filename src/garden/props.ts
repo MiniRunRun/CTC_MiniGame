@@ -1,7 +1,7 @@
 // Garden shapes 形体 (owner, 2026-12-09): white objects placed in the bed for vines to climb (VineView.tsx, vine.ts).
 // Each type is one shared geometry, 1 m across and standing on y = 0; a prop is that geometry placed, scaled and turned.
 import * as THREE from "three";
-import { groundAt } from "./ground";
+import { ground, groundAt } from "./ground";
 
 // Shape tool, phase 1 (owner, 2026-12-12): garden elements instead of plain solids. Ground: Rock (irregular, each its
 // own), Pebble (a brush: envField `pebble`, garden/Pebbles.tsx). Built: Wall, Pillar, Arch, Frame (Grid trellis,
@@ -25,10 +25,9 @@ export const FRAME_TYPES: { id: PropType; label: string }[] = [
 ];
 /** Hold and drag to build a row (owner, 2026-12-12: "keep building while the button is held, e.g. pillars and
  *  walls"): how far apart along the drag (m at size 1) and which way each piece faces. "along": its width follows the
- *  drag, end to end (a wall, a trellis fence); "across": it spans the drag (arches make a tunnel); "dots": a piece
+ *  drag, end to end (a trellis fence); a wall is drawn as one curved wall instead (GardenView); "across": it spans the drag (arches make a tunnel); "dots": a piece
  *  every so often (a colonnade). Other types are placed one per click. */
 export const ROW_BUILD: Partial<Record<PropType, { gap: number; face: "along" | "across" | "dots" }>> = {
-  wall: { gap: 1.2, face: "along" },
   grid: { gap: 1.0, face: "along" },
   arch: { gap: 0.6, face: "across" },
   pillar: { gap: 0.9, face: "dots" },
@@ -108,6 +107,67 @@ function rockGeometry(seed: number): THREE.BufferGeometry {
   ROCKS.set(seed, g);
   return g;
 }
+// ── Curved wall (owner, 2026-12-12: "walls can bend along the dragged curve") ──────────────────────────────────────
+/** Wall height and thickness at size 1 (as the straight wall). */
+export const WALL_H = 0.8, WALL_T = 0.08;
+const CURVED = new WeakMap<number[], Map<string, THREE.BufferGeometry>>();
+/** The smooth line a curved wall runs along: its path (x, 0, z in its frame at size 1) through a centripetal
+ *  Catmull-Rom, sampled every 5 cm. */
+export function wallLine(path: number[]): THREE.Vector3[] {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i + 2 < path.length; i += 3) pts.push(new THREE.Vector3(path[i], 0, path[i + 2]));
+  if (pts.length < 2) return pts;
+  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const n = Math.max(2, Math.ceil(curve.getLength() / 0.05));
+  return curve.getSpacedPoints(n);
+}
+/** One wall along the drawn curve: two faces, a top and two ends, its foot following the ground under each point
+ *  (a mound under it raises that part), the wall standing WALL_H above it. Cached per path, size and ground. */
+function curvedWall(p: GardenProp): THREE.BufferGeometry {
+  const path = p.path!;
+  let bySize = CURVED.get(path);
+  if (!bySize) CURVED.set(path, (bySize = new Map()));
+  const key = `${p.size}|${p.x}|${p.z}|${ground.v}`;
+  let g = bySize.get(key);
+  if (g) return g;
+  if (bySize.size > 6) { for (const old of bySize.values()) old.dispose(); bySize.clear(); }
+  const line = wallLine(path), n = line.length, t = WALL_T / 2;
+  const base = groundAt(p.x, p.z);
+  const pos: number[] = [], idx: number[] = [];
+  // per point: left foot, left top, right foot, right top
+  for (let i = 0; i < n; i++) {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)];
+    let dx = b.x - a.x, dz = b.z - a.z;
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len; dz /= len;
+    const nx = -dz, nz = dx, q = line[i];
+    const foot = (groundAt(p.x + q.x * p.size, p.z + q.z * p.size) - base) / p.size;
+    pos.push(q.x + nx * t, foot, q.z + nz * t, q.x + nx * t, foot + WALL_H, q.z + nz * t,
+      q.x - nx * t, foot, q.z - nz * t, q.x - nx * t, foot + WALL_H, q.z - nz * t);
+  }
+  // wound so each face looks outward (checked: the order below as written faces inward, so it is reversed here)
+  const quad = (a: number, b: number, c: number, d: number) => idx.push(a, c, b, a, d, c);
+  for (let i = 0; i + 1 < n; i++) {
+    const k = i * 4, m = k + 4;
+    quad(k, k + 1, m + 1, m); // left face
+    quad(k + 2, m + 2, m + 3, k + 3); // right face
+    quad(k + 1, k + 3, m + 3, m + 1); // top
+  }
+  quad(0, 2, 3, 1); // start end
+  const e = (n - 1) * 4;
+  quad(e, e + 1, e + 3, e + 2); // far end
+  // flat-shaded faces: split so each face has its own normals
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  g = geo.toNonIndexed();
+  geo.dispose();
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  bySize.set(key, g);
+  return g;
+}
+
 /** Thin bars as one geometry: each [x0, y0, z0, x1, y1, z1] a round bar of radius r. */
 function bars(list: number[][], r: number): THREE.BufferGeometry {
   const parts = list.map(([x0, y0, z0, x1, y1, z1]) => {
@@ -170,12 +230,13 @@ function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
 /** The geometry of this prop: its type's shared one, or its own drawn tube. */
 export function propGeometryOf(p: GardenProp): THREE.BufferGeometry {
   if (p.type === "rock") return rockGeometry(p.seed ?? p.id);
+  if (p.type === "wall" && p.path) return curvedWall(p);
   return p.type === "tube" && p.path ? tubeGeometry(p.path, p.thick ?? 0.05) : propGeometry(p.type);
 }
 
 /** Centre and radius of a prop in garden space (for "is this stroke on that shape"). */
 export function propBounds(p: GardenProp): { x: number; y: number; z: number; r: number } {
-  if (p.type !== "tube" || !p.path) return { x: p.x, y: baseY(p) + p.size * 0.5, z: p.z, r: p.size * 0.5 };
+  if (!p.path) return { x: p.x, y: baseY(p) + p.size * 0.5, z: p.z, r: p.size * 0.5 };
   const b = propGeometryOf(p).boundingSphere!;
   const c = Math.cos(p.rot), s = Math.sin(p.rot);
   const lx = b.center.x * p.size, lz = b.center.z * p.size;

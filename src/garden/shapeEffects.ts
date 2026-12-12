@@ -4,7 +4,7 @@
 // `shapeFx`, which sunAt / waterAt / windAt add in; so care (stressOf, careQuality), the plants' look and the Sun /
 // Water / Wind overlays all see it. Recomputed only when the shapes, the pebbles, the sun or the wind direction move.
 import { FIELD_N, shapeFx } from "./envField";
-import type { GardenProp, PropType } from "./props";
+import { wallLine, type GardenProp, type PropType } from "./props";
 
 /** Sun (0 – 100 scale) lost in a solid shape's full shadow (a plant's own full shade is 55). */
 export const SHAPE_SHADE = 40;
@@ -49,8 +49,22 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
   const cell = (half * 2) / FIELD_N;
   const sa = (sunDir * Math.PI) / 180, sx = Math.cos(sa), sz = Math.sin(sa); // toward the sun
   const wa = (windDir * Math.PI) / 180, wx = Math.cos(wa), wz = Math.sin(wa); // the way the wind blows
-  const forms = props.map((p) => {
-    const [h, w, d, solid] = FORM[p.type] ?? FORM.box;
+  // a curved wall (drawn along a line) counts as a run of short straight pieces along it, each its own length
+  const pieces: (GardenProp & { w?: number })[] = props.flatMap((p) => {
+    if (p.type !== "wall" || !p.path) return [p];
+    const line = wallLine(p.path), out: (GardenProp & { w?: number })[] = [];
+    const c = Math.cos(p.rot), s = Math.sin(p.rot);
+    for (let i = 0; i + 1 < line.length; i += 4) {
+      const a = line[i], b = line[Math.min(line.length - 1, i + 4)];
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (len < 1e-4) continue;
+      out.push({ ...p, path: undefined, x: p.x + p.size * (mx * c + mz * s), z: p.z + p.size * (-mx * s + mz * c), rot: p.rot + Math.atan2(-(b.z - a.z), b.x - a.x), w: len });
+    }
+    return out;
+  });
+  const forms = pieces.map((p) => {
+    const [h, w0, d, solid] = FORM[p.type] ?? FORM.box;
+    const w = p.w ?? w0;
     const c = Math.cos(p.rot), s = Math.sin(p.rot);
     const hw = (w * p.size) / 2, hd = (d * p.size) / 2, H = p.y + h * p.size;
     // half its width across the wind: the footprint's corners projected on the line across the wind

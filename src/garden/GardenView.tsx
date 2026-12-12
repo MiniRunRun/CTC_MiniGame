@@ -22,7 +22,7 @@ import Props, { Vines } from "./VineView";
 import { propMeshes, ROW_BUILD } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { careBloom, careLook, careStep, hump, pulses } from "./care";
-import { sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
+import { groundAt, sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
@@ -682,10 +682,22 @@ function Bed() {
   const topiLine = useRef<Pt[] | null>(null);
   // Hold-and-drag row of walls / pillars / frames / arches: where the next piece starts, and how many so far
   const row = useRef<{ x: number; z: number; placed: number } | null>(null);
+  // Wall being drawn along the drag (ground points)
+  const wallLine = useRef<Pt[] | null>(null);
   useEffect(() => {
     const up = () => {
       painting.current = null;
       topiDrag.current = null;
+      // a wall drawn along the drag: one curved wall; a click with hardly any drag: one straight wall as before
+      const wl = wallLine.current;
+      if (wl) {
+        wallLine.current = null;
+        redrawPlan((n) => n + 1);
+        let len = 0;
+        for (let i = 1; i < wl.length; i++) len += Math.hypot(wl[i][0] - wl[i - 1][0], wl[i][1] - wl[i - 1][1]);
+        if (len < 0.3) useGarden.getState().addProp(wl[0][0], 0, wl[0][1]);
+        else useGarden.getState().addWall(wl);
+      }
       // a row that never got going (a click, no drag): one piece where clicked, turned at random as before
       const rw = row.current;
       row.current = null;
@@ -728,6 +740,12 @@ function Bed() {
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
     if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
+    const wl = wallLine.current;
+    if (wl) {
+      const [lx, lz] = wl[wl.length - 1];
+      if (Math.hypot(e.point.x - lx, e.point.z - lz) > 0.12) { wl.push([e.point.x, e.point.z]); redrawPlan((n) => n + 1); }
+      return;
+    }
     const rw = row.current;
     if (rw) {
       const g = useGarden.getState(), how = ROW_BUILD[g.propType];
@@ -798,7 +816,13 @@ function Bed() {
     e.stopPropagation();
     const g0 = useGarden.getState();
     if (brush.mode === "prop" && !g0.editing && g0.propType === "tube") { g0.drawAt(e.point.x, 0, e.point.z); return; }
-    // Wall, Pillar, Frame → Grid, Arch: holding builds a row along the drag (props.ts ROW_BUILD)
+    // Wall: hold and drag draws one wall that bends along the drag (released: addWall; a click: one straight wall)
+    if (brush.mode === "prop" && !g0.editing && g0.propType === "wall") {
+      wallLine.current = [[e.point.x, e.point.z]];
+      redrawPlan((n) => n + 1);
+      return;
+    }
+    // Pillar, Frame → Grid, Arch: holding builds a row along the drag (props.ts ROW_BUILD)
     const rowType = brush.mode === "prop" && !g0.editing ? ROW_BUILD[g0.propType] : undefined;
     if (rowType) {
       if (rowType.face === "dots") g0.addProp(e.point.x, 0, e.point.z);
@@ -839,6 +863,7 @@ function Bed() {
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
       {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
+      {wallLine.current && wallLine.current.length > 1 && <OutlinePreview pts={wallLine.current} n={wallLine.current.length} open />}
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
@@ -849,9 +874,10 @@ function Bed() {
 
 
 /** The closed outline being drawn with Topiary → Draw. */
-function OutlinePreview({ pts, n }: { pts: Pt[]; n: number }) {
+function OutlinePreview({ pts, n, open }: { pts: Pt[]; n: number; open?: boolean }) {
   const line = useMemo(() => {
-    const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
+    // on the ground, over mounds too; `open`: the line as drawn (a wall), not closed
+    const g = new THREE.BufferGeometry().setFromPoints((open ? pts : [...pts, pts[0]]).map(([x, z]) => new THREE.Vector3(x, groundAt(x, z) + 0.02, z)));
     const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: GLOW_GREEN, depthTest: false, transparent: true, opacity: 0.9 }));
     l.renderOrder = 11;
     return l;
