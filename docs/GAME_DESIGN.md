@@ -88,7 +88,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   standing in an arrangement (ring, rings, spiral, ball, dome, one side, clusters, hanging, fountain), each running its
   own path (straight, curved, recurved, hooked, drooping, twisted, coiled, wispy) to a tip (bead, oval, droplet,
   teardrop, capsule, needle, two lobes, bell, disc, bud), and a pistil — e.g. a lily's six arching anthers, sage's
-  hooked stamens to one side, grasses' dangling anthers. In the Construct (Center → Form) the player can switch to building their own from the same parts; Auto goes back to the family's. The center grows with the flower: gathered and short in the bud, spreading as it opens, each filament swaying on its own, drooping as it wilts. **Natural form 自然形态** (automatic per plant family, no controls): every
+  hooked stamens to one side, grasses' dangling anthers. In the Construct (Center → Form) the player can switch to building their own from the same parts; Auto goes back to the family's. The center grows with the flower: gathered and short in the bud, spreading as it opens, each filament swaying on its own, drooping as it wilts. Not every flower brings out its whole center: each shows its own share and length, some almost none. **Natural form 自然形态** (automatic per plant family, no controls): every
   petal, sepal and leaf is a little uneven like a real one — margins ruffle in three scales (big waves, smaller waves
   on them, the finest only in the shading), a centre channel and soft pleats, a gradual recurve (lily), a slight
   twist, rims rolling back (rose) or up (grass leaves), one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or

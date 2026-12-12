@@ -189,6 +189,8 @@ if (CENTERS_MODE) {
     { name: "tip", cells: CENTER_TIPS.map((t) => [t, { ...base, tip: t, count: 7, tipSize: 2.2, filament: "curved", curl: 0.4 }]) },
     // growth (centerGrow.ts): the flower's openness 0 → 1, then wilting; ?play runs it
     { name: "grow", cells: GROW.map(([label]) => [label, { ...base, arrangement: "concentric", count: 40, layers: 2, tip: "capsule", tipSize: 1.6, pistil: "lobed", lobes: 3 }]) },
+    // each flower's own seed: how much of its center ever comes out (centerGrow.ts), all fully open
+    { name: "flowers", cells: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => [`seed ${k * 113}`, { ...base, arrangement: "concentric", count: 40, layers: 2, tip: "capsule", tipSize: 1.6 }]) },
   ];
   const only = params.get("row");
   rows.filter((r) => !only || r.name === only).forEach((row, ri, all) => {
@@ -211,6 +213,7 @@ if (CENTERS_MODE) {
         const b = new THREE.InstancedBufferAttribute(new Float32Array([open]), 1);
         part.geometry.setAttribute("aBloom", b);
         part.geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(new Float32Array([wilt]), 1));
+        part.geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(new Float32Array([row.name === "flowers" ? (k + 1) * 113 : 0]), 1));
         if (row.name === "grow" && k < GROW.length - 1) growAttrs.push([b, open]);
         mesh.castShadow = mesh.receiveShadow = true;
         g.add(mesh);

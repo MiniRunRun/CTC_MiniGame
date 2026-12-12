@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Each flower brings out its own share of the center
+
+- The center as designed is the most a flower can show: each flower's seed decides how many filaments come out and
+  how far they grow (some flowers almost none). This holds for the finished plant too, not only while growing.
+
 ## 2026-12-12 — No center presets copying the reference photos
 
 - The owner's photos show what the parts must be able to make; they are not shipped as presets. The center is

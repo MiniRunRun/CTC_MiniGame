@@ -227,7 +227,8 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     const level = styledOf ? styledOf(f.seed ?? 0, f.born ?? 0) : 1;
     const petalOn = (i: number) => level >= 1 || (level > 0 && hash01(f.seed ?? 0, 130 + i) < level);
     flag = level > 0;
-    add("heads", m, f.position, w, 1, c, f.openness); // the center grows with the flower (scene/centerGrow.ts)
+    // the center grows with the flower, and each flower's own seed says how much of it ever comes out (centerGrow.ts)
+    add("heads", m, f.position, w, 1, c, f.openness, copySeed(f.seed ?? fi * 7919 + 13, 90));
     add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
     if (layout.growing) {
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,

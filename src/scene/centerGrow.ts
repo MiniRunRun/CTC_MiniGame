@@ -19,25 +19,43 @@ ${ALONG}
 #define ATTR_WITHER
 attribute float aWither;
 #endif
+#if defined(USE_INSTANCING) && !defined(ATTR_GONE)
+#define ATTR_GONE
+attribute float aGone;
+#endif
 #if defined(USE_INSTANCING) && !defined(ATTR_BLOOM)
 #define ATTR_BLOOM
 attribute float aBloom;
 #endif
 uniform float uCgTime;
 uniform float uCgSway;
+float cgHash(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
 vec3 cgMove(vec3 p) {
 #ifdef USE_INSTANCING
   float open = clamp(aBloom, 0.0, 1.0);
   float wilt = clamp(aWither, 0.0, 1.0);
+  float seed = floor(aGone);
 #else
   float open = 1.0;
   float wilt = 0.0;
+  float seed = 0.0;
 #endif
+  // Not every flower brings out its whole center (owner, 2026-12-12): each flower's seed says how many of its
+  // filaments ever come out (keep) and how far they get (reach; each filament a little different). A few flowers
+  // show almost none, most show most of it. Seed 0 (no copy seed: previews) = as designed.
+  float keep = 1.0, reach = 1.0;
+  if (seed > 0.0) {
+    float h1 = cgHash(seed), h2 = cgHash(seed + 17.0), h3 = cgHash(seed + 41.0);
+    keep = h1 < 0.15 ? h1 * 1.3 : mix(0.5, 1.0, h2);
+    reach = mix(0.5, 1.0, h3) * mix(0.75, 1.0, cgHash(aFil * 97.0 + seed));
+  }
   vec3 d = p - aRoot;
   float len = length(d);
   if (len < 1e-6) return p;
   // growth: each filament starts at its own time (later ones catch up by full bloom)
   float g = smoothstep(0.0, 1.0, clamp(open * 1.3 - aFil * 0.3, 0.0, 1.0));
+  if (cgHash(aFil * 53.0 + seed * 0.37) > keep) return aRoot; // this one never comes out
+  g *= reach;
   float s = mix(0.2, 1.0, g);            // length
   float wide = mix(0.3, 1.0, g * g);     // spread: gathered upright until late
   vec3 root = vec3(aRoot.x * mix(0.55, 1.0, g), aRoot.y, aRoot.z * mix(0.55, 1.0, g));

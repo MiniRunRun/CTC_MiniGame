@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Not every flower brings out its whole center
+
+- Owner: not every flower ends up showing its stamens; randomize how many come out and how far they grow.
+  centerGrow.ts: each flower's own seed (heads now carry a copy seed in aGone, like petals) sets keep (how many
+  filaments ever come out: ~15% of flowers almost none, the rest 50–100%) and reach (how far they grow, 50–100%,
+  each filament a little different). Previews without a copy seed show the center as designed.
+- form.html `?centers&row=flowers`: eight flower seeds side by side. Checked in clay and the Builder, no errors.
+
 ## 2026-12-12 — Flower centers grow, sway and droop
 
 - New `src/scene/centerGrow.ts` (vertex shader): in the bud the filaments are short and gathered upright over the
