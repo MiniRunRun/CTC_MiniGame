@@ -8,12 +8,13 @@ import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
-import { buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
+import { baseY, buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { sampleField, sunAt, waterAt, windAt } from "./envField";
+import { useGroundAt, useGroundKey } from "./terrain";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -89,13 +90,14 @@ function useSettled<T>(value: T, ms: number): T {
 
 function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null, id: number) => void }) {
   const ref = useRef<THREE.Mesh>(null);
+  const gy = useGroundAt(p.x, p.z); // moves up with a mound under it (propMatrix reads the ground)
   useEffect(() => {
     const m = ref.current!;
     propMatrix(p, m.matrix);
     m.matrixWorldNeedsUpdate = true;
     register(m, p.id);
     return () => register(null, p.id);
-  }, [p, register]);
+  }, [p, register, gy]);
   const picked = useGarden((s) => s.selProp === p.id && s.brush.mode === "prop");
   // hidden (Shapes off), except while the Shape tool is in hand, to place and edit them
   const hidden = useGarden((s) => s.hideShapes && s.brush.mode !== "prop");
@@ -285,9 +287,11 @@ function Vine({ v }: { v: GardenVine }) {
   // from the shape: its size or height, another shape around it, the vine's own settings.
   const host = useGarden((s) => (v.host !== undefined ? s.props.find((p) => p.id === v.host) : undefined));
   const props = useGarden((s) => s.props);
-  const around = useMemo(() => (host ? propsAround(props, host) : props), [props, host]);
+  // the ground under the shapes (a mound raises them; propsAround and baseY read it): redo when it changes
+  const groundKey = useGroundKey();
+  const around = useMemo(() => (host ? propsAround(props, host) : props), [props, host, groundKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = useMemo(
-    () => JSON.stringify([host?.y ?? 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z, p.thick ?? 0, p.path?.length ?? 0].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
+    () => JSON.stringify([host ? baseY(host) : 0, around.map((p) => [p.type, p.size, p.rot, p.x, p.y, p.z, p.thick ?? 0, p.path?.length ?? 0].map((n) => (typeof n === "number" ? Math.round(n * 1000) : n)))]),
     [around, host],
   );
   // The environment shapes vines as it shapes plants (owner, 2026-12-10), sampled where the vine is (its shape, or the
@@ -324,7 +328,7 @@ function Vine({ v }: { v: GardenVine }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     const job = host
-      ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options, groundY: -host.y }
+      ? { stroke: strokeFrame(grown.stroke, host, "metres"), props: around, seed: grown.seed, options, groundY: -baseY(host) }
       : { stroke: grown.stroke, props: around, seed: grown.seed, options, groundY: 0 };
     // the newest job's skeleton wins; an older one arriving late is still shown if nothing newer has come (so a
     // vine drawn faster than it grows keeps showing up)
@@ -361,7 +365,7 @@ function Vine({ v }: { v: GardenVine }) {
   });
   if (!skeleton) return null;
   const view = <PlantView spec={spec} driver={driver} />;
-  return host ? <group position={[host.x, host.y, host.z]} rotation={[0, host.rot, 0]}>{view}</group> : view;
+  return host ? <group position={[host.x, baseY(host), host.z]} rotation={[0, host.rot, 0]}>{view}</group> : view;
 }
 
 /** Vines; drawn inside the garden's batch provider (GardenView Plants), so their parts batch with the plants. */

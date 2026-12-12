@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape tool phase 3: Mound
+- envField `height` layer (m, saved, copied on Reset), `paintMound` (cosine dome, raise toward it / lower toward 0),
+  MOUND_MAX 1.2. New garden/ground.ts (imports nothing) holds a synced copy and `groundAt` for props.ts — importing
+  envField from props pulled the store into the vine worker ("VINE_DEFAULT before initialization").
+- garden/terrain.ts: one 128 × 128 ground geometry from the height layer, used by the shadow / pointer floor (so the
+  brush and placing follow the mound), the Sun / Water / Path overlays and the grass underlay; `moundMaterial` draws
+  raised ground as shaded white relief (flat ground discarded).
+- Plants stand at the ground height; shapes keep their height above the ground (addProp subtracts it; baseY / propMatrix
+  add it; drawn tubes keep their drawn heights); vines on shapes follow; grass blades, pebbles, litter and topiary
+  outlines sit on it.
+- shapeEffects: slope facing the sun ±30 sun, top drier / foot wetter by height above the surroundings, lee of higher
+  ground calmer, top windier. Grass now also reads the shape effects (phase 2 leftover).
+- Shape panel: Mound with Raise / Lower, Height, Size, Flatten all.
+- Checked in own tab: 0.8 m mound top −20 water / wind 65, south slope +25 sun, north −25, lee wind 13; plants, rock,
+  arch, grass and pebbles ride on it; relief visible at 45° and Low; no errors after the ground.ts split.
+
 ## 2026-12-12 — Shape tool phase 2: shapes change sun, water and wind
 - New garden/shapeEffects.ts fills envField `shapeFx` (sun, water, shelter grids, not saved) from the shapes, the
   pebble layer and the sun / wind directions; gardenStore keeps it in step with a subscription made before any view.

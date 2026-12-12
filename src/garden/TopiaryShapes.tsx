@@ -2,6 +2,7 @@
 // picked one in the brush green. Hidden otherwise, so only the shaped plants are left in the picture.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { useGroundAt } from "./terrain";
 import { useGarden } from "./gardenStore";
 import { ARCH_HOLE_H, ARCH_HOLE_W, type Topiary } from "./topiary";
 
@@ -32,12 +33,13 @@ function unitGeometry(t: Topiary): THREE.BufferGeometry {
 }
 
 function Shape({ t, on }: { t: Topiary; on: boolean }) {
+  const gy = useGroundAt(t.x, t.z); // on a mound, from the ground under its middle
   const geo = useMemo(() => unitGeometry(t), [t.kind, t.outline]); // eslint-disable-line react-hooks/exhaustive-deps
   const edges = useMemo(() => new THREE.EdgesGeometry(geo, 30), [geo]);
   useEffect(() => () => { geo.dispose(); edges.dispose(); }, [geo, edges]);
   const color = on ? GREEN : GREY;
   return (
-    <group position={[t.x, 0.003, t.z]} rotation={[0, t.rot, 0]} scale={[t.w, t.h, t.d]}>
+    <group position={[t.x, gy + 0.003, t.z]} rotation={[0, t.rot, 0]} scale={[t.w, t.h, t.d]}>
       <mesh geometry={geo} raycast={() => null} renderOrder={7}>
         <meshBasicMaterial color={color} transparent opacity={on ? 0.12 : 0.07} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>

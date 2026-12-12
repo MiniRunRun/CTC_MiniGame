@@ -64,6 +64,7 @@ function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
 const SHAPE_EFFECT: Record<ShapePick, string> = {
   rock: "Warmer on its sunny side, moist soil at its foot, shade and calm air behind it.",
   pebble: "Keeps the soil under and beside it moist.",
+  mound: "Top drier and windier, foot wetter; the slope facing the sun warmer, the far side cooler and calmer.",
   wall: "Shade on the side away from the sun, and calm air in its lee.",
   pillar: "A narrow shadow and a little shelter.",
   arch: "Light shade and a little shelter.",
@@ -83,9 +84,9 @@ function PropPanel() {
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
   const isFrame = type === "grid" || type === "tower" || type === "tube";
-  const pick: ShapePick = brush.mode === "pebble" ? "pebble" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
+  const pick: ShapePick = brush.mode === "mound" ? "mound" : brush.mode === "pebble" ? "pebble" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
   const choose = (k: ShapePick) => {
-    if (k === "pebble") { g.setBrush({ mode: "pebble" }); useGarden.setState({ editing: false, selProp: null }); return; }
+    if (k === "pebble" || k === "mound") { g.setBrush({ mode: k }); useGarden.setState({ editing: false, selProp: null }); return; }
     g.setBrush({ mode: "prop" });
     useGarden.setState({ propType: k === "frame" ? (isFrame ? type : "grid") : k });
   };
@@ -96,6 +97,26 @@ function PropPanel() {
       ))}
     </div>
   );
+  if (pick === "mound") {
+    const raise = (brush.sign ?? 1) > 0;
+    return (
+      <div className="pl-float pl-shape">
+        <h2>Shapes</h2>
+        {picks}
+        <div className="pl-shape-row">
+          <button type="button" className={raise ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Raise</button>
+          <button type="button" className={!raise ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Lower</button>
+        </div>
+        <p>{raise ? "Brush to raise a soft mound; plants, shapes and grass ride on it." : "Brush to lower the ground back toward flat."}</p>
+        <p className="pl-note">{SHAPE_EFFECT.mound}</p>
+        {raise && <Slider label="Height" value={brush.moundHeight ?? 0.4} min={0.05} max={1.2} step={0.05} onChange={(moundHeight) => g.setBrush({ moundHeight })} format={(v) => `${v.toFixed(2)} m`} />}
+        <Slider label="Size" value={brush.radius} min={0.3} max={2.5} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+        <div className="pl-shape-row pl-wrap">
+          <button type="button" onClick={() => g.clearField("height")}>Flatten all</button>
+        </div>
+      </div>
+    );
+  }
   if (pick === "pebble") {
     return (
       <div className="pl-float pl-shape">

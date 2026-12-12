@@ -1,16 +1,18 @@
 // Garden shapes 形体 (owner, 2026-12-09): white objects placed in the bed for vines to climb (VineView.tsx, vine.ts).
 // Each type is one shared geometry, 1 m across and standing on y = 0; a prop is that geometry placed, scaled and turned.
 import * as THREE from "three";
+import { groundAt } from "./ground";
 
 // Shape tool, phase 1 (owner, 2026-12-12): garden elements instead of plain solids. Ground: Rock (irregular, each its
 // own), Pebble (a brush: envField `pebble`, garden/Pebbles.tsx). Built: Wall, Pillar, Arch, Frame (Grid trellis,
 // Tower obelisk, or Draw a tube). The older solids stay drawable for saved gardens but are no longer offered.
 export type PropType = "rock" | "pillar" | "grid" | "tower" | "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
 /** What the Shape panel offers: "pebble" is a brush, "frame" opens Grid / Tower / Draw. */
-export type ShapePick = "rock" | "pebble" | "wall" | "pillar" | "arch" | "frame";
+export type ShapePick = "rock" | "pebble" | "mound" | "wall" | "pillar" | "arch" | "frame";
 export const SHAPE_PICKS: { id: ShapePick; label: string }[] = [
   { id: "rock", label: "Rock" },
   { id: "pebble", label: "Pebble" },
+  { id: "mound", label: "Mound" },
   { id: "wall", label: "Wall" },
   { id: "pillar", label: "Pillar" },
   { id: "arch", label: "Arch" },
@@ -152,7 +154,7 @@ export function propGeometryOf(p: GardenProp): THREE.BufferGeometry {
 
 /** Centre and radius of a prop in garden space (for "is this stroke on that shape"). */
 export function propBounds(p: GardenProp): { x: number; y: number; z: number; r: number } {
-  if (p.type !== "tube" || !p.path) return { x: p.x, y: p.y + p.size * 0.5, z: p.z, r: p.size * 0.5 };
+  if (p.type !== "tube" || !p.path) return { x: p.x, y: baseY(p) + p.size * 0.5, z: p.z, r: p.size * 0.5 };
   const b = propGeometryOf(p).boundingSphere!;
   const c = Math.cos(p.rot), s = Math.sin(p.rot);
   const lx = b.center.x * p.size, lz = b.center.z * p.size;
@@ -207,8 +209,11 @@ export function propGeometry(type: PropType): THREE.BufferGeometry {
   return g;
 }
 
+/** A shape's base height in the garden: its own height above the ground plus the ground under it, which a mound
+ *  raises (phase 3); a drawn tube keeps the heights it was drawn at. */
+export const baseY = (p: GardenProp) => p.y + (p.type === "tube" ? 0 : groundAt(p.x, p.z));
 export function propMatrix(p: GardenProp, out = new THREE.Matrix4()): THREE.Matrix4 {
-  return out.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot), new THREE.Vector3(p.size, p.size, p.size));
+  return out.compose(new THREE.Vector3(p.x, baseY(p), p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot), new THREE.Vector3(p.size, p.size, p.size));
 }
 
 /** Stand-alone meshes of the props (not in the scene), for raycasting while a vine is grown. */
@@ -249,7 +254,7 @@ export function strokeFrame(stroke: number[], host: GardenProp, to: "local" | "w
       let x = out[i + o], y = out[i + o + 1], z = out[i + o + 2];
       const point = o === 0;
       if (to === "local") {
-        if (point) { x -= host.x; y -= host.y; z -= host.z; }
+        if (point) { x -= host.x; y -= baseY(host); z -= host.z; }
         // turn by −rot about Y (three: x' = x cos + z sin, z' = −x sin + z cos turns by +rot)
         [x, z] = [x * c - z * s, x * s + z * c];
         if (point) { x /= host.size; y /= host.size; z /= host.size; }
@@ -257,7 +262,7 @@ export function strokeFrame(stroke: number[], host: GardenProp, to: "local" | "w
         if (point) { x *= host.size; y *= host.size; z *= host.size; }
         if (to === "world") {
           [x, z] = [x * c + z * s, -x * s + z * c];
-          if (point) { x += host.x; y += host.y; z += host.z; }
+          if (point) { x += host.x; y += baseY(host); z += host.z; }
         }
       }
       out[i + o] = x; out[i + o + 1] = y; out[i + o + 2] = z;
@@ -271,7 +276,8 @@ export function propsAround(props: GardenProp[], host: GardenProp): GardenProp[]
   const c = Math.cos(host.rot), s = Math.sin(host.rot);
   return props.map((p) => {
     const x = p.x - host.x, z = p.z - host.z;
-    return { ...p, x: x * c - z * s, y: p.y - host.y, z: x * s + z * c, rot: p.rot - host.rot };
+    // heights as they stand on the ground here (the vine worker has no ground: it places them at y as given)
+    return { ...p, x: x * c - z * s, y: baseY(p) - baseY(host), z: x * s + z * c, rot: p.rot - host.rot };
   });
 }
 

@@ -14,7 +14,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintPebble, paintWind, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
+import { emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
@@ -61,7 +61,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -106,6 +106,8 @@ export interface Brush {
   sign?: 1 | -1;
   /** Plant tool, Grass (ground cover, 2026-12-12): how dense (0 – 1; 0 rubs grass out) and how tall (m) it paints. */
   grassDensity?: number;
+  /** Mound brush (Shape tool phase 3): the dome's height at its middle (m); sign + raises, − lowers. */
+  moundHeight?: number;
   grassHeight?: number;
   /** Topiary tool (2026-12-12): the shape a click places (or "outline": drag a closed outline), its size and height. */
   topiaryShape?: TopiaryKind;
@@ -194,7 +196,7 @@ export interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass" | "pebble") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass" | "pebble" | "height") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -364,6 +366,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   addProp: (x, y, z) =>
     set((s) => {
       // unique even when several are set in one millisecond (a group of three, quick clicks)
+      y = Math.max(0, y - groundAt(x, z)); // a shape's height is above the ground under it (it rises with a mound)
       const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3)), rot = Math.random() * Math.PI * 2;
       if (s.propType === "rock" && s.rockGroup) {
         // a group of three (2026-12-12; Japanese stone setting: a main stone and two smaller ones, never in a row or
@@ -448,6 +451,8 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Ground cover (2026-12-12): eases the grass toward the brush's Density and Height
       if (b.mode === "grass") { paintGrass(s.field, x, z, b.radius, b.grassDensity ?? 0.6, b.grassHeight ?? 0.12); return { field: { ...s.field, v: s.field.v + 1 } }; }
+      // Mound (Shape tool phase 3, 2026-12-12): raise a soft dome of ground, or lower it back toward the flat bed
+      if (b.mode === "mound") { paintMound(s.field.height, x, z, b.radius, b.moundHeight ?? 0.4, (b.sign ?? 1) > 0); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Pebbles (Shape tool, 2026-12-12): a gravel bed eased toward the brush's density (0 rubs it out); like a path,
       // nothing grows on a thick one, so plants standing there are cleared away
       if (b.mode === "pebble") {
@@ -485,6 +490,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
       else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); }
       else if (which === "pebble") s.field.pebble.fill(0);
+      else if (which === "height") s.field.height.fill(0);
       else s.field[which].fill(0);
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
@@ -1307,19 +1313,21 @@ export function careVigor(q: number): { size: number; count: number; flower: num
 // Keep envField's shapeFx in step with the shapes, the pebbles and the sun and wind directions (shapeEffects.ts).
 // Subscribed here, before any view, so a view reading sunAt / waterAt / windAt in the same update sees the new one.
 let fxSeen: { props: GardenProp[]; pebble: number; sunDir: number; windDir: number } | null = null;
-function pebbleSum(a: Float32Array | undefined): number {
-  if (!a) return 0;
+function pebbleSum(a: Float32Array | undefined, b?: Float32Array): number {
   let h = 0;
-  for (let i = 0; i < a.length; i++) if (a[i] > 0) h = (h * 31 + i * 7 + Math.round(a[i] * 50)) | 0;
+  if (a) for (let i = 0; i < a.length; i++) if (a[i] > 0) h = (h * 31 + i * 7 + Math.round(a[i] * 50)) | 0;
+  if (b) for (let i = 0; i < b.length; i++) if (b[i] > 0) h = (h * 37 + i * 11 + Math.round(b[i] * 200)) | 0;
   return h;
 }
 function syncShapeFx(s: GardenState) {
   if (fxSeen && fxSeen.props === s.props && fxSeen.sunDir === s.env.sunDir && fxSeen.windDir === s.env.windDir) {
-    const ps = pebbleSum(s.field.pebble);
+    const ps = pebbleSum(s.field.pebble, s.field.height);
     if (ps === fxSeen.pebble) return;
     fxSeen.pebble = ps;
-  } else fxSeen = { props: s.props, pebble: pebbleSum(s.field.pebble), sunDir: s.env.sunDir, windDir: s.env.windDir };
-  computeShapeFx(s.props, s.field.pebble, GROUND_HALF, s.env.sunDir, s.env.windDir);
+  } else fxSeen = { props: s.props, pebble: pebbleSum(s.field.pebble, s.field.height), sunDir: s.env.sunDir, windDir: s.env.windDir };
+  // the ground's height, for code without the store (shapes standing on a mound)
+  if (s.field.height) { ground.h.set(s.field.height); ground.half = GROUND_HALF; ground.any = s.field.height.some((v) => v > 0); }
+  computeShapeFx(s.props, s.field.pebble, GROUND_HALF, s.env.sunDir, s.env.windDir, s.field.height);
 }
 let fxField: EnvField | null = null;
 useGarden.subscribe((s) => {

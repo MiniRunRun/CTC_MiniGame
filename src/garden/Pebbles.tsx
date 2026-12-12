@@ -19,15 +19,15 @@ function stoneGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-function pebbleKey(a: Float32Array | undefined): number {
+function pebbleKey(a: Float32Array | undefined, ht?: Float32Array): number {
   if (!a) return 0;
   let h = 0;
-  for (let i = 0; i < a.length; i++) if (a[i] > 0) h = (h * 31 + i * 7 + Math.round(a[i] * 20)) | 0;
+  for (let i = 0; i < a.length; i++) if (a[i] > 0) h = (h * 31 + i * 7 + Math.round(a[i] * 20) + Math.round((ht?.[i] ?? 0) * 200) * 13) | 0;
   return h;
 }
 
 export default function Pebbles() {
-  const key = useGarden((s) => pebbleKey(s.field.pebble));
+  const key = useGarden((s) => pebbleKey(s.field.pebble, s.field.height));
   const geo = useMemo(stoneGeometry, []);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85, metalness: 0 }), []);
   const mesh = useMemo(() => {
@@ -41,7 +41,7 @@ export default function Pebbles() {
   }, [geo, mat]);
   useLayoutEffect(() => () => { mesh.dispose(); geo.dispose(); mat.dispose(); }, [mesh, geo, mat]);
   useLayoutEffect(() => {
-    const a = useGarden.getState().field.pebble;
+    const a = useGarden.getState().field.pebble, ht = useGarden.getState().field.height;
     const o = new THREE.Object3D(), c = new THREE.Color();
     let n = 0;
     if (a && key) {
@@ -58,7 +58,7 @@ export default function Pebbles() {
           const x = -GROUND_HALF + (ci + rnd(k * 5 + 1)) * CELL, z = -GROUND_HALF + (cj + rnd(k * 5 + 2)) * CELL;
           if (rnd(k * 5 + 3) >= sampleField(a, x, z)) continue; // thinning out at the edge
           const s = 0.018 + rnd(k * 5 + 4) ** 2 * 0.04; // mostly small, a few bigger
-          o.position.set(x, 0, z);
+          o.position.set(x, ht ? sampleField(ht, x, z) : 0, z); // on a mound too
           o.rotation.set((rnd(k * 7) - 0.5) * 0.4, rnd(k * 7 + 1) * Math.PI * 2, (rnd(k * 7 + 2) - 0.5) * 0.4);
           o.scale.setScalar(s);
           o.updateMatrix();

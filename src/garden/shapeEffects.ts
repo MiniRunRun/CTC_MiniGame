@@ -37,7 +37,13 @@ const FORM: Record<PropType, [number, number, number, number]> = {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Fill shapeFx for these shapes and pebbles; `half` = the ground's half width, sun / wind directions in degrees. */
-export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undefined, half: number, sunDir: number, windDir: number) {
+/** Mounds (phase 3; research: a berm's top is drier and its foot wetter, a slope facing the sun warmer, the far
+ *  side cooler; wind sweeps the top and is calmer behind it). Sun on a slope at 45° facing the sun / turned away. */
+const SLOPE_SUN = 30;
+/** Water lost on a mound's top / gained at its foot, per 0.3 m it stands above / below the ground around it. */
+const TOP_DRY = 14, FOOT_WET = 12;
+
+export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undefined, half: number, sunDir: number, windDir: number, height?: Float32Array) {
   const { sun, water, shelter } = shapeFx;
   sun.fill(0); water.fill(0); shelter.fill(1);
   const cell = (half * 2) / FIELD_N;
@@ -57,6 +63,8 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
     const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
     return Math.hypot(Math.max(0, Math.abs(lx) - f.hw), Math.max(0, Math.abs(lz) - f.hd));
   };
+  const hasH = !!height && height.some((v) => v > 0);
+  const H = (i: number, j: number) => height![Math.max(0, Math.min(FIELD_N - 1, j)) * FIELD_N + Math.max(0, Math.min(FIELD_N - 1, i))];
   for (let j = 0; j < FIELD_N; j++)
     for (let i = 0; i < FIELD_N; i++) {
       const x = -half + (i + 0.5) * cell, z = -half + (j + 0.5) * cell, k = j * FIELD_N + i;
@@ -98,9 +106,29 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
         }
         wet = Math.max(wet, PEBBLE_WET * Math.min(1, near));
       }
-      sun[k] = warm - SHAPE_SHADE * shade;
-      water[k] = wet;
+      let slopeSun = 0, slopeWet = 0;
+      if (hasH) {
+        const h = H(i, j);
+        // slope (rise per metre) and which way it faces: the ground's normal leans downhill
+        const gx = (H(i + 1, j) - H(i - 1, j)) / (2 * cell), gz = (H(i, j + 1) - H(i, j - 1)) / (2 * cell);
+        slopeSun = SLOPE_SUN * Math.max(-1, Math.min(1, -(gx * sx + gz * sz)));
+        // how far it stands above the ground around it (about 1 m round)
+        let sum = 0, n = 0;
+        for (let dj = -8; dj <= 8; dj += 2) for (let di = -8; di <= 8; di += 2) { sum += H(i + di, j + dj); n++; }
+        const rel = h - sum / n;
+        slopeWet = rel > 0 ? -TOP_DRY * Math.min(1.5, rel / 0.3) : FOOT_WET * Math.min(1.5, -rel / 0.3);
+        // wind: calmer behind higher ground upwind (as a wall: back over 4 × the rise), windier on the top
+        let lee = 0;
+        for (let t = 1; t <= 12; t++) {
+          const ii = Math.round(i - wx * t), jj = Math.round(j - wz * t);
+          lee = Math.max(lee, H(ii, jj) - h - (t * cell) / 4);
+        }
+        through = Math.min(through, 1 - SHELTER * Math.min(1, lee / 0.3));
+        if (rel > 0) through *= 1 + 0.3 * Math.min(1, rel / 0.3);
+      }
+      sun[k] = warm - SHAPE_SHADE * shade + slopeSun;
+      water[k] = wet + slopeWet;
       shelter[k] = through;
     }
-  shapeFx.any = props.length > 0 || !!pebble?.some((v) => v > 0);
+  shapeFx.any = props.length > 0 || !!pebble?.some((v) => v > 0) || hasH;
 }

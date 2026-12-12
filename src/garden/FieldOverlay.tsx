@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { heightOf, shadowOf, useGarden, GROUND_HALF } from "./gardenStore";
 import { FIELD_N, paintField, shapeFx, windAt } from "./envField";
+import { useGroundGeometry } from "./terrain";
 
 const COLORS = {
   sun: { add: [255, 196, 40], sub: [90, 80, 140] },
@@ -71,6 +72,7 @@ export default function FieldOverlay() {
  *  where nothing will grow. Otherwise nothing is drawn: the path is the white ground between the plants. */
 function PathOverlay() {
   const field = useGarden((s) => s.field);
+  const groundGeo = useGroundGeometry(); // drapes over mounds
   const tex = useMemo(() => {
     const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
     t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -88,8 +90,7 @@ function PathOverlay() {
     tex.needsUpdate = true;
   }, [field, tex]);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0045, 0]} renderOrder={5} raycast={() => null}>
-      <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+    <mesh geometry={groundGeo} position={[0, 0.0045, 0]} renderOrder={5} raycast={() => null}>
       <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
     </mesh>
   );
@@ -121,6 +122,7 @@ const GLOW = "#2bff5e";
 
 function SunWaterOverlay() {
   const mode = useGarden((s) => s.brush.mode);
+  const groundGeo = useGroundGeometry(); // drapes over mounds
   const field = useGarden((s) => s.field);
   // With the Sun brush: the plants' shadows too (Shading), redrawn each whole day or when the plants / sun move.
   const day = useGarden((s) => Math.floor(s.day));
@@ -169,8 +171,7 @@ function SunWaterOverlay() {
   if (!which) return null;
   // grid row j = z, column i = x; the flat plane maps texture rows to −z, so rows are written flipped above
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} renderOrder={5} raycast={() => null}>
-      <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+    <mesh geometry={groundGeo} position={[0, 0.004, 0]} renderOrder={5} raycast={() => null}>
       <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
     </mesh>
   );

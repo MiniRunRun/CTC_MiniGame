@@ -7,6 +7,8 @@ import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { endOf, isLitter, kindInfo, ROT_DAYS, useGarden, type GardenPlant } from "./gardenStore";
 import type { PlantSpec } from "../plant/spec";
+import { groundAt } from "./envField";
+import { useGroundKey } from "./terrain";
 
 const DRY_STEM = new THREE.Color("#9c8761");
 const DRY_LEAF = new THREE.Color("#86704d");
@@ -68,6 +70,7 @@ export default function Litter() {
   const kinds = useGarden((s) => s.kinds);
   const env = useGarden((s) => s.env);
   const day = useGarden((s) => Math.floor(s.day * 4) / 4);
+  const groundKey = useGroundKey(); // fallen pieces lie on a mound too (phase 3)
   const pieces = useMemo(() => {
     const out: Piece[] = [];
     const st = { kinds, env };
@@ -90,7 +93,7 @@ export default function Litter() {
   useLayoutEffect(() => {
     const o = new THREE.Object3D();
     pieces.forEach((q, i) => {
-      o.position.set(q.x, q.h / 2 + 0.001, q.z);
+      o.position.set(q.x, q.h / 2 + 0.001 + groundAt(q.x, q.z), q.z);
       o.rotation.set(0, q.yaw, q.tilt);
       o.scale.set(Math.max(1e-4, q.w), Math.max(1e-4, q.h), Math.max(1e-4, q.d));
       o.updateMatrix();
@@ -100,6 +103,6 @@ export default function Litter() {
     mesh.count = pieces.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [pieces, mesh]);
+  }, [pieces, mesh, groundKey]);
   return <primitive object={mesh} />;
 }

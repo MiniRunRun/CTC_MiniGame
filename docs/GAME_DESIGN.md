@@ -290,7 +290,11 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   you set them matters for care: solid shapes shade the side away from the sun (−40 sun at most, open frames less);
   a rock is warmer on its sunny side (+12) and keeps its foot moist (+10 water); pebbles keep the soil moist under
   and beside them (+10); walls and rocks calm the wind in their lee (−75 % right behind, back over 4 × their height).
-  Seen in the Sun / Water / Wind overlays and as a line in the Shape panel. Later: Mound raises the ground. Restore point before this rework: git tag `before-shape-phase1`.
+  Seen in the Sun / Water / Wind overlays and as a line in the Shape panel.
+  **Phase 3 (2026-12-12): Mound** — a brush that raises soft domes of ground (Height up to 1.2 m, Size) or lowers
+  them back (Lower, Flatten all). Plants, shapes, vines on shapes, grass, pebbles, litter and the overlays stand on
+  it; the mound is drawn as shaded white relief. Its top is drier (up to −20 water) and windier, its foot wetter,
+  the slope facing the sun warmer (up to +30 sun), the far side cooler, and the air behind it calmer. Restore point before this rework: git tag `before-shape-phase1`.
 - **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so

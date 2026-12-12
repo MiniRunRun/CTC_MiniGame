@@ -30,12 +30,15 @@ export interface EnvField {
   /** Pebbles 碎石 (Shape tool, 2026-12-12): a gravel bed, 0 – 1, painted with the Pebble brush (garden/Pebbles.tsx).
    *  Nothing is sown or grows where it is thick (onPath). */
   pebble: Float32Array;
+  /** Mound 隆起 (Shape tool phase 3, 2026-12-12): ground height in metres (0 = the flat bed, up to MOUND_MAX),
+   *  raised and lowered with the Mound brush. Plants, shapes, grass and pebbles stand on it (groundAt). */
+  height: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), pebble: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), pebble: grid(), height: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -158,6 +161,23 @@ export function paintGrass(f: EnvField, x: number, z: number, radius: number, de
     }
 }
 
+/** Highest a mound can rise (m). */
+export const MOUND_MAX = 1.2;
+/** Mound dab: a soft dome `height` tall at its middle, as wide as the brush. Raising eases the ground up toward the
+ *  dome (never down); lowering eases it down toward 0 under the brush. */
+export function paintMound(a: Float32Array, x: number, z: number, radius: number, height: number, raise: boolean) {
+  const cx = cell(x), cz = cell(z), rc = Math.max(1, (radius / (2 * GROUND_HALF)) * FIELD_N);
+  for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
+    for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
+      const d = Math.hypot(i - cx, j - cz) / rc;
+      if (d >= 1) continue;
+      const k = j * FIELD_N + i, prof = (Math.cos(d * Math.PI) + 1) / 2; // smooth dome, flat at the rim
+      if (raise) { const t = Math.min(MOUND_MAX, height * prof); if (t > a[k]) a[k] += (t - a[k]) * 0.35; }
+      else { a[k] -= a[k] * 0.35 * prof; if (a[k] < 0.005) a[k] = 0; }
+    }
+}
+export { ground, groundAt } from "./ground";
+
 /** Pebble dab: eases the gravel under a soft disc toward `density` (0 rubs it out). */
 export function paintPebble(a: Float32Array, x: number, z: number, radius: number, density: number) {
   const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
@@ -231,7 +251,7 @@ export function windAt(env: { wind: number; windDir: number }, f: EnvField, x: n
   const w = windRaw(env, f, x, z);
   if (!shapeFx.any) return w;
   const k = sampleField(shapeFx.shelter, x, z);
-  return k >= 0.995 ? w : { wind: Math.round(w.wind * k), windDir: w.windDir };
+  return Math.abs(k - 1) < 0.005 ? w : { wind: Math.round(Math.min(100, w.wind * k)), windDir: w.windDir };
 }
 function windRaw(env: { wind: number; windDir: number }, f: EnvField, x: number, z: number): { wind: number; windDir: number } {
   const lx = sampleField(f.windX, x, z), lz = sampleField(f.windZ, x, z);

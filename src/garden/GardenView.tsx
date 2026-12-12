@@ -28,6 +28,7 @@ import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
+import { moundMaterial, useGroundAt, useGroundGeometry } from "./terrain";
 import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
 import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
@@ -240,6 +241,7 @@ function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
 }
 
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
+  const gy = useGroundAt(p.x, p.z); // standing on the ground, over a mound too (phase 3)
   const ready = useBuildTurn();
   const kind = useGarden((s) => s.kinds[p.kind]);
   const env = useGarden((s) => s.env);
@@ -453,7 +455,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     g.rotation.set(Math.max(-0.45, Math.min(0.45, st.az)), Math.max(-0.6, Math.min(0.6, st.tw)), -Math.max(-0.45, Math.min(0.45, st.ax)));
   });
   return (
-    <group position={[p.x, 0, p.z]} userData={{ kind: p.kind }}>
+    <group position={[p.x, gy, p.z]} userData={{ kind: p.kind }}>
       <group ref={lean}>
         <group ref={perk}>
         <group
@@ -640,8 +642,23 @@ function BedSlab() {
   );
 }
 
+/** Mounds made visible (phase 3): shaded white relief, drawn only where the ground is raised. */
+function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
+  const any = useGarden((s) => !!s.field.height && s.field.height.some((v) => v > 0));
+  const sunDir = useGarden((s) => s.env.sunDir);
+  const mat = useMemo(moundMaterial, []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  useEffect(() => {
+    const a = (sunDir * Math.PI) / 180;
+    (mat.uniforms.uSun.value as THREE.Vector3).set(Math.cos(a) * 0.707, 0.707, Math.sin(a) * 0.707);
+  }, [mat, sunDir]);
+  if (!any) return null;
+  return <mesh geometry={geo} material={mat} raycast={() => null} />;
+}
+
 function Bed() {
   const brush = useGarden((s) => s.brush);
+  const groundGeo = useGroundGeometry();
   const sun = SCENE_SUN;
   const cinema = useGarden((s) => s.light.mode === "cinema");
   const ring = useRef<THREE.Mesh>(null);
@@ -682,7 +699,7 @@ function Bed() {
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
-    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass" || g.brush.mode === "pebble") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass" || g.brush.mode === "pebble" || g.brush.mode === "mound") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
@@ -733,7 +750,7 @@ function Bed() {
       painting.current = e.point.clone();
       return;
     }
-    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "irrigate" ? 0.08 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" || brush.mode === "grass" || brush.mode === "pebble" ? 0.25 : 0.6)) {
+    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "irrigate" ? 0.08 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" || brush.mode === "grass" || brush.mode === "pebble" || brush.mode === "mound" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }
@@ -773,8 +790,9 @@ function Bed() {
   return (
     <>
       <BedSlab />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
-        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+      <MoundSurface geo={groundGeo} />
+      {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
+      <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}

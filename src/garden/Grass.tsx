@@ -8,7 +8,8 @@ import { useLayoutEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { GROUND_HALF, useGarden } from "./gardenStore";
-import { FIELD_N, sampleField, windAt } from "./envField";
+import { FIELD_N, sampleField, shapeFx, windAt } from "./envField";
+import { useGroundGeometry } from "./terrain";
 
 const CELL = (GROUND_HALF * 2) / FIELD_N; // 12.5 cm
 const PER_CELL = 36; // blades in a cell at full Density (≈ 2300 / m²; was 16, owner: "can't see the ground from above")
@@ -47,13 +48,16 @@ function grassKey(s: ReturnType<typeof useGarden.getState>): string {
     if (f.grass[i] <= 0) continue;
     any = true;
     h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 100) + Math.round(f.path[i] * 4) * 11
-      + Math.round(f.sun[i] / 5) * 13 + Math.round(f.water[i] / 5) * 17 + Math.round(f.windX[i] / 5) * 19 + Math.round(f.windZ[i] / 5) * 23) | 0;
+      + Math.round(f.sun[i] / 5) * 13 + Math.round(f.water[i] / 5) * 17 + Math.round(f.windX[i] / 5) * 19 + Math.round(f.windZ[i] / 5) * 23
+      // the shapes' shade, moisture and shelter (phase 2) and the ground's height (phase 3)
+      + Math.round(shapeFx.sun[i] / 5) * 29 + Math.round(shapeFx.water[i] / 5) * 31 + Math.round(shapeFx.shelter[i] * 10) * 37 + Math.round((f.height?.[i] ?? 0) * 200) * 41) | 0;
   }
   return any ? `${h},${s.grassColor},${s.env.wind},${s.env.windDir}` : "";
 }
 
 export default function Grass() {
   const key = useGarden(grassKey);
+  const groundGeo = useGroundGeometry();
   const wind = useGarden((s) => s.env.wind);
   const geo = useMemo(bladeGeometry, []);
   const time = useMemo(() => ({ value: 0 }), []);
@@ -119,7 +123,7 @@ export default function Grass() {
           const H = sampleField(f.grassH, x, z) / Math.max(0.3, Math.min(1, dens * 1.5)); // undo some of the edge fade
           const h = Math.min(1.5, H) * (0.55 + rnd(k * 5 + 4) * 0.6) * (1 + 0.35 * water) * (1 + 0.15 * sun);
           if (h < 0.01) continue;
-          o.position.set(x, 0, z);
+          o.position.set(x, f.height ? sampleField(f.height, x, z) : 0, z);
           // leaned with the wind (world space), then facing every way and tipped a little at random
           o.quaternion.setFromAxisAngle(axis, -lean * (0.7 + rnd(k * 7 + 3) * 0.6));
           o.rotateY(rnd(k * 7 + 1) * Math.PI * 2);
@@ -142,7 +146,7 @@ export default function Grass() {
     for (let i = 0; i < FIELD_N * FIELD_N; i++) {
       const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o2 = (row * FIELD_N + (i % FIELD_N)) * 4;
       const dens = f.grass ? f.grass[i] : 0, onPath = f.path ? f.path[i] : 0;
-      const water = clamp1((f.water[i] ?? 0) / 30), sun = clamp1((f.sun[i] ?? 0) / 30);
+      const water = clamp1(((f.water[i] ?? 0) + shapeFx.water[i]) / 30), sun = clamp1(((f.sun[i] ?? 0) + shapeFx.sun[i]) / 30);
       c.copy(base);
       if (water < 0) c.lerp(STRAW, -water * 0.7);
       c.offsetHSL(0, 0, -0.12 + sun * 0.06);
@@ -159,8 +163,7 @@ export default function Grass() {
   return (
     <>
       <primitive object={mesh} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow raycast={() => null}>
-        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+      <mesh geometry={groundGeo} position={[0, 0.002, 0]} receiveShadow raycast={() => null}>
         <meshStandardMaterial map={under} transparent depthWrite={false} roughness={0.6} metalness={0} />
       </mesh>
     </>
