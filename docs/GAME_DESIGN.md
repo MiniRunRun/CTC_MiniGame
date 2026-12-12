@@ -291,8 +291,10 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   Frosted glass, Coral, Terrazzo. **Echo**: a shape can take its colour from a flower planted in the garden, muted by
   its material, so shapes answer the flowers instead of adding colours; Terrazzo's chips gather all the garden's
   flower colours. Material also matters for care: frosted glass lets light through, stone warms and keeps the soil
-  moist, bronze and glaze bounce sun onto their sunny side, coral soaks up and gives back water. Planned: shapes
-  weather with sun, water and time (moss in damp shade, bronze patina, water stains). All white / pale grey, minimal. Vines climb any of them.
+  moist, bronze and glaze bounce sun onto their sunny side, coral soaks up and gives back water. Shapes weather
+  with time from the day they are set (about 40 garden days to fully weather), and where depends on the place: moss
+  in damp shade on stone and coral, verdigris on wet bronze, water stains on plaster, lichen on sunny stone, crazing on
+  glaze, grime on glass. All white / pale grey, minimal. Vines climb any of them.
   Fill is removed (Topiary does that job). **Phase 2 (2026-12-12)**: shapes change the ground around them, so where
   you set them matters for care: solid shapes shade the side away from the sun (−40 sun at most, open frames less);
   a rock is warmer on its sunny side (+12) and keeps its foot moist (+10 water); pebbles keep the soil moist under

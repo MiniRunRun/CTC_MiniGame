@@ -7,15 +7,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
-import { gardenPalette, useGarden, worldStroke, type GardenVine } from "./gardenStore";
+import { gardenPalette, GROUND_HALF, useGarden, worldStroke, type GardenVine } from "./gardenStore";
 import { baseY, buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { sampleField, sunAt, waterAt, windAt } from "./envField";
+import { sampleField, shapeFx, sunAt, waterAt, windAt } from "./envField";
 import { useGroundAt, useGroundKey } from "./terrain";
-import { lookOf as shapeLookOf, shapeMaterial } from "./shapeMaterials";
+import { lookOf as shapeLookOf, shapeMaterial, updateWeather, weatherOf } from "./shapeMaterials";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -103,6 +103,8 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
   const look = shapeLookOf(p.mat, p.type); // shared material system (shapeMaterials.ts)
   // Terrazzo gathers the garden's flower colours into its chips
   const palette = useGarden((s) => (look === "terrazzo" ? gardenPalette(s) : ""));
+  // weathering step: days since it was set (shapeMaterials weatherOf); changes only a few times over a run
+  const age = useGarden((s) => weatherOf(p.born, s.day));
   // hidden (Shapes off), except while the Shape tool is in hand, to place and edit them
   const hidden = useGarden((s) => s.hideShapes && s.brush.mode !== "prop");
   const down = (e: ThreeEvent<PointerEvent>) => {
@@ -113,7 +115,7 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
     else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.tint ?? null, p.type === "rock" && !p.path, picked, palette ? palette.split(",").map((e) => e.split("=")[1]) : [])} matrixAutoUpdate={false} castShadow={look !== "frosted"} receiveShadow onPointerDown={down}
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.tint ?? null, p.type === "rock" && !p.path, picked, palette ? palette.split(",").map((e) => e.split("=")[1]) : [], age)} matrixAutoUpdate={false} castShadow={look !== "frosted"} receiveShadow onPointerDown={down}
     visible={!hidden} raycast={hidden ? () => null : THREE.Mesh.prototype.raycast} />;
 }
 
@@ -382,6 +384,9 @@ export function Vines() {
 /** The shapes, and the stroke being drawn. */
 export default function Props() {
   const props = useGarden((s) => s.props);
+  // weathering inputs shared by every shape: soil water (with what shapes keep) and the sun's side
+  const field = useGarden((s) => s.field), fieldV = useGarden((s) => s.field.v), sunDir = useGarden((s) => s.env.sunDir);
+  useEffect(() => updateWeather(field.water, shapeFx.any ? shapeFx.water : null, sunDir, GROUND_HALF), [field, fieldV, sunDir, props]);
   const targets = useRef(new Map<number, THREE.Mesh>());
   const register = useMemo(() => (m: THREE.Mesh | null, id: number) => { if (m) targets.current.set(id, m); else targets.current.delete(id); }, []);
   return (

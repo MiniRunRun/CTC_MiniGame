@@ -8,7 +8,11 @@
 //    answers the flowers; Terrazzo's chips come from all the garden's flowers at once;
 //  · detail with intent: grain, pits, chips and pooled glaze come from 3D noise on the garden position (no texture
 //    files), each tuned to its material, plus a small per-shape difference (seed).
-// Weathering (moss, patina, stains by sun, water and time) is step 2. One shared material per (look, colour, picked).
+// Weathering (step 2): shapes age with the garden's days from the day they were set (born), and where they age
+// follows the place: damp (the soil water map under them, shade on the side away from the sun, the foot) grows moss
+// on stone, verdigris on bronze, stains on plaster, moss in coral's pores; sunny tops get lichen; glaze crazes; glass
+// gathers grime. All in the shader from the shared WEATHER uniforms (sun direction, wet map) plus the material's age
+// step, so materials stay shared. One shared material per (look, colour, age step, picked).
 import * as THREE from "three";
 import type { PropType } from "./props";
 
@@ -63,6 +67,105 @@ vec2 sCell(vec3 x) {
   }
   return vec2(sqrt(best), id);
 }`;
+
+/** Weathering inputs shared by every shape material (one object, so updating it reaches them all): the sun's
+ *  direction, the soil wetness map (0 – 1, a FIELD_N grid over the bed) and the bed's half size. */
+const WET_N = 64;
+export const WEATHER = {
+  uSun: { value: new THREE.Vector3(0.5, 0.7, 0.5).normalize() },
+  uWet: { value: (() => { const t = new THREE.DataTexture(new Uint8Array(WET_N * WET_N).fill(40), WET_N, WET_N, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() },
+  uHalf: { value: 6 },
+};
+/** Garden days for a shape to weather fully, and how many visible steps there are on the way. */
+export const WEATHER_DAYS = 40;
+const AGE_STEPS = 5;
+/** A shape's weathering step on `day` (0 – 1 in AGE_STEPS steps). */
+export const weatherOf = (born: number | undefined, day: number) => Math.round(Math.max(0, Math.min(1, (day - (born ?? 0)) / WEATHER_DAYS)) * AGE_STEPS) / AGE_STEPS;
+/** Fill the shared weather inputs: soil water (painted + what shapes keep; 0 at −10, 1 at +35), sun azimuth in degrees
+ *  (as the key light: high, from that side), and the bed's half size. */
+export function updateWeather(water: Float32Array, fxWater: Float32Array | null, sunDeg: number, half: number) {
+  const d = WEATHER.uWet.value.image.data as Uint8Array;
+  for (let k = 0; k < d.length && k < water.length; k++) d[k] = Math.max(0, Math.min(255, ((water[k] + (fxWater ? fxWater[k] : 0) + 10) / 45) * 255));
+  WEATHER.uWet.value.needsUpdate = true;
+  const a = (sunDeg * Math.PI) / 180;
+  WEATHER.uSun.value.set(Math.cos(a) * 5, 7, Math.sin(a) * 5).normalize();
+  WEATHER.uHalf.value = half;
+}
+
+// What each material does as it ages (`A` age 0 – 1, `damp` 0 – 1, `up` how much the face looks up, `sunny` faces the
+// sun, `foot` near the ground). Runs before emission and lighting, so it can change colour, roughness and metalness.
+const WEATHERING: Record<ShapeMat, string> = {
+  plaster: `
+ float streak = smoothstep(0.55, 0.85, sNoise(vec3(wp.x * 9.0, wp.y * 0.7, wp.z * 9.0))) * (0.35 + 0.65 * damp);
+ float algae = foot * damp * smoothstep(0.3, 0.8, sNoise(wp * 5.0) + 0.3);
+ diffuseColor.rgb *= 1.0 - A * (0.22 * streak + 0.18 * foot * (0.4 + damp));
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.55, 0.38), A * 0.45 * algae);`,
+  stone: `
+ float mv = 0.45 * damp + 0.35 * max(up, 0.0) + 0.5 * sNoise(wp * 6.0) + 0.2 * sNoise(wp * 23.0);
+ float moss = smoothstep(1.25 - 0.42 * A, 1.33 - 0.42 * A, mv) * step(0.01, A);
+ vec3 mossCol = mix(vec3(0.33, 0.40, 0.18), vec3(0.50, 0.55, 0.26), sNoise(wp * 31.0));
+ vec2 lc = sCell(wp * 11.0);
+ float lichen = smoothstep(0.34, 0.24, lc.x) * step(1.0 - 0.4 * A, lc.y) * smoothstep(-0.1, 0.5, sunny) * (1.0 - moss);
+ diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.84, 0.68), vec3(0.78, 0.82, 0.78), fract(lc.y * 9.0)), lichen * 0.85);
+ diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, moss);
+ roughnessFactor = mix(roughnessFactor, 1.0, moss);`,
+  bronze: `
+ float pv = 0.4 * damp + 0.35 * sNoise(wp * 5.0) + 0.25 * sNoise(wp * 19.0) + 0.15 * max(up, 0.0)
+          + 0.25 * smoothstep(0.6, 0.9, sNoise(vec3(wp.x * 14.0, wp.y * 1.2, wp.z * 14.0)));
+ float pat = smoothstep(1.14 - 0.42 * A, 1.24 - 0.42 * A, pv) * step(0.01, A);
+ vec3 patCol = mix(vec3(0.27, 0.55, 0.45), vec3(0.50, 0.74, 0.64), sNoise(wp * 27.0));
+ diffuseColor.rgb *= 1.0 - 0.32 * A; // the metal itself browns
+ diffuseColor.rgb = mix(diffuseColor.rgb, patCol, pat);
+ metalnessFactor = mix(metalnessFactor, 0.0, pat);
+ roughnessFactor = mix(roughnessFactor, 0.9, pat);`,
+  glaze: `
+ float cr = max(1.0 - smoothstep(0.0, 0.03, abs(sNoise(wp * 11.0) - 0.5)), 0.7 * (1.0 - smoothstep(0.0, 0.02, abs(sNoise(wp * 29.0 + 3.0) - 0.5))));
+ diffuseColor.rgb *= 1.0 - A * (0.45 * cr + 0.15 * foot * damp);`,
+  frosted: `
+ float grime = A * (0.55 * foot + 0.3 * max(up, 0.0)) * (0.55 + 0.45 * sNoise(wp * 8.0))
+             + A * 0.25 * smoothstep(0.6, 0.9, sNoise(vec3(wp.x * 12.0, wp.y * 0.8, wp.z * 12.0)));
+ diffuseColor.rgb *= 1.0 - 0.45 * grime;
+ roughnessFactor = min(1.0, roughnessFactor + 0.4 * grime);`,
+  coral: `
+ float holes = max(smoothstep(0.66, 0.74, sNoise(wp * 16.0)), 0.8 * smoothstep(0.7, 0.78, sNoise(wp * 41.0 + 7.3)));
+ float cm = holes * smoothstep(0.15, 0.6, A * (0.4 + damp))
+          + smoothstep(1.4 - 0.45 * A, 1.5 - 0.45 * A, 0.75 * damp + 0.5 * sNoise(wp * 9.0) + 0.2 * max(up, 0.0)) * step(0.01, A);
+ diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.34, 0.45, 0.20), vec3(0.52, 0.60, 0.30), sNoise(wp * 33.0)), clamp(cm, 0.0, 1.0));`,
+  terrazzo: `
+ diffuseColor.rgb *= 1.0 - A * 0.16 * foot * (0.5 + damp);
+ roughnessFactor = min(1.0, roughnessFactor + 0.35 * A);`,
+};
+
+/** Adds weathering to a built material (after its own detail): world normal, wetness and the age step `age`. */
+function weather(m: THREE.Material, look: ShapeMat, age: number) {
+  if (age <= 0) return m;
+  const prior = m.onBeforeCompile.bind(m), priorKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prior(sh, r);
+    Object.assign(sh.uniforms, WEATHER, { uAge: { value: age } });
+    if (!sh.vertexShader.includes("vShapePos"))
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vShapePos;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShapePos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    if (!sh.fragmentShader.includes("sNoise")) sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${NOISE}`);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vShapeN;")
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvShapeN = normalize(mat3(modelMatrix) * objectNormal);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vShapeN; uniform vec3 uSun; uniform sampler2D uWet; uniform float uHalf; uniform float uAge;")
+      .replace("#include <emissivemap_fragment>", `{
+ vec3 wp = vShapePos, wn = normalize(vShapeN);
+ float A = uAge, up = wn.y, sunny = dot(wn, uSun);
+ float wet = texture2D(uWet, (wp.xz + uHalf) / (2.0 * uHalf)).r;
+ float foot = 1.0 - smoothstep(0.0, 0.45, wp.y);
+ float damp = clamp(0.75 * wet + 0.3 * smoothstep(0.15, -0.5, sunny) + 0.2 * foot, 0.0, 1.0);
+ ${WEATHERING[look]}
+}
+#include <emissivemap_fragment>`);
+  };
+  m.customProgramCacheKey = () => `${priorKey()}-w${age}`;
+  return m;
+}
 
 /** Shader detail on a standard / physical material: `color` changes diffuseColor, `rough` roughnessFactor, `end`
  *  runs last on gl_FragColor (normal and geometryViewDir are there). Uniforms are added from `uniforms`. */
@@ -153,13 +256,13 @@ function build(look: ShapeMat, tint: string | null, stoneColours: boolean, palet
 const CACHE = new Map<string, THREE.Material>();
 /** The shared material for this look and echoed colour; `stoneColours` when the geometry carries facet colours (a
  *  rock); `palette` the garden's flower colours (Terrazzo); `picked` adds the green glow of the picked shape. */
-export function shapeMaterial(look: ShapeMat, tint: string | null, stoneColours: boolean, picked: boolean, palette: string[] = []): THREE.Material {
+export function shapeMaterial(look: ShapeMat, tint: string | null, stoneColours: boolean, picked: boolean, palette: string[] = [], age = 0): THREE.Material {
   const sc = look === "stone" && stoneColours;
-  const key = `${look}|${tint ?? ""}|${sc}|${picked}|${look === "terrazzo" ? palette.slice(0, 4).join(",") : ""}`;
+  const key = `${look}|${tint ?? ""}|${sc}|${picked}|${look === "terrazzo" ? palette.slice(0, 4).join(",") : ""}|${age}`;
   let m = CACHE.get(key);
   if (!m) {
-    if (CACHE.size > 120) { for (const v of CACHE.values()) v.dispose(); CACHE.clear(); } // many echoes tried
-    m = build(look, tint, sc, palette);
+    if (CACHE.size > 300) { for (const v of CACHE.values()) v.dispose(); CACHE.clear(); } // many echoes tried
+    m = weather(build(look, tint, sc, palette), look, age);
     if (picked) { const e = m as THREE.MeshStandardMaterial; e.emissive = new THREE.Color("#2bff5e"); e.emissiveIntensity = 0.25; }
     CACHE.set(key, m);
   }

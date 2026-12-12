@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape materials step 2: weathering by sun, water and time
+- Shapes remember the garden day they were set (GardenProp.born) and weather over WEATHER_DAYS (40) days, in 5
+  visible steps (weatherOf), so Grow ages them with the plants and scrubbing back makes them fresh again.
+- Where they weather follows the place: shared WEATHER uniforms in shapeMaterials.ts hold the sun direction and a
+  64×64 soil-wetness texture (painted water + what shapes keep), filled by Props (VineView) when the field, sun or
+  shapes change. In the shader: damp = wet ground + the side away from the sun + the foot.
+  Plaster: water streaks, darker foot, a little algae · Stone: moss on damp tops / shade, lichen spots on sunny faces ·
+  Bronze: browns, patchy verdigris (matte, non-metal) where damp · Glaze: fine crazing, dirty foot · Frosted: grime at
+  foot and on tops, drips · Coral: moss in its pores, spreading when wet · Terrazzo: dulls, dirty foot.
+- Thresholds tuned to stay patchy (first try covered wet shapes completely). Materials stay shared: the age step is
+  part of the cache key (fresh shapes use the unweathered program).
+- Checked in own tab: fresh / aged-dry / aged-wet rows of all 7 materials read as intended; no console errors.
+  Glaze crazing and terrazzo dulling are subtle at garden distance.
+
 ## 2026-12-12 — Shape materials step 1: real garden materials + Echo
 - Owner: the shape materials were boring; match the flowers' variety without clutter and without an "AI-made" look.
   Research: the generic AI-render look is one uniform gloss and too-perfect detail; real garden materials each have

@@ -69,6 +69,8 @@ export interface GardenProp {
   /** Echo: the colour it takes from a flower in the garden (hex), and that flower's name. */
   tint?: string;
   echo?: string;
+  /** The garden day it was set (weathering counts from here; none = day 0). */
+  born?: number;
 }
 
 /** A steady random number from a seed. */
