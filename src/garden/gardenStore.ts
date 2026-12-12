@@ -6,7 +6,7 @@
 // environment (kindInfo, cached): its lifespan in this garden = the family's life × how well the garden fits it
 // (plant/environment.ts). Plants past their life + decline are hidden but kept, so the Time slider can jump back
 // (and forward) to any day: plants show if they were sown by then and not yet gone.
-import { topiaryOf, type Topiary, type TopiaryKind } from "./topiary";
+import { isShrub, topiaryOf, type Topiary, type TopiaryKind } from "./topiary";
 import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
@@ -387,7 +387,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     const id = s.topiaries.reduce((m, x) => Math.max(m, x.id), 0) + 1;
     // plants already grown under it are only cut; the rest (seeds, not yet grown) will grow to fill it
     const full = { ...t, id, grown: [] as number[] };
-    full.grown = s.plants.filter((p) => p.fate && topiaryOf([full], p.x, p.z)).map((p) => p.id);
+    full.grown = s.plants.filter((p) => p.fate && isShrub(s.kinds[p.kind]) && topiaryOf([full], p.x, p.z)).map((p) => p.id);
     set({ topiaries: [...s.topiaries, full], selTopiary: id });
     return id;
   },
@@ -1155,7 +1155,7 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   const needs = needsInfo(kind).needs;
   // Topiary (owner, 2026-12-12: "relax crowding"): plants shaped together are meant to stand close, so in a shape
   // neighbours don't crowd, shade or take water from them; the ground's own sun, water and soil still count
-  const shaped = !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
+  const shaped = isShrub(kind) && !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
   const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
   const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
   const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours

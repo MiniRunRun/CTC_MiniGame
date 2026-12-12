@@ -28,7 +28,7 @@ import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Seeds from "./Seeds";
 import Grass from "./Grass";
-import { keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
+import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
 import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
@@ -266,7 +266,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
-  const inShape = useGarden((s) => !!topiaryOf(s.topiaries, p.x, p.z));
+  const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
   // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
@@ -293,7 +293,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const away = useGarden((s) => pathAway(s.field, p.x, p.z));
   // Topiary (2026-12-12, topiary.ts): the shape this plant stands in, if any. Set before it grew, it grows up to the
   // shape's top and branches out more to fill it; either way what sticks out is cut (PlantView clip).
-  const topi = useGarden((s) => topiaryOf(s.topiaries, p.x, p.z));
+  const topi = useGarden((s) => (isShrub(s.kinds[p.kind]) ? topiaryOf(s.topiaries, p.x, p.z) : undefined));
   const fill = !!topi && !topi.grown.includes(p.id);
   const fillTop = topi ? (spanAt(topi, p.x, p.z)?.[1] ?? 0) : 0;
   // how far it must grow to reach the top: taller (its stem grows longer) or, for a low shape, the whole plant smaller

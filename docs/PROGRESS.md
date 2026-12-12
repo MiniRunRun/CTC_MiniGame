@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Topiary shapes shrubs only
+- Owner: "topiary should only shape shrubs". A shrub = a plant that branches into a bush by its Construct form
+  (architecture "branched" or "tree"; topiary.ts isShrub). Others under a shape (single stems, clusters, spikes,
+  rosettes, palms) are left alone: not cut, not filled, and crowding still counts for them. The panel says how many
+  shrubs are in the picked shape and how many other plants it leaves as they are.
+- Of the player's flowers, 3, 4, 5, 6, 000, 10, 11 count as shrubs; 1, 2, 9 and the big-foliage plants don't.
+  (Earlier tests used "9" and "2", which now aren't shaped.) No console errors.
+
 ## 2026-12-12 — No crowding inside a topiary shape
 - Owner: "relax crowding". Plants standing in a shape are meant to be close: stressOf and the plant's look ignore
   crowding, neighbours' shade and shared water for them (the ground's own sun, water and soil still count).

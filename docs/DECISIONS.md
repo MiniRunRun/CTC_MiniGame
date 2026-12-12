@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Topiary is for shrubs; a shrub is a branched or tree form
+- Owner wants topiary only on shrubs. There is no shrub class, so the plant's architecture decides: "branched" and
+  "tree" are shrubs, everything else is left alone.
+
 ## 2026-12-12 — Plants in a topiary shape don't crowd each other
 - Owner chose to relax crowding there: shaped plants are planted tight on purpose, so crowding, shading by
   neighbours and shared water don't count against their care. Outside shapes the care rules are unchanged.

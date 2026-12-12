@@ -21,6 +21,13 @@ export interface Topiary {
   grown: number[];
 }
 
+/** Topiary shapes shrubs only (owner, 2026-12-12): plants that branch into a bush, by their form (Construct's
+ *  architecture "branched" or "tree"). Single stems, spikes, clusters, rosettes and palms are left as they are. */
+export const isShrub = (spec: { architecture?: { mode?: string } } | undefined) => {
+  const m = spec?.architecture?.mode;
+  return m === "branched" || m === "tree";
+};
+
 /** The arch's opening: this share of its width and of its height. */
 export const ARCH_HOLE_W = 0.55, ARCH_HOLE_H = 0.7;
 

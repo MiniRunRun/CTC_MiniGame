@@ -6,7 +6,7 @@
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
-import { topiaryOf } from "../garden/topiary";
+import { isShrub, topiaryOf } from "../garden/topiary";
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
@@ -519,7 +519,8 @@ function TopiaryPanel() {
   const brush = useGarden((s) => s.brush);
   const sel = useGarden((s) => s.topiaries.find((t) => t.id === s.selTopiary));
   const count = useGarden((s) => s.topiaries.length);
-  const grown = useGarden((s) => (sel ? s.plants.filter((p) => topiaryOf([sel], p.x, p.z)).length : 0));
+  const grown = useGarden((s) => (sel ? s.plants.filter((p) => isShrub(s.kinds[p.kind]) && topiaryOf([sel], p.x, p.z)).length : 0));
+  const others = useGarden((s) => (sel ? s.plants.filter((p) => !isShrub(s.kinds[p.kind]) && topiaryOf([sel], p.x, p.z)).length : 0));
   const g = useGarden.getState();
   const shape = brush.topiaryShape ?? "sphere";
   const up = (patch: Partial<NonNullable<typeof sel>>) => sel && g.updateTopiary(sel.id, patch);
@@ -534,14 +535,14 @@ function TopiaryPanel() {
       </div>
       {!sel && (
         <>
-          <p>{shape === "outline" ? "Drag a closed outline on the ground: letters, figures, any form." : "Click the ground to place the shape."} Drag a shape to move it, click it to change it. Set before Grow, the plants inside grow to fill it; grown plants are cut to it.</p>
+          <p>{shape === "outline" ? "Drag a closed outline on the ground: letters, figures, any form." : "Click the ground to place the shape."} Drag a shape to move it, click it to change it. Shapes shrubs only (branched plants): set before Grow they grow to fill it, grown ones are cut to it.</p>
           <Slider label="Size" value={brush.topiarySize ?? 1} min={0.2} max={4} step={0.05} onChange={(topiarySize) => g.setBrush({ topiarySize })} format={m} />
           <Slider label="Height" value={brush.topiaryHeight ?? 1} min={0.1} max={3} step={0.05} onChange={(topiaryHeight) => g.setBrush({ topiaryHeight })} format={m} />
         </>
       )}
       {sel && (
         <>
-          <p>{grown} plant{grown === 1 ? "" : "s"} in it. Drag it on the ground to move it.</p>
+          <p>{grown} shrub{grown === 1 ? "" : "s"} in it{others ? ` (${others} other plant${others === 1 ? "" : "s"} left as they are)` : ""}. Drag it on the ground to move it.</p>
           <Slider label="Width" value={sel.w} min={0.15} max={8} step={0.05} onChange={(w) => up({ w })} format={m} />
           <Slider label="Depth" value={sel.d} min={0.15} max={8} step={0.05} onChange={(d) => up({ d })} format={m} />
           <Slider label="Height" value={sel.h} min={0.1} max={3} step={0.05} onChange={(h) => up({ h })} format={m} />
