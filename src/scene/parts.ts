@@ -14,6 +14,16 @@ import type { BuildAxis } from "../plant/build";
 import type { AnimKind } from "./animation";
 import { buildPetalGeometry } from "../plant/petal";
 import { buildCenter } from "../plant/center";
+import { classify, type ClassId } from "../plant/taxonomy";
+import { shapesOf } from "../plant/spec";
+
+/** The plant's family (for the center's automatic form), once per spec object. */
+const CLASS_OF = new WeakMap<PlantSpec, ClassId>();
+function classOf(s: PlantSpec): ClassId {
+  let c = CLASS_OF.get(s);
+  if (!c) { c = classify(shapesOf(s))[0].cls.id; CLASS_OF.set(s, c); }
+  return c;
+}
 import { buildLeafGeometry } from "../plant/leaf";
 import { buildBudGeometry, buildSepalGeometry } from "../plant/sepal";
 import { buildFusedFlower } from "../plant/fused";
@@ -153,8 +163,9 @@ export const PART_MESHES: PartMeshDef[] = [
     roughness: 0.8,
     halo: true,
     follow: true,
-    inputs: (s) => [s.parts.center.shape],
-    source: (s) => ({ pieces: buildCenter(s.parts.center.shape) }),
+    // the form follows the plant's family (plant/centerForm.ts), so the family is an input too
+    inputs: (s) => [s.parts.center.shape, classOf(s)],
+    source: (s) => ({ pieces: buildCenter(s.parts.center.shape, classOf(s)) }),
     place: (s) => {
       const c = s.parts.center.shape;
       return { list: "heads", kind: "blob", size: c.size, animSize: Math.max(c.size, c.height) };

@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-12 — Flower center generator (step 1 of docs/CENTER_RESEARCH.md)
+
+- New `src/plant/centerForm.ts`: `CenterForm` = body (none, disc, dome, cone, column, cup, tube, spadix) ·
+  arrangement (ring, concentric, phyllotaxis, sphere, dome, helical, unilateral, clusters, pendant, fountain) ·
+  filament (straight, curved, recurved, hooked, drooping, twisted, coiled, wispy) · tip (none, bead, oval, droplet,
+  teardrop, capsule, needle, bilobed, bell, disc, bud) + length, spread, thickness, tip size, tip across, curl,
+  twist, irregularity, layers, trail (hanging threads) and the pistil (bead, lobed, plumose, split).
+- Automatic per family (`centerFormOf`, no UI): lily 6 arching anthers across the tips + 3-lobed style; rose rings of
+  short stamens; tomato anther cone; squash fused column; sage 4 hooked stamens to one side + forked style; grasses
+  dangling anthers + feathery stigmas; cactus rings + star stigma; orchid fused column; disc type = phyllotaxis
+  florets; column type = spadix / cone. `CenterSpec.form` (optional) overrides it (for the Construct later).
+- Presets for the owner's photos: crown (clematis), dropletFountain, brush, pendant; plus puff, corona, coils, tube.
+- `src/plant/center.ts` rewritten: each filament its own tube along its path (own seed: length, lean, angle), tips
+  from lathe profiles placed on the path's end, one geometry per color; every vertex has aAlong (filament base 0 →
+  tip 1) and aFil (filament seed) for Mix "along" and the growth step next. parts.ts passes the plant's family.
+- form.html: each family's center on its flower; `?centers` shows the presets. Checked in clay; game and garden
+  render with no errors. Not yet: growth with aBloom, per-filament sway, Construct controls.
+
 ## 2026-12-12 — Research: more flower-center forms
 
 - docs/CENTER_RESEARCH.md: today's center (3 types, straight rods + identical beads on one spiral) cannot make the

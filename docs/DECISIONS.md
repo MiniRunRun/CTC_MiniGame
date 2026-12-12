@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Flower centers are built from four choices, automatic per family
+
+- A center = body + arrangement + filament path + tip (+ pistil), not a list of presets (docs/CENTER_RESEARCH.md).
+  Every family gets its own automatically from its center type; an explicit `form` on the spec overrides it, so the
+  Construct controls can come later without changing saves.
+
 ## 2026-12-12 — Garden blades switch mesh by size on screen
 
 - Petals, leaves and sepals in the garden have three meshes (full, ½, ¼ detail), chosen per plant by how big its

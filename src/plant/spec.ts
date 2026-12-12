@@ -63,6 +63,7 @@ export interface PetalSpec {
 }
 
 export type CenterType = "disc" | "column" | "stamens";
+import type { CenterForm } from "./centerForm";
 
 export interface CenterSpec {
   type: CenterType;
@@ -70,6 +71,8 @@ export interface CenterSpec {
   height: number; // how far it sticks out, 0 – 0.15
   density: number; // number of florets / stamens, 0 – 400
   color: string;
+  /** The center's own form (plant/centerForm.ts); unset = its family's, from `type`. */
+  form?: CenterForm;
 }
 
 export type SepalShape = "pointed" | "round" | "narrow" | "drawn";

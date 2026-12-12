@@ -84,7 +84,11 @@ These were not in the user's list. They were added because the 3D needs them; re
   curling and crinkling as they wilt. **Flowering habit 开花习性** (auto per plant family, editable): which petals
   open first (roses outer ring first, lilies together), how the bud is shaped (cupped, hooked, twisted), orchids turning
   upside down as they open, a long cup stage (rose, tulip), tips flicking back (lily), petals falling or drying on.
-  Full bloom stays exactly as designed. **Natural form 自然形态** (automatic per plant family, no controls): every
+  Full bloom stays exactly as designed. **Flower center 花心** (automatic per family): a body, filaments
+  standing in an arrangement (ring, rings, spiral, ball, dome, one side, clusters, hanging, fountain), each running its
+  own path (straight, curved, recurved, hooked, drooping, twisted, coiled, wispy) to a tip (bead, oval, droplet,
+  teardrop, capsule, needle, two lobes, bell, disc, bud), and a pistil — e.g. a lily's six arching anthers, sage's
+  hooked stamens to one side, grasses' dangling anthers. **Natural form 自然形态** (automatic per plant family, no controls): every
   petal, sepal and leaf is a little uneven like a real one — margins ruffle in three scales (big waves, smaller waves
   on them, the finest only in the shading), a centre channel and soft pleats, a gradual recurve (lily), a slight
   twist, rims rolling back (rose) or up (grass leaves), one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or

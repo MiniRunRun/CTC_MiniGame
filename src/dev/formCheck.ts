@@ -17,6 +17,9 @@ import { applyLeafPose, setLeafPose } from "../scene/leafPose";
 import { applyUnfold } from "../scene/unfold";
 import { applyWither } from "../scene/wither";
 import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
+import { buildCenter } from "../plant/center";
+import { CENTER_PRESETS, type CenterPreset } from "../plant/centerForm";
+import type { CenterSpec } from "../plant/spec";
 
 const params = new URLSearchParams(location.search);
 const OFF = params.has("off");
@@ -32,6 +35,19 @@ const leaf = (shape: LeafSpec["shape"], size = 0.16): LeafSpec =>
 
 // a representative flower and leaf per family (shapes as the game's starters use them)
 type Fam = { id: ClassId; label: string; petal: PetalSpec; leaf: LeafSpec };
+// centers as the game's starters give each family (plant/taxonomy.ts), sized to the petals here
+const CENTERS: Partial<Record<ClassId, Partial<CenterSpec>>> = {
+  liliaceae: { type: "stamens", size: 0.03, height: 0.03, density: 6 },
+  rosaceae: { type: "stamens", size: 0.04, height: 0.012, density: 80 },
+  asteraceae: { type: "disc", size: 0.05, height: 0.012, density: 260 },
+  solanaceae: { type: "stamens", size: 0.03, height: 0.02, density: 5 },
+  cucurbitaceae: { type: "stamens", size: 0.03, height: 0.025, density: 3 },
+  orchidaceae: { type: "stamens", size: 0.025, height: 0.02, density: 1 },
+  brassicaceae: { type: "stamens", size: 0.02, height: 0.015, density: 6 },
+  lamiaceae: { type: "stamens", size: 0.02, height: 0.012, density: 4 },
+  musaceae: { type: "stamens", size: 0.03, height: 0.03, density: 5 },
+  moraceae: { type: "stamens", size: 0.02, height: 0.012, density: 4 },
+};
 const ALL: Fam[] = [
   { id: "liliaceae", label: "Lily", petal: petal("pointed", 6, 1, 100, -0.1, 0.13), leaf: leaf("slender", 0.22) },
   { id: "rosaceae", label: "Rose", petal: petal("round", 5, 3, 70, 0.2, 0.08), leaf: leaf("serrated", 0.12) },
@@ -44,7 +60,8 @@ const ALL: Fam[] = [
   { id: "musaceae", label: "Banana", petal: petal("pointed", 5, 1, 40, 0, 0.08), leaf: leaf("paddle", 0.3) },
   { id: "moraceae", label: "Fig", petal: petal("round", 6, 1, 60, 0, 0.05), leaf: leaf("heart", 0.18) },
 ];
-const FAMILIES = ALL.filter((f) => !only || only.includes(f.id));
+const CENTERS_MODE = params.has("centers");
+const FAMILIES = CENTERS_MODE ? [] : ALL.filter((f) => !only || only.includes(f.id));
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -120,10 +137,15 @@ FAMILIES.forEach((fam, k) => {
   flower.scale.setScalar(0.1 / ps.size);
   const rings = petalPlacements(ps, 0.008, OPEN).map(ringMatrix);
   flower.add(instanced(buildPetalGeometry(ps), pMat, rings, 1, k + 1));
-  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 12), clay());
-  disc.scale.y = 0.6;
-  disc.castShadow = true;
-  flower.add(disc);
+  // the family's own center (plant/centerForm.ts), in flower space (petals are scaled by 0.1 / size)
+  const cs = { ...CENTERS[fam.id], color: "#ffffff" } as CenterSpec;
+  const cg = new THREE.Group();
+  for (const part of buildCenter(cs, fam.id)) {
+    const mesh = new THREE.Mesh(part.geometry, clay());
+    mesh.castShadow = mesh.receiveShadow = true;
+    cg.add(mesh);
+  }
+  flower.add(cg);
   group.add(flower);
   const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.2, 8), clay());
   stalk.position.set(0, 0.1, -0.08);
@@ -152,8 +174,38 @@ FAMILIES.forEach((fam, k) => {
   span.dataset.z = String(cz + 0.26);
 });
 
+// ?centers: every center preset (the owner's four reference photos first) on its own, big
+if (CENTERS_MODE) {
+  const names = (Object.keys(CENTER_PRESETS) as CenterPreset[]).filter((n) => !only || only.includes(n));
+  const cols = Math.min(4, names.length);
+  names.forEach((name, k) => {
+    const x = (k % cols - (cols - 1) / 2) * 0.32, z = (Math.floor(k / cols) - 0.5) * 0.36;
+    const spec: CenterSpec = { type: "stamens", size: 0.06, height: 0.05, density: 60, color: "#ffffff", form: CENTER_PRESETS[name] };
+    const g = new THREE.Group();
+    g.position.set(x, 0.1, z);
+    for (const part of buildCenter(spec)) {
+      const mesh = new THREE.Mesh(part.geometry, clay());
+      mesh.castShadow = mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.1, 8), clay());
+    stalk.position.set(x, 0.05, z);
+    stalk.castShadow = true;
+    scene.add(g, stalk);
+    const span = document.createElement("span");
+    span.textContent = name;
+    labels.appendChild(span);
+    span.dataset.x = String(x);
+    span.dataset.z = String(z + 0.15);
+  });
+  camera.position.set(0, 0.75, 1.45);
+  controls.target.set(0, 0.12, 0);
+  controls.update();
+}
+
 // one family: close up on its flower; several: the whole grid
-if (FAMILIES.length === 1) { camera.position.set(0.05, 0.42, 0.42); controls.target.set(0, 0.17, -0.08); }
+if (CENTERS_MODE) { /* set above */ }
+else if (FAMILIES.length === 1) { camera.position.set(0.05, 0.42, 0.42); controls.target.set(0, 0.17, -0.08); }
 else { camera.position.set(0, 0.55 * COLS, 0.75 * COLS + rows * 0.3); controls.target.set(0, 0.08, 0); }
 controls.update();
 
