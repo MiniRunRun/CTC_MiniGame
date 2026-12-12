@@ -36,6 +36,7 @@ import { formsLeaf, leafForm, petalForm, sepalForm, widthProfile } from "../plan
 import type { ClassId } from "../plant/taxonomy";
 import { setLeafDamage } from "./leafDecay";
 import { makeGrower, timingOf } from "../plant/growth";
+import { decimateTo, triangles } from "../plant/decimate";
 
 /**
  * Part picking (player flower editor, src/play/): when a provider is present, hovering a part makes it glow and a
@@ -239,6 +240,10 @@ const GROWING_DETAIL = 40;
 /** Blade mesh detail for plants farther from the camera (garden level of detail, gardenBatch.ts LOD_STEPS): mid
  *  (a quarter of the triangles, the form still on) and low (about a sixteenth, flat). */
 const LOD_DETAIL = [0.5, 0.25];
+/** Other parts: share of the triangles the mid and low copies keep (plant/decimate.ts), and the mesh size below
+ *  which a part isn't worth it. */
+const LOD_KEEP = [0.35, 0.08];
+const LOD_MIN_TRIS = 600;
 
 // Shared part geometry (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md B: "instances that reference the geometry").
 // A part's geometry depends only on its settings (def.inputs + Build), not on the plant: plants of one kind built
@@ -266,8 +271,12 @@ function dropShared(id: string, e: SharedGeos) {
   const i = list?.indexOf(e) ?? -1;
   if (i < 0) return;
   list!.splice(i, 1);
-  e.pieces.forEach((p) => p.geometry.dispose());
+  const level = id.includes(":lod");
+  e.pieces.forEach((p) => { if (!(level && BORROWED.has(p.geometry))) p.geometry.dispose(); });
 }
+/** Light pieces a level of detail reuses as they are: freed with their own entry, not the level's. */
+const BORROWED = new WeakSet<THREE.BufferGeometry>();
+const borrow = (g: THREE.BufferGeometry) => { BORROWED.add(g); return g; };
 /** A plant's own geometry over shared vertex buffers. */
 function wrapGeometry(base: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
@@ -369,13 +378,18 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   // Garden level of detail: blades (petals, leaves, sepals) also built coarse, drawn for plants far from the camera
   // (gardenBatch.ts picks per plant; the natural form has faded out by then, bladeForm.ts).
   const batcherCtx = useContext(BatchContext);
-  const lodable = !!batcherCtx && !!shared && (def.id === "petal" || def.id === "leaf" || def.id === "sepal") && !!def.place(spec).list && def.place(spec).kind === "blade";
+  // Other copied parts (centers, buds, fruits, husks, seeds …) get vertex-clustered copies of their shared mesh
+  // (plant/decimate.ts) when it is heavy enough to matter.
+  const placed = def.place(spec);
+  const bladeLod = (def.id === "petal" || def.id === "leaf" || def.id === "sepal") && placed.kind === "blade";
+  const lodable = !!batcherCtx && !!shared && !!placed.list && (bladeLod || shared.pieces.some((p) => triangles(p.geometry) > LOD_MIN_TRIS));
   const sharedLow = useMemo(() => {
     if (!lodable) return null;
-    return LOD_DETAIL.map((d, i) => {
+    return LOD_DETAIL.map((d, i) => sharedGeos(`${def.id}:lod${i}`, [...inputs, ps.build, fine], () => {
+      if (!bladeLod) return shared!.pieces.map(({ geometry, color }) => ({ geometry: triangles(geometry) > LOD_MIN_TRIS ? decimateTo(geometry, LOD_KEEP[i]) : borrow(geometry), color }));
       const at = { ...spec, parts: { ...spec.parts, [def.part]: { ...ps, shape: { ...ps.shape, detail: d } } } } as PlantSpec;
-      return sharedGeos(`${def.id}:lod${i}`, [...inputs, ps.build, fine], () => def.source(at, layout).pieces.map(({ geometry, color }) => ({ geometry: ensureAlong(geometry, def.axis), color })));
-    });
+      return def.source(at, layout).pieces.map(({ geometry, color }) => ({ geometry: ensureAlong(geometry, def.axis), color }));
+    }));
   }, [lodable, ...inputs, ps.build, fine]); // eslint-disable-line react-hooks/exhaustive-deps
   const lodSize = def.place(spec).size;
   const lods = useMemo(() => sharedLow?.[0].pieces.map((_, i) => ({ levels: sharedLow.map((e) => e.pieces[i].geometry), size: lodSize })), [sharedLow, lodSize]);

@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-12 — Garden level of detail for centers, buds, fruits and the other copied parts
+
+- New `src/plant/decimate.ts`: vertex clustering (grid over the bounding box, one vertex per cell, degenerate
+  triangles dropped; every attribute and material group kept, so the same shaders work) and `decimateTo`, which
+  finds the grid for a share of the triangles.
+- Plant.tsx: every batched copied part whose shared mesh has > 600 triangles gets mid (35 %) and low (8 %) copies,
+  built once per shared mesh; the batcher switches them by screen size like the blades (gardenBatch.ts LOD_STEPS).
+  Light pieces are reused as they are (not freed with the level).
+- Measured, garden overview: these parts 2.3 M → 0.65 M triangles; whole batched garden ≈ 6.2 M → 2.9 M with the
+  blade levels. Mid distance looks the same at 35 % and 10 %; close up the full mesh is back. No errors.
+- Not covered: the dream halo shells don't follow the petal form (or bloom/pose — as before this work).
+
 ## 2026-12-12 — Garden level of detail for petals, leaves and sepals
 
 - gardenBatch.ts: each batched blade part carries two coarser shared meshes (Plant.tsx, `LOD_DETAIL` 0.5 and 0.25 of
