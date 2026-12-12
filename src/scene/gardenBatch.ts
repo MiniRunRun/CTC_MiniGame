@@ -30,6 +30,9 @@ export interface BatchSlice {
   dissolve: number;
   /** The plant's look cross-fade (fade.ts), read every frame. */
   fade?: { value: number } | null;
+  /** The plant's own wind (local painted wind): amount, then the world direction it blows toward (x, z). Per plant,
+   *  so plants of a kind keep sharing their materials (batchPatch.ts); read every frame. */
+  wind?: [number, number, number];
   /** Level of detail: coarser copies of `base` (mid, low) drawn while the plant's blades are small on screen, and
    *  the part's size (its own space) to measure that by. */
   levels?: THREE.BufferGeometry[];
@@ -44,8 +47,8 @@ const PER_COPY = [
   ["iCp", 4],
   ["iSl", 1],
 ] as const;
-/** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, look fade). */
-const ROW = 5;
+/** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, look fade), then (wind, wind dir x, z, –). */
+const ROW = 6;
 
 const tintColor = new THREE.Color();
 /** The garden's shared clock (seconds): one for every batcher, since a material's patch keeps the first it gets. */
@@ -177,6 +180,10 @@ class Batch {
       data[o + 17] = s.clock.offset;
       data[o + 18] = s.dissolve;
       data[o + 19] = s.fade?.value ?? 0;
+      const w = s.wind;
+      data[o + 20] = w ? w[0] : -1; // −1: keep the material's own wind
+      data[o + 21] = w ? w[1] : 0;
+      data[o + 22] = w ? w[2] : 0;
       r++;
     }
     this.plants!.needsUpdate = true;

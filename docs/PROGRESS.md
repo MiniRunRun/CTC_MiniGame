@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-12 — Performance audit: shared materials, fewer re-renders, lighter shadows, adaptive DPR
+
+- The audit is in docs/PERF_AUDIT.md (method, findings, before/after table); the dev probe is src/dev/perfProbe.ts.
+- Full garden: 35.4 → 25.7 ms a frame (28 → 39 FPS); draw calls 1 618 → 555; materials 1 161 → 561; GPU textures
+  857 → 272; JS heap 749 → 329 MB. 100 plants: 26.9 → 19.6 ms. Grow: 216 → 86 ms per step.
+- Plant wind is now per plant in the garden batch row (batchPatch.ts, gardenBatch.ts ROW 6), so plants of a kind share
+  materials. Garden parts are deduplicated by content, so vines share them too (gardenParts.ts).
+- `memo` on PlantView and Vine; the garden `organ` rule is stable per plant (GardenView.tsx).
+- Small parts cast no garden shadow; AdaptiveDpr on the Garden, Construct and editor canvases.
+- Switches in src/scene/perfFlags.ts (no UI). Not done: normal-map baking, per-region culling, Construct side LOD.
+
 ## 2026-12-12 — Bud forms: 12 sculpted buds, Auto from the flower, buds that open their own way
 
 - Owner's brief (Bud Form · structure · opening · UI · performance). New `plant/budForm.ts` (forms, folding,

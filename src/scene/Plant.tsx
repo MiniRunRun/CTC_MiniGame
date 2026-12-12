@@ -4,7 +4,7 @@
 //   PART_MESHES    → the registry (parts.ts): every mesh runs the same pipeline in <PartMesh>
 //   <Instances>    → draws all copies of a mesh in one InstancedMesh (one draw call)
 // Each geometry is rebuilt only when its own settings change; materials only when theirs do.
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { tintRGB } from "./tint";
@@ -27,6 +27,7 @@ import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { setBloomHabit } from "./bloom";
+import { PERF } from "./perfFlags";
 import { budSpecOf, withBudOpening } from "../plant/budForm";
 import { applyCenterGrowAll, applyTipLook } from "./centerGrow";
 import { habitOf, type FlowerHabit } from "../plant/habit";
@@ -162,7 +163,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
  * the garden, which draws every plant's copies of the same geometry and material at once. Renders only a marker
  * group, whose world matrix tells the garden where this plant is.
  */
-function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve, slices, lod }: {
+function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve, wind, slices, lod }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
@@ -176,6 +177,8 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   renderOrder?: number;
   clock: { rate: number; offset: number };
   dissolve: number;
+  /** The plant's own wind (amount, world direction x, z): per plant in the batch, so materials stay shared. */
+  wind?: [number, number, number];
   /** The part's slices, so it can update them without a re-render (PlantDriver). */
   slices?: Set<BatchSlice>;
   /** Coarser copies of the geometry for farther away, and the part's size (gardenBatch.ts level of detail). */
@@ -188,7 +191,7 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   const slice = useRef<BatchSlice | null>(null);
   const base = (geometry.userData.sharedFrom as THREE.BufferGeometry | undefined) ?? geometry;
   useLayoutEffect(() => {
-    const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve, fade });
+    const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve, fade, wind });
     Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, levels: lod?.levels, lodSize: lod?.size ?? 0 });
     batcher.set(s);
     slices?.add(s);
@@ -198,7 +201,8 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
     if (!slice.current) return;
     slice.current.clock = clock;
     slice.current.dissolve = dissolve;
-  }, [clock, dissolve]);
+    slice.current.wind = wind;
+  }, [clock, dissolve, wind]);
   useEffect(() => () => { if (slice.current) { batcher.remove(slice.current); slices?.delete(slice.current); } }, [batcher, slices]);
   return <group ref={marker} />;
 }
@@ -215,14 +219,14 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
   tint: number[];
   gone: number[];
   /** In the garden: hand the copies to the garden batches, with this plant's clock and dissolve. */
-  batch?: { clock: { rate: number; offset: number }; dissolve: number; slices: Set<BatchSlice>; lod?: { levels: THREE.BufferGeometry[]; size: number } };
+  batch?: { clock: { rate: number; offset: number }; dissolve: number; wind?: [number, number, number]; slices: Set<BatchSlice>; lod?: { levels: THREE.BufferGeometry[]; size: number }; shadow?: boolean };
   updates?: Set<{ current: CopyUpdate }>;
 }) {
   const w = { anchors, wither, unfold, bloom, tint, gone, updates };
   if (batch)
     return (
       <>
-        <BatchedInstances geometry={geometry} material={mats.material} matrices={matrices} {...w} {...batch} />
+        <BatchedInstances geometry={geometry} material={mats.material} matrices={matrices} {...w} {...batch} castShadow={batch.shadow ?? true} />
         {mats.mix && <BatchedInstances geometry={geometry} material={mats.mix} matrices={matrices} {...w} {...batch} castShadow={false} renderOrder={1} />}
         {mats.halo && <BatchedInstances geometry={geometry} material={mats.halo} matrices={matrices} {...w} {...batch} castShadow={false} renderOrder={2} />}
       </>
@@ -255,6 +259,8 @@ const LOD_MIN_TRIS = 600;
 // (anchor, aWither, …) on the geometry. Parts that follow the plant's own layout (stem, roots) aren't shared.
 interface SharedGeos { key: unknown[]; pieces: { geometry: THREE.BufferGeometry; color: string }[]; refs: number }
 const SHARED = new Map<string, SharedGeos[]>();
+/** Parts too small in the garden to be worth a shadow (perfFlags lightShadows). */
+const SMALL_PARTS = new Set(["receptacle", "center", "bud", "fruit", "husk", "seed", "cotyledon"]);
 const sameKey = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
 function sharedGeos(id: string, key: unknown[], build: () => { geometry: THREE.BufferGeometry; color: string }[]): SharedGeos {
   const list = SHARED.get(id) ?? [];
@@ -455,7 +461,14 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const batcher = useContext(BatchContext);
   const fade = useContext(FadeContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
-  const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
+  // Shared materials are keyed by what goes into them; the plant's own wind doesn't (in a batch it travels per plant,
+  // batchPatch.ts), only whether there is any (it switches the shader's wind code), so plants of a kind share them.
+  const share = batched && PERF.shareMaterials;
+  const plantKey = useMemo(() => JSON.stringify(share ? { ...plant, whole: { ...plant.whole, wind: (plant.whole.wind ?? WIND_DEFAULT.wind) > 0 ? 1 : 0, windDir: 0 } } : plant), [plant, share]);
+  const windRow = useMemo<[number, number, number]>(() => {
+    const w = plant.whole.wind ?? WIND_DEFAULT.wind, d = THREE.MathUtils.degToRad(plant.whole.windDir ?? WIND_DEFAULT.windDir);
+    return [w, Math.cos(d), Math.sin(d)];
+  }, [plant.whole.wind, plant.whole.windDir]);
   const buildMats = (pieces: { geometry: THREE.BufferGeometry; color: string }[]) =>
       pieces.map(({ geometry, color }) => {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
@@ -627,7 +640,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         ))}
       </group>
     );
-  const batch = batched ? { clock, dissolve: layout.dissolve, slices } : undefined;
+  // Small parts cast no shadow in the garden (perfFlags lightShadows): a center, bud or fruit is a few pixels there and
+  // its shadow falls inside the petals' and leaves' own; the shadow pass of ~25 such batches cost ~5 ms (2026-12-12).
+  const shadow = !(PERF.lightShadows && SMALL_PARTS.has(def.id));
+  const batch = batched ? { clock, dissolve: layout.dissolve, wind: share ? windRow : undefined, slices, shadow } : undefined;
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
     <group name={def.id} {...events} {...tag}>
@@ -685,7 +701,12 @@ function splitAssembly(a: Assembly): [Assembly, Assembly] {
 
 /** Topiary (garden): which points of the plant (plant space) to keep; the rest is cut away (layout.ts clipLayout). */
 export type PlantClip = (p: THREE.Vector3, stem: boolean) => boolean;
-export function PlantView({ spec: given, driver, organStyle, clip }: { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle; clip?: PlantClip }) {
+type PlantViewProps = { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle; clip?: PlantClip };
+/** Re-renders only when one of its inputs is a new object (perfFlags memoViews): the garden re-renders its plant
+ *  views far more often than their plants change (2026-12-12 audit: ~1 700 part renders per garden step). */
+export const PlantView = memo(PlantViewImpl, (a: PlantViewProps, b: PlantViewProps) =>
+  PERF.memoViews && a.spec === b.spec && a.driver === b.driver && a.organStyle === b.organStyle && a.clip === b.clip);
+function PlantViewImpl({ spec: given, driver, organStyle, clip }: PlantViewProps) {
   // the global Rendering (renderStyle.ts): one look for every plant
   const render = useRenderStyle();
   const spec = useMemo(() => withRender(given, render), [given, render]);

@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Performance: per-plant data rides in the batch, not in materials
+
+- Anything that differs from plant to plant (wind now, like the clock, dissolve and fade before) goes in the batch's
+  per-plant row, never in a material uniform: a per-plant uniform splits the shared material, and the batch with it.
+- Garden part specs are deduplicated by content (gardenParts.ts), since saved copies of one design are new objects.
+- Small parts (centers, buds, fruit, seeds) cast no shadow in the garden.
+- The DPR adapts to the frame time (1 to the cap, in 0.25 steps). No new UI; switches live in scene/perfFlags.ts so
+  the probe can measure each one.
+
 ## 2026-12-12 — Buds: Auto by default, "oval" read as Auto, buds carry their own sepals
 
 - Bud form is chosen by Auto unless the player picks one. The saved value "oval" was the default everywhere, not a

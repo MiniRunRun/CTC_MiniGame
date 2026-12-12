@@ -6,8 +6,10 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
+import { AdaptiveDpr } from "../scene/AdaptiveDpr";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
+import { PERF } from "../scene/perfFlags";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
@@ -336,9 +338,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const plain = useMemo(() => gardenParts(styledParts(kind.parts, 0)), [kind.parts]);
+  // Read through a ref: the plant object is replaced every garden step once it holds its final state (sowDay moves
+  // on), but its styling rule only depends on its id, luck and care history, so the rule (and the plant below) stays.
+  const pRef = useRef(p);
+  pRef.current = p;
   const organ = useMemo<OrganStyle>(
-    () => ({ plain, styled: (seed, born) => organStyle(p, seed, born), stem: organStyle(p, 1, timing.germinate) >= 0.5 }),
-    [plain, p, timing],
+    () => ({ plain, styled: (seed, born) => organStyle(pRef.current, seed, born), stem: organStyle(p, 1, timing.germinate) >= 0.5 }),
+    [plain, PERF.memoViews ? p.id : p, p.cq, p.qh, timing], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const styled = "one"; // one look for good: the fade below never runs
   const spec = useMemo<PlantSpec>(
@@ -975,6 +981,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BED_DEPTH + 0.01))])}
     >
       <primitive object={skyTex} attach="background" />
+      <AdaptiveDpr max={1.5} />
       {cinema ? (
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (

@@ -1,0 +1,66 @@
+# Performance audit — 2026-12-12
+
+How it was measured: `src/dev/perfProbe.ts` (dev only) in a background test tab, at 1280×800. The frames are
+driven by hand (R3F `advance()` plus a 1-pixel `readPixels`, so the GPU work counts), because a hidden tab throttles
+rAF. The owner's saved garden (108 plants, 47 vines, 23 props, 4 topiaries) is the full case. The N-plant cases are a
+proportional slice of it, vines included, kept in memory only. "Before" means every switch in `src/scene/perfFlags.ts`
+is off; "after" means they are on (the default), each run on a freshly loaded page. DPR is held at 1.5 in both, so
+the adaptive DPR is not part of these numbers.
+
+## What was wrong
+
+1. **Plants of a kind did not share materials.** The shared-material key held the plant's whole motion, including
+   its own painted wind amount and direction. Every plant therefore got its own materials and its own garden batch:
+   747 batches over 329 geometries, median 5 copies each, 1 618 draw calls.
+2. **Each vine built its own meshes.** A vine keeps its own saved copy of its design (same content, new objects), so
+   the geometry and material caches, which are keyed by object, never matched. The garden held 338 geometries with
+   only 76 different shapes.
+3. **React re-rendered the plants on every garden step.** `PlantView` and `Vine` were not memoized; `Vines` re-renders
+   every day; once a plant holds its final state, it is a new object every step, which gave it a new `organ` rule and
+   re-rendered its whole plant. Over 10 Grow steps that was 17 220 part re-renders, about 210 ms of React work per step.
+4. **The shadow pass cost about 6 ms**, about 5 ms of it from the shadows of tiny parts (centers, buds, fruit).
+5. **DPR 1.5 → 1** saves about 3.4 ms on the full garden.
+
+What was checked and is fine: geometries are shared through `sharedGeos`, and the blade, center and bud levels of
+detail by screen size already exist (gardenBatch.ts). The driver fast path (growth without React) works: it failed
+14 times in 10 steps. Shader programs stay at about 130. The 212 per-plant glow circles are skipped by three.js while
+hidden.
+
+## What changed (perfFlags.ts, no UI)
+
+| Switch | Change |
+|---|---|
+| shareMaterials | The plant's wind travels in the batch's plant row (texel 5), not in a uniform, and the material key keeps only "wind on/off". Garden parts are deduplicated by content (the last 64 designs are kept). |
+| memoViews | `memo(PlantView)`, `memo(Vine)`; the `organ` rule depends on the plant's id, luck and care, not on the plant object. |
+| lightShadows | Receptacle, center, bud, fruit, husk, seed and cotyledon cast no shadow in the garden. |
+| adaptiveDpr | `AdaptiveDpr` on the Garden, Construct row and editor canvases. It averages the frame time over 45 frames: above 22 ms it steps the DPR down by 0.25 (never below 1); below 13 ms it steps back up to the cap. |
+| previewDetail | Reserved: the Construct row runs at about 105 FPS already, so the side flowers were not simplified. |
+
+## Before / after (frame = CPU + GPU per frame, ms)
+
+| Case | Frame before | Frame after | Calls before | Calls after | Tris (M) | Materials | GPU textures | JS heap (MB) |
+|---|---|---|---|---|---|---|---|---|
+| 1 plant | 8.5 | 9.6 | 87 | 82 | 0.62 → 0.62 | 62 → 67 | 22 → 27 | — |
+| 10 | 14.4 | 13.1 | 207 | 110 | 2.23 → 2.20 | 134 → 91 | 82 → 39 | — |
+| 30 | 23.7 | 19.8 | 455 | 222 | 3.44 → 3.26 | 292 → 179 | 199 → 100 | — |
+| 50 | 29.0 | 24.0 | 873 | 359 | 3.94 → 3.68 | 563 → 303 | 433 → 187 | — |
+| 100 | 26.9 | 19.6 | 1 298 | 474 | 4.62 → 4.26 | 889 → 438 | 674 → 237 | — |
+| Full garden | 35.4 (28 FPS) | 25.7 (39 FPS) | 1 618 | 555 | 5.29 → 4.78 | 1 161 → 561 | 857 → 272 | 749 → 329 |
+
+| Grow (10 steps) | Before | After |
+|---|---|---|
+| Time per step | 216 ms | 86 ms |
+| Part re-renders | 17 220 | 2 900–5 100 |
+| PlantView renders | 1 210 | 130–230 |
+
+The 1-plant difference is within run-to-run noise (±1.5 ms). Gallery (about 105 FPS, 48 calls) and the editor
+(about 59 FPS) were not re-measured; they only gained the adaptive DPR.
+
+## Not done (follow-ups)
+
+- Normal-map baking for fine wrinkles and veins: blades are already 200 or fewer triangles a copy in the garden, and
+  the near-detail blades (1.55M triangles in 26 batches) are the next target.
+- Per-batch frustum culling: batches span the whole bed, so it needs per-region batches.
+- On-demand rendering: the garden animates wind all the time, so it would only help a paused editor.
+- The Construct row's side flowers at lower detail.
+- The "Too many attributes (aPiece)" warning seen once on a non-garden screen.

@@ -4,6 +4,7 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
+import { AdaptiveDpr } from "../scene/AdaptiveDpr";
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -208,6 +209,7 @@ export function ConstructRow() {
       <div className="pl-stage" onWheel={onWheel}>
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <color attach="background" args={["#ffffff"]} />
+          <AdaptiveDpr max={2} />
           <StudioLights />
           <RowDriver view={view} />
           {[...drawn].map((i) => {
@@ -867,6 +869,7 @@ export function FlowerEditor() {
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <color attach="background" args={["#ffffff"]} />
+        <AdaptiveDpr max={2} />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <EditorPlant />
