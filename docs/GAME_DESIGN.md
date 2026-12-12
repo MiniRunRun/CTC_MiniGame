@@ -272,6 +272,8 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   the conditions where it stands allow — never comes up, withers as a seedling (and stays as dry grass in the
   picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
+- **Wild grass (2026-12-12):** low wild grass covers the bed by default (Scene → Wild grass to turn it off); none
+  grows on paths, so they read as clear strips.
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).

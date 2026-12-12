@@ -441,9 +441,12 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
   const canDie = useGarden((s) => s.canDie);
+  const grass = useGarden((s) => s.grass);
   return (
     <>
       <h2>Scene</h2>
+      <Choice label="Wild grass" value={grass ? "on" : "off"} onChange={(v) => useGarden.setState({ grass: v === "on" })}
+        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>

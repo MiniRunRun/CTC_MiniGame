@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 — Wild grass on the bed
+- Owner: "the default plane should have wild grass". New garden/Grass.tsx: 1400 low tufts (7 thin blades each,
+  6 – 16 cm, mostly green with ~12 % dry tufts), one InstancedMesh, no raycast (brushes paint through). No grass on
+  paths, so paths read as clear strips; rebuilt only when the paths change. Scene → Wild grass On / Off (default On).
+- Checked in own tab: grass covers the bed, a wavy path shows as a clean white strip; no console errors.
+
 ## 2026-12-12 — Plants lean even more beside paths
 - Owner: "more again". PATH_LEAN 40° → 60°, reach 0.9 → 1.2 m, combined lean cap 60° → 72° (layout caps at 75°).
   Seen in own tab (low view, flower "9"): stems beside the path tilt clearly; no console errors.

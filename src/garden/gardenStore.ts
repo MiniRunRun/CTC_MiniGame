@@ -199,6 +199,8 @@ export interface GardenState {
   steady: Record<number, number>;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
+  /** Wild grass over the bed (owner, 2026-12-12; garden/Grass.tsx). On by default. */
+  grass: boolean;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -441,6 +443,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   styleSun: false,
   stress: {},
   steady: {},
+  grass: true,
   canDie: false, // off by default (owner, 2026-12-11): conditions shape the plants first; only age ends them
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
