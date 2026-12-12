@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-12 — Ground cover dense enough to hide the ground from above
+- Owner: "too sparse; from overhead you shouldn't see the ground". Grass.tsx: 36 blades per 12.5 cm cell at full
+  Density (was 16, ≈ 2300 / m²), blades ~50 % wider, and a ground under the grass in the blades' own color (darker;
+  straw where dry), as opaque as the grass is dense, clear on paths.
+- Checked in own tab, Top view, Density 100 %: a solid carpet, no white through it; the path a clean white curve;
+  no console errors. Not measured: foreground frame rate with the whole bed painted (up to ~147 k blades).
+
 ## 2026-12-12 — Grass becomes painted Ground Cover; white ground by default again
 - Owner: grass should be optional Ground Cover, painted with the Plant tool, the default ground staying white (the
   minimal, futuristic look). Plant panel tabs are now Seeds | Grass | Vines (Vines once there are shapes).

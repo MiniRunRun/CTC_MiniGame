@@ -11,7 +11,7 @@ import { GROUND_HALF, useGarden } from "./gardenStore";
 import { FIELD_N, sampleField, windAt } from "./envField";
 
 const CELL = (GROUND_HALF * 2) / FIELD_N; // 12.5 cm
-const PER_CELL = 16; // blades in a cell at full Density (≈ 1000 / m²)
+const PER_CELL = 36; // blades in a cell at full Density (≈ 2300 / m²; was 16, owner: "can't see the ground from above")
 const MAX = FIELD_N * FIELD_N * PER_CELL;
 const STRAW = new THREE.Color("#e8dfbf");
 
@@ -19,7 +19,7 @@ const STRAW = new THREE.Color("#e8dfbf");
 function bladeGeometry(): THREE.BufferGeometry {
   const seg = 4, pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg, w = 0.009 * (1 - t * 0.95), bend = t * t * 0.3;
+    const t = i / seg, w = 0.014 * (1 - t * 0.9), bend = t * t * 0.3;
     pos.push(-w, t, bend, w, t, bend);
     const c = 0.7 + 0.45 * t;
     col.push(c, c, c, c, c, c);
@@ -74,6 +74,13 @@ export default function Grass() {
     };
     return m;
   }, [time]);
+  const under = useMemo(() => {
+    const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useLayoutEffect(() => () => under.dispose(), [under]);
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(geo, mat, MAX);
     m.count = 0;
@@ -129,10 +136,33 @@ export default function Grass() {
         }
       }
     }
+    // the ground under the grass in the blades' own color (darker), as thick as the grass, so from above no white shows
+    // through a full patch; paths stay clear
+    const d = under.image.data as Uint8Array;
+    for (let i = 0; i < FIELD_N * FIELD_N; i++) {
+      const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o2 = (row * FIELD_N + (i % FIELD_N)) * 4;
+      const dens = f.grass ? f.grass[i] : 0, onPath = f.path ? f.path[i] : 0;
+      const water = clamp1((f.water[i] ?? 0) / 30), sun = clamp1((f.sun[i] ?? 0) / 30);
+      c.copy(base);
+      if (water < 0) c.lerp(STRAW, -water * 0.7);
+      c.offsetHSL(0, 0, -0.12 + sun * 0.06);
+      c.convertLinearToSRGB();
+      const a = key ? Math.max(0, Math.min(1, dens * 1.6)) * Math.max(0, 1 - onPath * 2.5) : 0;
+      d.set([Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255), Math.round(a * 255)], o2);
+    }
+    under.needsUpdate = true;
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [mesh, key]);
+  }, [mesh, key, under]);
   useFrame((_, dt) => { time.value += dt * (0.4 + Math.min(1, wind / 60)); });
-  return <primitive object={mesh} />;
+  return (
+    <>
+      <primitive object={mesh} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow raycast={() => null}>
+        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+        <meshStandardMaterial map={under} transparent depthWrite={false} roughness={0.6} metalness={0} />
+      </mesh>
+    </>
+  );
 }
