@@ -36,7 +36,7 @@ import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
-import { seedlingDays, setSeedlingOnly, shownSpec, useReveal } from "./reveal";
+import { seedlingDays, shownSpec, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
 
 /** The plant on `day` of its life, or finished (null). */
@@ -44,43 +44,6 @@ function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
   return day === null ? spec : { ...spec, growth: { ...spec.growth, on: true, day } };
 }
 const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spec)).timing);
-
-/** One plant's life on the shared tick timeline: the finished plant (null) at the far right. Its life stages
- *  (Seed … Declining, plant/growth.ts) are named on the ruler, shown when the timeline is hovered. */
-export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: number | null; onDay: (d: number | null) => void }) {
-  // Seedling only (reveal.ts): the ruler ends with the Seedling stage; its right end is the seedling as shown
-  const seedling = useReveal((s) => s.seedling);
-  const { life, marks } = useMemo(() => {
-    const t = timingOf(spec.growth, shapesOf(spec)).timing;
-    const end = cycleDays(t);
-    const out: TimelineMark[] = [];
-    let last = -1;
-    for (let k = 0; k <= 400; k++) {
-      const d = (k / 400) * end, st = stageOf(t, d);
-      if (st !== last) { out.push({ at: d, name: STAGES[st].en }); last = st; }
-    }
-    if (seedling) { const cap = seedlingDays(spec).cap; return { life: cap, marks: out.filter((m) => m.at < cap) }; }
-    return { life: end, marks: out };
-  }, [spec, seedling]);
-  const d = Math.min(day ?? life, life);
-  const f = life > 0 ? Math.min(1, d / life) : 1;
-  const max = seedling ? life : Math.ceil(life);
-  return (
-    <TickTimeline value={d} max={max} step={seedling ? 0.25 : 0.5} marks={marks}
-      label={seedling ? <>Seedling · grow it in the Garden to see the rest <RevealToggle /></> : <>{Math.round(f * 100)}% · {`${Math.round(life)} Days`} <RevealToggle /></>}
-      onChange={(v) => onDay(v >= max ? null : v)} />
-  );
-}
-/** Seedling / Full grown switch, on the timeline's label. */
-function RevealToggle() {
-  const seedling = useReveal((s) => s.seedling);
-  return (
-    <button type="button" className="pl-reveal" aria-pressed={!seedling} title={seedling ? "Show the grown plant (for designing)" : "Show only the seedling"}
-      onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setSeedlingOnly(!seedling); }}>
-      {seedling ? "Show grown" : "Seedling only"}
-    </button>
-  );
-}
 
 function StudioLights() {
   return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />;
@@ -168,7 +131,7 @@ export function ConstructRow() {
   const flowers = usePlay((s) => s.flowers);
   const current = usePlay((s) => s.current);
   const { setCurrent, edit, newFlower, go, removeFlower } = usePlay.getState();
-  const [day, setDay] = useState<number | null>(null);
+  const day = null; // always the finished plant (owner, 2026-12-11: no preview timeline in Construct)
   const [picking, setPicking] = useState(false);
   const [asking, setAsking] = useState<string | null>(null); // flower id whose Delete is being asked
   const mid = flowers[current];
@@ -289,7 +252,6 @@ export function ConstructRow() {
         )}
         <Tip id="construct" text="These are your flowers. Edit the middle one or make a new flower. When ready, go to the Garden (top right)." />
       </div>
-      {mid && <LifeTimeline spec={mid.spec} day={day} onDay={setDay} />}
     </div>
   );
 }
@@ -890,8 +852,6 @@ export function FlowerEditor() {
   const spec = usePlant((s) => s.spec);
   const mode = spec.architecture.mode;
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
-  const day = spec.growth.on ? spec.growth.day : null;
-  const setDay = (d: number | null) => usePlant.getState().update("growth", d === null ? { on: false } : { on: true, day: d, underground: false });
   const pick: PartPick = { hover, selected: sel === "whole" ? null : sel, onHover: setHover, onPick: setSel };
   const recipes = useRecipes();
   const randomStyle = () => {
@@ -989,7 +949,6 @@ export function FlowerEditor() {
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
       <Tip id="edit" text="Hover the flower: a part glows. Click to pick it. Shape it on the left, style it on the right. Name it, then save." />
-      <LifeTimeline spec={spec} day={day} onDay={setDay} />
       </div>
     </div>
   );

@@ -254,22 +254,26 @@ to see all of it.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
-## Set up, then let it grow / 设置，然后放手 (owner, 2026-12-10)
+## Growth cycles / 生长循环 (owner, 2026-12-11; replaces "Set up, then let it grow")
 
-The owner: the player should set up a system and then let the flowers grow freely, to see what the final image
-looks like; it had become too much like a game. So the garden is not a care game:
-- **Set up:** sow the flowers, shape the ground (Sun, Water, Feed, Wind brushes, channels), add shapes and vines.
-  These are lasting conditions: painted water no longer dries or gets drunk away, only runs along channels.
-- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden is calculated ahead, without
-  drawing each day, and a keyframe is taken at even steps (12 / 18 / 24 frames) with the view held still; a bar shows
-  how far it is. Cancel at any time (back to setup). Then the keyframes play as a time-lapse, each fading into the
-  next (0.55 s a frame), ending on the live garden. Skip jumps to the end. (2026-12-10: drawing it live ran at 3–4
-  frames a second.)
-- **The image:** it stops on the final picture: Save image (PNG), Replay, Grow on (another span from there), Back to
-  setup (the garden exactly as set up, to change it and try again), or Keep.
-- The garden doesn't grow while the player is away (it used to run in real time and add the days away).
-- What stays is the system: shading, crowding, soil used and given back, stress and death, steadiness, roots,
-  spreading, variation and bloom quality. They make one setup grow into its own picture.
+The garden grows by growth cycles, not by days, years or seasons: no timeline, no time controls, no speed, no span to
+pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save image**.
+- **Construct** shows the finished, fully grown plant (no Seedling only, Show grown or preview timeline). Save Your
+  Preset goes straight to the Garden with that plant in hand (Plant tool picked).
+- **Plant** sows seeds. Nearly all come up (90 – 100 %); each seed's spot is marked on the ground (dark soil, a pale
+  seed) until it sprouts (`garden/Seeds.tsx`).
+- **Grow** (`play/GrowRun.tsx`) runs one cycle, played live once (5 – 10 s, slow in, slow out), then pauses and the
+  tools come back. The first cycle goes until every plant is in full bloom, so the player sees the plant they
+  designed. Later cycles carry on from there under the conditions as they are now: until the newest plants bloom,
+  or, once all have bloomed, a stretch of about a third of a typical life, in which plants seed themselves, crowd,
+  age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
+- **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
+- After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
+  **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
+- Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
+  Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
+  time (× 1.6) and a shorter decay (× 0.35); dead plants fade away within 10 days. No lasting remains and no Clean tool.
+- The garden doesn't grow while the player is away, or on its own.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 
@@ -423,11 +427,7 @@ The global Drawing (All plants) comes with a part's Styling too: a part below 50
 (`MaterialSpec.plain`), so sunless plants are plain, not Pixel Art.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
-**Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
-Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your
-plants tray. The timeline ends with the Seedling stage ("Seedling · grow it in the Garden to see the rest"). What the
-plant becomes is found out by growing it in the garden. A "Show grown" chip on the timeline label turns it off for
-design work (saved in localStorage "ctc-reveal").
+**Seedling only (2026-12-10) was removed on 2026-12-11:** Construct shows the finished plant (see Growth cycles).
 
 | State | Visual behaviour |
 | --- | --- |

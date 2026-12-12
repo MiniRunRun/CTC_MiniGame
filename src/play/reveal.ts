@@ -10,7 +10,9 @@ import { useGarden } from "../garden/gardenStore";
 
 const KEY = "ctc-reveal";
 const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
-export const useReveal = create<{ seedling: boolean }>(() => ({ seedling: saved !== "full" }));
+// Off for good (owner, 2026-12-11: "Construct shows the full grown plant; remove Seedling only and Show grown").
+export const useReveal = create<{ seedling: boolean }>(() => ({ seedling: false }));
+void saved;
 export function setSeedlingOnly(on: boolean) {
   useReveal.setState({ seedling: on });
   try { localStorage.setItem(KEY, on ? "seedling" : "full"); } catch { /* private mode */ }

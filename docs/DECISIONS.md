@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Growth cycles instead of time
+- Owner's spec: growth driven by growth energy and an ecosystem cycle, not days / years / seasons. Removed: the Time
+  panel, the garden timeline, speed, the span choice, Keep, the Clean tool, Seedling only / Show grown and
+  Construct's preview timeline. Grow plays one cycle live (first to full bloom, then on from there), pauses, and
+  offers Grow / Replay / Reset / Save image. Live, not pre-calculated, because the owner wants it played once.
+- Replay uses the states recorded while growing (cheap: unchanged plant arrays are shared), so it shows exactly the
+  same cycle. Reset = back to before the last Grow.
+- Under the hood the garden still counts days (the simulation needs them); the player never sees them.
+
 ## 2026-12-11 — Reverted the garden to before today's afternoon session (cacf868)
 - Owner: "go back to how it was before today's conversation with you". All code (src/) and GAME_DESIGN.md are as at
   cacf868 (12-11 01:27, "Big plants finished"): Let it grow, the Global panel, Fill, Time, seedlings when sown,

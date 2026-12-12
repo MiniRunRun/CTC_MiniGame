@@ -111,7 +111,7 @@ export interface KindMeta {
   flowerId?: string;
 }
 
-interface GardenState {
+export interface GardenState {
   seed: PlantSpec;
   seedName: string;
   /** Mixed sowing (Cottage planting, 2026-12-10): Shift-picked flowers sown at random together with the seed. */

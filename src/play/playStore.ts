@@ -1,6 +1,7 @@
 // Player site state (zustand): which screen is showing, the player's own flowers (Construct 造花), and which tips
 // they have already seen. Flowers and tips are kept in localStorage on this browser. See docs/GARDEN_UX.md §8.
 import { create } from "zustand";
+import { useGarden } from "../garden/gardenStore";
 import type { PlantSpec } from "../plant/spec";
 import { CLASSES } from "../plant/taxonomy";
 import { usePlant } from "../state/store";
@@ -135,7 +136,10 @@ export const usePlay = create<PlayState>((set, get) => {
       if (!id) return;
       const spec = clean(usePlant.getState().spec);
       keep({ flowers: get().flowers.map((f) => (f.id === id ? { ...f, name: name.trim() || f.name, spec } : f)) });
-      set({ editing: null, screen: "construct" });
+      // Saved, then straight to the Garden with it in hand (owner, 2026-12-11)
+      const f = get().flowers.find((x) => x.id === id);
+      if (f) useGarden.getState().setSeed(f.spec, f.name, f.id);
+      set({ editing: null, screen: "garden" });
     },
     addFlower: (name, spec) => {
       const id = newId();

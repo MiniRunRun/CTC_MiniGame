@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-11 — Growth-cycle redesign, part 2 (Grow, no time, Construct)
+- GrowRun.tsx rewritten: Grow plays one growth cycle live (5 – 10 s, slow in / out) and pauses; first cycle to every
+  plant's full bloom, later ones to the newest plants' bloom or a third of a typical life. After: Grow, Replay,
+  Reset, Save image. Skip during a cycle.
+- Botanical: Time side tab, Time panel / Time-lapse, the bottom timeline, the speed reset and the Clean tool removed.
+- Construct: preview timelines and Seedling only / Show grown removed (always the finished plant); Save Your Preset
+  opens the Garden with the saved plant in hand.
+- Checked in own tabs: 9 plants sown → Grow → all 9 in bloom after ~7 s; Replay and Reset return the exact states;
+  three more cycles: the first generation fades, self-sown seedlings come up and bloom; edit → Save lands in the
+  Garden with that plant picked; no console errors. Not checked: how it feels in a foreground tab (frame rate).
+
 ## 2026-12-11 — Sown seeds are marked on the ground
 - Owner: "after sowing, the user should see roughly where the seeds are". New garden/Seeds.tsx: until a seed
   sprouts, its spot shows a small patch of dark turned soil with a pale seed on it (one InstancedMesh), shrinking
