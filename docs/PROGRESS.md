@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-12 — Garden: blades step down earlier, plus a third far level
+
+- Owner said the garden is laggy. Blade (petal/leaf/sepal) LOD now starts earlier and has a third, far level:
+  `LOD_STEPS` [0.15, 0.032] → [0.22, 0.06, 0.025] (gardenBatch.ts), `LOD_DETAIL` [0.5, 0.25] → [0.45, 0.22, 0.12],
+  `LOD_KEEP` [0.35, 0.08] → [0.35, 0.08, 0.03] (Plant.tsx). The blade natural-form fade (bladeForm.ts bfLod) now
+  runs 0.12 → 0.06 so it is flat when the low mesh swaps in.
+- Measured on the same garden view (1280×800): blade triangles 3.39 M → 2.48 M, all triangles 7.62 M → 6.91 M,
+  draw calls 1373 → 1228, geometries 933 → 858, JS heap ~420 → ~380 MB. No shader errors; near plants unchanged.
+
 ## 2026-12-12 — Garden memory and load: shared matcaps, lighter center tips, attribute fix
 
 - Owner: "it is laggy, reduce memory". Measured in the garden (renderer info + scene walk): 1051 textures, 253 of

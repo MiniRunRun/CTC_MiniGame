@@ -53,9 +53,10 @@ const GARDEN_TIME = { value: 0 };
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const _cam = new THREE.Vector3(), _at = new THREE.Vector3(), _sc = new THREE.Vector3();
 /** Blade length on screen (fraction of half the view height) below which a plant's blades step down a level: mid
- *  below 0.15 (≈ 60 px on an 800 px tall view; still enough rows for the margin waves), low below 0.032 (≈ 13 px;
- *  the blade form has faded flat by then, bladeForm.ts). A plant steps back up only at LOD_GAP × the threshold. */
-export const LOD_STEPS = [0.15, 0.032];
+ *  below 0.22 (≈ 88 px on an 800 px tall view; still enough rows for the margin waves), low below 0.06 (≈ 24 px;
+ *  the blade form has faded flat by then, bladeForm.ts), far below 0.025 (≈ 10 px). A plant steps back up only at
+ *  LOD_GAP × the threshold. (2026-12-12, owner "it is laggy": was [0.15, 0.032], blades were ~3.4 M triangles.) */
+export const LOD_STEPS = [0.22, 0.06, 0.025];
 const LOD_GAP = 1.2;
 
 /** Drawn at all: the marker and every parent visible. */

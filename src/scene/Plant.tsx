@@ -239,11 +239,11 @@ const bufferSize = new THREE.Vector2();
 /** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
 const GROWING_DETAIL = 40;
 /** Blade mesh detail for plants farther from the camera (garden level of detail, gardenBatch.ts LOD_STEPS): mid
- *  (a quarter of the triangles, the form still on) and low (about a sixteenth, flat). */
-const LOD_DETAIL = [0.5, 0.25];
-/** Other parts: share of the triangles the mid and low copies keep (plant/decimate.ts), and the mesh size below
- *  which a part isn't worth it. */
-const LOD_KEEP = [0.35, 0.08];
+ *  (about a fifth of the triangles, the form still on), low (about a twentieth, flat) and far (a few rows). */
+const LOD_DETAIL = [0.45, 0.22, 0.12];
+/** Other parts: share of the triangles the mid, low and far copies keep (plant/decimate.ts), and the mesh size
+ *  below which a part isn't worth it. */
+const LOD_KEEP = [0.35, 0.08, 0.03];
 const LOD_MIN_TRIS = 600;
 
 // Shared part geometry (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md B: "instances that reference the geometry").
