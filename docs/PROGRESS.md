@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Research: more flower-center forms
+
+- docs/CENTER_RESEARCH.md: today's center (3 types, straight rods + identical beads on one spiral) cannot make the
+  owner's four reference photos by tuning. The engine already has what a richer center needs (stamping, tubes,
+  lathe tips, Mix along, per-copy aBloom, LOD). Verdict on the pasted plan: useful; split Body from Arrangement;
+  family defaults instead of needing the controls; growth via aBloom. Proposed design, recipes for the four photos,
+  build order. Nothing implemented yet.
+
 ## 2026-12-12 — Garden level of detail for centers, buds, fruits and the other copied parts
 
 - New `src/plant/decimate.ts`: vertex clustering (grid over the bounding box, one vertex per cell, degenerate
