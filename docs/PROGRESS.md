@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-12 — Plants lean even more beside paths
+- Owner: "more again". PATH_LEAN 40° → 60°, reach 0.9 → 1.2 m, combined lean cap 60° → 72° (layout caps at 75°).
+  Seen in own tab (low view, flower "9"): stems beside the path tilt clearly; no console errors.
+
 ## 2026-12-11 — Plants lean more beside paths
 - Owner: "lean more". PATH_LEAN 22° → 40°, reach 0.6 → 0.9 m, and the strength rises sooner from the edge (√ of the
   path value nearby). Seen in own tab (front view): heads beside the path tip away; short rosettes show it less.

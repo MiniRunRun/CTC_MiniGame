@@ -213,14 +213,14 @@ function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
 /** Most lean (°) a plant right at a path's edge takes away from it. */
-const PATH_LEAN = 40; // was 22 (owner, 2026-12-11: "lean more")
+const PATH_LEAN = 60; // was 22, then 40 (owner, 2026-12-11 / 12: "lean more", "more again")
 /** How a plant at (x, z) is pushed away from a nearby path: "strength,direction" (strength 0 – 1 in steps of 0.1,
  *  direction in radians, world space), or "" with no path within reach. A string, so the plant re-renders only when
  *  it changes. */
 function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
   const a = f.path;
   if (!a) return "";
-  const R = 0.9; // reach (m); was 0.6
+  const R = 1.2; // reach (m); was 0.6, then 0.9
   let gx = 0, gz = 0, near = 0;
   for (let k = 0; k < 8; k++) {
     const t = (k / 8) * Math.PI * 2, v = sampleField(a, x + Math.cos(t) * R, z + Math.sin(t) * R);
@@ -293,7 +293,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
       const [aw, ad] = away.split(",").map(Number); // strength 0 – 1, world direction (radians)
       const a = (l.leanDir * Math.PI) / 180, b = ad + p.rot; // into the plant's own space (environment.ts toLocal)
       const lx = l.lean * Math.cos(a) + aw * PATH_LEAN * Math.cos(b), lz = l.lean * Math.sin(a) + aw * PATH_LEAN * Math.sin(b);
-      lean = Math.min(60, Math.hypot(lx, lz));
+      lean = Math.min(72, Math.hypot(lx, lz)); // layout caps the whole lean at 75°
       leanDir = (Math.atan2(lz, lx) * 180) / Math.PI;
     }
     return { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };

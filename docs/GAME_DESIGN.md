@@ -273,7 +273,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or
-  grows on a path, plants there are cleared, and plants within about 0.9 m lean away (up to 40°). The ground stays white: the path is the
+  grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
 - **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
 - **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
