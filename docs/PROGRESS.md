@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-12 — One material system for all shapes
+- Owner spec "02. Material": Matte, Chrome, Glass, Stone, Iridescent, Porous, shared by every shape.
+  garden/shapeMaterials.ts: matte (rough dielectric), chrome (metalness 1, roughness 0.05, reflects the scene
+  environment), glass (physical transmission, IOR 1.5, faint cool attenuation; casts no shadow), stone (flat shaded,
+  speckle / mottling / flecks from 3D noise in the shader; rocks keep their facet colours), iridescent (physical
+  thin-film iridescence + a stylised hue shift with viewing angle so it reads on white), porous (warm, pits from
+  noise). One shared material per look; picked shapes add the green glow.
+- GardenProp.mat (saved with the props); default rock = stone, others = matte. Shape panel: Material row for new
+  shapes (store propMat) and for the picked shape, with a line on what it does.
+- Effects (shapeEffects): glass shades at 20 %, stone (any shape) warm side + moist foot, chrome +10 sun bounced onto
+  its sunny side, porous +14 water round its foot.
+- Checked in own tab: 6 spheres + rocks / arches in each look all read distinct; glass shade −5 vs matte −25,
+  chrome +8 sun, porous +11 water; no errors.
+
 ## 2026-12-12 — Walls bend along the drag
 - Owner: "walls can also bend along the dragged curve". Hold and drag with Wall now draws one wall along the line
   (green preview on the ground); released, `addWall` stores the points as the prop's path (its frame, size 1).

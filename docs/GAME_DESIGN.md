@@ -286,7 +286,10 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
   **Frame** (Grid trellis, Tower obelisk, or Draw a tube). Hold and drag with Wall draws one wall that bends along the
-  line; with Grid, Pillar or Arch it builds a row (a trellis fence, a colonnade, a tunnel of arches). All white / pale grey, minimal. Vines climb any of them.
+  line; with Grid, Pillar or Arch it builds a row (a trellis fence, a colonnade, a tunnel of arches).
+  **Material (2026-12-12)**: one system for every shape — Matte, Chrome, Glass, Stone, Iridescent, Porous. Material
+  also matters for care: glass lets light through, stone warms and keeps the soil moist, chrome bounces sun onto its
+  sunny side, porous soaks up and gives back water. All white / pale grey, minimal. Vines climb any of them.
   Fill is removed (Topiary does that job). **Phase 2 (2026-12-12)**: shapes change the ground around them, so where
   you set them matters for care: solid shapes shade the side away from the sun (−40 sun at most, open frames less);
   a rock is warmer on its sunny side (+12) and keeps its foot moist (+10 water); pebbles keep the soil moist under

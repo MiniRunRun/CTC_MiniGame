@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Shape material is separate from shape type
+- Any shape can wear any of the six materials; a material changes both the look and the shape's effect on care.
+  Rocks default to Stone, the rest to Matte.
+
 ## 2026-12-12 — Each ground point is drawn by one material
 - After the mound glitch: overlapping surfaces at the same depth (an unlit look plus a transparent shadow catcher) are
   avoided; the ground is split by height between the shadow-catching floor and the lit mound (heightMask).

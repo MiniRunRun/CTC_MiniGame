@@ -16,6 +16,7 @@ import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
+import type { ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -174,6 +175,8 @@ export interface GardenState {
   tubeRise: number;
   /** Shape → Rock → Group: a click sets three rocks (a main one and two smaller) instead of one. */
   rockGroup: boolean;
+  /** Shape → Material for new shapes (shapeMaterials.ts); null = each type's default. */
+  propMat: ShapeMat | null;
   drawAt: (x: number, y: number, z: number) => void;
   endDraw: () => void;
   /** Editing (Shape and Vine tools): Edit picks an existing one instead of adding; the picked one. */
@@ -373,7 +376,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, size = s.propSize;
       const path = pts.flatMap(([x, z]) => [(x - cx) / size, 0, (z - cz) / size]);
       const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3));
-      return { props: [...s.props, { id, type: "wall" as const, x: cx, y: 0, z: cz, size, rot: 0, path }] };
+      return { props: [...s.props, { id, type: "wall" as const, x: cx, y: 0, z: cz, size, rot: 0, path, ...(s.propMat ? { mat: s.propMat } : {}) }] };
     }),
   addProp: (x, y, z, turn) =>
     set((s) => {
@@ -384,15 +387,16 @@ export const useGarden = create<GardenState>((set, get) => ({
         // a group of three (2026-12-12; Japanese stone setting: a main stone and two smaller ones, never in a row or
         // evenly spaced): the main one where clicked, the others around it on an uneven triangle
         const a = Math.random() * Math.PI * 2, S = s.propSize;
-        const put = (k: number, d: number, ang: number, size: number) => ({ id: id + k, type: "rock" as const, x: x + Math.cos(ang) * d, y, z: z + Math.sin(ang) * d, size, rot: Math.random() * Math.PI * 2, seed: id + k });
+        const put = (k: number, d: number, ang: number, size: number) => ({ id: id + k, type: "rock" as const, x: x + Math.cos(ang) * d, y, z: z + Math.sin(ang) * d, size, rot: Math.random() * Math.PI * 2, seed: id + k, ...(s.propMat ? { mat: s.propMat } : {}) });
         return { props: [...s.props, put(0, 0, 0, S), put(1, S * 0.75, a, S * 0.62), put(2, S * 0.62, a + 2.1 + Math.random() * 0.6, S * 0.42)] };
       }
-      return { props: [...s.props, { id, type: s.propType, x, y, z, size: s.propSize, rot, ...(s.propType === "rock" ? { seed: id } : {}) }] };
+      return { props: [...s.props, { id, type: s.propType, x, y, z, size: s.propSize, rot, ...(s.propType === "rock" ? { seed: id } : {}), ...(s.propMat ? { mat: s.propMat } : {}) }] };
     }),
   drawing: null,
   tubeThick: 0.05,
   tubeRise: 0,
   rockGroup: false,
+  propMat: null,
   drawAt: (x, y, z) =>
     set((s) => {
       const d = s.drawing;

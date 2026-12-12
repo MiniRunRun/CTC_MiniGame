@@ -2,6 +2,7 @@
 // Each type is one shared geometry, 1 m across and standing on y = 0; a prop is that geometry placed, scaled and turned.
 import * as THREE from "three";
 import { ground, groundAt } from "./ground";
+import type { ShapeMat } from "./shapeMaterials";
 
 // Shape tool, phase 1 (owner, 2026-12-12): garden elements instead of plain solids. Ground: Rock (irregular, each its
 // own), Pebble (a brush: envField `pebble`, garden/Pebbles.tsx). Built: Wall, Pillar, Arch, Frame (Grid trellis,
@@ -63,6 +64,8 @@ export interface GardenProp {
   thick?: number;
   /** Rock: its own shape (a seed), so no two rocks are alike. */
   seed?: number;
+  /** Its material (shapeMaterials.ts); none = the type's default (rock: stone, others: matte). */
+  mat?: ShapeMat;
 }
 
 /** A steady random number from a seed. */

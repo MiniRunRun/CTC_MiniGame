@@ -15,6 +15,7 @@ import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { sampleField, sunAt, waterAt, windAt } from "./envField";
 import { useGroundAt, useGroundKey } from "./terrain";
+import { defaultMat, shapeMaterial } from "./shapeMaterials";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -60,11 +61,6 @@ function shownDay(v: GardenVine, start: number): number {
 
 const PROP_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9 });
 const PICKED_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9, emissive: "#2bff5e", emissiveIntensity: 0.25 });
-// Materials by element (2026-12-12; research: matte stone and plaster, no metalness, high roughness; stone with
-// facet-to-facet colour from the geometry): rocks are faceted stone, built pieces a smooth white plaster
-const ROCK_MAT = new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true });
-const ROCK_PICKED_MAT = new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true, emissive: "#2bff5e", emissiveIntensity: 0.25 });
-const BUILT_MAT = new THREE.MeshStandardMaterial({ color: "#f5f4f1", roughness: 0.75, metalness: 0 });
 
 /** Vines being drawn right now (grown live as the stroke goes; VineView Pointer). */
 const liveVines = new Set<number>();
@@ -104,6 +100,7 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     return () => register(null, p.id);
   }, [p, register, gy]);
   const picked = useGarden((s) => s.selProp === p.id && s.brush.mode === "prop");
+  const look = p.mat ?? defaultMat(p.type); // shared material system (shapeMaterials.ts)
   // hidden (Shapes off), except while the Shape tool is in hand, to place and edit them
   const hidden = useGarden((s) => s.hideShapes && s.brush.mode !== "prop");
   const down = (e: ThreeEvent<PointerEvent>) => {
@@ -114,7 +111,7 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
     else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometryOf(p)} material={p.type === "rock" ? (picked ? ROCK_PICKED_MAT : ROCK_MAT) : picked ? PICKED_MAT : p.type === "wall" || p.type === "pillar" || p.type === "arch" ? BUILT_MAT : PROP_MAT} matrixAutoUpdate={false} castShadow receiveShadow onPointerDown={down}
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.type === "rock" && !p.path, picked)} matrixAutoUpdate={false} castShadow={look !== "glass"} receiveShadow onPointerDown={down}
     visible={!hidden} raycast={hidden ? () => null : THREE.Mesh.prototype.raycast} />;
 }
 

@@ -20,6 +20,7 @@ import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
 import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
+import { defaultMat, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
@@ -71,6 +72,30 @@ const SHAPE_EFFECT: Record<ShapePick, string> = {
   frame: "Open: only light shade and shelter.",
 };
 
+/** What a material adds to a shape's effect on the plants round it (shapeEffects.ts). */
+const MAT_EFFECT: Record<ShapeMat, string> = {
+  matte: "Matte: shade and shelter only.",
+  chrome: "Chrome: throws sunlight onto its sunny side.",
+  glass: "Glass: lets light through, still blocks wind.",
+  stone: "Stone: warm on its sunny side, moist at its foot.",
+  iridescent: "Iridescent: a look only, shade and shelter as matte.",
+  porous: "Porous: soaks up water and keeps the soil round it moist.",
+};
+
+/** One material system for every shape (owner, 2026-12-12): the six looks, for new shapes or the picked one. */
+function MaterialRow({ value, onPick }: { value: ShapeMat; onPick: (m: ShapeMat) => void }) {
+  return (
+    <>
+      <p className="pl-note">Material</p>
+      <div className="pl-shape-types">
+        {SHAPE_MATS.map((m) => (
+          <button key={m.id} type="button" className={value === m.id ? "on" : ""} onClick={() => onPick(m.id)}>{m.label}</button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Shape tool, phase 1 (owner, 2026-12-12): garden elements. Ground: Rock (one, or a Group of three), Pebble (a
  *  brush). Built: Wall, Pillar, Arch, Frame (Grid, Tower or Draw). Brush Plant over them to grow vines. */
 function PropPanel() {
@@ -80,6 +105,7 @@ function PropPanel() {
   const rise = useGarden((s) => s.tubeRise);
   const editing = useGarden((s) => s.editing);
   const group = useGarden((s) => s.rockGroup);
+  const propMat = useGarden((s) => s.propMat);
   const brush = useGarden((s) => s.brush);
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
@@ -159,6 +185,8 @@ function PropPanel() {
             : ROW_BUILD[type] ? `Click to place one, or hold and drag to build a row${type === "arch" ? " (a tunnel of arches)" : type === "pillar" ? " (a colonnade)" : ""}. Brush Plant over it to grow vines.`
             : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
           <p className="pl-note">{SHAPE_EFFECT[pick]}</p>
+          <MaterialRow value={propMat ?? defaultMat(type)} onPick={(m) => useGarden.setState({ propMat: m })} />
+          <p className="pl-note">{MAT_EFFECT[propMat ?? defaultMat(type)]}</p>
           {type === "tube" ? (
             <>
               <Slider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />
@@ -176,6 +204,7 @@ function PropPanel() {
           <Slider label={sel.type === "tube" ? "Scale" : "Size"} value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => (sel.type === "tube" ? `${Math.round(v * 100)}%` : `${v.toFixed(2)} m`)} />
           {sel.type === "tube" && <Slider label="Thickness" value={sel.thick ?? 0.05} min={0.01} max={0.2} step={0.005} onChange={(t) => g.updateProp(sel.id, { thick: t })} format={(v) => `${Math.round(v * 200 * sel.size)} cm`} />}
           <Slider label="Height" value={sel.y} min={0} max={3} step={0.05} onChange={(y) => g.updateProp(sel.id, { y })} format={(v) => `${v.toFixed(2)} m`} />
+          <MaterialRow value={sel.mat ?? defaultMat(sel.type)} onPick={(mat) => g.updateProp(sel.id, { mat })} />
           <Slider label="Turn" value={Math.round(((sel.rot * 180) / Math.PI + 360) % 360)} min={0} max={360} step={5} onChange={(d) => g.updateProp(sel.id, { rot: (d * Math.PI) / 180 })} format={(v) => `${v}°`} />
           <div className="pl-shape-row">
             <button type="button" onClick={() => g.removeProp(sel.id)}>Delete shape</button>
