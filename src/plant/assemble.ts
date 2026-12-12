@@ -29,7 +29,8 @@ export interface Assembly {
   wither: Record<AnchoredList, number[]>;
   /** Growing State, leaves and cotyledons: 0 folded young leaf → 1 open (scene/unfold.ts). 1 elsewhere. */
   unfold: Record<AnchoredList, number[]>;
-  /** Growing State, petals: each petal's own openness (0 closed – 1.08 overshoot) for bending it (scene/bloom.ts). 1 elsewhere. */
+  /** Growing State, petals: each petal's own openness (0 closed – 1.08 overshoot) for bending it (scene/bloom.ts);
+   *  heads: the flower's openness, which grows its center (scene/centerGrow.ts). 1 elsewhere. */
   bloom: Record<AnchoredList, number[]>;
   /** Growing State: per-copy brightness shift (−0.06 – 0.06), 0 for a finished plant. */
   tint: Record<AnchoredList, number[]>;
@@ -226,7 +227,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     const level = styledOf ? styledOf(f.seed ?? 0, f.born ?? 0) : 1;
     const petalOn = (i: number) => level >= 1 || (level > 0 && hash01(f.seed ?? 0, 130 + i) < level);
     flag = level > 0;
-    add("heads", m, f.position, w, 1, c);
+    add("heads", m, f.position, w, 1, c, f.openness); // the center grows with the flower (scene/centerGrow.ts)
     add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
     if (layout.growing) {
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,

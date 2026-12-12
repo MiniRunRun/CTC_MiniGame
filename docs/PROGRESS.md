@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-12 — Flower centers grow, sway and droop
+
+- New `src/scene/centerGrow.ts` (vertex shader): in the bud the filaments are short and gathered upright over the
+  middle; as the flower opens each lengthens and spreads to its designed place, each at its own time (aFil); open,
+  every filament sways on its own, more toward its tip; wilting, they droop from the tip. The body stays put. The
+  shadow follows (a depth material with the same patch). At full bloom in still air the center is as designed.
+- center.ts: every vertex has `aRoot` (where its filament stands; the body's own vertices are their own root).
+  assemble.ts: the heads list now carries the flower's openness as `aBloom` (was 1), so the center reads it — in
+  the garden batches too (packed in iCp like the petals').
+- form.html `?centers&row=grow`: bloom 0 → 1 and wilting side by side (`&play` runs it). Checked in clay; Builder
+  and garden render with no errors.
+
 ## 2026-12-12 — Construct: flower center form controls
 
 - Center panel → new **Form 花心形态** fold (`src/ui/CenterFormControls.tsx`): Auto (the family's own) or the user's

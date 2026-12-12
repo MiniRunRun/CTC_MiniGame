@@ -160,7 +160,7 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
         u.uAnRes.value.copy(bufferSize);
         u.uWdTime.value = t * (m.userData.windSpeed ?? 1);
       }
-      for (const key of ["surfaceTime", "mixTime", "texInTime", "colorTexTime"]) {
+      for (const key of ["surfaceTime", "mixTime", "texInTime", "colorTexTime", "centerTime"]) {
         const c = m.userData[key] as { value: number } | undefined;
         if (c) c.value = t;
       }

@@ -27,6 +27,7 @@ import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { setBloomHabit } from "./bloom";
+import { applyCenterGrowAll } from "./centerGrow";
 import { habitOf, type FlowerHabit } from "../plant/habit";
 import { leafPoseOf, type LeafPose } from "../plant/leafPose";
 import { leafMaxHalf } from "../plant/leaf";
@@ -472,6 +473,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
           formOpen !== undefined && geometry.hasAttribute("aAcross") ? { length: size, open: formOpen } : undefined,
         );
         if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
+        // the flower center grows with the flower, each filament swaying on its own (centerGrow.ts)
+        if (geometry.hasAttribute("aRoot")) applyCenterGrowAll(pm);
         if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
         if (batcher) for (const m of [pm.material, pm.mix]) if (m) applyGardenSat(m); // the garden's Sun: saturation
         // the plant's look cross-fade (fade.ts): meshes it draws itself (batched copies read it from the batch)

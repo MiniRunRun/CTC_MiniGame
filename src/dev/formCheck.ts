@@ -17,6 +17,7 @@ import { applyLeafPose, setLeafPose } from "../scene/leafPose";
 import { applyUnfold } from "../scene/unfold";
 import { applyWither } from "../scene/wither";
 import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
+import { applyCenterGrow } from "../scene/centerGrow";
 import { buildCenter } from "../plant/center";
 import { CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, FILAMENT_PATHS, makeCenterForm, type CenterForm } from "../plant/centerForm";
 import type { CenterSpec } from "../plant/spec";
@@ -176,6 +177,9 @@ FAMILIES.forEach((fam, k) => {
 
 // ?centers: the center's parts, one row per choice (body, arrangement, filament, tip), each cell changing only that
 // part of a plain base form, so each option is judged on its own
+const GROW: [string, [number, number]][] = [["bud 0", [0, 0]], ["0.25", [0.25, 0]], ["0.5", [0.5, 0]], ["0.75", [0.75, 0]], ["open 1", [1, 0]], ["wilting", [1, 1]]];
+const centerMats: THREE.Material[] = [];
+const growAttrs: [THREE.InstancedBufferAttribute, number][] = [];
 if (CENTERS_MODE) {
   const base = makeCenterForm("dome", "ring", "curved", "bead", { count: 18, length: 1.4, spread: 0.5, curl: 0.5, pistil: "bead" });
   const rows: { name: string; cells: [string, CenterForm][] }[] = [
@@ -183,6 +187,8 @@ if (CENTERS_MODE) {
     { name: "arrangement", cells: CENTER_ARRANGEMENTS.map((a) => [a, { ...base, arrangement: a, body: a === "helical" ? "cone" : a === "fountain" ? "none" : "dome", count: a === "ring" || a === "unilateral" ? 8 : 60, layers: 3, filament: a === "pendant" ? "drooping" : a === "fountain" ? "recurved" : "curved", tip: a === "pendant" ? "teardrop" : "bead", tipSize: a === "pendant" ? 2.4 : 1 }]) },
     { name: "filament", cells: FILAMENT_PATHS.map((f) => [f, { ...base, filament: f, count: 10, curl: 0.7 }]) },
     { name: "tip", cells: CENTER_TIPS.map((t) => [t, { ...base, tip: t, count: 7, tipSize: 2.2, filament: "curved", curl: 0.4 }]) },
+    // growth (centerGrow.ts): the flower's openness 0 → 1, then wilting; ?play runs it
+    { name: "grow", cells: GROW.map(([label]) => [label, { ...base, arrangement: "concentric", count: 40, layers: 2, tip: "capsule", tipSize: 1.6, pistil: "lobed", lobes: 3 }]) },
   ];
   const only = params.get("row");
   rows.filter((r) => !only || r.name === only).forEach((row, ri, all) => {
@@ -192,8 +198,20 @@ if (CENTERS_MODE) {
       const spec: CenterSpec = { type: "stamens", size: 0.04, height: 0.035, density: 60, color: "#ffffff", form };
       const g = new THREE.Group();
       g.position.set(x, 0.08, z);
+      const [open, wilt] = row.name === "grow" ? GROW[k][1] : [1, 0];
       for (const part of buildCenter(spec)) {
-        const mesh = new THREE.Mesh(part.geometry, clay());
+        const mat = clay();
+        applyCenterGrow(mat);
+        centerMats.push(mat);
+        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+        applyCenterGrow(depth, 1, mat.userData.centerTime);
+        const mesh = new THREE.InstancedMesh(part.geometry, mat, 1);
+        mesh.customDepthMaterial = depth;
+        mesh.setMatrixAt(0, new THREE.Matrix4());
+        const b = new THREE.InstancedBufferAttribute(new Float32Array([open]), 1);
+        part.geometry.setAttribute("aBloom", b);
+        part.geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(new Float32Array([wilt]), 1));
+        if (row.name === "grow" && k < GROW.length - 1) growAttrs.push([b, open]);
         mesh.castShadow = mesh.receiveShadow = true;
         g.add(mesh);
       }
@@ -230,7 +248,9 @@ renderer.setAnimationLoop((t) => {
   if (PLAY) {
     const o = Math.min(1, Math.max(0, 0.5 - 0.6 * Math.cos(t * 0.0006)));
     for (const a of bloomAttrs) { a.array.fill(o); a.needsUpdate = true; }
+    for (const [a] of growAttrs) { a.array.fill(o); a.needsUpdate = true; }
   }
+  for (const m of centerMats) (m.userData.centerTime as { value: number }).value = t / 1000;
   renderer.render(scene, camera);
   for (const s of labels.children as HTMLCollectionOf<HTMLElement>) {
     v.set(Number(s.dataset.x), 0, Number(s.dataset.z)).project(camera);

@@ -80,7 +80,11 @@ class Mesh {
   nor: number[] = [];
   al: number[] = [];
   fil: number[] = [];
+  root: number[] = [];
   idx: number[] = [];
+  /** Where the filament now being added stands (aRoot: it grows out from here and sways about it); null = each
+   *  vertex is its own root, so it never moves (the body). */
+  at: THREE.Vector3 | null = null;
   private v = new THREE.Vector3();
   private nm = new THREE.Matrix3();
 
@@ -96,6 +100,8 @@ class Mesh {
       this.nor.push(this.v.x, this.v.y, this.v.z);
       this.al.push(along);
       this.fil.push(fil);
+      if (this.at) this.root.push(this.at.x, this.at.y, this.at.z);
+      else this.root.push(this.pos[this.pos.length - 3], this.pos[this.pos.length - 2], this.pos[this.pos.length - 1]);
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.idx.push(base + g.index.getX(i));
     else for (let i = 0; i < p.count; i++) this.idx.push(base + i);
@@ -128,6 +134,8 @@ class Mesh {
         this.nor.push(nx, ny, nz);
         this.al.push(t[i]);
         this.fil.push(fil);
+        const r = this.at ?? pts[0];
+        this.root.push(r.x, r.y, r.z);
       }
     }
     for (let i = 0; i < pts.length - 1; i++)
@@ -146,6 +154,7 @@ class Mesh {
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute("aAlong", new THREE.Float32BufferAttribute(this.al, 1));
     g.setAttribute("aFil", new THREE.Float32BufferAttribute(this.fil, 1));
+    g.setAttribute("aRoot", new THREE.Float32BufferAttribute(this.root, 3));
     g.setIndex(this.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     return g;
   }
@@ -303,6 +312,7 @@ export function buildCenter(spec: CenterSpec, classId?: ClassId): CenterPart[] {
       // tiers up a central stalk: each tier a ring rising and arching out, the higher ones shorter
       const layers = Math.max(1, f.layers);
       const stalkTop = L * 0.55;
+      fil.at = new THREE.Vector3();
       fil.tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, stalkTop, 0)], [w * 2.2, w * 1.6], [0, 0.4], 6, 0);
       let k0 = 0;
       for (let k = 0; k < layers; k++) {
@@ -323,6 +333,7 @@ export function buildCenter(spec: CenterSpec, classId?: ClassId): CenterPart[] {
   const dir = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), sc = new THREE.Vector3();
   seats.forEach((st, i) => {
     const s = hash(i, 1);
+    fil.at = tips.at = st.at; // the filament, its tip and its trail grow out from its seat
     const irr = f.irregular;
     const len = L * st.len * (1 + irr * (hash(i, 2) - 0.5) * 0.8);
     const theta0 = st.theta + irr * (hash(i, 3) - 0.5) * Math.min(1.2, (Math.PI * 2) / Math.max(n, 3)) * 0.9;
@@ -381,6 +392,7 @@ export function buildCenter(spec: CenterSpec, classId?: ClassId): CenterPart[] {
     const wp = w * 1.8;
     const top = new THREE.Vector3(0, topY + Lp, 0);
     const base = new THREE.Vector3(0, topY * 0.6, 0);
+    pistil.at = base;
     const stalk = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, ta: number, tb: number, sd: number) => pistil.tube([a, a.clone().lerp(b, 0.5), b], [ra, (ra + rb) / 2, rb], [ta, (ta + tb) / 2, tb], 6, sd);
     const ball = tipGeometry("bead", true)!;
     const knob = (at: THREE.Vector3, k: number, axis = UP) => { q.setFromUnitVectors(UP, axis); m.compose(at.clone().addScaledVector(axis, -k), q, sc.set(k, k, k)); pistil.template(ball, m, 1, 0.5); };
