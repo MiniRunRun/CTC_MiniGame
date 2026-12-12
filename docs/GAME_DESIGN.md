@@ -281,7 +281,13 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
-- **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
+- **Intervene** between cycles with the garden tools (Thin, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
+- **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
+  each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
+  Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
+  **Frame** (Grid trellis, Tower obelisk, or Draw a tube). All white / pale grey, minimal. Vines climb any of them.
+  Fill is removed (Topiary does that job). Later phases: elements change sun, water and wind nearby; Mound raises the
+  ground. Restore point before this rework: git tag `before-shape-phase1`.
 - **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so

@@ -27,12 +27,15 @@ export interface EnvField {
    *  (0 – 1), `grassH` how tall (m) where it was painted. Drawn by garden/Grass.tsx. */
   grass: Float32Array;
   grassH: Float32Array;
+  /** Pebbles 碎石 (Shape tool, 2026-12-12): a gravel bed, 0 – 1, painted with the Pebble brush (garden/Pebbles.tsx).
+   *  Nothing is sown or grows where it is thick (onPath). */
+  pebble: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), pebble: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -155,8 +158,20 @@ export function paintGrass(f: EnvField, x: number, z: number, radius: number, de
     }
 }
 
-/** On a path at this point (sowing is refused there). */
-export const onPath = (f: EnvField, x: number, z: number) => !!f.path && sampleField(f.path, x, z) > 0.5;
+/** Pebble dab: eases the gravel under a soft disc toward `density` (0 rubs it out). */
+export function paintPebble(a: Float32Array, x: number, z: number, radius: number, density: number) {
+  const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
+  for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
+    for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
+      const d = Math.hypot(i - cx, j - cz) / rc;
+      if (d >= 1) continue;
+      const k = j * FIELD_N + i;
+      a[k] += (density - a[k]) * 0.6 * (1 - d * d);
+      if (a[k] < 0.02) a[k] = 0;
+    }
+}
+/** On a path (or a thick bed of pebbles) at this point: sowing is refused there and plants are cleared. */
+export const onPath = (f: EnvField, x: number, z: number) => (!!f.path && sampleField(f.path, x, z) > 0.5) || (!!f.pebble && sampleField(f.pebble, x, z) > 0.5);
 
 /** Channel dab: a narrow soft line piece (0 – 1), or rubbed out with a negative amount. */
 export function paintChannel(a: Float32Array, x: number, z: number, radius: number, amount: number) {

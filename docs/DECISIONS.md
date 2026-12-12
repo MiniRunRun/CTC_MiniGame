@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Shape = garden elements in two groups (ground / built)
+- Owner chose the research-backed plan: Rock, Pebble, Mound (ground) and Wall, Pillar, Arch, Frame (built), done in
+  three phases (panel, environment effects, Mound terrain). Fill dropped in favour of Topiary. Minimal pale look, no
+  realistic textures.
+
 ## 2026-12-12 — Care decides the special looks, never the player's colors
 - Owner: a plain (poorly kept) plant still wears the colors set in Construct; only effects, patterns and special
   materials depend on care.

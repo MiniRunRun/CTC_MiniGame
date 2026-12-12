@@ -19,7 +19,7 @@ import { STARTERS } from "../lab/labStore";
 import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
-import { PROP_TYPES } from "../garden/props";
+import { FRAME_TYPES, PROP_TYPES, SHAPE_PICKS, type ShapePick } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
@@ -60,28 +60,70 @@ function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
 
 /** Shapes for vines (owner, 2026-12-09): Place puts the chosen shape where you click (on the ground or stacked on a
  *  shape); Edit picks one to move (drag it), resize, raise, turn or delete. Vines on it regrow when it settles. */
+/** Shape tool, phase 1 (owner, 2026-12-12): garden elements. Ground: Rock (one, or a Group of three), Pebble (a
+ *  brush). Built: Wall, Pillar, Arch, Frame (Grid, Tower or Draw). Brush Plant over them to grow vines. */
 function PropPanel() {
   const type = useGarden((s) => s.propType);
   const size = useGarden((s) => s.propSize);
   const thick = useGarden((s) => s.tubeThick);
   const rise = useGarden((s) => s.tubeRise);
   const editing = useGarden((s) => s.editing);
+  const group = useGarden((s) => s.rockGroup);
+  const brush = useGarden((s) => s.brush);
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
+  const isFrame = type === "grid" || type === "tower" || type === "tube";
+  const pick: ShapePick = brush.mode === "pebble" ? "pebble" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
+  const choose = (k: ShapePick) => {
+    if (k === "pebble") { g.setBrush({ mode: "pebble" }); useGarden.setState({ editing: false, selProp: null }); return; }
+    g.setBrush({ mode: "prop" });
+    useGarden.setState({ propType: k === "frame" ? (isFrame ? type : "grid") : k });
+  };
+  const picks = (
+    <div className="pl-shape-types">
+      {SHAPE_PICKS.map((t) => (
+        <button key={t.id} type="button" className={pick === t.id ? "on" : ""} onClick={() => choose(t.id)}>{t.label}</button>
+      ))}
+    </div>
+  );
+  if (pick === "pebble") {
+    return (
+      <div className="pl-float pl-shape">
+        <h2>Shapes</h2>
+        {picks}
+        <p>Brush a bed of pebbles. Nothing grows where it is thick. Density 0 rubs it out.</p>
+        <Slider label="Density" value={brush.grassDensity ?? 0.7} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
+        <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+        <div className="pl-shape-row pl-wrap">
+          <button type="button" onClick={() => g.clearField("pebble")}>Clear pebbles</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="pl-float pl-shape">
       <h2>Shapes</h2>
       <ModeSwitch add="Place" />
       {!editing && (
         <>
+          {picks}
+          {pick === "frame" && (
+            <div className="pl-shape-row">
+              {FRAME_TYPES.map((t) => (
+                <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
+              ))}
+            </div>
+          )}
+          {pick === "rock" && (
+            <div className="pl-shape-row">
+              <button type="button" className={!group ? "on" : ""} onClick={() => useGarden.setState({ rockGroup: false })}>One</button>
+              <button type="button" className={group ? "on" : ""} onClick={() => useGarden.setState({ rockGroup: true })}>Group of 3</button>
+            </div>
+          )}
           <p>{type === "tube"
             ? "Drag from the ground or a shape: up into the air, or along surfaces (Shift: surfaces only)."
-            : "Click the ground to place, or a shape to stack on it. Brush Plant over shapes to grow vines."}</p>
-          <div className="pl-shape-types">
-            {PROP_TYPES.map((t) => (
-              <button key={t.id} type="button" className={type === t.id ? "on" : ""} onClick={() => useGarden.setState({ propType: t.id })}>{t.label}</button>
-            ))}
-          </div>
+            : pick === "rock" ? "Click the ground to set a rock; each is its own shape. A group is a main stone and two smaller ones."
+            : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
           {type === "tube" ? (
             <>
               <Slider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />
@@ -724,7 +766,7 @@ export function Botanical() {
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
         <nav className="pl-tools">
-          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
+          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ path: "Path", plant: "Plant", thin: "Thin", topiary: "Topiary", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>

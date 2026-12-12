@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape tool phase 1: Rock, Pebble, Wall, Pillar, Arch, Frame
+- Owner asked for phase 1 of the Shape rework, keeping the old version to go back to: tagged `before-shape-phase1`
+  (23e312f) and pushed the tag (`git checkout before-shape-phase1` or reset to it to return).
+- props.ts: new types rock (seeded lumpy icosahedron, flat sunk base, faceted), pillar, grid (trellis bars), tower
+  (obelisk); arch now has posts. Panel picks Rock / Pebble / Wall / Pillar / Arch / Frame (Grid / Tower / Draw); Rock
+  has One / Group of 3. Old solids still draw in saved gardens but are no longer offered.
+- Pebble: new envField layer `pebble` (saved, copied on Reset), brush with Density and Size, Clear pebbles;
+  garden/Pebbles.tsx scatters faceted white-grey stones; onPath blocks sowing on thick pebbles.
+- Fill removed from the toolbar. Shape ids made unique (a group set in one millisecond collided).
+- Checked in own tab: all six picks, a group of 3, every built type, a pebble bed; sowing on pebbles refused; no errors.
+
 ## 2026-12-12 — Plain plants keep their Construct colors
 - Owner: "plain plants should take the colors from Construct, not all yellow". bloomStyle styledParts no longer
   flattens each part to its first gradient color nor drops saturation to 55 %: plain (little care) now sets aside

@@ -2,16 +2,39 @@
 // Each type is one shared geometry, 1 m across and standing on y = 0; a prop is that geometry placed, scaled and turned.
 import * as THREE from "three";
 
-export type PropType = "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
-export const PROP_TYPES: { id: PropType; label: string }[] = [
+// Shape tool, phase 1 (owner, 2026-12-12): garden elements instead of plain solids. Ground: Rock (irregular, each its
+// own), Pebble (a brush: envField `pebble`, garden/Pebbles.tsx). Built: Wall, Pillar, Arch, Frame (Grid trellis,
+// Tower obelisk, or Draw a tube). The older solids stay drawable for saved gardens but are no longer offered.
+export type PropType = "rock" | "pillar" | "grid" | "tower" | "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
+/** What the Shape panel offers: "pebble" is a brush, "frame" opens Grid / Tower / Draw. */
+export type ShapePick = "rock" | "pebble" | "wall" | "pillar" | "arch" | "frame";
+export const SHAPE_PICKS: { id: ShapePick; label: string }[] = [
+  { id: "rock", label: "Rock" },
+  { id: "pebble", label: "Pebble" },
+  { id: "wall", label: "Wall" },
+  { id: "pillar", label: "Pillar" },
+  { id: "arch", label: "Arch" },
+  { id: "frame", label: "Frame" },
+];
+export const FRAME_TYPES: { id: PropType; label: string }[] = [
+  { id: "grid", label: "Grid" },
+  { id: "tower", label: "Tower" },
   { id: "tube", label: "Draw" },
+];
+/** Every type's name (the picked shape's title). */
+export const PROP_TYPES: { id: PropType; label: string }[] = [
+  { id: "rock", label: "Rock" },
+  { id: "wall", label: "Wall" },
+  { id: "pillar", label: "Pillar" },
+  { id: "arch", label: "Arch" },
+  { id: "grid", label: "Grid frame" },
+  { id: "tower", label: "Tower frame" },
+  { id: "tube", label: "Drawn frame" },
   { id: "sphere", label: "Sphere" },
   { id: "box", label: "Box" },
   { id: "cylinder", label: "Cylinder" },
   { id: "cone", label: "Cone" },
   { id: "torus", label: "Ring" },
-  { id: "arch", label: "Arch" },
-  { id: "wall", label: "Wall" },
 ];
 
 export interface GardenProp {
@@ -26,6 +49,53 @@ export interface GardenProp {
    *  (metres at size 1, around x, z = 0), and the tube's radius in that frame. */
   path?: number[];
   thick?: number;
+  /** Rock: its own shape (a seed), so no two rocks are alike. */
+  seed?: number;
+}
+
+/** A steady random number from a seed. */
+const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** A rock: a lumpy, faceted stone about 1 m across, lower than wide, its base sunk flat on the ground. */
+const ROCKS = new Map<number, THREE.BufferGeometry>();
+function rockGeometry(seed: number): THREE.BufferGeometry {
+  let g = ROCKS.get(seed);
+  if (g) return g;
+  const ico = new THREE.IcosahedronGeometry(0.5, 1);
+  const pos = ico.getAttribute("position") as THREE.BufferAttribute;
+  // the same corner shared by several faces moves the same way: key by its position
+  const moved = new Map<string, THREE.Vector3>();
+  const sx = 0.8 + rnd(seed) * 0.45, sy = 0.45 + rnd(seed + 1) * 0.35, sz = 0.7 + rnd(seed + 2) * 0.45;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const k = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    let m = moved.get(k);
+    if (!m) {
+      const h = rnd(seed * 31 + moved.size * 7.3);
+      m = v.clone().multiplyScalar(0.78 + h * 0.4);
+      m.set(m.x * sx, Math.max(-0.05, m.y * sy + 0.18), m.z * sz); // sunk: the base flat just under the ground
+      moved.set(k, m);
+    }
+    pos.setXYZ(i, m.x, m.y, m.z);
+  }
+  g = ico.toNonIndexed();
+  ico.dispose();
+  g.computeVertexNormals(); // faceted
+  g.computeBoundingSphere();
+  ROCKS.set(seed, g);
+  return g;
+}
+/** Thin bars as one geometry: each [x0, y0, z0, x1, y1, z1] a round bar of radius r. */
+function bars(list: number[][], r: number): THREE.BufferGeometry {
+  const parts = list.map(([x0, y0, z0, x1, y1, z1]) => {
+    const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1);
+    const len = a.distanceTo(b);
+    const c = new THREE.CylinderGeometry(r, r, len, 8, 1);
+    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+    c.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return c;
+  });
+  return mergeAll(parts);
 }
 
 /** A drawn path → the tube it becomes: smoothed through its points, round ends. Cached per path array. */
@@ -76,6 +146,7 @@ function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
 
 /** The geometry of this prop: its type's shared one, or its own drawn tube. */
 export function propGeometryOf(p: GardenProp): THREE.BufferGeometry {
+  if (p.type === "rock") return rockGeometry(p.seed ?? p.id);
   return p.type === "tube" && p.path ? tubeGeometry(p.path, p.thick ?? 0.05) : propGeometry(p.type);
 }
 
@@ -99,8 +170,37 @@ export function propGeometry(type: PropType): THREE.BufferGeometry {
     case "cylinder": g = new THREE.CylinderGeometry(0.3, 0.3, 1, 40, 4).translate(0, 0.5, 0); break;
     case "cone": g = new THREE.ConeGeometry(0.4, 1, 40, 4).translate(0, 0.5, 0); break;
     case "torus": g = new THREE.TorusGeometry(0.38, 0.12, 24, 64).translate(0, 0.5, 0); break;
-    case "arch": g = new THREE.TorusGeometry(0.45, 0.07, 16, 64, Math.PI); break;
+    // a garden arch to walk through (2026-12-12; was only a half ring on the ground): two posts 0.9 m tall and the
+    // half ring over them, 1 m wide and 1.35 m tall at size 1
+    case "arch": g = mergeAll([
+      new THREE.TorusGeometry(0.45, 0.05, 16, 64, Math.PI).translate(0, 0.9, 0),
+      new THREE.CylinderGeometry(0.05, 0.055, 0.9, 16).translate(-0.45, 0.45, 0),
+      new THREE.CylinderGeometry(0.05, 0.055, 0.9, 16).translate(0.45, 0.45, 0),
+    ]); break;
     case "wall": g = new THREE.BoxGeometry(1.2, 0.8, 0.08, 6, 4, 1).translate(0, 0.4, 0); break;
+    case "rock": g = rockGeometry(1); break;
+    // a slim column 1.6 m tall (at size 1), a little wider at the foot
+    case "pillar": g = new THREE.CylinderGeometry(0.07, 0.09, 1.6, 24, 4).translate(0, 0.8, 0); break;
+    case "grid": {
+      // a trellis panel 1 m wide, 1.6 m tall: two posts, rails and uprights every 20 cm
+      const L: number[][] = [[-0.5, 0, 0, -0.5, 1.6, 0], [0.5, 0, 0, 0.5, 1.6, 0]];
+      for (let y = 0.2; y <= 1.6 + 1e-6; y += 0.2) L.push([-0.5, y, 0, 0.5, y, 0]);
+      for (let x = -0.3; x <= 0.3 + 1e-6; x += 0.2) L.push([x, 0.1, 0, x, 1.6, 0]);
+      g = bars(L, 0.012);
+      break;
+    }
+    case "tower": {
+      // an obelisk 1.7 m tall: four legs from a 0.5 m square up to a point, with rings of rails
+      const L: number[][] = [], top: [number, number, number] = [0, 1.7, 0];
+      const c = [[-0.25, -0.25], [0.25, -0.25], [0.25, 0.25], [-0.25, 0.25]];
+      for (const [x, z] of c) L.push([x, 0, z, ...top]);
+      for (const t of [0.15, 0.35, 0.55, 0.75]) {
+        const k = 1 - t, y = 1.7 * t;
+        for (let i = 0; i < 4; i++) { const [ax, az] = c[i], [bx, bz] = c[(i + 1) % 4]; L.push([ax * k, y, az * k, bx * k, y, bz * k]); }
+      }
+      g = bars(L, 0.014);
+      break;
+    }
   }
   g.computeBoundingSphere();
   GEO.set(type, g);

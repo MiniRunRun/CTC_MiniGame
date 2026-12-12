@@ -14,7 +14,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
+import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintPebble, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -60,7 +60,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -166,6 +166,8 @@ export interface GardenState {
   drawing: number[] | null;
   tubeThick: number;
   tubeRise: number;
+  /** Shape → Rock → Group: a click sets three rocks (a main one and two smaller) instead of one. */
+  rockGroup: boolean;
   drawAt: (x: number, y: number, z: number) => void;
   endDraw: () => void;
   /** Editing (Shape and Vine tools): Edit picks an existing one instead of adding; the picked one. */
@@ -191,7 +193,7 @@ export interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass" | "pebble") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -355,13 +357,26 @@ export const useGarden = create<GardenState>((set, get) => ({
   draft: [],
   props: [],
   vines: [],
-  propType: "sphere",
+  propType: "rock",
   propSize: 1,
   vineOptions: VINE_DEFAULT,
-  addProp: (x, y, z) => set((s) => ({ props: [...s.props, { id: Date.now() % 1e9, type: s.propType, x, y, z, size: s.propSize, rot: Math.random() * Math.PI * 2 }] })),
+  addProp: (x, y, z) =>
+    set((s) => {
+      // unique even when several are set in one millisecond (a group of three, quick clicks)
+      const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3)), rot = Math.random() * Math.PI * 2;
+      if (s.propType === "rock" && s.rockGroup) {
+        // a group of three (2026-12-12; Japanese stone setting: a main stone and two smaller ones, never in a row or
+        // evenly spaced): the main one where clicked, the others around it on an uneven triangle
+        const a = Math.random() * Math.PI * 2, S = s.propSize;
+        const put = (k: number, d: number, ang: number, size: number) => ({ id: id + k, type: "rock" as const, x: x + Math.cos(ang) * d, y, z: z + Math.sin(ang) * d, size, rot: Math.random() * Math.PI * 2, seed: id + k });
+        return { props: [...s.props, put(0, 0, 0, S), put(1, S * 0.75, a, S * 0.62), put(2, S * 0.62, a + 2.1 + Math.random() * 0.6, S * 0.42)] };
+      }
+      return { props: [...s.props, { id, type: s.propType, x, y, z, size: s.propSize, rot, ...(s.propType === "rock" ? { seed: id } : {}) }] };
+    }),
   drawing: null,
   tubeThick: 0.05,
   tubeRise: 0,
+  rockGroup: false,
   drawAt: (x, y, z) =>
     set((s) => {
       const d = s.drawing;
@@ -432,6 +447,16 @@ export const useGarden = create<GardenState>((set, get) => ({
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Ground cover (2026-12-12): eases the grass toward the brush's Density and Height
       if (b.mode === "grass") { paintGrass(s.field, x, z, b.radius, b.grassDensity ?? 0.6, b.grassHeight ?? 0.12); return { field: { ...s.field, v: s.field.v + 1 } }; }
+      // Pebbles (Shape tool, 2026-12-12): a gravel bed eased toward the brush's density (0 rubs it out); like a path,
+      // nothing grows on a thick one, so plants standing there are cleared away
+      if (b.mode === "pebble") {
+        const d = b.grassDensity ?? 0.7;
+        paintPebble(s.field.pebble, x, z, b.radius, d);
+        const field = { ...s.field, v: s.field.v + 1 };
+        if (d <= 0) return { field };
+        const plants = s.plants.filter((p) => !onPath(field, p.x, p.z));
+        return { field, ...(plants.length === s.plants.length ? {} : { plants, selected: s.selected.filter((id) => plants.some((p) => p.id === id)) }) };
+      }
       // Path (owner, 2026-12-11): a disc as wide as Width; plants standing on it are cleared away
       if (b.mode === "path") {
         const erase = (b.sign ?? 1) < 0;
@@ -458,6 +483,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     set((s) => {
       if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
       else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); }
+      else if (which === "pebble") s.field.pebble.fill(0);
       else s.field[which].fill(0);
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
