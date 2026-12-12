@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-11 — Withered plants stay in the final picture
+- Owner: keep the dry grass in the final picture. A plant whose fate is "die" now begins its decline at endAge and
+  is held 42 % into it (DRY_HOLD): dried out and still standing, before it would dissolve. growthLeft waits only for
+  that, not for fading.
+- Checked in own tab: 5 flowers × 3 sparse dabs → 20 flower, 8 stay seedlings, 4 wither, 3 never come up; the 4
+  withered ones are still there (same age, alive) 40 days after Grow stopped; no console errors. Not seen up close
+  (the test window was too small).
+
 ## 2026-12-11 — One growth cycle: every plant to its own final state, then stop
 - Grow starts every unstarted seed at once (gardenStore startGrowth) and gives each a fate from its comfort where it
   stands (1 − stress from dark, dry, wet, hunger, crowding, wind) ± 0.15 luck: below 0.35 it never comes up (its

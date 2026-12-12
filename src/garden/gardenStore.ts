@@ -736,24 +736,27 @@ export function growthLeft(s: Pick<GardenState, "plants" | "kinds" | "env" | "da
   let left = 0;
   for (const p of s.plants) {
     if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) continue;
-    const end = p.sowDay + p.endAge + (p.fate === "die" ? timingOf(s, p).decline + ROT_DAYS : 0);
+    const end = p.sowDay + p.endAge + (p.fate === "die" ? timingOf(s, p).decline * DRY_HOLD : 0);
     left = Math.max(left, end - s.day);
   }
   return left;
 }
+/** A withered plant stays in the picture as dry grass (owner, 2026-12-11): held this far into its decline, dried out
+ *  but still standing (growth.ts: it dries by 45 % of the decline, then would dissolve). */
+const DRY_HOLD = 0.42;
 /** Plants past their final state stay there (sowDay moves on, as Prune and thirst do); a withering one begins its
- *  decline instead. */
+ *  decline at endAge and is held dry and standing (DRY_HOLD). */
 function holdFinal(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, day: number): GardenPlant[] {
   let out = plants;
   plants.forEach((p, i) => {
-    if (!p.fate || p.endAge === undefined) return;
+    if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) return;
     const age = day - p.sowDay;
-    if (age <= p.endAge) return;
-    if (p.fate === "die") { if (p.cut === undefined) { if (out === plants) out = plants.slice(); out[i] = { ...p, cut: p.endAge }; } return; }
+    const stop = p.fate === "die" ? p.endAge + timingOf(s, p).decline * DRY_HOLD : p.endAge;
+    const cut = p.fate === "die" && p.cut === undefined && age > p.endAge;
+    if (age <= stop && !cut) return;
     if (out === plants) out = plants.slice();
-    out[i] = { ...p, sowDay: day - p.endAge };
+    out[i] = { ...p, ...(cut ? { cut: p.endAge } : {}), ...(age > stop ? { sowDay: day - stop } : {}) };
   });
-  void s;
   return out;
 }
 

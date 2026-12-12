@@ -269,8 +269,8 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
 - **Conditions:** only by brush (Sun, Water, Feed, Wind); no Global panel. Overall sun, water and wind stay at the defaults (50, as designed).
 - **One growth cycle (2026-12-11, replaces the cycles below):** Grow starts every seed at once; each grows as far as
-  the conditions where it stands allow — never comes up, withers as a seedling, stays a seedling, or flowers and
-  sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
+  the conditions where it stands allow — never comes up, withers as a seedling (and stays as dry grass in the
+  picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
 - **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
 - **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
