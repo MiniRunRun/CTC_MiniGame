@@ -87,7 +87,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   Full bloom stays exactly as designed. **Natural form 自然形态** (automatic per plant family, no controls): every
   petal, sepal and leaf is a little uneven like a real one — margins ruffle in three scales (big waves, smaller waves
   on them, the finest only in the shading), a centre channel and soft pleats, a gradual recurve (lily), a slight
-  twist, one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or
+  twist, rims rolling back (rose) or up (grass leaves), one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or
   corrugated (banana). Each blade has its own seed, so no two match. Buds are smooth and tight; the ruffle and
   recurve come in as the flower opens, and a leaf's form grows as it unfolds. The shading deepens the relief further (a normal
   map of the same shape), so it reads from a distance without changing any outline. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each

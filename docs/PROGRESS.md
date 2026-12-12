@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-12 — Natural blade form: margin roll, stronger bends and folds, every blade different
+
+- New margin roll 翻卷 (`roll`, per family: rose 0.75 rims rolled back, lily 0.55, grasses/lily leaves roll up −0.3):
+  the sides curl under or up, steepest at the rim, each side and stretch different; petals roll as they open.
+- Exaggerated: ruffle 0.07 → 0.095 of the length, pleats 0.9 → 1.25 (depth varies fold to fold), arch 0.06 → 0.09,
+  twist 0.7 → 0.95, recurve 1.7 → 2.0; the whole blade bows sideways in its plane toward the tip.
+- Per-blade randomness much stronger (owner: "not every leaf and petal the same"): every value scattered on its own
+  hash — ruffle size and count, cascade, undulation, pleat depth / count ±1 / offset, recurve, twist (some turn the
+  other way), asymmetry, arch up or down, roll. vary is at least 0.7 for petals and leaves; leaves also get a little
+  twist, roll and undulation of their own; sepals roll too.
+- Checked in form.html (lily, rose, daisy, squash) and the game (?clay, flower 11); no errors.
+
 ## 2026-12-12 — Natural blade form: relief emphasized with a normal map
 
 - The fragment shader evaluates the blade's own height field (ruffle, pleats, vein puffs, arch) again per pixel and

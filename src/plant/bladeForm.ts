@@ -45,11 +45,12 @@ export interface BladeForm {
   veinMode: 0 | 1 | 2; // 0 pinnate (net), 1 parallel along the blade (monocots), 2 parallel across (banana)
   vary: number; // 0 – 1 how much each copy differs
   relief: number; // 0 – 2 extra depth in the shading only (normal map): 1 = shades as if twice as deep
+  roll: number; // −1 – 1 the margins roll under (+, revolute: rose, lily) / up and in (−, involute) across the width
 }
 
 const F = (ruffle: number, waves: number, cascade: number, undulate: number, pleats: number, pleatCount: number, recurve: number,
   twist: number, asym: number, arch: number, micro: number, veins: number, veinCount: number, veinMode: 0 | 1 | 2, vary: number): BladeForm =>
-  ({ ruffle, waves, cascade, undulate, pleats, pleatCount, recurve, twist, asym, arch, micro, veins, veinCount, veinMode, vary, relief: RELIEF });
+  ({ ruffle, waves, cascade, undulate, pleats, pleatCount, recurve, twist, asym, arch, micro, veins, veinCount, veinMode, vary, relief: RELIEF, roll: 0 });
 // Shading depth on top of the mesh (owner, 2026-12-12: "emphasize the relief with a normal map"). Clay checks:
 // 1.2 makes the ruffles and pleats read from across the garden without changing any outline.
 const RELIEF = 1.2;
@@ -96,10 +97,23 @@ export const CLASS_PETAL_FORM: Record<ClassId, BladeForm> = {
   cyatheaceae: PETAL_DEFAULT,
 };
 
+// Margin roll 翻卷 by family: rose petals roll their rims back (the classic rolled rose edge), lily and agave tepals
+// roll back along their sides as they recurve, orchids and spathes stay flat-edged.
+const PETAL_ROLL: Partial<Record<ClassId, number>> = {
+  rosaceae: 0.75, liliaceae: 0.55, asparagaceae: 0.5, solanaceae: 0.4, cucurbitaceae: 0.35, asteraceae: 0.3,
+  cactaceae: 0.3, lamiaceae: 0.3, brassicaceae: 0.25, orchidaceae: 0.15, araceae: 0.2, musaceae: -0.25, strelitziaceae: -0.2,
+};
+const LEAF_ROLL: Partial<Record<ClassId, number>> = {
+  lamiaceae: 0.35, rosaceae: 0.2, lauraceae: 0.3, solanaceae: 0.2, liliaceae: -0.3, poaceae: -0.35, asparagaceae: -0.3,
+  orchidaceae: -0.2, arecaceae: -0.25,
+};
+
 /** A petal's form: its family's, adjusted by its shape (wavy petals ruffle more and finer; a single spathe stays
  *  smooth; round petals dome a little, pointed ones twist and recurve more). */
 export function petalForm(classId: ClassId, p: PetalSpec): BladeForm {
   const f = { ...(CLASS_PETAL_FORM[classId] ?? PETAL_DEFAULT) };
+  f.roll = PETAL_ROLL[classId] ?? 0.3;
+  f.vary = Math.max(f.vary, 0.7); // no two petals alike (owner, 2026-12-12)
   if (p.shape === "wavy") { f.ruffle = Math.max(f.ruffle, 0.6); f.cascade = Math.max(f.cascade, 0.6); f.waves = Math.max(f.waves, 4); }
   if (p.shape === "round") f.arch += 0.1;
   if (p.shape === "pointed") { f.twist += 0.08; f.recurve += 0.1; }
@@ -154,7 +168,11 @@ export function leafForm(classId: ClassId, leaf: LeafSpec, pose: LeafPose, lookV
   f.ruffle = pose.wave;
   f.waves = Math.max(1, pose.waves);
   f.asym = pose.asym * 0.6;
-  f.vary = pose.vary;
+  f.vary = Math.max(pose.vary, 0.7);
+  // every leaf its own: a little twist, roll and arch, varied per copy in the shader
+  f.roll = LEAF_ROLL[classId] ?? 0.15;
+  f.twist = Math.max(f.twist, 0.12);
+  f.undulate = Math.max(f.undulate, 0.3);
   if (leaf.shape === "serrated") f.cascade = Math.max(f.cascade, 0.5);
   if (leaf.shape === "slender") { f.veinMode = 1; f.veins *= 0.7; }
   if (leaf.shape === "paddle" && f.veinMode === 0) { f.veinMode = 2; f.veinCount = 40; }
@@ -165,7 +183,7 @@ export function leafForm(classId: ClassId, leaf: LeafSpec, pose: LeafPose, lookV
 /** Sepals: a little of the petal's character, no ruffle. */
 export function sepalForm(classId: ClassId): BladeForm {
   const p = CLASS_PETAL_FORM[classId] ?? PETAL_DEFAULT;
-  return { ...FORM_FLAT, undulate: 0.2, twist: p.twist * 0.6, asym: 0.25, recurve: p.recurve * 0.4, micro: 0.3, veins: 0.3, veinCount: 8, veinMode: 1, vary: 0.5, arch: 0.1 };
+  return { ...FORM_FLAT, relief: RELIEF, undulate: 0.25, twist: p.twist * 0.6 + 0.08, asym: 0.3, recurve: p.recurve * 0.4, micro: 0.3, veins: 0.3, veinCount: 8, veinMode: 1, vary: 0.75, arch: 0.1, roll: (PETAL_ROLL[classId] ?? 0.3) * 0.5 };
 }
 
 /** 33 samples of a blade's half-width (fraction of its length), base → tip: where its margin is. */

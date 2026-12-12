@@ -23,7 +23,7 @@ export interface BladeFormUniforms {
   uBfB: { value: THREE.Vector4 }; // pleats, pleat count, recurve, twist
   uBfC: { value: THREE.Vector4 }; // asym, arch, micro, vary
   uBfD: { value: THREE.Vector4 }; // length, veins, vein count, vein mode
-  uBfE: { value: THREE.Vector4 }; // on, opening source (1 petal bloom, 2 leaf unfold, 0 none), relief emphasis, 0
+  uBfE: { value: THREE.Vector4 }; // on, opening source (1 petal bloom, 2 leaf unfold, 0 none), relief emphasis, margin roll
   uBfW: { value: number[] }; // half-width profile, WIDTH_SAMPLES samples base → tip (fraction of length)
 }
 
@@ -62,18 +62,23 @@ float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
     float w1 = (0.55 + 0.9 * bfNoise(v * n1 * 0.8 + ss + 3.0)) * sin(6.2832 * n1 * s + ss) * exp(-d * n1 / 0.35);
     float w2 = (0.5 + bfNoise(v * n2 * 0.7 + ss + 9.0)) * sin(6.2832 * n2 * s + ss * 1.7) * exp(-d * n2 / 0.35);
     float tip = clamp(hw / 0.05, 0.0, 1.0); // no spikes where the blade narrows to a point
-    h += A.x * 0.07 * (w1 + A.z * 0.42 * w2) * base * tip;
+    h += A.x * 0.095 * (w1 + A.z * 0.5 * w2) * base * tip;
   }
   // soft rolling of the whole blade
   h += A.w * 0.035 * (bfNoise2(vec2(u * 1.3 + sd, v * 2.2 - sd * 0.7)) - 0.5) * 2.0 * base;
   // radial pleats: ridges and valleys fanning out from the base, a little meandering; deeper where the blade is wide
   if (B.x > 0.0) {
-    float uj = u + 0.08 * (bfNoise(v * 2.5 + sd * 3.0) - 0.5);
+    float uj = u + 0.14 * (bfNoise(v * 2.5 + sd * 3.0) - 0.5) + 0.3 * (bfHash(sd + 4.4) - 0.5) / max(B.y, 1.0);
     float fold = cos(3.14159 * B.y * (uj * 0.5 + 0.5));
-    h += B.x * hw * (0.9 / max(B.y, 1.0)) * fold * smoothstep(0.02, 0.32, v) * (1.0 - 0.45 * smoothstep(0.6, 1.0, v));
+    h += B.x * hw * (1.25 / max(B.y, 1.0)) * fold * (0.7 + 0.6 * bfNoise(uj * B.y + sd * 5.0)) * smoothstep(0.02, 0.32, v) * (1.0 - 0.45 * smoothstep(0.6, 1.0, v));
   }
   // lengthwise dome / dish
-  h += C.y * 0.06 * sin(3.14159 * v) * (1.0 - 0.5 * au * au);
+  h += C.y * 0.09 * sin(3.14159 * v) * (1.0 - 0.5 * au * au);
+  // margin roll 翻卷: the sides curl under (+) or up (−), steepest at the rim; each side and stretch a little different
+  if (C.w != 0.0) {
+    float rk = (1.0 + 0.7 * side * (bfHash(sd + 11.3) - 0.5)) * (0.65 + 0.7 * bfNoise(v * 2.3 + sd + side * 5.0));
+    h -= C.w * hw * 1.1 * pow(au, 2.4) * rk * smoothstep(0.04, 0.35, v) * (1.0 - 0.5 * smoothstep(0.85, 1.0, v));
+  }
   // leaves, net veins: the tissue between the side veins bulges up, the veins and the midrib stay down
   if (uBfD.y > 0.0 && uBfD.w < 0.5) {
     float ph = (v - 0.55 * au) * uBfD.z;
@@ -126,23 +131,31 @@ float bfOpen() {
 // A: ruffle, waves, cascade, undulate · B: pleats, count, recurve, twist · C: asym, arch, micro, vary
 void bfCopy(float sd, float o, out vec4 A, out vec4 B, out vec4 C) {
   A = uBfA; B = uBfB; C = uBfC;
+  // every copy its own (owner, 2026-12-12: "not every leaf and petal the same"): each value scattered on its own hash
   float vr = C.w;
   float h1 = bfHash(sd + 0.11) - 0.5, h2 = bfHash(sd + 1.93) - 0.5, h3 = bfHash(sd + 3.71) - 0.5, h4 = bfHash(sd + 5.27) - 0.5;
-  A.x *= 1.0 + vr * h1 * 0.9;
-  A.y *= 1.0 + vr * h2 * 0.35;
-  A.w *= 1.0 + vr * h3 * 0.8;
-  B.x *= 1.0 + vr * h4 * 0.6;
-  B.z = B.z * (1.0 + vr * h2 * 0.7) + vr * h3 * 0.12;
-  B.w = B.w * (1.0 + vr * h1) * sign(h4 + 0.15); // most turn one way, some the other
+  float h5 = bfHash(sd + 6.83) - 0.5, h6 = bfHash(sd + 8.29) - 0.5, h7 = bfHash(sd + 9.47) - 0.5, h8 = bfHash(sd + 10.61) - 0.5;
+  A.x *= max(0.2, 1.0 + vr * h1 * 1.5);
+  A.y *= 1.0 + vr * h2 * 0.6;
+  A.z *= max(0.3, 1.0 + vr * h5 * 1.2);
+  A.w *= max(0.2, 1.0 + vr * h3 * 1.6);
+  B.x *= max(0.15, 1.0 + vr * h4 * 1.4);
+  B.y = max(1.0, B.y + floor(h5 * 2.99 + 0.5) * step(1.5, B.y)); // a fold more or less
+  B.z = B.z * (1.0 + vr * h6 * 1.1) + vr * h3 * 0.25;
+  B.w = B.w * (1.0 + vr * h1 * 1.4) * sign(h4 + 0.15) + vr * h7 * 0.12; // most turn one way, some the other
+  C.x *= max(0.2, 1.0 + vr * h8 * 1.4);
+  C.y += vr * h7 * 0.5; // some arch up, some dip
+  C.w = uBfE.w * max(0.1, 1.0 + vr * h6 * 1.3) + vr * h2 * 0.25; // margin roll (C.w from here on)
   if (uBfE.y > 1.5) {
     // a young leaf: folded and smooth, the form grows as it opens
     float g = smoothstep(0.1, 1.0, o);
-    A.x *= g; A.w *= g; B.w *= g;
+    A.x *= g; A.w *= g; B.w *= g; C.w *= g;
   } else if (uBfE.y > 0.5) {
     // a petal: the margin grows as it opens (ruffle), the fan folds are deepest in the bud, the tips roll back last
     A.x *= 0.2 + 0.8 * smoothstep(0.15, 0.95, o);
     B.x *= 1.0 + 0.7 * (1.0 - o);
     B.z *= smoothstep(0.55, 1.0, o);
+    C.w *= smoothstep(0.35, 1.0, o); // the rim rolls back as it opens
   }
 }
 bool bfDone = false;
@@ -168,10 +181,10 @@ void bfEval() {
 }
 // Twist (about +X) and recurve (a spiral curl from a third of the length: the blade arcs back gradually, as a
 // lily's tepal does, instead of folding at one line) at v, for the point and its normal.
-float bfTwist(float v) { return bfB.w * 0.7 * pow(clamp(v, 0.0, 1.0), 1.5); }
+float bfTwist(float v) { return bfB.w * 0.95 * pow(clamp(v, 0.0, 1.0), 1.5); }
 float bfCurl(float x) {
   float r = max(0.0, x / max(uBfD.x, 1e-4) - 0.32) / 0.68;
-  return -bfB.z * 1.7 * r * r; // negative: toward the back (away from the front face)
+  return -bfB.z * 2.0 * r * r; // negative: toward the back (away from the front face)
 }
 vec2 bfRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 `;
@@ -192,8 +205,9 @@ if (uBfE.x > 0.5) {
   transformed.y += bfY;
   // asymmetry: one half wider, the midline bowed
   float bfS1 = bfHash(bfSd + 7.7) * 2.0 - 1.0, bfS2 = bfHash(bfSd + 9.1) * 2.0 - 1.0;
-  transformed.z *= 1.0 + bfC.x * 0.16 * sign(transformed.z) * bfS1;
-  transformed.z += bfC.x * 0.035 * uBfD.x * sin(3.14159 * aAlong) * bfS2;
+  transformed.z *= 1.0 + bfC.x * 0.2 * sign(transformed.z) * bfS1;
+  // the whole blade bowed sideways (in its plane), more toward the tip
+  transformed.z += (bfC.x * 0.045 * sin(3.14159 * aAlong) + bfC.x * 0.05 * aAlong * aAlong) * uBfD.x * bfS2;
   transformed.yz = bfRot(transformed.yz, bfTwist(aAlong));
   float bfX0 = 0.32 * uBfD.x;
   float bfTh = bfCurl(position.x);
@@ -314,6 +328,7 @@ export function setBladeForm(materials: (THREE.Material | null | undefined)[], f
       u.uBfD.value.set(u.uBfD.value.x, f.veins, f.veinCount, f.veinMode);
       u.uBfE.value.x = on ? 1 : 0;
       u.uBfE.value.z = f.relief;
+      u.uBfE.value.w = f.roll;
       for (let i = 0; i < WIDTH_SAMPLES; i++) u.uBfW.value[i] = width[i] ?? 0.2;
     }
   }
