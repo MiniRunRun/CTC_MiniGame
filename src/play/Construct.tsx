@@ -5,7 +5,7 @@
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch } from "./LookSwitch";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
@@ -14,7 +14,7 @@ import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { BIG_PLANTS, CLASSES, bigCrown, classify } from "../plant/taxonomy";
-import { derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
+import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
 import { RenderSwitch } from "./RenderSwitch";
@@ -35,8 +35,9 @@ import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
 import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
-import { upright } from "../garden/care";
+import { styledParts, styleShare } from "../garden/bloomStyle";
 import { seedlingDays, setSeedlingOnly, shownSpec, useReveal } from "./reveal";
+import { useGarden } from "../garden/gardenStore";
 
 /** The plant on `day` of its life, or finished (null). */
 function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
@@ -47,8 +48,8 @@ const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spe
 /** One plant's life on the shared tick timeline: the finished plant (null) at the far right. Its life stages
  *  (Seed … Declining, plant/growth.ts) are named on the ruler, shown when the timeline is hovered. */
 export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: number | null; onDay: (d: number | null) => void }) {
-  // Construct always shows the whole life (owner, 2026-12-11): Seedling only is a Garden thing now (reveal.ts)
-  const seedling = false as boolean;
+  // Seedling only (reveal.ts): the ruler ends with the Seedling stage; its right end is the seedling as shown
+  const seedling = useReveal((s) => s.seedling);
   const { life, marks } = useMemo(() => {
     const t = timingOf(spec.growth, shapesOf(spec)).timing;
     const end = cycleDays(t);
@@ -66,8 +67,18 @@ export function LifeTimeline({ spec, day, onDay }: { spec: PlantSpec; day: numbe
   const max = seedling ? life : Math.ceil(life);
   return (
     <TickTimeline value={d} max={max} step={seedling ? 0.25 : 0.5} marks={marks}
-      label={<>{Math.round(f * 100)}% · {`${Math.round(life)} Days`}</>}
+      label={seedling ? <>Seedling · grow it in the Garden to see the rest <RevealToggle /></> : <>{Math.round(f * 100)}% · {`${Math.round(life)} Days`} <RevealToggle /></>}
       onChange={(v) => onDay(v >= max ? null : v)} />
+  );
+}
+/** Seedling / Full grown switch, on the timeline's label. */
+function RevealToggle() {
+  const seedling = useReveal((s) => s.seedling);
+  return (
+    <button type="button" className="pl-reveal" aria-pressed={!seedling} title={seedling ? "Show the grown plant (for designing)" : "Show only the seedling"}
+      onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setSeedlingOnly(!seedling); }}>
+      {seedling ? "Show grown" : "Seedling only"}
+    </button>
   );
 }
 
@@ -103,9 +114,8 @@ function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinSta
   );
 }
 /** One flower in the row: grown to `day` (null = its right end: finished, or the seedling when Seedling only). */
-function RowPlant({ spec: given, day }: { spec: PlantSpec; day: number | null }) {
-  const spec = upright(given);
-  const seedling = false as boolean; // Construct shows the grown plant (2026-12-11)
+function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
+  const seedling = useReveal((s) => s.seedling);
   const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
   // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
   return <group scale={seedling ? 2.2 : 1}><PlantView spec={shown} /></group>;
@@ -349,23 +359,35 @@ const STRUCTURES = [
 /** Advanced with Whole picked (owner, 2026-12-10: it was almost empty): the plant's main proportions in one place.
  *  Each slider is the same setting as in its part (Stem, Leaves, Petals), so they stay in step. */
 function WholeForm({ spec }: { spec: PlantSpec }) {
-  // Genotype vs phenotype (owner, 2026-12-11, phenotypic plasticity): height, thickness, branches, flower / leaf / bud
-  // counts, leaf and flower size, leaf angle and how far petals open are grown in the garden by sun, water, wind and
-  // soil; Construct keeps what the plant is (structure, shapes, arrangement, color, pattern, material).
+  const { setPart, update } = usePlant.getState();
+  const st = spec.parts.stem.shape, mode = spec.architecture.mode;
   return (
     <>
-      {spec.architecture.mode === "crown" && <CrownForm spec={spec} />}
-      <p className="pl-reach">Height, thickness, branches, how many leaves, flowers and buds, their size, leaf angle and how open the petals are grow in the garden, from its sun, water, wind and soil. Here you set what the plant is: its structure, shapes, arrangement, color, pattern and material.</p>
+      <Slider label="Height" value={st.length} min={0.1} max={4} step={0.01} onChange={(length) => setPart("stem", "shape", { length })} />
+      <Slider label="Lean" value={st.lean} min={0} max={60} step={1} onChange={(lean) => setPart("stem", "shape", { lean })} />
+      {st.lean > 0 && <Slider label="Lean direction" value={st.leanDirection} min={0} max={360} step={1} onChange={(leanDirection) => setPart("stem", "shape", { leanDirection })} />}
+      {(mode === "branched" || mode === "tree") && <Slider label="Branches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />}
+      {(mode === "spike" || mode === "cluster") && <Slider label="Flowers" value={spec.architecture.flowers} min={3} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />}
+      {mode === "crown" && <CrownForm spec={spec} />}
+      <Slider label="Leaves" value={spec.parts.leaves.shape.count} min={0} max={60} step={1} onChange={(count) => setPart("leaves", "shape", { count })} />
+      <Slider label="Leaf size" value={spec.parts.leaves.shape.size} min={0.04} max={LEAF_MAX} step={0.005} onChange={(size) => setPart("leaves", "shape", { size })} />
+      {mode !== "none" && <Slider label="Flower size" value={spec.parts.petals.shape.size} min={0.05} max={0.4} step={0.005} onChange={(size) => setPart("petals", "shape", { size })} />}
     </>
   );
 }
 
+/** Longest leaf the sliders reach: 1.8 m for palm fronds and banana leaves (was 0.3 before the big plants, 2026-12-10). */
+const LEAF_MAX = 1.8;
 /** Crown structure (big foliage, 2026-12-10): the bunch stalks that carry the flowers and fruits. */
 function CrownForm({ spec }: { spec: PlantSpec }) {
-  const { update } = usePlant.getState();
-  const a = spec.architecture;
+  const { setPart, update } = usePlant.getState();
+  const a = spec.architecture, st = spec.parts.stem.shape;
+  const autoLen = Math.max(0.15, st.length * 0.25 + spec.parts.leaves.shape.size * 0.55);
   return (
     <>
+      <Slider label="Bunches" value={st.branches} min={1} max={6} step={1} onChange={(branches) => setPart("stem", "shape", { branches })} />
+      <Slider label="Flowers" value={a.flowers} min={1} max={30} step={1} onChange={(flowers) => update("architecture", { flowers })} />
+      <Slider label="Bunch length" value={a.bunchLength ?? autoLen} min={0.03} max={1.6} step={0.01} onChange={(bunchLength) => update("architecture", { bunchLength })} />
       <Slider label="Bunch hang" value={a.bunchHang ?? 0.8} min={0} max={1} step={0.01} onChange={(bunchHang) => update("architecture", { bunchHang })} />
     </>
   );
@@ -378,7 +400,7 @@ function FitBig({ spec }: { spec: PlantSpec }) {
   const s = spec.parts, h = s.stem.shape.length;
   // rough height of the whole plant: a crown's leaves rise above the trunk
   // Seedling only (reveal.ts): framed close on the seedling (about 0.3 tall) instead
-  const seedling = false as boolean; // Construct shows the grown plant (2026-12-11)
+  const seedling = useReveal((st) => st.seedling);
   const size = seedling ? 0.42 : Math.max(0.6, bigCrown(spec) ? h + s.leaves.shape.size * 0.75 : h);
   const last = useRef<number | null>(null);
   useEffect(() => {
@@ -413,29 +435,32 @@ const RESP_ROWS: { key: keyof EnvResponse; label: string; step: number; word: (v
 function DataTile({ spec }: { spec: PlantSpec }) {
   const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
   const resp = useMemo(() => responseOf(spec), [spec]);
-  const [open, setOpen] = useState<"traits" | "try" | null>(null);
-  // Not designed by hand (owner, 2026-12-11): sun and water preference come from its family, wind bend from its stem,
-  // sun tracking from its kind, all worked out from the form (plant/response.ts derivedResponse) and kept in step
-  // with it. The player reads them (Traits) and tests them (Try).
+  const [open, setOpen] = useState<"adjust" | "try" | null>(null);
+  const setResp = (patch: Partial<EnvResponse>) => usePlant.setState((st) => ({ spec: { ...st.spec, response: { ...responseOf(st.spec), ...patch } } }));
   const auto = derivedResponse(spec);
   const isAuto = (Object.keys(auto) as (keyof EnvResponse)[]).every((k) => auto[k] === resp[k]);
-  useEffect(() => { if (!isAuto) usePlant.setState((st) => ({ spec: { ...st.spec, response: derivedResponse(st.spec) } })); }, [isAuto]);
   useEffect(() => () => useTryEnv.setState({ on: false }), []);
   return (
     <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
       <b>{matches[0].cls.en}</b>
       <span className="ed-resp-words">{responseWords(resp).map((w) => <span key={w}>{w}</span>)}</span>
       <span className="ed-resp-btns">
-        <button type="button" className={open === "traits" ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(open === "traits" ? null : "traits")}>Traits</button>
+        <button type="button" className={open === "adjust" ? "ed-resp-btn on" : "ed-resp-btn"} onClick={() => setOpen(open === "adjust" ? null : "adjust")}>Adjust</button>
         <button type="button" className={open === "try" ? "ed-resp-btn on" : "ed-resp-btn"}
           onClick={() => { const o = open === "try" ? null : "try"; setOpen(o); useTryEnv.setState({ on: o === "try" }); }}>Try</button>
       </span>
-      {open === "traits" && (
+      {open === "adjust" && (
         <div className="ed-resp">
-          <p>How it takes the garden's sun, water and wind, from its family and its stem. It grows best near its best sun and water, less well outside its range.</p>
-          <dl className="ed-traits">
-            {RESP_ROWS.map((r) => <Fragment key={r.key}><dt>{r.label}</dt><dd>{r.word(resp[r.key])}</dd></Fragment>)}
-          </dl>
+          <p>How it takes the garden's sun, water and wind. It grows best near its best sun and water, and less well outside its range.</p>
+          {RESP_ROWS.map((r) => {
+            const [lo, hi] = RESPONSE_RANGES[r.key];
+            const v = resp[r.key];
+            // the word sits in the label (Construct hides slider values)
+            return <Slider key={r.key} label={`${r.label}: ${r.word(v)}`} value={v} min={lo} max={hi} step={r.step} onChange={(x) => setResp({ [r.key]: x })} format={() => r.word(v)} />;
+          })}
+          <div className="ed-ask-row">
+            <button type="button" disabled={isAuto} title="Work it out again from the current form" onClick={() => usePlant.setState((st) => ({ spec: { ...st.spec, response: derivedResponse(st.spec) } }))}>Auto</button>
+          </div>
         </div>
       )}
       {open === "try" && <TryEnvPanel />}
@@ -467,18 +492,21 @@ function TryEnvPanel() {
 }
 /** The editor's plant, with the test environment's look while Try is open. */
 function EditorPlant() {
-  const spec = upright(usePlant((s) => s.spec)); // no designed lean (care.ts upright)
+  const spec = usePlant((s) => s.spec);
   const { on, env } = useTryEnv();
   // On the timeline the preview shows the share of its Styling the garden will show at that stage (bloomStyle.ts,
   // owner 2026-12-10: "yes, preview it"); the finished plant (timeline at the right end) shows all of it.
+  const withLife = useGarden((s) => s.bloomOnly);
   // Seedling only (reveal.ts): never past the seedling; the finished end of the timeline is the seedling
-  const seedling = false as boolean; // Construct shows the grown plant (2026-12-11)
+  const seedling = useReveal((s) => s.seedling);
   const aged = useMemo(() => {
     if (!seedling) return spec;
     const { show, cap } = seedlingDays(spec);
     return { ...spec, growth: { ...spec.growth, on: true, day: spec.growth.on ? Math.min(spec.growth.day, cap) : show, underground: false } };
   }, [spec, seedling]);
-  const staged = aged; // the whole look (no change by life stage, 2026-12-11)
+  const share = useMemo(() => (aged.growth.on && withLife ? styleShare(timingOf(aged.growth, shapesOf(aged)).timing, aged.growth.day) : 1),
+    [aged, withLife]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staged = useMemo(() => (share >= 1 ? aged : { ...aged, parts: styledParts(aged.parts, share) }), [aged, share]);
   const shown = useMemo(() => (on ? { ...staged, look: lookOf(env, 0, undefined, responseOf(spec)) } : staged), [on, env, staged, spec]);
   return <PlantView spec={shown} />;
 }

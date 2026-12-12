@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
-import { crowdLook, ENV_DEFAULT, fitOf, genesOf, lookOf, nutrientLook, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
+import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, paintChannel, paintField, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
@@ -18,8 +18,7 @@ import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropTyp
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
 import { rootsOf, spreadOf } from "../plant/roots";
-import { addCare, careLook, careSeed, careStep, pulse, type Care } from "./care";
-import { responseOf } from "../plant/response";
+import { addCare, careSeed, pulse, type Care } from "./care";
 
 export interface GardenPlant {
   id: number;
@@ -33,21 +32,12 @@ export interface GardenPlant {
   cut?: number;
   /** Day it was pulled with Thin: it ends there and lies on the ground as litter (care as the picture, layer 2). */
   pulled?: number;
-  /** A seed that won't come up (sproutChance, rolled when sown): it lies in the ground until its germination time
-   *  in Grow, then is gone without remains (owner, 2026-12-11: every way of sowing, one germination chance). */
-  dud?: boolean;
   /** Day its remains were cleaned away with Clean; until then a dead plant lies on the ground as litter. */
   cleared?: number;
   /** It has dropped its seed (self-sowing, care as the picture, layer 2), so it does it only once. */
   sowed?: boolean;
-  /** What killed it, when bad conditions did (P0.3 Survival & Damage): its worst stress cause that day. */
-  died?: StressCause;
   /** Times it was cut back with Prune (Ecosystem design §7, 2026-12-10): each makes it bushier and a little lower. */
   pruned?: number;
-  /** Branches snapped off by strong wind (2026-12-11, irreversible): they don't grow back. */
-  broken?: number;
-  /** Share of its leaves blown off by strong wind (0 – STRIP_MOST, 2026-12-11); they grow back slowly. */
-  stripped?: number;
   /** Came up from a neighbour's dropped seed, not sown by the player. */
   wild?: boolean;
   /** When it was sown by hand (ms): it grows in on screen over a few seconds (GardenView), as a drawn vine does. */
@@ -186,33 +176,18 @@ interface GardenState {
   /** Light 光影 of the garden view (looks only; not part of the environment the plants live in). */
   light: GardenLight;
   setLight: (patch: Partial<GardenLight>) => void;
+  /** Styling only while in bloom (garden/bloomStyle.ts); off = always, as before 2026-12-10. */
+  bloomOnly: boolean;
+  /** Styling comes with sun (care.ts, bloomStyle SUN_ORDER): a plant in no sun stays plain. */
+  styleSun: boolean;
   /** Survival (Ecosystem design §4, 2026-12-10): each standing plant's stress 0 – 1 by id (stressStep). Kept apart
    *  from the plants so a small change doesn't redraw them. */
   stress: Record<number, number>;
-  /** Damage 损伤 (owner's P0.3, 2026-12-11): each standing plant's harm 0 – 1 by id. It builds while stress stays past
-   *  DAMAGE_FROM and mends slowly once conditions are good; the more of it, the likelier the plant dies each day. */
-  damage: Record<number, number>;
   /** Regular watering (2026-12-10): each standing plant's steadiness 0 – 1 by id (stressStep). It builds while the
    *  water where it stands stays in its range and is lost when it goes thirsty or too wet. */
   steady: Record<number, number>;
-  /** Growth memory (owner, 2026-12-11: "Environmental History → Accumulated Growth → Current Appearance"): the sun,
-   *  water and wind (as a vector) each plant has grown under, by id (stressStep). It follows the conditions only
-   *  while the plant is still growing (until it flowers), slowly, so its form keeps what it went through: stopping
-   *  the water or turning the wind doesn't undo grown stems and leaves. GardenView shapes height, thickness, sizes,
-   *  counts and lean from it; opening, droop, curl and buds follow the conditions of today. */
-  grewIn: Record<number, GrewIn>;
-  /** Planted areas and rows (owner, 2026-12-11: "area row 画完之后请画一个范围告知 user 这里是被 plant 过的"): the
-   *  outline of every Area / Rows planting, drawn on the ground and on the Planting map. Saved. */
-  plots: Plot[];
-  /** Outlines shown on the ground (the Planting map keeps them either way). */
-  showPlots: boolean;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
-  /** A heatwave's strength today (0 none – 1 severe; Rounds weather, 2026-12-11): sun past what a plant bears scorches it. */
-  heat: number;
-  /** The day's weather over the player's conditions, while growing (play/Rounds.tsx): the ecosystem steps read it,
-   *  the plants' looks don't (so a spell doesn't redraw the whole garden; owner, 2026-12-11: weather unannounced). */
-  weatherEnv: Environment | null;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -229,8 +204,6 @@ interface GardenState {
   /** Area / Rows (plantPlan.ts): a plant at each point (or row by row, a mix going one kind per row). Planted grown,
    *  every one comes up (not seeds): the shape drawn is what you get. */
   plantPoints: (rows: [number, number][][]) => number;
-  addPlot: (how: "area" | "rows", outline: [number, number][], planted: number) => void;
-  removePlot: (id: number) => void;
   erase: (cx: number, cz: number) => void;
   /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
   thin: (cx: number, cz: number) => void;
@@ -296,8 +269,6 @@ export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
   : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
 
 let nextId = 1;
-// Plant only places seeds (owner, 2026-12-11): a seed is sown today (or a few days later, Spread) and comes up in
-// Grow, after its germination time. Nothing is sown already grown.
 let lastSeed: PlantSpec | null = null;
 let lastKind = "";
 
@@ -440,15 +411,11 @@ export const useGarden = create<GardenState>((set, get) => ({
   removeShape: (id) => set((s) => ({ shapes: s.shapes.filter((x) => x.id !== id) })),
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
+  bloomOnly: true,
+  styleSun: true,
   stress: {},
-  damage: {},
   steady: {},
-  grewIn: {},
-  plots: [],
-  showPlots: true,
   canDie: true,
-  heat: 0,
-  weatherEnv: null,
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
   toggleMix: (spec, name, id) =>
@@ -477,7 +444,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   sow: (cx, cz) =>
     set((s) => {
       // standing now, or sown with a delay and still to come up (see "Staggered start" below)
-      const living = s.plants.filter((p) => holdsGround(s, p, s.day));
+      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
       if (living.length >= MAX_PLANTS) return s;
       let kinds = s.kinds;
       let kindMeta = s.kindMeta;
@@ -527,8 +494,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
           placed++;
           // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
-          // A seed that won't is still sown (it lies there until its time in Grow): every way of sowing, one chance.
-          const dud = (exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z));
+          if ((exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
           const kind = kindOf(pick.spec, pick.name, pick.id);
           const late = exact ? twin.late : Math.random();
           // mirrored twins face mirrored ways
@@ -538,8 +504,10 @@ export const useGarden = create<GardenState>((set, get) => ({
           // their flowering, a dab as a whole and each seed (up to 4 % + 4 % of the life cycle), so a bed still
           // opens unevenly but nothing is left as a bud.
           const id = nextId++;
+          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id)); // its own pace
+          const grownAge = t.germinate + t.vegetative + t.bud;
           // size: 0.8 – 1.25 (was 0.9 – 1.1; individual variation, 2026-12-10)
-          const p: GardenPlant = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day + (dabAt + late) * cycle * 0.04, staggered: true, ...(dud ? { dud } : {}) };
+          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
@@ -549,7 +517,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   plantPoints: (rows) => {
     let placed = 0;
     set((s) => {
-      const living = s.plants.filter((p) => holdsGround(s, p, s.day));
+      const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
       let kinds = s.kinds, kindMeta = s.kindMeta;
       const kindOf = (spec: PlantSpec, name: string, id?: string) => {
         let k = sameKind(kinds, spec);
@@ -569,11 +537,10 @@ export const useGarden = create<GardenState>((set, get) => ({
           const gap = spacingOf(pick.spec);
           if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) * SOW_CLOSEST) ** 2)) continue;
           const id = nextId++;
+          const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
           const cycle = kindInfo(pick.spec, s.env).cycle * spread;
-          // the same germination chance as the brush (sproutChance, the water there)
-          const dud = Math.random() >= sproutChance(s.env.water + sampleField(s.field.water, x, z));
           const p: GardenPlant = { id, kind: kindOf(pick.spec, pick.name, pick.id), x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.3,
-            sowDay: s.day + Math.random() * cycle * 0.05, staggered: true, ...(dud ? { dud } : {}) };
+            sowDay: s.day - (t.germinate + t.vegetative + t.bud) - Math.random() * cycle * 0.05, staggered: true, born: Date.now() };
           added.push(p);
           living.push(p);
         }
@@ -591,13 +558,11 @@ export const useGarden = create<GardenState>((set, get) => ({
       let plants = s.plants.filter((p) => (!isAlive(s, p, s.day) && p.sowDay <= s.day) || !under(p));
       // Remains on the ground are cleaned away (kept in the history, so the timeline before today still shows them).
       let cleaned = false;
-      // and so are dead plants left standing dry (2026-12-11: they stay until the player cleans them)
-      const remains = (p: GardenPlant) => under(p) && (isLitter(s, p, s.day) || isDryRemains(s, p, s.day));
-      if (plants.some(remains)) {
+      if (plants.some((p) => under(p) && isLitter(s, p, s.day))) {
         cleaned = true;
         // on the quarter day, as Litter.tsx draws by quarter days (else it would show until the next quarter)
         const at = Math.floor(s.day * 4) / 4;
-        plants = plants.map((p) => (remains(p) ? { ...p, cleared: at } : p));
+        plants = plants.map((p) => (under(p) && isLitter(s, p, s.day) ? { ...p, cleared: at } : p));
       }
       // vines too: one whose stroke passes under the brush (seen from above) goes
       const near = (v: GardenVine) => {
@@ -643,12 +608,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       });
       return changed ? { plants } : s;
     }),
-  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [], plots: [] }),
-  addPlot: (how, outline, planted) => set((s) => ({
-    plots: [...s.plots, { id: Date.now() % 1e9, how, outline, planted, name: s.seedName || "Plants", day: s.day }],
-    showPlots: true,
-  })),
-  removePlot: (id) => set((s) => ({ plots: s.plots.filter((p) => p.id !== id) })),
+  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
@@ -665,14 +625,10 @@ export const useGarden = create<GardenState>((set, get) => ({
       });
       return { day, playing: false, plants: settle(plants, s, s.day, day) };
     }),
-  // The one garden clock (owner, 2026-12-11): playing time goes in whole quarter days, so Speed changes only how
-  // fast they are played, never what is worked out (the same steps at any speed).
-  // The one garden clock (owner, 2026-12-11): the day runs on smoothly every frame; the ecosystem steps on each whole
-  // quarter day passed (stepGarden), so Speed changes only how fast they come, never what is worked out.
   tick: (dt) => {
     const s = get();
     if (!s.playing) return;
-    get().advance(Math.min(dt, 0.1) * s.speed);
+    get().advance(dt * s.speed);
   },
   advance: (days) => {
     // in quarter-day steps, like ticks, so a long jump plays the same garden as playing it frame by frame
@@ -700,38 +656,39 @@ function careUnder(s: GardenState, x: number, z: number, which: "sun" | "water" 
   return hit ? out : s.plants;
 }
 
-/** One step of garden time (tick / advance): the day moves on (plants settle), and on every whole quarter day passed
- *  the ecosystem takes one exact quarter-day step there: water runs, seeds sow, the soil and the plants' stress move
- *  on. A new day begins with its weather (dayHook). The same quarter steps at any speed or frame rate. */
+/** One step of garden time (tick / advance): plants settle, and every quarter day water runs, seeds sow, the soil
+ *  and the plants' stress move on. */
 function stepGarden(days: number) {
   const get = useGarden.getState, set = useGarden.setState;
-  const from = get().day, to = from + days;
-  for (let q = Math.floor(from * 4 + 1e-9) + 1; q <= Math.floor(to * 4 + 1e-9); q++) {
-    const at = q / 4;
-    if (q % 4 === 0 && dayHook) dayHook(at);
+  {
     const s = get();
-    let plants = settle(s.plants, s, s.day, at);
-    // the ecosystem reads the day's weather, the looks the player's own conditions
-    const eco = s.weatherEnv ? { ...s, env: s.weatherEnv } : s;
+    const dt = days, speedK = 1;
+    const day = s.day + dt * speedK;
+    let plants = settle(s.plants, s, s.day, day);
+    // Watered ground dries as the days pass (envField.ts dryWater), in steps of a quarter day so the ground and the
+    // plants aren't redrawn every frame.
+    dryDays += dt * speedK;
     let field = s.field;
-    // Set up, then let it grow (owner, 2026-12-10): painted water is a lasting condition of the ground, like
-    // the soil, not care to repeat. It doesn't dry, isn't drunk away and doesn't seep; it only runs along channels.
-    if (spreadWater(s.field.water, s.field.chan, 0.25, false)) field = { ...s.field, v: s.field.v + 1 };
-    plants = selfSow(plants, eco, at);
-    if (soilStep(plants, eco, at, 0.25)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
-    const st = stressStep({ ...eco, plants, field }, at, 0.25);
-    set({ day: at, plants: st.plants, stress: st.stress, damage: st.damage, steady: st.steady, grewIn: st.grewIn, ...(field === s.field ? {} : { field }) });
-  }
-  const s = get();
-  if (s.day < to) {
-    const plants = settle(s.plants, s, s.day, to);
-    set({ day: to, ...(plants === s.plants ? {} : { plants }) });
+    const stepDays = dryDays;
+    if (dryDays >= 0.25) {
+      // Set up, then let it grow (owner, 2026-12-10): painted water is a lasting condition of the ground, like
+      // the soil, not care to repeat. It doesn't dry, isn't drunk away and doesn't seep; it only runs along channels.
+      const spread = spreadWater(s.field.water, s.field.chan, dryDays, false);
+      if (spread) field = { ...s.field, v: s.field.v + 1 };
+      dryDays = 0;
+      plants = selfSow(plants, s, day); // also every quarter day
+      if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
+      const st = stressStep({ ...s, plants }, day, stepDays);
+      plants = st.plants;
+      set({ stress: st.stress, steady: st.steady });
+    }
+    set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   }
 }
 
-/** Called as each new garden day begins (play/Rounds.tsx: the day's weather). */
-let dayHook: ((day: number) => void) | null = null;
-export const setDayHook = (f: ((day: number) => void) | null) => { dayHook = f; };
+/** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
+ *  today's ground, not a history. */
+let dryDays = 0;
 
 /** Day when a plant's decline is over (it stops being drawn); before cut is known, from its life in this garden. */
 /**
@@ -750,74 +707,20 @@ export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant):
   return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
 }
 /** Age at which a plant's first flower opens: until then thirst slows it (stressStep). */
-export interface Plot { id: number; how: "area" | "rows"; outline: [number, number][]; planted: number; name: string; day: number }
-/** Conditions it grew under, plus the form it has grown (2026-12-11, owner: grown branches, stem curvature and leaves
- *  formed are irreversible): the most height / count (vigor) / leaf size / thickness it has reached, which a later
- *  poor spell doesn't take back; only new growth slows. */
-export interface GrewIn { sun: number; water: number; wx: number; wz: number; h?: number; v?: number; l?: number; t?: number }
-/** The form it would grow to under conditions `c`, its crowding, the soil at its foot and the care it was given
- *  (2026-12-11: those are irreversible too). Sizes only, so rot doesn't matter. */
-function formUnder(s: GardenState, p: GardenPlant, c: GrewIn): { h: number; v: number; l: number; t: number } {
-  let lk = lookOf({ ...s.env, sun: c.sun, water: c.water, wind: Math.hypot(c.wx, c.wz), windDir: (Math.atan2(c.wz, c.wx) * 180) / Math.PI }, 0, undefined, responseOf(s.kinds[p.kind]));
-  lk = crowdLook(lk, Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10);
-  lk = nutrientLook(lk, 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
-  lk = careLook(lk, careStep(p.care), p.rot);
-  return { h: lk.height, v: lk.vigor, l: lk.leaf, t: lk.thick };
-}
-/** Days of wind over its tolerance it takes, on average, to snap one branch of a stiff plant (flexible ones bend). */
-const SNAP_DAYS = 12;
-/** Leaves blown off (owner, 2026-12-11): at most this share; a full day of the worst wind takes STRIP_DAY of them,
- *  and they grow back by REGROW_DAY a day while it grows (a quarter of that once grown). */
-const STRIP_MOST = 0.7, STRIP_DAY = 0.25, REGROW_DAY = 0.015;
-/** Share of its growing time over which the memory catches up with new conditions (time constant). */
-const MEMORY_SPAN = 0.3;
-/** Sun, water and wind where a plant stands now, as stressOf reads them. */
-function conditionsAt(s: GardenState, p: GardenPlant): GrewIn {
-  const kind = s.kinds[p.kind];
-  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, rootsOf(kind)) - (waterTakenMap(s).get(p.id) ?? 0);
-  const w = windAt(s.env, s.field, p.x, p.z), a = (w.windDir * Math.PI) / 180;
-  return { sun, water, wx: w.wind * Math.cos(a), wz: w.wind * Math.sin(a) };
-}
 export function growUntil(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = timingOf(s, p);
   return t.germinate + t.vegetative + t.bud;
 }
 export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
   const t = timingOf(s, p);
-  if (p.dud) return p.sowDay + t.germinate; // never came up: gone at its germination time
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
-/** Its remains lie on the ground on `day` (care as the picture, layer 2): a plant pulled with Thin, from then until
- *  Clean takes it (2026-12-11, owner: remains stay until the player cleans them; they no longer rot away). */
-export function isLitter(s: Pick<GardenState, "kinds" | "env"> & { plants?: GardenPlant[] }, p: GardenPlant, day: number): boolean {
-  if (!s.kinds[p.kind] || p.dud || !(day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared))) return false;
-  // pulled with Thin; or dead and fallen over (older than the DRY_STANDING newest dead)
-  return p.pulled !== undefined || (!!s.plants && !standingDead(s as Pick<GardenState, "kinds" | "env" | "plants">, day).has(p.id));
-}
-/** At most this many dead plants stand dry (owner, 2026-12-11: a cap, so a neglected garden stays light); older ones
- *  fall over and lie as litter, which costs little to draw. Both stay until Clean. */
-export const DRY_STANDING = 40;
-let standingCache: { plants: GardenPlant[]; day: number; set: Set<number> } | null = null;
-/** The dead plants standing on `day`: the DRY_STANDING that died last (not pulled, not cleaned). */
-function standingDead(s: Pick<GardenState, "kinds" | "env" | "plants">, day: number): Set<number> {
-  const q = Math.floor(day * 4) / 4;
-  if (standingCache && standingCache.plants === s.plants && standingCache.day === q) return standingCache.set;
-  const dead = s.plants
-    .filter((p) => s.kinds[p.kind] && !p.dud && p.pulled === undefined && q >= endOf(s, p) && (p.cleared === undefined || q < p.cleared))
-    .map((p) => [p.id, endOf(s, p)] as const)
-    .sort((a, b) => b[1] - a[1]);
-  const set = new Set(dead.slice(0, DRY_STANDING).map((d) => d[0]));
-  standingCache = { plants: s.plants, day: q, set };
-  return set;
-}
-/** A plant that died (of age or harm) and is left standing dry on `day` (owner, 2026-12-11: "the withered ones are
- *  not cleaned away, they stay"): from the end of its decline until Clean takes it. The view keeps showing it at its
- *  driest (GardenView), instead of dissolving away. */
-export function isDryRemains(s: Pick<GardenState, "kinds" | "env" | "plants">, p: GardenPlant, day: number): boolean {
-  if (!s.kinds[p.kind] || p.pulled !== undefined || p.dud) return false;
-  return day >= endOf(s, p) && (p.cleared === undefined || day < p.cleared) && standingDead(s, day).has(p.id);
+/** Its remains lie on the ground on `day` (care as the picture, layer 2): from its end until Clean takes them. */
+export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
+  if (!s.kinds[p.kind]) return false;
+  const end = endOf(s, p);
+  return day >= end && day < end + ROT_DAYS && (p.cleared === undefined || day < p.cleared);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
 export const ROT_DAYS = 60;
@@ -847,16 +750,6 @@ export function lapsePace(s: Pick<GardenState, "kinds" | "env" | "plants">, span
   const nL = alive.filter(Boolean).length, nD = buckets - nL;
   const share = nL && nD ? living : nL ? 1 : 0;
   return alive.map((on) => size / ((on ? share / nL : (1 - share) / nD) * seconds));
-}
-/** In flower on `day`: alive, grown, and not yet past its life. */
-export function isBlooming(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
-  if (!isAlive(s, p, day)) return false;
-  const age = day - p.sowDay;
-  return age >= growUntil(s, p) && age < (p.cut ?? timingOf(s, p).life);
-}
-/** Day it comes up out of the ground. */
-export function sproutDay(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
-  return s.kinds[p.kind] ? p.sowDay + timingOf(s, p).germinate : Infinity;
 }
 /** Sown by `day` and not gone yet. */
 export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
@@ -905,12 +798,6 @@ export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
 }
 
 // ── Care as the picture, layer 2 (2026-12-10): chance sprouting, crowding, thinning ──────────────────────────────
-/** Holds its spot against new seeds on `day` (owner, 2026-12-11): a seed not yet up or a standing plant. A plant
- *  withering (from age or harm) or dead no longer does, so a gap left by losses can be sown again at once. */
-export function holdsGround(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
-  if (p.sowDay > day) return true;
-  return isAlive(s, p, day) && (p.cut === undefined || day < p.sowDay + p.cut);
-}
 /** Seeds closer than this × their spacing are refused (the same spot). */
 const SOW_CLOSEST = 0.35;
 /** Chance a seed comes up, from the water where it lands (global + painted): 40 % at 50, 10 % dry, 85 % soaked. */
@@ -1004,7 +891,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
     return end - p.sowDay >= t.germinate + t.vegetative + t.flowering * 0.5; // it flowered and set seed
   });
   if (!ready.length) return plants;
-  const living = plants.filter((p) => holdsGround(s, p, day));
+  const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
   const added: GardenPlant[] = [];
   for (const parent of ready) {
     const spec = s.kinds[parent.kind];
@@ -1063,8 +950,7 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
       if (grown <= 0) continue;
       paintField(s.field.nutr, p.x, p.z, reach, -USE_PER_DAY * grown * days);
       changed = true;
-    } else if (s.kinds[p.kind] && !p.dud && day >= endOf(s, p) && day < endOf(s, p) + ROT_DAYS && (p.cleared === undefined || day < p.cleared)) {
-      // remains give their goodness back to the soil over ROT_DAYS (they stay to be seen until cleaned)
+    } else if (isLitter(s, p, day)) {
       const end = endOf(s, p);
       const size = Math.min(1, Math.max(0.08, (end - p.sowDay) / (t.germinate + t.vegetative)));
       paintField(s.field.nutr, p.x, p.z, reach, (RETURN_TOTAL * size * days) / ROT_DAYS);
@@ -1126,28 +1012,6 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
 // DIE_DAYS of one full problem and it dies; several add up — and good ones take it away in about half that. It wilts
 // from WILT_FROM, flowers less from 0.6, and at 1 its decline begins (cut), then litter and rot as for any plant.
 export const DIE_DAYS = 14;
-// Survival & Damage (owner's P0.3, 2026-12-11): Healthy → Stressed → Damaged → Dead, and Recovering for a plant
-// not yet dead whose conditions came good. Stress (0 – 1) follows the conditions; past DAMAGE_FROM it does damage
-// (0 – 1), about DAMAGE_DAYS of the worst stress to full damage. Death is a chance each day that grows with damage
-// (DIE_RISK × damage², much less once the stress is gone), and certain at full damage; so it comes from how bad it
-// is, for how long, how much the kind bears (its needs, in stressOf) and its own hardiness (per plant, 0.8 – 1.2,
-// more when watered regularly), and chance. Damage mends in about HEAL_DAYS of good conditions.
-export const DAMAGE_FROM = 0.6;
-const DAMAGE_DAYS = 10, HEAL_DAYS = 25, DIE_RISK = 0.3;
-/** A plant's own hardiness 0.8 – 1.2 (from its id, so it stays the same). */
-/** The cause that last did a plant damage (so a death after the stress eased still names it). */
-const hurtBy = new Map<number, StressCause>();
-export const hardinessOf = (p: GardenPlant) => 0.8 + 0.4 * (((Math.sin(p.id * 12.9898) * 43758.5453) % 1 + 1) % 1);
-export type Health = "Healthy" | "Stressed" | "Damaged" | "Recovering" | "Dead";
-/** Its state on `day` (P0.3). Dead: killed by bad conditions (it lies withering, then as litter). */
-export function healthOf(s: Pick<GardenState, "kinds" | "env" | "stress" | "damage" | "plants" | "field" | "day">, p: GardenPlant, day: number): Health {
-  if (p.died !== undefined && day >= p.sowDay + (p.cut ?? Infinity)) return "Dead";
-  const st = s.stress[p.id] ?? 0, dmg = s.damage[p.id] ?? 0;
-  // conditions fixed: it is on the mend even while the wilt (stress) still eases
-  if (dmg >= 0.05 && st >= WILT_FROM && stressOf(s, p).total <= 0.05) return "Recovering";
-  if (st >= WILT_FROM) return dmg >= 0.25 ? "Damaged" : "Stressed";
-  return dmg >= 0.05 ? "Recovering" : "Healthy";
-}
 const MEND_DAYS = 7;
 export const WILT_FROM = 0.3;
 /** Days of water in its range for a plant to grow fully steady; a dry or waterlogged spell takes it in STEADY_LOSE. */
@@ -1159,10 +1023,10 @@ export const STEADY_HARDY = 0.5;
 export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
-export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept" | "Scorched";
+export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
-export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day"> & { heat?: number }, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
+export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
   const kind = s.kinds[p.kind];
   if (!kind) return { total: 0, causes: [] };
   const needs = needsInfo(kind).needs;
@@ -1182,8 +1046,6 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
     ["Hungry", Math.max(0, Math.min(1, (25 - nutr) / 25))],
     ["Crowded", Math.max(0, Math.min(1, (crowd - 0.8) / 0.8))],
     ["Windswept", 1 - windFit(needs.wind, wind)],
-    // heat damage, only in a heatwave: from 15 below the most sun it bears, full at 25 past it (sun lovers bear more)
-    ["Scorched", (s.heat ?? 0) * Math.max(0, Math.min(1, (sun - needs.sun[2] + 15) / 40))],
   ];
   const bad = causes.filter((c) => c[1] > 0.02).sort((a, b) => b[1] - a[1]);
   return { total: bad.reduce((a, c) => a + c[1], 0), causes: bad };
@@ -1191,15 +1053,13 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
 
 /** One step of `days` (played time, or the days away with `cap`). Returns the new stress map and the plants, with
  *  the ones it killed starting their decline. */
-export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>; plants: GardenPlant[] } {
+export function stressStep(s: GardenState, day: number, days: number, cap = 1): { stress: Record<number, number>; steady: Record<number, number>; plants: GardenPlant[] } {
   const stress: Record<number, number> = {};
-  const damage: Record<number, number> = {};
   const steady: Record<number, number> = {};
-  const grewIn: Record<number, GrewIn> = {};
   let plants = s.plants;
   for (const p of s.plants) {
     if (!isAlive(s, p, day) || p.cut !== undefined) continue;
-    const before = s.stress[p.id] ?? 0;
+    const was = s.stress[p.id] ?? 0;
     const { total, causes } = stressOf({ ...s, plants }, p);
     // Too little water slows growth (with or without death): until its first flower opens, a thirsty plant's age
     // runs slower, down to THIRST_SLOW of the pace when as dry as it gets. Done by moving sowDay on, as Prune does.
@@ -1214,81 +1074,22 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     const badWater = causes.some((c) => (c[0] === "Thirsty" || c[0] === "Too wet") && c[1] > 0.02);
     const st = Math.max(0, Math.min(1, (s.steady[p.id] ?? 0) + (badWater ? -days / STEADY_LOSE : days / STEADY_DAYS)));
     if (st > 0) steady[p.id] = st;
-    // Growth memory: starts at the conditions it came up in; moves toward today's only while it grows
-    const was = s.grewIn[p.id];
-    const until = growUntil(s, p);
-    if (!was) { const c = conditionsAt(s, p); grewIn[p.id] = { ...c, ...formUnder(s, p, c) }; }
-    else if (day - p.sowDay < until && Math.floor(day) !== Math.floor(day - days)) {
-      // once a day (not every quarter): fewer redraws, the same curve (days since the last update = 1)
-      const now = conditionsAt(s, p), k = 1 - Math.exp(-Math.max(1, days) / Math.max(0.5, until * MEMORY_SPAN));
-      const c = { sun: was.sun + (now.sun - was.sun) * k, water: was.water + (now.water - was.water) * k, wx: was.wx + (now.wx - was.wx) * k, wz: was.wz + (now.wz - was.wz) * k };
-      // The grown form only adds up: it grows toward what today's conditions, crowding, soil and care allow, at the
-      // memory's pace, but never back. What has grown stays; a poor spell (or a crowd, poor soil, Shade / Drier)
-      // only stops it gaining. Thinning, feeding or caring lets it gain again while it still grows.
-      const f = formUnder(s, p, { ...now });
-      const up = (a: number | undefined, b: number) => (a === undefined ? b : a + Math.max(0, b - a) * k);
-      grewIn[p.id] = { ...c, h: up(was.h, f.h), v: up(was.v, f.v), l: up(was.l, f.l), t: up(was.t, f.t) };
-    } else grewIn[p.id] = was;
-    // Snapped branches (irreversible): wind past what it bears can break a branch off a branched plant or tree,
-    // more often on stiff stems; they don't grow back.
-    const windHit = causes.find((c) => c[0] === "Windswept")?.[1] ?? 0;
-    const kind = s.kinds[p.kind];
-    if (windHit > 0.3 && kind && (kind.architecture.mode === "branched" || kind.architecture.mode === "tree")) {
-      const most = Math.max(0, Math.round(kind.parts.stem.shape.branches) - 1);
-      const stiff = 1 / Math.max(0.5, responseOf(kind).flex);
-      if ((p.broken ?? 0) < most && Math.random() < (days / SNAP_DAYS) * windHit * stiff) {
-        plants = plants.map((q) => (q.id === p.id ? { ...q, broken: (q.broken ?? 0) + 1 } : q));
-      }
-    }
-    // Leaves blown off: wind past what it bears strips some (soft, floppy leaves hold on better); once a day, so
-    // the plants array (and the view) changes seldom. They grow back slowly.
-    if (Math.floor(day) !== Math.floor(day - days)) {
-      const was = p.stripped ?? 0;
-      const soft = kind ? Math.min(1.3, Math.max(0.6, 1 / Math.max(0.5, responseOf(kind).flex))) : 1;
-      const lose = windHit > 0.3 ? STRIP_DAY * ((windHit - 0.3) / 0.7) * soft : 0;
-      const grow = day - p.sowDay < until ? REGROW_DAY : REGROW_DAY / 4;
-      const next = Math.max(0, Math.min(STRIP_MOST, was + lose - (lose ? 0 : grow)));
-      if (Math.abs(next - was) > 1e-4) {
-        const v = next < 0.01 ? undefined : Math.round(next * 1000) / 1000;
-        plants = plants.map((q) => (q.id === p.id ? { ...q, stripped: v } : q));
-      }
-    }
     let now: number;
-    let dmg = s.damage[p.id] ?? 0;
-    if (!s.canDie) { now = Math.max(0, before - days / MEND_DAYS); dmg = Math.max(0, dmg - days / HEAL_DAYS); }
+    if (!s.canDie) now = Math.max(0, was - days / MEND_DAYS);
     else {
       const t = kindInfo(s.kinds[p.kind], s.env).timing;
       const young = day - p.sowDay < (t.germinate + t.vegetative) * 0.5 ? 1.3 : 1; // seedlings feel it more
       const hardy = 1 - STEADY_HARDY * st; // a steady plant weathers a bad spell longer
-      now = total > 0.05 ? before + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : before - days / MEND_DAYS;
-      now = Math.max(0, Math.min(1, Math.max(before, cap), now));
-      // Damage: built by stress past DAMAGE_FROM, mended once it is gone; its own hardiness and steadiness slow it
-      const tough = hardinessOf(p) * (1 + 0.3 * st);
-      // only while conditions are still bad: once fixed, the stress falls and no more harm is done
-      const bad = total > 0.05;
-      if (bad && now >= DAMAGE_FROM) {
-        dmg += ((now - DAMAGE_FROM) / (1 - DAMAGE_FROM)) * (days / DAMAGE_DAYS) / tough;
-        const worst = causes.slice().sort((a, b) => b[1] - a[1])[0]?.[0];
-        if (worst) hurtBy.set(p.id, worst);
-      }
-      else if (!bad || now < WILT_FROM) dmg -= (days / HEAL_DAYS) * tough;
-      dmg = Math.max(0, Math.min(1, dmg));
-      // Death: a chance each day, growing with the damage (a fifth of it once the stress has eased); sure at full.
-      // A plant that hasn't flowered yet takes no chance (owner, 2026-12-11: "decay should come last, not before
-      // the bloom"): it dies young only at full damage, about DAMAGE_DAYS of the worst without a break, so a passing
-      // spell of weather wilts and slows it but it grows on to flower; a garden set up badly still loses them.
-      const flowered = day - p.sowDay >= until;
-      const risk = dmg >= 1 ? 1 : !flowered ? 0 : 1 - (1 - (DIE_RISK * dmg * dmg * (bad && now >= WILT_FROM ? 1 : 0.15)) / tough) ** days;
-      if (dmg > 0 && Math.random() < risk) {
-        // dead of it: its decline begins now (withering, then litter), and it remembers why
-        const age = day - p.sowDay;
-        const died = hurtBy.get(p.id) ?? causes.slice().sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Thirsty";
-        plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age, died } : q));
-        continue;
-      }
+      now = total > 0.05 ? was + (Math.min(1.5, total) * young * hardy * days) / DIE_DAYS : was - days / MEND_DAYS;
+      now = Math.max(0, Math.min(Math.max(was, cap), now));
+    }
+    if (now >= 1) {
+      // dead of it: its decline begins now (the same as a plant reaching its life)
+      const age = day - p.sowDay;
+      plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
+      continue;
     }
     if (now > 0) stress[p.id] = now;
-    if (dmg > 0.001) damage[p.id] = dmg;
   }
-  return { stress, damage, steady, grewIn, plants };
+  return { stress, steady, plants };
 }

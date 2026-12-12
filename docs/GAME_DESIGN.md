@@ -210,10 +210,6 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
 4. **Botanical Garden 植物园** (sowing):
    - Top: title, date and clock.
    - Top corners: an XYZ axis to change the view, and a **Global Control** for wind 风, sun 阳光 and irrigation 灌溉.
-     (2026-12-11) The Global Control is now two maps of the bed from above: **Environment** (water / sun / wind
-     where it stands, opening to the global sliders) and **Planting** (the plants and the outline of every Area /
-     Rows planting). Planted areas also show on the ground as a dashed outline; a "Hide planted areas" button
-     takes them away.
    - Left: **Plant** (a panel previewing the built flowers to sow), **Select** and **Clean**.
    - Right: **Scene / Light / Filter**, and the **Species / Color / Materials** panel.
      - The player picks a species already planted and changes its color or materials.
@@ -258,67 +254,22 @@ to see all of it.
   drag to any day (back or forward) and choose whether it plays on from there or stays. A list shows each family's
   life there.
 
-## Turn-based ecosystem / 阶段式生态系统 (owner, 2026-12-11)
+## Set up, then let it grow / 设置，然后放手 (owner, 2026-12-10)
 
-Flow (owner, 2026-12-11, fourth pass: "reorganise, no new features"): **Construct → Plant → Grow → Tend → Grow →
-Tend…** on one Garden canvas; only the phase's tools show. One clock (gardenStore tick / advance, in whole quarter
-days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
-- **Plant** (time stands still): sow seeds (Plant with Vine, Brush / Area / Rows), Shape, Select, and set up the
-  system: Sun, Water, Feed, Wind brushes and the global sliders. Seeds only lie in the ground; nothing is sown grown.
-  Every way of sowing has the same germination chance (sproutChance, from the water where the seed lands: 40 % at
-  50); a seed that won't come up lies there until its germination time and is then gone without remains.
-- **Grow** ("▶ Grow"): time runs on from the garden as it is, day by day, and the garden grows by itself (weather,
-  germination, competition, growth memory, damage, death, self-sowing, decay). The player can Pause / Go on and pick
-  Slow / Normal / Fast (1 / 3 / 8 days a second), which change only how fast the same steps are played; the
-  tools are away. "■ Stop and tend" ends it.
-- **Full bloom pause** (owner, 2026-12-11): Grow stops by itself into Tend when as many plants (new to this Grow)
-  are in flower as on any day still to come ("Day N · Full bloom"). The **first Grow** of a garden is gentle: no
-  weather and no deaths from bad conditions, so the designed plants are seen in full bloom; from the second Grow on,
-  weather, damage and death count. Speeds: Slow / Normal / Fast = 1 / 3 / 8 days a second (Normal on entering).
-- **Tend** (time stands still): look (Select tells one plant's state and causes), Clean, Thin, Prune, Sun, Water,
-  Feed, Wind, Shape, Plant to sow more; or no care. Grow again carries on from here. **Undo round** puts back
-  everything as it was before the last Grow: plants, soil and painted fields, stress, damage, steadiness, growth
-  memory, kinds, the day, the player's conditions and the weather spell. Save to Gallery.
-- **Feedback** (bar at the bottom): the phase and **Day N** (the weather is not announced, owner 2026-12-11); one
-  line above it says what is changing the plants: the standing plants under real stress by their worst
-  cause, and those bad conditions killed since this Grow began, by cause. No numbers panel.
-- **Withered stays** (owner, 2026-12-11): a plant that dies (age or harm) dries and stays standing where it was,
-  never dissolving away (the 40 that died last stand; older ones fall over and lie as litter); a pulled plant lies on the ground. Both stay until the player cleans them (they still give
-  their nutrients back to the soil over ROT_DAYS). The forecast bar is gone.
-- Coming into the garden: one with plants opens in Tend, an empty one in Plant; Clear all starts Plant again.
-- **Every day in a fixed order:** 1 Weather → 2 Environment (water runs, dries) → 3 Competition (shade, roots,
-  crowding) → 4 Survival (stress, wind damage) → 5 Growth (grown form, growth memory) → 6 Life cycle (flowering,
-  decline, death) → 7 Visual (the view catches up before the next day). A week is seven such days, never a jump, so
-  weather, growth history and care all stay in the plants. The weather is rolled as each day begins in Grow.
-- **Weather** (chance, in Grow only, never while the player works; owner's P0.2, 2026-12-11): spells of six
-  events, each with a random strength (light / moderate / severe), length and frequency, on top of the player's own
-  sun / water / wind, for the ecosystem only: not shown, and the plants' looks keep the player's conditions. On a calm day a spell starts with chance 0.22; a spell can run on into
-  the next round.
-
-  | Event | Picked | Days | Effect (k = strength 0.35 – 1) |
-  |---|---|---|---|
-  | Gentle rain | 26 % | 1 – 3 | water +8–20, sun −8 |
-  | Cloudy days | 20 % | 2 – 5 | sun −20–45 |
-  | Heavy rain | 14 % | 1 – 3 | water to 70–100 (at least +25), sun −25 |
-  | Heatwave | 14 % | 2 – 6 | sun +15–40, water −20–45, heat damage (Scorched) |
-  | Strong wind | 14 % | 1 – 2 | wind to 65–100 (at least +30): snaps stiff branches |
-  | Drought | 12 % | 5 – 12 | water −30–65, sun +k·8 |
-
-  What it does depends on each plant's own tolerance (its needs): Scorched counts only from 15 below the most sun it
-  bears; heavy rain drowns the ones that want it dry; wind snaps stiff stems and spares flexible ones, and blows leaves off (up to 70 %), which grow back over weeks.
-- **Survival & Damage** (owner's P0.3, 2026-12-11): **Healthy → Stressed → Damaged → Dead**, and **Recovering**
-  for a plant not yet dead whose conditions came good. Stress follows the conditions against the kind's own needs
-  (too dark, thirsty, too wet, hungry, crowded, windswept, scorched); past 0.6 it does damage (about 10 days of the
-  worst to full); death is a chance each day that grows with damage (much smaller once the conditions are fixed),
-  and certain at full damage; a plant that has not flowered yet takes no chance, only full damage kills it (decay comes last, owner 2026-12-11). So death depends on how bad, how long, the kind's tolerance, each plant's own
-  hardiness (0.8 – 1.2; regular watering adds up to 30 %) and chance. Damage mends in about 25 good days; a damaged
-  plant still looks wilted while it recovers. Select shows the state ("Damaged 60%", "Recovering · 30% damage
-  left", "Dead (thirsty)"); Observe counts Healthy / Recovering / Stressed / Damaged and names what killed the lost.
-  Plants can die (Scene) Off: no damage, no death.
-- **Gallery:** Save to Gallery (in Care or Observe) keeps the view as a picture with its day and plant count;
-  the Gallery page shows them newest first, larger on click, Download, Delete. Kept in this browser (at most 24).
-- Gone with this: Let it grow, the Time panel and timeline, the Growth Forecast, the jump to full bloom
-  (runToBloom), the round summary card, the Scene choices "Styling shows" and "Seeds come up".
+The owner: the player should set up a system and then let the flowers grow freely, to see what the final image
+looks like; it had become too much like a game. So the garden is not a care game:
+- **Set up:** sow the flowers, shape the ground (Sun, Water, Feed, Wind brushes, channels), add shapes and vines.
+  These are lasting conditions: painted water no longer dries or gets drunk away, only runs along channels.
+- **Let it grow:** pick a span (A season / A year / 3 years) and Let it grow. The garden is calculated ahead, without
+  drawing each day, and a keyframe is taken at even steps (12 / 18 / 24 frames) with the view held still; a bar shows
+  how far it is. Cancel at any time (back to setup). Then the keyframes play as a time-lapse, each fading into the
+  next (0.55 s a frame), ending on the live garden. Skip jumps to the end. (2026-12-10: drawing it live ran at 3–4
+  frames a second.)
+- **The image:** it stops on the final picture: Save image (PNG), Replay, Grow on (another span from there), Back to
+  setup (the garden exactly as set up, to change it and try again), or Keep.
+- The garden doesn't grow while the player is away (it used to run in real time and add the days away).
+- What stays is the system: shading, crowding, soil used and given back, stress and death, steadiness, roots,
+  spreading, variation and bloom quality. They make one setup grow into its own picture.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)
 
@@ -462,7 +413,7 @@ received, kept with it (saved with the garden); Shade / Drier take Sun / Water c
 
 About a dozen dabs right over a plant give the full effect. Each 0.1 step lays the plant out again.
 
-*(Replaced 2026-12-11 by "Look from care": no stages, no Scene choice.)* **Sun brings out the Styling (2026-12-11, Scene panel "Styling shows: With sun", the default):** a plant starts
+**Sun brings out the Styling (2026-12-11, Scene panel "Styling shows: With sun", the default):** a plant starts
 plain (no texture, effects or gradients) and the sun it gets brings its Construct Styling out, part by part: petals
 first (sun 0–0.35), then center (0.1–0.45), sepals and buds (0.2–0.55), fruit (0.3–0.65), leaves (0.45–0.85), stem
 last (0.6–1), each part easing in. Half sun gives a half-and-half plant: fully styled flowers on plain leaves and stem.
@@ -472,26 +423,11 @@ The global Drawing (All plants) comes with a part's Styling too: a part below 50
 (`MaterialSpec.plain`), so sunless plants are plain, not Pixel Art.
 
 ### 8. Life cycle and visual system / 生命周期与视觉
-**Designed vs grown (2026-12-11, DECISIONS):** Construct sets what is genetic (structure, shapes, counts and sizes
-as what the plant can reach, Styling). What care changes is not designed: no Lean there; in the garden a plant leans
-toward the sun and downwind, and sun and water decide how much of its designed size and counts it reaches (about
-85 % untended, past 100 % with full care, much less when neglected); wind care makes its stem sturdier. Since the owner's research the split is wider: Construct is the genotype (structure, shapes,
-arrangement, color, pattern, material); height, thickness, bend, branches, leaf / flower / bud counts, their sizes,
-leaf angle and petal opening are the phenotype, grown in the garden. Too little sun makes a plant stretch (taller,
-thinner, fewer branches) rather than only shrink; steady wind keeps it lower with smaller leaves and a sturdier stem. Short of water its leaves curl in, fold and hang, and it drops buds
-before they open. A plant remembers what it grew under (growth memory): its form follows the sun, water and
-wind of its growing days and stays once it flowers, while flower opening, leaf posture and buds answer today. What has grown stays: a plant's height, leaves, branches and stem never shrink back after a poor
-spell (only new growth slows), and a branch snapped by too much wind is gone for good. The same holds for crowding, poor soil and neglect: they hold a plant back while it grows,
-and thinning, feeding or caring lets it catch up, but nothing it has grown is taken back.
-New branches grow toward the light: the more sun it grew in and the more it tracks the sun, the more its
-branches (the newest most) aim at the sun's side. Construct shows its environment response as Traits (from its family and stem) instead of Adjust sliders; Try stays.
-
-**Seedling only (2026-12-11, `play/reveal.ts`; first version 2026-12-10 hid it in Construct):** Construct shows
-the whole plant and its whole life, so the player sets up the full design there. The Garden is where it is hidden:
-the Your plants tray shows seedlings, and a seed sown by Brush, Area or Rows comes up as a seedling (early in the
-Seedling stage) instead of grown, so what it becomes is found out by tending it (sun, water, wind) and Let it grow.
-The player can go back to Construct (← Construct) to change a design and return. Scene panel → "Seeds come up:
-As seedlings / Grown" switches it (saved in localStorage "ctc-reveal"). Vines and shapes still grow in at once.
+**Seedling only (2026-12-10, `play/reveal.ts`):** outside the garden a plant is only ever seen as a seedling: the
+Construct preview, the flower row (shown 2.2× so it fills the view), the Classification tiles and the garden's Your
+plants tray. The timeline ends with the Seedling stage ("Seedling · grow it in the Garden to see the rest"). What the
+plant becomes is found out by growing it in the garden. A "Show grown" chip on the timeline label turns it off for
+design work (saved in localStorage "ctc-reveal").
 
 | State | Visual behaviour |
 | --- | --- |
@@ -508,7 +444,7 @@ The current maximalist styling is concentrated in **Bloom**, for a contrast betw
 professor: "very mundane until all of a sudden it's this beautiful burst of color").
 **Built (2026-12-10, `garden/bloomStyle.ts`):** in the garden a plant is plain all its life (every part Realistic,
 in its own Form colors, no Mix B) and wears its Construct Styling only from half-way through budding to the end of
-flowering. *(Replaced 2026-12-11 by "Look from care": no stages, no Scene choice.)* **Then by stage (2026-12-10, stage 4, `styleShare` / `styledParts`):** the plant shows a share of its
+flowering. **Then by stage (2026-12-10, stage 4, `styleShare` / `styledParts`):** the plant shows a share of its
 Styling: Seed 0 %, Germinating 5 %, Seedling 10 %, Leafy growth 30 %, Budding 50 %, Flowering 100 %, Fruiting
 70 %, Declining 20 %, Dead 5 %. The share scales pattern, glow, edge, light map, shine and metal; saturation goes
 down to 55 %; gradients pull toward the main color; an effect or drawn look of its own shows from 50 %, Mix B from
@@ -534,7 +470,3 @@ after the owner decides. All seven built 2026-12-10.
 
 ## Later (not designed yet)
 - Saving / sharing a garden, saving/sharing flowers, colors per part, animation (wind, blooming).
-
-- **Look from care** (owner, 2026-12-11): a plant wears its Construct look when kept well: sun, water and feed at
-  50 or more (ground not soaked). Short of any one it stays plainer, the flowers keeping their look longest. No look
-  change by life stage; dead plants are plain.

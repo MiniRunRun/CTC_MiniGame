@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Garden reverted to cacf868 (before the afternoon session)
+- src/ and docs/GAME_DESIGN.md restored to cacf868; Rounds.tsx, Gallery.tsx and garden/gallery.ts gone again,
+  GrowRun.tsx back. Uncommitted work on gentler survival and compressed big-plant timing dropped (never committed).
+- Checked in own tab: type-check clean; the garden opens with the old tools (Global, Fill, Time, Let it grow); no
+  console errors.
+- Mistake while reverting: restoring src/ also overwrote the owner's uncommitted local src/play/motion.json. Put
+  back from the last recorded diff (2026-12-09: spring 1.5, bounce 2.5, fade 1, pill / small scale 1.2, lift 30,
+  spot 28); later tuning after that day, if any, is lost. Still not committed, as before.
+
 ## 2026-12-11 — Grow pauses at full bloom; gentle first round; slower; big plants in the defaults
 - Rounds: SPEEDS 1 / 3 / 8; `atFullBloom` (flowering windows, plants new to this Grow) checked each day → stopGrow
   with `bloomed`; first Grow `gentle` (no weather, canDie off, restored); round `count` (reset by Clear all,

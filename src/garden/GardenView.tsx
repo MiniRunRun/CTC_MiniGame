@@ -21,18 +21,18 @@ import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
 import { propMeshes } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
-import { careBloom, careLook, careStep, hump, pulses, upright } from "./care";
+import { careBloom, careLook, careStep, hump, pulses } from "./care";
 import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
-import { bloomDay, styledParts } from "./bloomStyle";
+import { bloomDay, inBloom, quietParts, styledParts, styleShare } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, isDryRemains, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -72,9 +72,19 @@ function BreezeDecay() {
 // 2. New plants aren't all built in the frame they're sown (a dab sows several): each waits in BUILD_QUEUE, and one
 //    is let in per frame (two while a long line is waiting, e.g. a garden loading).
 const BUILD_QUEUE: (() => void)[] = [];
+/** Let it grow calculates ahead and takes keyframes (play/GrowRun.tsx): while `on`, every plant catches up at once
+ *  (no frame budget, every waiting plant built), since nobody watches those frames. */
+export const catchUp = { on: false };
+/** Every plant drawn at the garden's day and none waiting to be built (a keyframe can be taken). */
+export function gardenSettled(): boolean {
+  if (BUILD_QUEUE.length) return false;
+  const day = useGarden.getState().day;
+  for (const e of SHOWN) if (Math.abs(targetDay(e, day) - e.day) / Math.max(1, e.cycle) > MIN_LAG) return false;
+  return true;
+}
 function BuildQueue() {
   useFrame(() => {
-    for (let n = BUILD_QUEUE.length > 20 ? 2 : 1; n > 0 && BUILD_QUEUE.length; n--) BUILD_QUEUE.shift()!();
+    for (let n = catchUp.on ? BUILD_QUEUE.length : BUILD_QUEUE.length > 20 ? 2 : 1; n > 0 && BUILD_QUEUE.length; n--) BUILD_QUEUE.shift()!();
   });
   return null;
 }
@@ -101,9 +111,11 @@ function SeedWarmup() {
   const specs = useMemo(() => {
     const { timing, cycle } = kindInfo(seed, env);
     const parts = gardenParts(seed.parts);
+    // quiet look at the other ages, the Styling in bloom (bloomStyle.ts)
+    const quiet = gardenParts(quietParts(seed.parts));
     return [0, timing.life * 0.3, bloomDay(timing), timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
       ...seed,
-      parts,
+      parts: inBloom(timing, day) ? parts : quiet,
       growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
     }));
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,12 +154,11 @@ function SeedWarmup() {
 //    furthest behind the garden's day (measured in parts of their own life), one small batch at a time with
 //    flushSync so the cost is measured, until GROWTH_BUDGET ms are spent. A few plants update every frame; a big
 //    garden shares the budget, the most behind first.
-interface Shown { sowDay: number; cycle: number; day: number; born?: number; hold?: number; set: (d: number) => void }
+interface Shown { sowDay: number; cycle: number; day: number; born?: number; set: (d: number) => void }
 /** A plant sown by hand grows in over this many seconds, from a seed to its age today, slow in and slow out. */
 const GROW_IN = 4;
 function targetDay(e: Shown, day: number): number {
-  // never past its driest: a dead plant stays standing dry instead of dissolving (2026-12-11)
-  const age = Math.min(e.hold ?? Infinity, Math.max(0, day - e.sowDay));
+  const age = Math.max(0, day - e.sowDay);
   if (e.born === undefined) return age;
   const t = (Date.now() - e.born) / 1000 / GROW_IN;
   if (t >= 1 || t < 0) { e.born = undefined; return age; }
@@ -156,6 +167,8 @@ function targetDay(e: Shown, day: number): number {
 const SHOWN = new Set<Shown>();
 const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
 const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
+/** Below this bloom quality (plant/environment.ts genes.bloom) a plant stays plain, with no Styling. */
+const POOR_BLOOM = 0.5;
 function GrowthScheduler() {
   useFrame(() => {
     const day = useGarden.getState().day;
@@ -167,7 +180,7 @@ function GrowthScheduler() {
     if (!late.length) return;
     late.sort((a, b) => b[0] - a[0]);
     const t0 = performance.now();
-    const budget = GROWTH_BUDGET;
+    const budget = catchUp.on ? Infinity : GROWTH_BUDGET;
     for (let i = 0; i < late.length && performance.now() - t0 < budget; i += 2) {
       flushSync(() => {
         for (const [, e] of late.slice(i, i + 2)) {
@@ -180,14 +193,13 @@ function GrowthScheduler() {
   return null;
 }
 /** The plant's driver (PlantDriver): the scheduler moves its day, and PlantView grows it without a re-render. */
-function useShownDay(p: GardenPlant, cycle: number, hold?: number): PlantDriver {
+function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
   // sown by hand just now: starts as a seed and grows in (the scheduler eases it to its age)
   const fresh = p.born !== undefined && Date.now() - p.born < GROW_IN * 1000;
   const driver = useMemo<PlantDriver>(() => ({ day: fresh ? 0 : Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useRef<Shown | null>(null);
   entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, born: fresh ? p.born : undefined, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
   entry.current.cycle = cycle;
-  entry.current.hold = hold;
   entry.current.sowDay = p.sowDay;
   useEffect(() => {
     const e = entry.current!;
@@ -199,23 +211,13 @@ function useShownDay(p: GardenPlant, cycle: number, hold?: number): PlantDriver 
 
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
-/** Parts with the leaves' drought curl (cached per parts and step, so plants of a kind share them). */
-const curled = new WeakMap<object, Map<number, unknown>>();
-function withCurl<T extends { leaves: { shape: { dryCurl?: number } } }>(parts: T, c: number): T {
-  if (!c) return parts;
-  let m = curled.get(parts);
-  if (!m) curled.set(parts, (m = new Map()));
-  let out = m.get(c) as T | undefined;
-  if (!out) m.set(c, (out = { ...parts, leaves: { ...parts.leaves, shape: { ...parts.leaves.shape, dryCurl: c } } }));
-  return out;
-}
-
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const ready = useBuildTurn();
-  const kind = upright(useGarden((s) => s.kinds[p.kind])); // leans only by sun and wind (care.ts)
+  const kind = useGarden((s) => s.kinds[p.kind]);
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);
+  const driver = useShownDay(p, info.cycle);
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   // Variation (Ecosystem design §6): its own genes, from its id; it flowers a little earlier or later.
   const genes = useMemo(() => genesOf(p.id), [p.id]);
@@ -223,8 +225,6 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const t = variedTiming(info.timing, genes);
     return p.cut === undefined ? t : { ...t, life: p.cut };
   }, [info.timing, p.cut, genes]);
-  // shown no older than fully dry (growth.ts: dry at 45 % into the decline, then it would dissolve)
-  const driver = useShownDay(p, info.cycle, timing.life + timing.decline * 0.44);
   // Wind: the sway follows the garden's wind and its direction (world space: animation.ts turns it into the plant's).
   // How strongly this kind responds (plant/response.ts: from its form, plus what the player set in Construct).
   const resp = useMemo(() => responseOf(kind), [kind]);
@@ -241,11 +241,9 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
-  // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
-  // every plant every quarter day (2026-12-11, lag)
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z) - (waterTakenMap(s).get(p.id) ?? 0)));
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)) - (waterTakenMap(s).get(p.id) ?? 0));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useGarden((s) => Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10); // steps of 0.1, as above
+  const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
@@ -254,65 +252,24 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const careKey = JSON.stringify(careStep(p.care) ?? null);
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
-  // Growth memory (gardenStore grewIn): the form grown so far follows the conditions it grew under; today's sun and
-  // water still open the flowers, lift or drop the leaves and turn the heads. Steps of 10, so it redraws seldom.
-  const grewKey = useGarden((s) => {
-    const m = s.grewIn[p.id];
-    const r = (v: number | undefined) => Math.round((v ?? 0) * 20) / 20; // grown form in steps of 0.05
-    return m ? `${Math.round(m.sun / 10) * 10}|${Math.round(m.water / 10) * 10}|${Math.round(m.wx / 10) * 10}|${Math.round(m.wz / 10) * 10}|${r(m.h)}|${r(m.v)}|${r(m.l)}|${r(m.t)}` : "";
-  });
-  const stillGrowing = useGarden((s) => s.day - p.sowDay < info.timing.germinate + info.timing.vegetative + info.timing.bud);
-  const look = useMemo(() => {
-    const today = lookOf(here, p.rot, { sun: localSun, water: localWater }, resp);
-    let base = today;
-    if (grewKey) {
-      const [sun, water, wx, wz, h, v, l, t] = grewKey.split("|").map(Number);
-      const g = lookOf({ ...here, sun, water, wind: Math.hypot(wx, wz), windDir: (Math.atan2(wz, wx) * 180) / Math.PI }, p.rot, undefined, resp);
-      base = { ...today, flower: g.flower, lean: g.lean, leanDir: g.leanDir, toLight: g.toLight };
-      let now = careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot);
-      // Irreversible (2026-12-11): height, counts, leaf size and stem are the grown form (gardenStore grewIn, which
-      // takes in conditions, crowding, soil and care as it grows). While it still grows a gain shows at once (a dab
-      // of water while paused); a loss never does: nothing grown shrinks back.
-      const keep = (cur: number, grown: number) => (stillGrowing ? Math.max(grown, cur) : grown);
-      if (h) now = { ...now, height: keep(now.height, h), vigor: keep(now.vigor, v), leaf: keep(now.leaf, l), thick: keep(now.thick, t) };
-      return bloomLook(variedLook(now, genes), bloom);
-    }
-    return bloomLook(variedLook(careLook(nutrientLook(crowdLook(base, crowd), nutr), care, p.rot), genes), bloom);
-  }, [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care, grewKey, stillGrowing]);
+  const look = useMemo(() => bloomLook(variedLook(careLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), care, p.rot), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care]);
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
-  // Survival & Damage (P0.3): a damaged plant still looks hurt while it recovers (its damage as wilt), in steps of 0.1
-  const stress = useGarden((s) => {
-    const dmg = s.damage[p.id] ?? 0;
-    const v = Math.max(s.stress[p.id] ?? 0, dmg >= 0.05 ? WILT_FROM + 0.6 * dmg : 0);
-    return v < WILT_FROM ? 0 : Math.round(v * 10) / 10;
-  });
-  // leaves blown off, in steps of 0.1 so it redraws seldom
-  const stripped = Math.round((p.stripped ?? 0) * 10) / 10;
-  const shaped = useMemo(() => ({ ...stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), broken: p.broken, stripped }), [look, p.pruned, stress, p.broken, stripped]);
-  // Its Construct look comes from how it is kept (owner, 2026-12-11: "去掉变身部分 — sun, water and feed decide
-  // whether it opens as it was constructed"): no change by life stage any more. Each of sun, water and feed in 0 – 1
-  // (the garden's value plus what is painted where it stands, less neighbours' shade and roots, plus brush care):
-  // ordinary conditions (50) are enough; less, or soaked ground, holds it back. The weakest of the three decides, and
-  // it comes out part by part, flower first (bloomStyle SUN_ORDER): half kept = styled flowers on a plain plant.
-  // A dead plant is plain. Steps of 0.1.
-  const dead = useGarden((s) => s.day - p.sowDay >= timing.life);
-  const sunK = useMemo(() => {
-    if (dead) return 0;
-    const c01 = (v: number) => Math.max(0, Math.min(1, v));
-    const w = env.water + localWater;
-    const sunOk = c01((env.sun + localSun) / 50 + (care?.sun ?? 0));
-    const waterOk = c01(w / 50 + (care?.water ?? 0) - Math.max(0, w - 90) / 30);
-    const feedOk = c01(nutr / 50);
-    return Math.round(Math.min(sunOk, waterOk, feedOk) * 10) / 10;
-  }, [dead, env.sun, env.water, localSun, localWater, care, nutr]);
-  const share = 1;
+  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
+  const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
+  // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
+  // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
+  // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
+  // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
+  // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
+  const share = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
+  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER):
+  // the Sun brush's care counts most, then sun painted where it stands and the garden's Sun above 50. Steps of 0.1.
+  const sunK = useGarden((s) => (!s.styleSun ? undefined
+    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + Math.max(0, localSun) / 60 + Math.max(0, s.env.sun - 50) / 80)) * 10) / 10));
   const styled = `${share}|${sunK ?? "-"}`;
-  // Drought curl (2026-12-11): how dry it stands, from the look's leaf droop (water, crowding, Drier care), in
-  // steps of 0.5 so plants of a kind share a few leaf materials.
-  const dry = Math.round(Math.max(0, Math.min(1, (shaped.leafDroop - 8) / 20)) * 2) / 2;
-  const parts = useMemo(() => withCurl(gardenParts(styledParts(kind.parts, share, sunK)), dry), [kind.parts, share, sunK, dry]);
+  const parts = useMemo(() => gardenParts(styledParts(kind.parts, share, sunK)), [kind.parts, share, sunK]);
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,
@@ -351,7 +308,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const l = leaving.current;
     if (!l) return;
     if (l.t0 < 0) l.t0 = state.clock.elapsedTime;
-    const t = Math.min(1, (state.clock.elapsedTime - l.t0) / FADE_S);
+    // Let it grow taking keyframes (catchUp): no one watches the coat spread, so it is done at once
+    const t = catchUp.on ? 1 : Math.min(1, (state.clock.elapsedTime - l.t0) / FADE_S);
     const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     const comingIn = fades[String(styled)];
     // both measure the front against the same height, so they meet exactly
@@ -502,8 +460,7 @@ function BatchRunner({ batcher }: { batcher: GardenBatcher }) {
 
 function Plants() {
   // Only the plants standing on the current day (the Time slider can move the day back and forth).
-  // and the dead left standing dry until Clean (2026-12-11)
-  const plants = useGarden(useShallow((s) => s.plants.filter((p) => (p.sowDay > s.day && p.cleared === undefined) || isAlive(s, p, s.day) || isDryRemains(s, p, s.day))));
+  const plants = useGarden(useShallow((s) => s.plants.filter((p) => isAlive(s, p, s.day))));
   const batcher = useMemo(() => new GardenBatcher(), []);
   return (
     <BatchContext.Provider value={batcher}>
@@ -633,9 +590,7 @@ function Bed() {
       if (pl) {
         plan.current = null;
         redrawPlan((n) => n + 1);
-        const n = useGarden.getState().plantPoints(planRows(pl));
-        // keep its outline: where this was planted (Plot, shown on the ground and on the Planting map)
-        if (n > 0) useGarden.getState().addPlot(pl.how, planOutline(pl), n);
+        useGarden.getState().plantPoints(planRows(pl));
       }
     };
     window.addEventListener("pointerup", up);
@@ -725,7 +680,6 @@ function Bed() {
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
-      <PlotOutlines />
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
@@ -741,35 +695,6 @@ function planRows(pl: { how: "area" | "rows"; pts: Pt[] }): Pt[][] {
   const gap = spacingOf(g.seed) * (g.brush.space ?? 1.2);
   if (pl.how === "rows") return pl.pts.length < 2 ? [] : rowPoints(pl.pts[0], pl.pts[1], gap, gap);
   return [areaPoints(pl.pts, gap)];
-}
-/** The outline of an Area (the lasso) or Rows (the rectangle between the two corners). */
-function planOutline(plan: { how: "area" | "rows"; pts: Pt[] }): Pt[] {
-  if (plan.how === "rows" && plan.pts.length === 2) {
-    const [[ax, az], [bx, bz]] = plan.pts;
-    return [[ax, az], [bx, az], [bx, bz], [ax, bz]];
-  }
-  return plan.pts;
-}
-/** Planted areas and rows (gardenStore plots): a dashed outline and a faint fill on the ground, so the player sees
- *  where they have planted. Hidden with the Planting map's switch. */
-function PlotOutlines() {
-  const plots = useGarden((s) => s.plots);
-  const show = useGarden((s) => s.showPlots);
-  const objs = useMemo(() => plots.map((p) => {
-    const y = 0.012;
-    const lg = new THREE.BufferGeometry().setFromPoints([...p.outline, p.outline[0]].map(([x, z]) => new THREE.Vector3(x, y, z)));
-    const line = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: "#ffffff", dashSize: 0.12, gapSize: 0.08, depthTest: false, transparent: true, opacity: 0.85 }));
-    line.computeLineDistances();
-    line.renderOrder = 10;
-    const shape = new THREE.Shape(p.outline.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const fg = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, y - 0.002, 0);
-    const fill = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: GLOW_GREEN, transparent: true, opacity: 0.1, depthWrite: false }));
-    fill.renderOrder = 9;
-    return { id: p.id, line, fill };
-  }), [plots]);
-  useEffect(() => () => { for (const o of objs) { o.line.geometry.dispose(); (o.line.material as THREE.Material).dispose(); o.fill.geometry.dispose(); (o.fill.material as THREE.Material).dispose(); } }, [objs]);
-  if (!show) return null;
-  return <>{objs.map((o) => <group key={o.id}><primitive object={o.fill} /><primitive object={o.line} /></group>)}</>;
 }
 /** The outline being drawn (lasso or rectangle) and a dot where each plant will go. */
 function PlanPreview({ plan }: { plan: { how: "area" | "rows"; pts: Pt[] } }) {

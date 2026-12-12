@@ -9,7 +9,6 @@ import "./motion";
 import { usePlay } from "./playStore";
 import { ConstructRow, FlowerEditor } from "./Construct";
 import { Botanical } from "./Botanical";
-import { Gallery } from "./Gallery";
 
 function Title() {
   return (
@@ -198,7 +197,6 @@ export default function PlayApp() {
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}
-      {screen === "gallery" && <Gallery />}
       {screen !== "title" && <Help />}
       {screen !== "title" && screen !== "edit" && <LookSwitch />}
       {screen !== "title" && screen !== "edit" && <LabLinks className="pl-labs pl-labs-float" />}

@@ -6,12 +6,12 @@
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
+import { TickTimeline } from "./Construct";
 import GardenView from "../garden/GardenView";
-import { growUntil, healthOf, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
-import { emptyField, sampleField, windAt } from "../garden/envField";
-import { GROUND_HALF } from "../garden/gardenStore";
+import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, lapsePace, MAX_PLANTS, MAX_PRUNES, lifeSpan, needsInfo, timelineEnd, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
 import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
@@ -23,12 +23,11 @@ import { PROP_TYPES } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
-import { enterGarden, newGarden, RoundBar, usePhase, useToolsAway } from "./Rounds";
+import { GrowBar, useGrowing } from "./GrowRun";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
-/** Grow plays at Normal (Rounds SPEEDS) when the garden opens: garden days per second. */
-const GROW_SPEED = 3;
+const REAL_SPEED = 1 / 86_400; // garden days per second = real time
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -46,109 +45,23 @@ function Clock() {
   );
 }
 
-// ── Two maps, top right (owner, 2026-12-11: "global control 改为两个 map，一个是 water 那些 global control 的 map，
-// 一个是 plant 的规划 map"). Both are the bed seen from above (x right, z down, ±GROUND_HALF). Environment: the
-// sun, water or wind where it stands (global + painted), and the global sliders when opened. Planting: the plants
-// as dots in their flower color and the outlines of every Area / Rows planting, with the ground outlines' switch.
-type EnvLayer = "water" | "sun" | "wind";
-const MAP_PX = 64; // canvas cells across (drawn at the tile's size by CSS)
-const toWorld = (i: number) => ((i + 0.5) / MAP_PX * 2 - 1) * GROUND_HALF;
-const toMap = (v: number, size: number) => ((v / GROUND_HALF + 1) / 2) * size;
-function useMapCanvas(draw: (c: CanvasRenderingContext2D, size: number) => void, deps: unknown[]) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current?.getContext("2d");
-    if (c) draw(c, MAP_PX);
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  return ref;
-}
-function EnvMapCanvas({ layer, className }: { layer: EnvLayer; className?: string }) {
-  const env = useGarden((s) => s.env);
-  const field = useGarden((s) => s.field);
-  const v = useGarden((s) => s.field.v);
-  const ref = useMapCanvas((c, n) => {
-    const img = c.createImageData(n, n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = toWorld(i), z = toWorld(j), o = (j * n + i) * 4;
-      if (layer === "wind") {
-        const w = Math.min(1, windAt(env, field, x, z).wind / 100);
-        img.data.set([225 - 90 * w, 232 - 60 * w, 238 - 20 * w, 255], o);
-      } else {
-        const k = Math.max(0, Math.min(1, ((layer === "sun" ? env.sun + sampleField(field.sun, x, z) : env.water + sampleField(field.water, x, z))) / 100));
-        img.data.set(layer === "sun" ? [250 - 10 * k, 246 - 60 * k, 236 - 190 * k, 255] : [238 - 200 * k, 242 - 120 * k, 236 - 20 * k, 255], o);
-      }
-    }
-    c.putImageData(img, 0, 0);
-    if (layer === "wind") {
-      // arrows every 16 cells, pointing downwind
-      c.strokeStyle = "rgba(40,60,80,.8)"; c.lineWidth = 1.5;
-      for (let j = 8; j < n; j += 16) for (let i = 8; i < n; i += 16) {
-        const w = windAt(env, field, toWorld(i), toWorld(j)), a = (w.windDir * Math.PI) / 180, l = 3 + 4 * Math.min(1, w.wind / 100);
-        c.beginPath(); c.moveTo(i - Math.cos(a) * l, j - Math.sin(a) * l); c.lineTo(i + Math.cos(a) * l, j + Math.sin(a) * l); c.stroke();
-      }
-    }
-  }, [layer, env, v]);
-  return <canvas ref={ref} width={MAP_PX} height={MAP_PX} className={className ?? "pl-map-canvas"} />;
-}
-function PlotMapCanvas({ className }: { className?: string }) {
-  const plots = useGarden((s) => s.plots);
-  const kinds = useGarden((s) => s.kinds);
-  // the living plants: redrawn when the plant list changes or a day passes (selectors stay cheap: they run every frame)
-  const plants = useGarden((s) => s.plants);
-  const day = useGarden((s) => Math.floor(s.day));
-  const ref = useMapCanvas((c, n) => {
-    const g = useGarden.getState();
-    c.clearRect(0, 0, n, n);
-    c.fillStyle = "#e9e4d8"; c.fillRect(0, 0, n, n);
-    for (const p of plots) {
-      c.beginPath();
-      p.outline.forEach(([x, z], k) => (k ? c.lineTo(toMap(x, n), toMap(z, n)) : c.moveTo(toMap(x, n), toMap(z, n))));
-      c.closePath();
-      c.fillStyle = "rgba(43,200,94,.18)"; c.fill();
-      c.setLineDash([3, 2]); c.strokeStyle = "rgba(30,120,60,.9)"; c.lineWidth = 1; c.stroke(); c.setLineDash([]);
-    }
-    for (const p of plants) {
-      if (!isAlive(g, p, day)) continue;
-      c.fillStyle = kinds[p.kind]?.parts.petals.color.ramp?.[0] ?? "#5a8a3a";
-      c.beginPath(); c.arc(toMap(p.x, n), toMap(p.z, n), 1.6, 0, Math.PI * 2); c.fill();
-    }
-  }, [plots, kinds, plants, day]);
-  return <canvas ref={ref} width={MAP_PX} height={MAP_PX} className={className ?? "pl-map-canvas"} />;
-}
+/** Global Control: a tile like the editor's data tile (bars for sun / irrigation / wind); open = their sliders. */
 function Weather() {
-  const [open, setOpen] = useState<"env" | "plots" | null>(null);
-  // the global sliders are part of setting up the system: Plant and Tend (not while it grows)
-  const tending = usePhase() !== "grow";
-  const [layer, setLayer] = useState<EnvLayer>("water");
+  const [open, setOpen] = useState(false);
   const env = useGarden((s) => s.env);
   const setEnv = useGarden((s) => s.setEnv);
-  const plots = useGarden((s) => s.plots);
-  const showPlots = useGarden((s) => s.showPlots);
-  const removePlot = useGarden((s) => s.removePlot);
   return (
     <div className="pl-weather">
-      <div className="pl-maps">
-        <button type="button" className={open === "env" ? "ed-tile pl-map on" : "ed-tile pl-map"} disabled={!tending} onClick={() => setOpen(open === "env" ? null : "env")}
-          title="Environment map: sun, water and wind across the bed" aria-expanded={open === "env"}>
-          <EnvMapCanvas layer={layer} />
-          <b>Environment</b>
-        </button>
-        <button type="button" className={open === "plots" ? "ed-tile pl-map on" : "ed-tile pl-map"} onClick={() => setOpen(open === "plots" ? null : "plots")}
-          title="Planting map: your plants and the areas and rows you planted" aria-expanded={open === "plots"}>
-          <PlotMapCanvas />
-          <b>Planting</b>
-        </button>
-      </div>
-      {plots.length > 0 && (
-        <button type="button" className="pl-pill pl-plots-toggle" onClick={() => useGarden.setState({ showPlots: !showPlots })}>
-          {showPlots ? "Hide planted areas" : "Show planted areas"}
-        </button>
-      )}
-      {open === "env" && tending && (
+      {/* Same tile as the editor's plant data tile: one bar per setting (sun, irrigation, wind) */}
+      <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
+        title="Global control: sun, irrigation, wind" aria-expanded={open}>
+        <b>Global</b>
+        {([["Sun", env.sun], ["Water", env.water], ["Wind", env.wind]] as const).map(([icon, v]) => (
+          <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
+        ))}
+      </button>
+      {open && (
         <div className="pl-float pl-editor">
-          <EnvMapCanvas layer={layer} className="pl-map-big" />
-          <Choice label="Map" value={layer} onChange={(v) => setLayer(v as EnvLayer)}
-            options={[{ value: "water", label: "Water" }, { value: "sun", label: "Sun" }, { value: "wind", label: "Wind" }]} />
           {/* 50 = the plants as designed; each control has its own Reset (owner, 2026-12-09) */}
           <div className="pl-env-row"><Slider label="☀ Sun" value={env.sun} min={0} max={100} step={1} onChange={(sun) => setEnv({ sun })} />
             <button type="button" className="pl-env-reset" onClick={() => setEnv({ sun: ENV_DEFAULT.sun, sunDir: ENV_DEFAULT.sunDir })}>Reset</button></div>
@@ -158,26 +71,6 @@ function Weather() {
           <div className="pl-env-row"><Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
             <button type="button" className="pl-env-reset" onClick={() => setEnv({ wind: ENV_DEFAULT.wind, windDir: ENV_DEFAULT.windDir })}>Reset</button></div>
           <Dial label="Wind direction" value={env.windDir} icon="➤" onChange={(windDir) => setEnv({ windDir })} />
-        </div>
-      )}
-      {open === "plots" && (
-        <div className="pl-float pl-editor">
-          <PlotMapCanvas className="pl-map-big" />
-          {plots.length === 0 ? <p>Plant by Area or Rows (Plant tool) and the patch shows here and on the ground.</p> : (
-            <>
-              <Choice label="Outlines on the ground" value={showPlots ? "on" : "off"} onChange={(v) => useGarden.setState({ showPlots: v === "on" })}
-                options={[{ value: "on", label: "Show" }, { value: "off", label: "Hide" }]} />
-              <ul className="pl-plot-list">
-                {plots.map((p) => (
-                  <li key={p.id}>
-                    <span>{p.how === "rows" ? "Rows" : "Area"} · {p.name} · {p.planted}</span>
-                    <button type="button" className="pl-env-reset" title="Remove this outline (the plants stay)" onClick={() => removePlot(p.id)}>Remove</button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="pl-env-reset" onClick={() => useGarden.setState({ plots: [] })}>Remove all outlines</button>
-            </>
-          )}
         </div>
       )}
     </div>
@@ -433,9 +326,8 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], plots: [], stress: {}, damage: {}, steady: {}, grewIn: {}, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
-    newGarden(); // a new garden starts with Plant
   };
   return (
     <button type="button" className={asking ? "pl-clear-all asking" : "pl-clear-all"} disabled={!count} onClick={click}
@@ -574,12 +466,7 @@ function PlantHealth({ p }: { p: GardenPlant }) {
   const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
   const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
   const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
-  // P0.3: Healthy → Stressed → Damaged → Dead, or Recovering
-  const health = useGarden((s) => healthOf(s, p, s.day));
-  const damage = useGarden((s) => Math.round((s.damage[p.id] ?? 0) * 10) * 10);
-  const state = health === "Dead" ? `Dead${p.died ? ` (${p.died.toLowerCase()})` : ""}` : dying ? "Fading with age"
-    : health === "Damaged" ? `Damaged ${damage}%` : health === "Recovering" ? `Recovering · ${damage}% damage left`
-    : health === "Stressed" ? "Stressed" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
+  const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
   const steady = useGarden((s) => (s.steady[p.id] ?? 0) >= 0.5);
   const sharing = useGarden((s) => (waterTakenMap(s).get(p.id) ?? 0) >= 8);
   return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{sharing ? " · Sharing water with neighbours" : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
@@ -587,14 +474,18 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
+  const bloomOnly = useGarden((s) => s.bloomOnly);
+  const styleSun = useGarden((s) => s.styleSun);
   const canDie = useGarden((s) => s.canDie);
   return (
     <>
       <h2>Scene</h2>
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
-      <p>{canDie ? "Plants in bad conditions get stressed, then damaged; the longer and worse it is, the likelier they die, as their kind and their own hardiness allow. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
-      <p>A plant opens in its Construct look when it is kept well: enough sun, water and feed (50 or more, ground not soaked). Short of one, it stays plainer, its flowers keeping their look longest.</p>
+      <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
+      <Choice label="Styling shows" value={styleSun && bloomOnly ? "sun" : bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v !== "always", styleSun: v === "sun" })}
+        options={[{ value: "sun", label: "With sun" }, { value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
+      <p>{styleSun && bloomOnly ? "Plants start plain. Sun brings out their Styling, flower first, then leaves and stem: half sun gives styled flowers on a plain plant, full sun the whole look. Still by life stage." : bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>
       <RenderSwitch />
     </>
   );
@@ -745,7 +636,87 @@ function LightPanel() {
   );
 }
 
-type Side = "species" | "scene" | "light";
+/** Time 时间 (owner, 2026-12-09: "the user chooses when the timeline plays and adjusts its speed"; it took Filter's
+ *  place on the right): Play / Pause and how fast garden time runs while playing, from real time up to a month a
+ *  second. The timeline itself never starts by itself. */
+// Speed slider (owner, 2026-12-09: "make speed a slider"): log scale from real time to a month a second, so
+// each step of the slider multiplies the speed by the same amount. The far left snaps to exactly real time.
+const LOG_MIN = Math.log10(REAL_SPEED), LOG_MAX = Math.log10(30);
+const speedText = (v: number) => {
+  if (v <= REAL_SPEED * 1.001) return "Real time";
+  const perSec = [[30, "month"], [7, "week"], [1, "day"], [1 / 24, "hour"], [1 / 1440, "min"]] as const;
+  for (const [d, unit] of perSec) if (v >= d * 0.999) return `${+(v / d).toFixed(v / d < 10 ? 1 : 0)} ${unit}/s`;
+  return `${+(v * 86_400).toFixed(1)} s/s`;
+};
+/** Time-lapse 一生 (owner, 2026-12-09): back to the first sowing, then the plants' whole lives in LAPSE_SECONDS;
+ *  it stops at the end and the speed goes back to what it was. Pause, a speed change or moving the timeline ends it.
+ *  Paced so the living time takes 90 % of it and the dying goes by quickly (gardenStore lapsePace). */
+const LAPSE_SECONDS = 30;
+const lapse = { from: 0, to: 0, speed: 0, on: false, pace: [] as number[] };
+function TimeLapse() {
+  const day = useGarden((s) => s.day);
+  const playing = useGarden((s) => s.playing);
+  const [on, setOn] = useState(lapse.on);
+  useEffect(() => {
+    if (!lapse.on) return;
+    const end = () => { lapse.on = false; setOn(false); };
+    if (day >= lapse.to) { useGarden.setState({ playing: false, speed: lapse.speed }); end(); }
+    else if (!playing) { useGarden.setState({ speed: lapse.speed }); end(); }
+    else {
+      const i = Math.min(lapse.pace.length - 1, Math.max(0, Math.floor(((day - lapse.from) / (lapse.to - lapse.from)) * lapse.pace.length)));
+      const v = lapse.pace[i];
+      if (v && Math.abs(v - useGarden.getState().speed) > 1e-9) useGarden.setState({ speed: v });
+    }
+  }, [day, playing]);
+  const start = () => {
+    const g = useGarden.getState();
+    const span = lifeSpan(g);
+    if (!span) return;
+    if (!lapse.on) lapse.speed = g.speed;
+    lapse.from = span.from;
+    lapse.to = span.to;
+    lapse.pace = lapsePace(g, span, LAPSE_SECONDS).map((v) => Math.max(REAL_SPEED, v));
+    lapse.on = true;
+    setOn(true);
+    g.setDay(span.from);
+    useGarden.setState({ speed: lapse.pace[0], playing: true });
+  };
+  const has = useGarden((s) => s.plants.length > 0);
+  return (
+    <button type="button" className={on ? "pl-lapse on" : "pl-lapse"} disabled={!has} onClick={start}
+      title={`Play the plants' whole lives, from the first sowing, in ${LAPSE_SECONDS} s`}>
+      {on ? `Time-lapse · ${Math.max(0, Math.round(lapse.to - day))} days to go` : "▶ Time-lapse: their whole life"}
+    </button>
+  );
+}
+
+function TimePanel() {
+  const playing = useGarden((s) => s.playing);
+  const speed = useGarden((s) => s.speed);
+  const { setPlaying, setSpeed } = useGarden.getState();
+  const pos = Math.min(LOG_MAX, Math.max(LOG_MIN, Math.log10(speed)));
+  return (
+    <div className="pl-editor">
+      <h2>Time</h2>
+      <TimeLapse />
+      <Choice label="Timeline" value={playing ? "play" : "pause"} onChange={(v) => setPlaying(v === "play")}
+        options={[{ value: "pause", label: "❚❚ Pause" }, { value: "play", label: "▶ Play" }]} />
+      <Slider label="Speed" value={pos} min={LOG_MIN} max={LOG_MAX} step={(LOG_MAX - LOG_MIN) / 200}
+        format={(p) => speedText(10 ** p)} onChange={(p) => { lapse.on = false; setSpeed(p <= LOG_MIN + 1e-6 ? REAL_SPEED : 10 ** p); }} />
+    </div>
+  );
+}
+
+type Side = "species" | "scene" | "light" | "time";
+
+/** Bottom timeline: the garden's days; drag or scroll to skip ahead or go back. It stays where it is put: no
+ *  playing on by itself (owner, 2026-12-09). */
+function GardenTimeline() {
+  const day = useGarden((s) => s.day);
+  const end = useGarden((s) => timelineEnd(s, 120));
+  const { setDay } = useGarden.getState();
+  return <TickTimeline value={day} max={end} step={0.25} label={`Day ${Math.floor(day)}`} onChange={setDay} />;
+}
 
 export function Botanical() {
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
@@ -756,13 +727,13 @@ export function Botanical() {
   const vineTab = useGarden((s) => vineTabOn && (s.props.length > 0 || s.vines.length > 0));
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
-  // The garden opens paused at its day; Grow plays it at Normal (was real time, left from the old timeline, which
-  // made Grow crawl, 2026-12-11). The Digital Garden's own speed comes back on leaving.
+  // The timeline doesn't start playing by itself (owner, 2026-12-09): the garden opens paused at its day. Its speed
+  // is real time, for whenever it does play; the Digital Garden's own speed comes back on leaving.
   useEffect(() => {
     startGardenSave();
     const g = useGarden.getState();
     const before = g.speed;
-    g.setSpeed(GROW_SPEED);
+    g.setSpeed(REAL_SPEED);
     g.setPlaying(false);
     return () => { useGarden.getState().setSpeed(before); useGarden.getState().setPlaying(false); };
   }, []);
@@ -776,16 +747,13 @@ export function Botanical() {
     { id: "species" as const, label: "Species" },
     { id: "scene" as const, label: "Scene" },
     { id: "light" as const, label: "Light" },
+    { id: "time" as const, label: "Time" },
   ], []);
   // White background, day light at any hour (owner, 2026-12-09): the real-time sun and dark night are off for now
   // (GardenView realSun), so the panels stay light too.
   const dark = false;
-  // Garden flow (Rounds.tsx): Plant shows the sowing tools, Tend every tool, Grow none
-  const growing = useToolsAway();
-  const phase = usePhase();
-  const tools = (phase === "plant" ? ["plant", "prop", "select", "sun", "water", "nutr", "wind"] : ["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop"]) as Tool[];
-  useEffect(() => { enterGarden(); }, []);
-  useEffect(() => { if (tool && !tools.includes(tool)) setTool(null); }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
+  const growing = useGrowing();
   return (
     <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
@@ -796,12 +764,12 @@ export function Botanical() {
         <Clock />
         <Weather />
         <nav className="pl-tools">
-          {tools.map((t) => (
+          {(["plant", "thin", "prune", "select", "clean", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
-          {phase === "tend" && <ClearAllButton />}
+          <ClearAllButton />
         </nav>
         <nav className="pl-tools right">
           {sides.map((s) => (
@@ -816,6 +784,7 @@ export function Botanical() {
               {side === "species" && <SpeciesPanel />}
               {side === "light" && <LightPanel />}
               {side === "scene" && <ScenePanel />}
+              {side === "time" && <TimePanel />}
             </div>
           )}
           {tool === "select" && <Inspector />}
@@ -823,16 +792,17 @@ export function Botanical() {
           {(tool === "clean" || (tool === "plant" && !vineTab)) && <BrushPanel sow={tool === "plant"} />}
           {tool === "thin" && <ThinPanel />}
           {tool === "prune" && <PrunePanel />}
+          {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />
-        <RoundBar onGrow={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
+        <GrowBar onStart={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
-        <button type="button" className="pl-pill gallery" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
-        <Tip id="garden" text="Plant: sow your flowers and set up their sun, water, soil and wind. Grow: nature takes over, weather and all, up to full bloom. Tend: clear, thin, prune, care or sow more, or leave it be. Then grow to the next bloom." />
+        <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then pick a span and Let it grow, and see the picture it makes." />
       </div>
+      <GardenTimeline />
     </div>
   );
 }

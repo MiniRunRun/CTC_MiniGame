@@ -2,12 +2,12 @@
 // they have already seen. Flowers and tips are kept in localStorage on this browser. See docs/GARDEN_UX.md §8.
 import { create } from "zustand";
 import type { PlantSpec } from "../plant/spec";
-import { BIG_PLANTS, CLASSES } from "../plant/taxonomy";
+import { CLASSES } from "../plant/taxonomy";
 import { usePlant } from "../state/store";
 import { withResponse } from "../plant/response";
 import STARTERS from "./starters.json";
 
-export type Screen = "title" | "construct" | "edit" | "garden" | "gallery";
+export type Screen = "title" | "construct" | "edit" | "garden";
 
 export interface Flower {
   id: string;
@@ -36,19 +36,16 @@ const scatter = (f: Flower): Flower => ({ ...f, spec: { ...withResponse(f.spec),
 
 /** First visit: the owner's default flowers (starters.json, set from the Builder's "My presets"), so the
  *  Construct row isn't empty. If that file is empty, one example per family: asteraceae, orchidaceae, liliaceae. */
-/** The big plants (palm, banana, bird of paradise, cycad, tree fern, agave; plant/taxonomy.ts) come with the
- *  defaults too (owner, 2026-12-11: "add some large presets to the defaults, like palm trees"). */
-const DEFAULTS = [...(STARTERS as { name: string; spec: PlantSpec }[]), ...BIG_PLANTS.filter((b) => !(STARTERS as { name: string }[]).some((f) => f.name === b.name))];
 function starters(): Flower[] {
-  const own = DEFAULTS.map((f, i) => ({ id: newId() + "s" + i, name: f.name, spec: clean(f.spec) }));
-  if ((STARTERS as unknown[]).length) return own;
-  return [...["asteraceae", "orchidaceae", "liliaceae"].flatMap((id) => {
+  const own = (STARTERS as { name: string; spec: PlantSpec }[]).map((f, i) => ({ id: newId() + "s" + i, name: f.name, spec: clean(f.spec) }));
+  if (own.length) return own;
+  return ["asteraceae", "orchidaceae", "liliaceae"].flatMap((id) => {
     const c = CLASSES.find((x) => x.id === id);
     return c ? [{ id: newId() + id, name: c.en.replace(/ family$/i, ""), spec: clean(c.preset) }] : [];
-  }), ...own];
+  });
 }
 
-const STARTER_NAMES = DEFAULTS.map((f) => f.name);
+const STARTER_NAMES = (STARTERS as { name: string }[]).map((f) => f.name);
 
 /** Owner, 2026-12-09 ("I set default flowers but they're not there"): when the owner's defaults change, a returning
  *  player gets the new ones added to their row too, not only first-time visitors. Each default is given once (by

@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Reverted the garden to before today's afternoon session (cacf868)
+- Owner: "go back to how it was before today's conversation with you". All code (src/) and GAME_DESIGN.md are as at
+  cacf868 (12-11 01:27, "Big plants finished"): Let it grow, the Global panel, Fill, Time, seedlings when sown,
+  Styling by life stage and sun. The 26 commits after it (0e21fc6 … 3dca0e5) stay in the history to bring back
+  piece by piece; docs/TODAY_CHANGES_2026-12-11.md (not committed) compares the two. The decisions below this one,
+  down to 2026-12-11 16:53, describe work that is now undone.
+
 ## 2026-12-11 — Grow stops at full bloom; the first Grow is gentle; slower speeds
 - Owner: the healthy bloom was too hard to see: Fast was 30 days a second, pressures (weather, thirst, dark,
   competition, damage, age) were too prominent, and nothing paused at the complete form. The first Grow should give

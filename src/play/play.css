@@ -1000,10 +1000,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-grow { position: absolute; left: 50%; bottom: var(--above-bar); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: var(--edge, 4px); background: var(--surface); border-radius: 999px; white-space: nowrap; }
 .pl-grow button { height: 32px; padding: 0 14px; border-radius: 999px; background: none; font: inherit; cursor: pointer; }
 .pl-grow button:hover { background: var(--picked); }
+.pl-grow-spans { display: flex; gap: 2px; }
+.pl-grow-spans button.on { background: var(--picked); }
 .pl-grow .pl-grow-go { background: #000; color: #fff; font-weight: 600; }
 .pl-grow .pl-grow-go:hover { background: #222; }
 .pl-grow .pl-grow-go:disabled { opacity: 0.35; cursor: default; }
 .pl-grow-note { padding: 0 10px; font-variant-numeric: tabular-nums; }
+.pl-grow-meter { width: 120px; height: 4px; border-radius: 2px; background: var(--picked); overflow: hidden; }
+.pl-grow-meter i { display: block; height: 100%; background: #000; transition: width .3s ease-in-out; }
 /* Let it grow keyframes over the garden view (GrowRun Frames): same size as the canvas, so they line up exactly */
 .pl-frames { position: absolute; inset: 0; pointer-events: none; }
 .pl-frames img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
@@ -1013,63 +1017,3 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-reveal { pointer-events: auto; margin-left: 8px; padding: 2px 9px; border: 1px solid var(--line, rgba(0,0,0,.18)); border-radius: 999px;
   background: var(--surface, #fff); color: inherit; font: inherit; font-size: 0.92em; cursor: pointer; transition: background .25s cubic-bezier(.45,0,.55,1); }
 .pl-reveal:hover { background: rgba(0,0,0,.06); }
-
-/* Construct Whole: what care decides in the garden (2026-12-11) */
-.pl-app .pl-reach { margin: 6px 0 0; font-size: var(--fs); line-height: 1.4; color: var(--ink-3); }
-
-/* Construct Traits (2026-12-11): read-only environment response */
-.pl-app .ed-traits { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 0; font-size: var(--fs); }
-.pl-app .ed-traits dt { color: var(--ink-3); }
-.pl-app .ed-traits dd { margin: 0; }
-
-/* Two maps, top right (2026-12-11): Environment and Planting, the bed from above */
-.pl-maps { display: flex; gap: var(--m, 8px); justify-content: flex-end; }
-.pl-map { display: grid; justify-items: center; gap: 4px; width: 96px; height: auto; padding: 8px; border: 0; cursor: pointer; font: inherit; color: var(--ink); }
-.pl-map b { font-size: var(--fs); font-weight: 500; }
-.pl-map.on { background: var(--picked); }
-.pl-map-canvas { width: 72px; height: 72px; border-radius: 6px; image-rendering: auto; display: block; }
-.pl-map-big { width: 100%; aspect-ratio: 1; border-radius: 8px; display: block; }
-.pl-weather .pl-plots-toggle { display: block; margin: 6px 0 0 auto; }
-.pl-weather .pl-float { top: auto; margin-top: 6px; position: relative; right: 0; width: 260px; margin-left: auto; }
-.pl-plot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs); }
-.pl-plot-list li { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-
-/* Turn-based ecosystem (2026-12-11, Rounds.tsx): Care / Grow / Observe in the bottom bar */
-.pl-modes { display: flex; gap: 2px; padding: 0 6px 0 4px; }
-.pl-modes i { font-style: normal; font-size: var(--fs); padding: 4px 8px; border-radius: 999px; opacity: .4; }
-.pl-modes i.on { opacity: 1; background: var(--picked); font-weight: 600; }
-.pl-weather-now { padding: 0 8px; }
-.pl-weather-now.event { font-weight: 600; }
-.pl-observe { flex-wrap: wrap; justify-content: center; white-space: normal; max-width: min(92vw, 980px); border-radius: 18px; }
-.pl-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.pl-stat b { font-variant-numeric: tabular-nums; margin-right: 3px; }
-.pl-stat.bad b { color: #b5402a; }
-.pl-stat.weather { opacity: .8; }
-.pl-screen.garden .pl-pill.gallery { position: absolute; right: var(--m); bottom: var(--above-bar); }
-/* Observe: the view can still be turned, the tools stay away */
-/* Gallery screen */
-.pl-screen.gallery { position: fixed; inset: 0; overflow: auto; background: var(--bg, #fff); padding: 48px 32px 96px; }
-.pl-gallery-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
-.pl-gallery-head h1 { margin: 0; font-size: 28px; font-weight: 600; }
-.pl-gallery-head span, .pl-gallery-empty { opacity: .6; }
-.pl-gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
-.pl-gallery-pic { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.pl-gallery-pic img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
-.pl-gallery-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--fs); }
-.pl-gallery-meta button { border: 0; background: none; font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
-.pl-gallery-meta button:hover { background: var(--picked); }
-.pl-gallery-big { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; border: 0; padding: 32px; background: rgba(255,255,255,.94); cursor: zoom-out; }
-.pl-gallery-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
-.pl-screen.gallery .pl-pill.back { position: fixed; }
-/* Observe: how the standing plants are (P0.3) */
-.pl-health-row { display: inline-flex; gap: 8px; }
-.pl-health-row i { font-style: normal; }
-.pl-health-row i::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: currentColor; }
-.pl-health-row .h-healthy::before { background: #3aa35c; }
-.pl-health-row .h-recovering::before { background: #8fc46a; }
-.pl-health-row .h-stressed::before { background: #e0a22a; }
-.pl-health-row .h-damaged::before { background: #b5402a; }
-/* What is changing the plants (Rounds useWhy), one line above the bar */
-.pl-grow-why { position: absolute; left: 50%; bottom: calc(var(--above-bar) + 46px); transform: translateX(-50%); z-index: 4; margin: 0; padding: 6px 14px; max-width: min(92vw, 900px); background: var(--surface); border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-grow button.on { background: var(--picked); }
-.pl-map:disabled { cursor: default; }

@@ -28,7 +28,7 @@ import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { setBloomHabit } from "./bloom";
 import { habitOf, type FlowerHabit } from "../plant/habit";
-import { dryPose, leafPoseOf, type LeafPose } from "../plant/leafPose";
+import { leafPoseOf, type LeafPose } from "../plant/leafPose";
 import { leafMaxHalf } from "../plant/leaf";
 import { setLeafPose } from "./leafPose";
 import { setLeafDamage } from "./leafDecay";
@@ -591,7 +591,7 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
   const gr = spec.growth;
   const { timing, classId } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
   const habit = useMemo(() => habitOf(gr.habit, classId), [gr.habit, classId]);
-  const leafPose = useMemo(() => dryPose(leafPoseOf(p.leaves.shape.pose, classId), p.leaves.shape.dryCurl ?? 0), [p.leaves.shape.pose, p.leaves.shape.dryCurl, classId]);
+  const leafPose = useMemo(() => leafPoseOf(p.leaves.shape.pose, classId), [p.leaves.shape.pose, classId]);
   // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
   const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
   // The plant on a day: layout, then assembly. Kept apart so a change that doesn't move anything (petal look, …)

@@ -2,9 +2,7 @@
 // Every section has working controls. Shape groups have a "Drawn 手绘" option that opens a drawing pad.
 import { AuraEditor } from "./AuraEditor";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { createContext, useContext, type ReactNode } from "react";
-/** True inside the player site's part forms (PartForm): settings that the garden sets by care are left out there. */
-const PlayerForm = createContext(false);
+import type { ReactNode } from "react";
 import { usePlant } from "../state/store";
 import { Choice, ColorPicker, More, RampEditor, Slider, cm, deg, mm, pct } from "./controls";
 import DrawPad from "./DrawPad";
@@ -180,7 +178,6 @@ function PartSection(props: PartSectionDef & { num: string }) {
 }
 
 function StemControls() {
-  const player = useContext(PlayerForm);
   const [s, set] = useLayer("stem", "shape");
   const mode = usePlant((st) => st.spec.architecture.mode);
   return (
@@ -195,25 +192,23 @@ function StemControls() {
           { value: "spiral", label: "Spiral 螺旋" },
         ]}
       />
-      {!player && s.shape !== "straight" && (
+      {s.shape !== "straight" && (
         <Slider label="Bend 弯曲度" value={s.bend} min={0} max={1} step={0.01} format={pct} onChange={(bend) => set({ bend })} />
       )}
       {/* ranges widened for the big plants (palm trunks, 2026-12-10): length 2 → 4 m, thickness 0.08 → 0.2 */}
-      {!player && <Slider label="Length 长度" value={s.length} min={0.1} max={4} step={0.01} format={cm} onChange={(length) => set({ length })} />}
-      {!player && <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.2} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />}
-      {/* Player site (2026-12-11): a plant leans toward the sun and downwind in the garden, it isn't designed to */}
-      {!player && <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />}
-      {!player && <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />}
+      <Slider label="Length 长度" value={s.length} min={0.1} max={4} step={0.01} format={cm} onChange={(length) => set({ length })} />
+      <Slider label="Thickness 粗细" value={s.thickness} min={0.003} max={0.2} step={0.001} format={mm} onChange={(thickness) => set({ thickness })} />
+      <Slider label="Lean 倾斜" value={s.lean} min={0} max={60} step={1} format={deg} onChange={(lean) => set({ lean })} />
+      <Slider label="Direction 生长方向" value={s.leanDirection} min={0} max={360} step={1} format={deg} onChange={(leanDirection) => set({ leanDirection })} />
       <ColorPicker label="Color 颜色" value={s.color} onChange={(color) => set({ color })} />
-      {!player && <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />}
-      {!player && mode !== "branched" && mode !== "tree" && mode !== "crown" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
+      <Slider label="Branching 分枝数量" value={s.branches} min={1} max={6} step={1} onChange={(branches) => set({ branches })} />
+      {mode !== "branched" && mode !== "tree" && mode !== "crown" && <p className="hint">Branching is used by the Branched Flower and Tree architectures (07).</p>}
       {mode === "crown" && <p className="hint">Crown: Branching = the number of flower / fruit bunches.</p>}
     </>
   );
 }
 
 function LeafControls() {
-  const player = useContext(PlayerForm); // Construct: sizes, counts and angles are grown in the garden
   const [l, set] = useLayer("leaves", "shape");
   const spec = usePlant((st) => st.spec);
   return (
@@ -238,8 +233,8 @@ function LeafControls() {
       {l.shape === "drawn" && (
         <DrawPad width={(v) => leafWidth("drawn", v, l.drawn)} color={l.color} onDraw={(drawn) => set({ drawn })} />
       )}
-      {!player && <Slider label="Number 叶片数量" value={l.count} min={0} max={60} step={1} onChange={(count) => set({ count })} />}
-      {!player && <Slider label="Size 大小" value={l.size} min={0.04} max={1.8} step={0.005} format={cm} onChange={(size) => set({ size })} />}
+      <Slider label="Number 叶片数量" value={l.count} min={0} max={60} step={1} onChange={(count) => set({ count })} />
+      <Slider label="Size 大小" value={l.size} min={0.04} max={1.8} step={0.005} format={cm} onChange={(size) => set({ size })} />
       <Choice
         label="Arrangement 排列"
         value={l.arrangement}
@@ -252,7 +247,7 @@ function LeafControls() {
           { value: "crown", label: "Crown 顶生叶冠" },
         ]}
       />
-      {!player && <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />}
+      <Slider label="Angle 生长角度" value={l.angle} min={15} max={90} step={1} format={deg} onChange={(angle) => set({ angle })} />
       <ColorPicker label="Color 颜色" value={l.color} onChange={(color) => set({ color })} />
       <LeafPoseControls spec={spec} setLeaves={set} />
       <Slider label="Eaten when dying 枯死时虫洞" value={l.damage ?? 0.7} min={0} max={1} step={0.05} format={pct} onChange={(damage) => set({ damage })} />
@@ -261,7 +256,6 @@ function LeafControls() {
 }
 
 function SepalControls() {
-  const player = useContext(PlayerForm); // Construct: sizes, counts and angles are grown in the garden
   const [sp, set] = useLayer("sepals", "shape");
   const petalColor = usePlant((st) => st.spec.parts.petals.shape.color);
   return (
@@ -295,7 +289,7 @@ function SepalControls() {
       {sp.budShape === "drawn" && (
         <DrawPad width={(v) => budWidth("drawn", v, sp.drawnBud)} color={petalColor} onDraw={(drawnBud) => set({ drawnBud })} />
       )}
-      {!player && <Slider label="Bud Count 花蕾数量" value={sp.budCount} min={0} max={8} step={1} onChange={(budCount) => set({ budCount })} />}
+      <Slider label="Bud Count 花蕾数量" value={sp.budCount} min={0} max={8} step={1} onChange={(budCount) => set({ budCount })} />
       <ColorPicker label="Color 颜色" value={sp.color} onChange={(color) => set({ color })} />
     </>
   );
@@ -374,7 +368,6 @@ export function ArchitectureControls() {
 }
 
 function PetalControls() {
-  const player = useContext(PlayerForm); // Construct: sizes, counts and angles are grown in the garden
   const [p, set] = useLayer("petals", "shape");
   return (
     <>
@@ -427,9 +420,9 @@ function PetalControls() {
       {p.layers > 1 && p.stack && (
         <Slider label="Layer Gap 层间距" value={p.layerGap} min={-0.15} max={0.15} step={0.005} format={cm} onChange={(layerGap) => set({ layerGap })} />
       )}
-      {!player && <Slider label="Size 大小" value={p.size} min={0.05} max={0.4} step={0.005} format={cm} onChange={(size) => set({ size })} />}
+      <Slider label="Size 大小" value={p.size} min={0.05} max={0.4} step={0.005} format={cm} onChange={(size) => set({ size })} />
       <Slider label="Curvature 弯曲程度" value={p.curvature} min={-1} max={1} step={0.01} format={pct} onChange={(curvature) => set({ curvature })} />
-      {!player && <Slider label="Spread 张开角度" value={p.spread} min={10} max={120} step={1} format={deg} onChange={(spread) => set({ spread })} />}
+      <Slider label="Spread 张开角度" value={p.spread} min={10} max={120} step={1} format={deg} onChange={(spread) => set({ spread })} />
       <ColorPicker label="Color 颜色" value={p.color} onChange={(color) => set({ color })} />
     </>
   );
@@ -790,10 +783,10 @@ export const PART_SECTIONS: PartSectionDef[] = [
 export function PartForm({ part }: { part: PartName }) {
   const Shape = PART_SECTIONS.find((x) => x.part === part)!.Shape;
   return (
-    <PlayerForm.Provider value={true}>
+    <>
       <Shape />
       <BuildControls part={part} />
-    </PlayerForm.Provider>
+    </>
   );
 }
 
