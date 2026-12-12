@@ -56,7 +56,34 @@ hidden.
 The 1-plant difference is within run-to-run noise (±1.5 ms). Gallery (about 105 FPS, 48 calls) and the editor
 (about 59 FPS) were not re-measured; they only gained the adaptive DPR.
 
+## Round 2 — near blades (same day)
+
+The "1.55M near-blade triangles" were not near blades: of the heaviest blade batches, none were at the near level.
+They were all at **mid**, where a heart leaf still had 580 of its 768 triangles, because mid detail was 0.45
+against the garden's own 0.5. Mid detail went down to 0.3 (`LOD_DETAIL`, Plant.tsx), so a heart leaf now has about
+230 triangles; at that distance mid and near look the same.
+
+| Full garden (DPR 1.5) | Before | After |
+|---|---|---|
+| Blade batch triangles | 2.39 M | 1.84 M |
+| All triangles (shadow pass included) | 4.93 M | 3.84 M |
+| Frame | 19.8 ms | 20.5 ms (no change; noise is about ±1 ms) |
+
+What actually bounds the frame on this Mac (Apple GPU), measured by hiding things:
+- Triangles barely matter: drawing all 688 mid slices at the near level (+2.5M triangles) changed render time by
+  less than 0.5 ms. The cut above helps weaker GPUs and the shadow pass, not this machine.
+- Plant batches (201 meshes) ≈ 8 ms; everything else ≈ 8 ms; an empty frame ≈ 2 ms; CPU submit ≈ 4 ms.
+- **Grass** (`Grass.tsx`, about 12 000 transparent, double-sided blades on a clearcoat physical material) ≈ 4.5 ms
+  on its own, almost all of it pixel cost (about 1.1 ms at a tiny resolution). A single pass would save about 0.9 ms
+  but makes the grass visibly paler (the back faces add depth); no clearcoat would save about 0.6 ms but loses its
+  gloss. Neither was done: both change the look.
+- The other heavy items: 194 stem meshes ≈ 2 ms, 5 ground planes ≈ 1.7 ms, 11 icosahedron props ≈ 1.1 ms.
+
 ## Not done (follow-ups)
+
+- Grass at less pixel cost with the same look (for example opaque blades with alpha-to-coverage, or fewer blades
+  far from the camera); it needs the owner to judge the look.
+- Merge the 194 stems into batches (one draw call each today).
 
 - Normal-map baking for fine wrinkles and veins: blades are already 200 or fewer triangles a copy in the garden, and
   the near-detail blades (1.55M triangles in 26 batches) are the next target.

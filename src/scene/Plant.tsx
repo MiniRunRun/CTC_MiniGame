@@ -244,8 +244,10 @@ const bufferSize = new THREE.Vector2();
 /** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
 const GROWING_DETAIL = 40;
 /** Blade mesh detail for plants farther from the camera (garden level of detail, gardenBatch.ts LOD_STEPS): mid
- *  (about a fifth of the triangles, the form still on), low (about a twentieth, flat) and far (a few rows). */
-const LOD_DETAIL = [0.45, 0.22, 0.12];
+ *  (the form still on), low (flat) and far (a few rows). The garden's own blade detail is already 0.5
+ *  (gardenParts.ts), so mid at 0.45 kept ~75 % of the triangles and most garden blades sit at mid: 0.3 keeps ~40 %
+ *  (perf audit 2026-12-12; a heart leaf 768 → 580 → ~230 triangles). */
+const LOD_DETAIL = [0.3, 0.22, 0.12];
 /** Other parts: share of the triangles the mid, low and far copies keep (plant/decimate.ts), and the mesh size
  *  below which a part isn't worth it. */
 const LOD_KEEP = [0.35, 0.08, 0.03];

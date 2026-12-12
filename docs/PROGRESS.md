@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Perf round 2: mid blade detail 0.45 → 0.3; grass found to be the real cost
+
+- The heavy blade batches were all at the mid level, which still had ~75 % of the near triangles. Mid detail is now
+  0.3 (Plant.tsx `LOD_DETAIL`): blade triangles 2.39 M → 1.84 M, all triangles 4.93 M → 3.84 M; looks the same.
+- Frame time did not change on this Mac (triangles are not its bottleneck). The grass costs ~4.5 ms in pixels; the
+  cheaper options (a single pass, no clearcoat) changed its look, so neither was done. See docs/PERF_AUDIT.md round 2.
+- Batch meshes keep `userData.batch` (their batch) for the dev probe.
+
 ## 2026-12-12 — Performance audit: shared materials, fewer re-renders, lighter shadows, adaptive DPR
 
 - The audit is in docs/PERF_AUDIT.md (method, findings, before/after table); the dev probe is src/dev/perfProbe.ts.

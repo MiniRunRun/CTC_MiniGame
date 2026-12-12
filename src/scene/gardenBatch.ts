@@ -92,6 +92,7 @@ class Batch {
     const mesh = new THREE.InstancedMesh(g, this.material, capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false; // copies are spread over the whole garden
+    mesh.userData.batch = this; // for the dev probe (src/dev/perfProbe.ts)
     mesh.customDepthMaterial = this.material.userData.dsDepth;
     // One material can be drawn by two batches (the garden's and the seed warm-up's), each with its own plant
     // texture: hand over this batch's right before it draws (also for the shadow pass).
