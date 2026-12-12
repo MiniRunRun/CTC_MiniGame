@@ -10,7 +10,7 @@ import { isShrub, topiaryOf } from "../garden/topiary";
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
-import { growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { gardenPalette, growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -20,7 +20,7 @@ import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
 import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
-import { defaultMat, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
+import { lookOf, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
@@ -74,13 +74,33 @@ const SHAPE_EFFECT: Record<ShapePick, string> = {
 
 /** What a material adds to a shape's effect on the plants round it (shapeEffects.ts). */
 const MAT_EFFECT: Record<ShapeMat, string> = {
-  matte: "Matte: shade and shelter only.",
-  chrome: "Chrome: throws sunlight onto its sunny side.",
-  glass: "Glass: lets light through, still blocks wind.",
+  plaster: "Plaster (limewash): chalky and matte; shade and shelter.",
   stone: "Stone: warm on its sunny side, moist at its foot.",
-  iridescent: "Iridescent: a look only, shade and shelter as matte.",
-  porous: "Porous: soaks up water and keeps the soil round it moist.",
+  bronze: "Bronze: satin warm metal; throws a little sun onto its sunny side.",
+  glaze: "Glaze: glossy ceramic in the echoed colour, darker where it pools.",
+  frosted: "Frosted glass: lets light through, still blocks wind.",
+  coral: "Coral: porous; soaks up water and keeps the soil round it moist.",
+  terrazzo: "Terrazzo: chips in the colours of your garden's flowers.",
 };
+
+/** Echo (2026-12-12): a shape takes its colour from one flower in the garden (muted by its material), so shapes
+ *  answer the flowers instead of adding colours of their own. A swatch per flower planted, most planted first. */
+function EchoRow({ value, onPick }: { value: string | null; onPick: (e: { tint: string; name: string } | null) => void }) {
+  const palette = useGarden(gardenPalette);
+  const names = useGarden((s) => s.kindMeta);
+  const list = palette ? palette.split(",").slice(0, 10).map((e) => { const [k, tint] = e.split("="); return { k, tint, name: names[k]?.name ?? k }; }) : [];
+  return (
+    <>
+      <p className="pl-note">Echo a flower{list.length ? "" : " (plant some first)"}</p>
+      <div className="pl-grass-colors">
+        <button type="button" className={value === null ? "on" : ""} title="None" onClick={() => onPick(null)} style={{ background: "#f3f0ea" }} />
+        {list.map((f) => (
+          <button key={f.k} type="button" title={f.name} className={value === f.name ? "on" : ""} style={{ background: f.tint }} onClick={() => onPick({ tint: f.tint, name: f.name })} />
+        ))}
+      </div>
+    </>
+  );
+}
 
 /** One material system for every shape (owner, 2026-12-12): the six looks, for new shapes or the picked one. */
 function MaterialRow({ value, onPick }: { value: ShapeMat; onPick: (m: ShapeMat) => void }) {
@@ -106,6 +126,7 @@ function PropPanel() {
   const editing = useGarden((s) => s.editing);
   const group = useGarden((s) => s.rockGroup);
   const propMat = useGarden((s) => s.propMat);
+  const propEcho = useGarden((s) => s.propEcho);
   const brush = useGarden((s) => s.brush);
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
@@ -185,8 +206,9 @@ function PropPanel() {
             : ROW_BUILD[type] ? `Click to place one, or hold and drag to build a row${type === "arch" ? " (a tunnel of arches)" : type === "pillar" ? " (a colonnade)" : ""}. Brush Plant over it to grow vines.`
             : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
           <p className="pl-note">{SHAPE_EFFECT[pick]}</p>
-          <MaterialRow value={propMat ?? defaultMat(type)} onPick={(m) => useGarden.setState({ propMat: m })} />
-          <p className="pl-note">{MAT_EFFECT[propMat ?? defaultMat(type)]}</p>
+          <MaterialRow value={lookOf(propMat ?? undefined, type)} onPick={(m) => useGarden.setState({ propMat: m })} />
+          <p className="pl-note">{MAT_EFFECT[lookOf(propMat ?? undefined, type)]}</p>
+          {lookOf(propMat ?? undefined, type) !== "terrazzo" && <EchoRow value={propEcho?.name ?? null} onPick={(e) => useGarden.setState({ propEcho: e })} />}
           {type === "tube" ? (
             <>
               <Slider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />
@@ -204,7 +226,8 @@ function PropPanel() {
           <Slider label={sel.type === "tube" ? "Scale" : "Size"} value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => (sel.type === "tube" ? `${Math.round(v * 100)}%` : `${v.toFixed(2)} m`)} />
           {sel.type === "tube" && <Slider label="Thickness" value={sel.thick ?? 0.05} min={0.01} max={0.2} step={0.005} onChange={(t) => g.updateProp(sel.id, { thick: t })} format={(v) => `${Math.round(v * 200 * sel.size)} cm`} />}
           <Slider label="Height" value={sel.y} min={0} max={3} step={0.05} onChange={(y) => g.updateProp(sel.id, { y })} format={(v) => `${v.toFixed(2)} m`} />
-          <MaterialRow value={sel.mat ?? defaultMat(sel.type)} onPick={(mat) => g.updateProp(sel.id, { mat })} />
+          <MaterialRow value={lookOf(sel.mat, sel.type)} onPick={(mat) => g.updateProp(sel.id, { mat })} />
+          {lookOf(sel.mat, sel.type) !== "terrazzo" && <EchoRow value={sel.echo ?? null} onPick={(e) => g.updateProp(sel.id, { tint: e?.tint, echo: e?.name })} />}
           <Slider label="Turn" value={Math.round(((sel.rot * 180) / Math.PI + 360) % 360)} min={0} max={360} step={5} onChange={(d) => g.updateProp(sel.id, { rot: (d * Math.PI) / 180 })} format={(v) => `${v}°`} />
           <div className="pl-shape-row">
             <button type="button" onClick={() => g.removeProp(sel.id)}>Delete shape</button>

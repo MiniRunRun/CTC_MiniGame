@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
-import { useGarden, worldStroke, type GardenVine } from "./gardenStore";
+import { gardenPalette, useGarden, worldStroke, type GardenVine } from "./gardenStore";
 import { baseY, buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
@@ -15,7 +15,7 @@ import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
 import { sampleField, sunAt, waterAt, windAt } from "./envField";
 import { useGroundAt, useGroundKey } from "./terrain";
-import { defaultMat, shapeMaterial } from "./shapeMaterials";
+import { lookOf as shapeLookOf, shapeMaterial } from "./shapeMaterials";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -100,7 +100,9 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     return () => register(null, p.id);
   }, [p, register, gy]);
   const picked = useGarden((s) => s.selProp === p.id && s.brush.mode === "prop");
-  const look = p.mat ?? defaultMat(p.type); // shared material system (shapeMaterials.ts)
+  const look = shapeLookOf(p.mat, p.type); // shared material system (shapeMaterials.ts)
+  // Terrazzo gathers the garden's flower colours into its chips
+  const palette = useGarden((s) => (look === "terrazzo" ? gardenPalette(s) : ""));
   // hidden (Shapes off), except while the Shape tool is in hand, to place and edit them
   const hidden = useGarden((s) => s.hideShapes && s.brush.mode !== "prop");
   const down = (e: ThreeEvent<PointerEvent>) => {
@@ -111,7 +113,7 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
     else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.type === "rock" && !p.path, picked)} matrixAutoUpdate={false} castShadow={look !== "glass"} receiveShadow onPointerDown={down}
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.tint ?? null, p.type === "rock" && !p.path, picked, palette ? palette.split(",").map((e) => e.split("=")[1]) : [])} matrixAutoUpdate={false} castShadow={look !== "frosted"} receiveShadow onPointerDown={down}
     visible={!hidden} raycast={hidden ? () => null : THREE.Mesh.prototype.raycast} />;
 }
 

@@ -16,7 +16,7 @@ import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
 import { emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
-import type { ShapeMat } from "./shapeMaterials";
+import { echoOf, type ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -177,6 +177,8 @@ export interface GardenState {
   rockGroup: boolean;
   /** Shape → Material for new shapes (shapeMaterials.ts); null = each type's default. */
   propMat: ShapeMat | null;
+  /** Shape → Echo for new shapes: a garden flower's colour (hex) and name, or null. */
+  propEcho: { tint: string; name: string } | null;
   drawAt: (x: number, y: number, z: number) => void;
   endDraw: () => void;
   /** Editing (Shape and Vine tools): Edit picks an existing one instead of adding; the picked one. */
@@ -376,7 +378,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, size = s.propSize;
       const path = pts.flatMap(([x, z]) => [(x - cx) / size, 0, (z - cz) / size]);
       const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3));
-      return { props: [...s.props, { id, type: "wall" as const, x: cx, y: 0, z: cz, size, rot: 0, path, ...(s.propMat ? { mat: s.propMat } : {}) }] };
+      return { props: [...s.props, { id, type: "wall" as const, x: cx, y: 0, z: cz, size, rot: 0, path, ...(s.propMat ? { mat: s.propMat } : {}), ...(s.propEcho ? { tint: s.propEcho.tint, echo: s.propEcho.name } : {}) }] };
     }),
   addProp: (x, y, z, turn) =>
     set((s) => {
@@ -387,16 +389,17 @@ export const useGarden = create<GardenState>((set, get) => ({
         // a group of three (2026-12-12; Japanese stone setting: a main stone and two smaller ones, never in a row or
         // evenly spaced): the main one where clicked, the others around it on an uneven triangle
         const a = Math.random() * Math.PI * 2, S = s.propSize;
-        const put = (k: number, d: number, ang: number, size: number) => ({ id: id + k, type: "rock" as const, x: x + Math.cos(ang) * d, y, z: z + Math.sin(ang) * d, size, rot: Math.random() * Math.PI * 2, seed: id + k, ...(s.propMat ? { mat: s.propMat } : {}) });
+        const put = (k: number, d: number, ang: number, size: number) => ({ id: id + k, type: "rock" as const, x: x + Math.cos(ang) * d, y, z: z + Math.sin(ang) * d, size, rot: Math.random() * Math.PI * 2, seed: id + k, ...(s.propMat ? { mat: s.propMat } : {}), ...(s.propEcho ? { tint: s.propEcho.tint, echo: s.propEcho.name } : {}) });
         return { props: [...s.props, put(0, 0, 0, S), put(1, S * 0.75, a, S * 0.62), put(2, S * 0.62, a + 2.1 + Math.random() * 0.6, S * 0.42)] };
       }
-      return { props: [...s.props, { id, type: s.propType, x, y, z, size: s.propSize, rot, ...(s.propType === "rock" ? { seed: id } : {}), ...(s.propMat ? { mat: s.propMat } : {}) }] };
+      return { props: [...s.props, { id, type: s.propType, x, y, z, size: s.propSize, rot, ...(s.propType === "rock" ? { seed: id } : {}), ...(s.propMat ? { mat: s.propMat } : {}), ...(s.propEcho ? { tint: s.propEcho.tint, echo: s.propEcho.name } : {}) }] };
     }),
   drawing: null,
   tubeThick: 0.05,
   tubeRise: 0,
   rockGroup: false,
   propMat: null,
+  propEcho: null,
   drawAt: (x, y, z) =>
     set((s) => {
       const d = s.drawing;
@@ -1353,3 +1356,11 @@ useGarden.subscribe((s) => {
   syncShapeFx(s);
 });
 syncShapeFx(useGarden.getState());
+
+/** The colours of the flowers in the garden (shapeMaterials echoOf), most planted first, as one string (stable for
+ *  selectors): Terrazzo's chips and the Echo choices. */
+export function gardenPalette(s: Pick<GardenState, "plants" | "kinds" | "kindMeta">): string {
+  const count = new Map<string, number>();
+  for (const p of s.plants) count.set(p.kind, (count.get(p.kind) ?? 0) + 1);
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => (s.kinds[k] ? `${k}=${echoOf(s.kinds[k] as never)}` : "")).filter(Boolean).join(",");
+}

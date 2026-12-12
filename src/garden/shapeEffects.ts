@@ -5,7 +5,7 @@
 // Water / Wind overlays all see it. Recomputed only when the shapes, the pebbles, the sun or the wind direction move.
 import { FIELD_N, shapeFx } from "./envField";
 import { wallLine, type GardenProp, type PropType } from "./props";
-import { defaultMat } from "./shapeMaterials";
+import { lookOf } from "./shapeMaterials";
 
 /** Sun (0 – 100 scale) lost in a solid shape's full shadow (a plant's own full shade is 55). */
 export const SHAPE_SHADE = 40;
@@ -14,7 +14,7 @@ const ROCK_WARM = 12;
 /** Water added right beside a rock (under-stone moisture), fading over a third of its size. */
 const ROCK_WET = 10;
 /** Materials (2026-12-12): sun a chrome shape throws onto its sunny side; water a porous one gives to the soil round it. */
-const CHROME_BOUNCE = 10, POROUS_WET = 14;
+const CHROME_BOUNCE = 7, POROUS_WET = 14;
 /** Water kept under a full bed of pebbles (and just beside it). */
 const PEBBLE_WET = 10;
 /** Wind taken away just behind a solid barrier; it comes back over 4 × the barrier's height downwind. */
@@ -72,7 +72,7 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
     const hw = (w * p.size) / 2, hd = (d * p.size) / 2, H = p.y + h * p.size;
     // half its width across the wind: the footprint's corners projected on the line across the wind
     const across = hw * Math.abs(-wz * c + wx * -s) + hd * Math.abs(-wz * s + wx * c);
-    return { p, look: p.mat ?? defaultMat(p.type), c, s, hw, hd, H, solid, across, reach: Math.max(hw, hd) + Math.max(H * 4, 0.6 * p.size) + 0.3 };
+    return { p, look: lookOf(p.mat, p.type), c, s, hw, hd, H, solid, across, reach: Math.max(hw, hd) + Math.max(H * 4, 0.6 * p.size) + 0.3 };
   });
   /** Distance from (x, z) to a shape's footprint (0 inside). */
   const footDist = (f: (typeof forms)[number], x: number, z: number) => {
@@ -99,17 +99,17 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
           const tt = (t / 4) * L, dd = footDist(f, x + sx * tt, z + sz * tt);
           if (dd < soft && dd < dist - 0.02) sh = Math.max(sh, (1 - dd / soft) * (1 - 0.35 * (t / 4)));
         }
-        // glass lets most of the light through (it still blocks the wind)
-        shade = Math.max(shade, sh * f.solid * (f.look === "glass" ? 0.2 : 1));
+        // frosted glass lets most of the light through (it still blocks the wind)
+        shade = Math.max(shade, sh * f.solid * (f.look === "frosted" ? 0.3 : 1));
         const r = Math.hypot(dx, dz) || 1, facing = clamp01((dx * sx + dz * sz) / r);
         if (f.look === "stone") {
           // stone (any shape in it): warm on the sunny side, moist all round at its foot
           warm = Math.max(warm, ROCK_WARM * clamp01(1 - dist / (0.5 * f.p.size)) * facing);
           wet = Math.max(wet, ROCK_WET * clamp01(1 - dist / (0.35 * f.p.size)));
-        } else if (f.look === "chrome") {
-          // a mirror throws the sun back onto the ground on its sunny side
+        } else if (f.look === "bronze" || f.look === "glaze") {
+          // a polished or glazed face throws some sun back onto the ground on its sunny side
           warm = Math.max(warm, CHROME_BOUNCE * clamp01(1 - dist / (0.6 * f.p.size)) * facing);
-        } else if (f.look === "porous") {
+        } else if (f.look === "coral") {
           // a porous body soaks up water and gives it back to the soil around it, a little further than stone
           wet = Math.max(wet, POROUS_WET * clamp01(1 - dist / (0.5 * f.p.size)));
         }

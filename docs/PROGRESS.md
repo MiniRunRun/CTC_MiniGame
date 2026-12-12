@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape materials step 1: real garden materials + Echo
+- Owner: the shape materials were boring; match the flowers' variety without clutter and without an "AI-made" look.
+  Research: the generic AI-render look is one uniform gloss and too-perfect detail; real garden materials each have
+  one real reference and take their character from the place (patina, moss, wabi-sabi).
+- garden/shapeMaterials.ts rewritten: Plaster (limewash, brush clouding), Stone (granite speckle, as before), Bronze
+  (satin warm metal, uneven), Glaze (glossy ceramic, darker where it pools at edges; celadon by default), Frosted
+  (sandblasted glass, tinted body), Coral (pumice pores), Terrazzo (cell-noise chips; a third take the garden's own
+  flower colours). Old saves map matte→plaster, chrome→bronze, glass→frosted, iridescent→glaze, porous→coral.
+- Echo: a shape can take its colour from a flower in the garden (gardenPalette: each kind's most saturated petal /
+  centre colour, most planted first); each material mutes it its own way. Shape panel: "Echo a flower" swatches for
+  new shapes (propEcho) and the picked shape (tint / echo saved on the prop).
+- Effects: frosted shades at 30 %, bronze and glaze bounce +7 sun onto their sunny side, coral keeps soil moist.
+- Checked in own tab: all 7 materials and echoes render distinct, Terrazzo chips show the planted flowers' colours,
+  Echo row lists None + the planted flowers; no console errors. Next (step 2): weathering by sun, water and time.
+
 ## 2026-12-12 — One material system for all shapes
 - Owner spec "02. Material": Matte, Chrome, Glass, Stone, Iridescent, Porous, shared by every shape.
   garden/shapeMaterials.ts: matte (rough dielectric), chrome (metalness 1, roughness 0.05, reflects the scene

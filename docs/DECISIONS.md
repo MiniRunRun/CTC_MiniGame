@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Shape colour comes from the garden's flowers, not a palette
+- Shape materials are real garden materials (one reference each), and their colour is echoed from flowers in the
+  garden rather than picked freely, so variety follows the flowers and never clutters. Replaces Matte / Chrome /
+  Glass / Iridescent / Porous (old saves mapped).
+
 ## 2026-12-12 — Shape material is separate from shape type
 - Any shape can wear any of the six materials; a material changes both the look and the shape's effect on care.
   Rocks default to Stone, the rest to Matte.

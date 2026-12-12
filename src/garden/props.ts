@@ -64,8 +64,11 @@ export interface GardenProp {
   thick?: number;
   /** Rock: its own shape (a seed), so no two rocks are alike. */
   seed?: number;
-  /** Its material (shapeMaterials.ts); none = the type's default (rock: stone, others: matte). */
-  mat?: ShapeMat;
+  /** Its material (shapeMaterials.ts; old saves may hold the first version's names); none = the type's default. */
+  mat?: ShapeMat | string;
+  /** Echo: the colour it takes from a flower in the garden (hex), and that flower's name. */
+  tint?: string;
+  echo?: string;
 }
 
 /** A steady random number from a seed. */
