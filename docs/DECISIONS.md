@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Each ground point is drawn by one material
+- After the mound glitch: overlapping surfaces at the same depth (an unlit look plus a transparent shadow catcher) are
+  avoided; the ground is split by height between the shadow-catching floor and the lit mound (heightMask).
+
 ## 2026-12-12 — Shape = garden elements in two groups (ground / built)
 - Owner chose the research-backed plan: Rock, Pebble, Mound (ground) and Wall, Pillar, Arch, Frame (built), done in
   three phases (panel, environment effects, Mound terrain). Fill dropped in favour of Topiary. Minimal pale look, no

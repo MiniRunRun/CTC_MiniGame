@@ -50,26 +50,40 @@ export function useGroundAt(x: number, z: number): number {
   return useGarden((s) => (s.field.height ? Math.round(sampleField(s.field.height, x, z) * 1000) / 1000 : 0));
 }
 
-/** Shading for mounds: white like the bed where flat, cooler grey on slopes turned from the sun, so the relief reads
- *  on the white garden; flat ground is not drawn (the bed shows through). */
-export function moundMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: new THREE.Vector3(0.5, 0.707, 0.5) } },
-    vertexShader: `
-      varying vec3 vN; varying float vY;
-      void main() { vN = normal; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `
-      uniform vec3 uSun; varying vec3 vN; varying float vY;
-      void main() {
-        if (vY < 0.003) discard;
-        vec3 n = normalize(vN);
-        float lit = clamp(dot(n, uSun) / uSun.y, 0.0, 1.0);
-        vec3 c = mix(vec3(0.66, 0.71, 0.80), vec3(1.0), pow(lit, 1.6));
-        c *= 1.0 - 0.22 * clamp((1.0 - n.y) * 3.0, 0.0, 1.0); // any slope a little grey, so the relief reads from the sunny side too
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-    toneMapped: false,
-  });
+/** Splits the one ground surface between two materials by height (2026-12-12, the "mound glitch"): a mound used to be
+ *  drawn twice at the same depth (its own shading plus the transparent shadow-catching floor over it), which
+ *  z-fought and showed shadow-acne stripes. Now the raised part (`keep: "raised"`) is a real lit, shadowed surface and
+ *  the floor (`keep: "flat"`) leaves it out, so every point is drawn once. */
+export function heightMask<T extends THREE.Material>(mat: T, keep: "raised" | "flat"): T {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vGroundY;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGroundY = (modelMatrix * vec4(transformed, 1.0)).y;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vGroundY;")
+      .replace("void main() {", `void main() {\n  if (vGroundY ${keep === "raised" ? "<" : ">="} ${RAISED.toFixed(4)}) discard;`);
+  };
+  mat.customProgramCacheKey = () => `heightMask-${keep}`;
+  return mat;
+}
+/** Ground at least this high (m) counts as raised. */
+const RAISED = 0.004;
+
+/** Mound material (research: a matte clay / plaster look reads form best on a white scene — high roughness, no
+ *  metalness, a faint cool tint so lit slopes stay near the bed's white and turned ones go soft grey). Lit and
+ *  shadowed like the rocks; only the raised part is drawn (heightMask). Its shadow pass uses the same mask, so the
+ *  flat part never shadows the floor. */
+export function moundMaterials(): { surface: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial } {
+  // a little self-light so ground lit like the flat bed comes out as white as the (unlit) bed; slopes turned from the
+  // sun still go grey. At its foot it fades into pure white, so there is no ring where the mound meets the bed.
+  const surface = heightMask(new THREE.MeshStandardMaterial({ color: "#f4f6fa", roughness: 0.95, metalness: 0, emissive: "#ffffff", emissiveIntensity: 0.14 }), "raised");
+  const mask = surface.onBeforeCompile;
+  surface.onBeforeCompile = (sh, r) => {
+    mask(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.rgb = mix(vec3(1.0), gl_FragColor.rgb, smoothstep(0.004, 0.06, vGroundY));");
+  };
+  const depth = heightMask(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), "raised");
+  return { surface, depth };
 }
 
 /** The mound's sides at the bed's edge (owner, 2026-12-12: "a hill should be closed at the sides"): a wall on each

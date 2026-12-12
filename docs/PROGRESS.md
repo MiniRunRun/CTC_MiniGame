@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-12 — Mound glitch fixed; stone and plaster materials
+- Owner (screenshot: hatched stripes on a mound under a rock): the mound was drawn twice at the same depth (its unlit
+  shading + the transparent shadow-catching floor), which z-fought and showed shadow acne on slopes.
+- terrain.ts `heightMask` splits the one ground surface by height: the floor's ShadowMaterial draws flat ground only;
+  the mound is a lit MeshStandardMaterial (matte, roughness 0.95, small white emissive so it is as white as the bed,
+  fading into pure white at its foot) that casts and receives shadows, with a masked depth material so its flat part
+  never shadows the floor. Garden key light normalBias 0.02 → 0.035.
+- Materials (research: matte stone / plaster, no metalness): rocks get per-facet stone whites (vertex colours, a warm or
+  cool cast per rock, lower faces darker), flat shaded, roughness 0.82; Wall / Pillar / Arch a smooth white plaster.
+- Checked in own tab at 45° and Low with rocks on and beside a mound: no stripes, no ring at the foot, no errors.
+
 ## 2026-12-12 — Mounds closed at the bed's edge
 - Owner (screenshot of a mound at the edge, open underneath): "a hill should be closed at the sides". terrain.ts
   `buildSkirt` makes a wall on each of the bed's four edges from y = 0 up to the ground there, the slab's side colour

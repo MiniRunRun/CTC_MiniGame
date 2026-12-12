@@ -83,6 +83,16 @@ function rockGeometry(seed: number): THREE.BufferGeometry {
   g = ico.toNonIndexed();
   ico.dispose();
   g.computeVertexNormals(); // faceted
+  // each facet a slightly different stone white, a few cooler or warmer, and the lower faces a touch darker (as soil
+  // and shade weather a real stone): reads as stone, not as a plastic solid (2026-12-12, materials)
+  const p2 = g.getAttribute("position") as THREE.BufferAttribute, col = new Float32Array(p2.count * 3);
+  const tint = rnd(seed + 9) - 0.5; // this rock's own cast: a little warm or a little cool
+  for (let f = 0; f < p2.count; f += 3) {
+    const low = Math.min(p2.getY(f), p2.getY(f + 1), p2.getY(f + 2)) < 0.05 ? 0.94 : 1;
+    const v = (0.86 + rnd(seed * 13 + f) * 0.12) * low;
+    for (let k = 0; k < 3; k++) col.set([v * (1 + tint * 0.04), v, v * (1 - tint * 0.04)], (f + k) * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.computeBoundingSphere();
   ROCKS.set(seed, g);
   return g;

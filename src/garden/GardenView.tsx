@@ -28,7 +28,7 @@ import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
-import { buildSkirt, moundMaterial, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
+import { buildSkirt, heightMask, moundMaterials, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
 import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
 import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
@@ -645,13 +645,8 @@ function BedSlab() {
 /** Mounds made visible (phase 3): shaded white relief, drawn only where the ground is raised. */
 function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
   const any = useGarden((s) => !!s.field.height && s.field.height.some((v) => v > 0));
-  const sunDir = useGarden((s) => s.env.sunDir);
-  const mat = useMemo(moundMaterial, []);
-  useEffect(() => () => mat.dispose(), [mat]);
-  useEffect(() => {
-    const a = (sunDir * Math.PI) / 180;
-    (mat.uniforms.uSun.value as THREE.Vector3).set(Math.cos(a) * 0.707, 0.707, Math.sin(a) * 0.707);
-  }, [mat, sunDir]);
+  const mats = useMemo(moundMaterials, []);
+  useEffect(() => () => { mats.surface.dispose(); mats.depth.dispose(); }, [mats]);
   // closed at the bed's edge: walls the colour of the slab's sides up to the mound (terrain.ts buildSkirt)
   const groundKey = useGroundKey();
   const skirt = useMemo(() => buildSkirt(useGarden.getState().field.height), [groundKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -659,7 +654,7 @@ function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
   if (!any) return null;
   return (
     <>
-      <mesh geometry={geo} material={mat} raycast={() => null} />
+      <mesh geometry={geo} material={mats.surface} customDepthMaterial={mats.depth} castShadow receiveShadow raycast={() => null} />
       {skirt && (
         <mesh geometry={skirt} raycast={() => null}>
           <meshBasicMaterial color="#dfe5ed" side={THREE.DoubleSide} toneMapped={false} />
@@ -672,6 +667,9 @@ function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
 function Bed() {
   const brush = useGarden((s) => s.brush);
   const groundGeo = useGroundGeometry();
+  // the floor catches shadows on flat ground only: a mound is its own lit, shadowed surface (terrain.ts heightMask)
+  const floorMat = useMemo(() => heightMask(new THREE.ShadowMaterial({ transparent: true }), "flat"), []);
+  useEffect(() => () => floorMat.dispose(), [floorMat]);
   const sun = SCENE_SUN;
   const cinema = useGarden((s) => s.light.mode === "cinema");
   const ring = useRef<THREE.Mesh>(null);
@@ -806,7 +804,7 @@ function Bed() {
       <MoundSurface geo={groundGeo} />
       {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
       <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
-        <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
+        <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
       {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
@@ -933,7 +931,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0004}
-            shadow-normalBias={0.02}
+            shadow-normalBias={0.035} // 0.02 → 0.035 (2026-12-12): sloped mounds showed acne stripes
             shadow-camera-left={-GROUND_RADIUS}
             shadow-camera-right={GROUND_RADIUS}
             shadow-camera-top={GROUND_RADIUS}
