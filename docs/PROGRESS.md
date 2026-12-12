@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 — Perf round 3: owner's system-level list checked against measurements
+
+- Grow at real pace: simulation 2.1 ms a frame; the stutter is React spikes (p95 114 ms) once per whole day, when
+  the neighbour maps change and some plants' looks are rebuilt in one frame. Most other suggestions turned out
+  already in place or not to apply; the verdict table is in docs/PERF_AUDIT.md round 3. No code changed.
+
 ## 2026-12-12 — Grass distance thinning tried and dropped
 
 - Fewer, wider grass blades far from the camera saved ~0.7 ms of the grass's ~3.4 ms but looked coarser, so it was

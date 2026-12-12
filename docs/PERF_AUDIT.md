@@ -88,6 +88,39 @@ visibly coarser (wider, sparser blades), so it was removed. The grass's cost is 
 double-sided, glossy). A real cut means a different look, which is the owner's call: a single pass, no clearcoat,
 fewer blades, or opaque blades.
 
+## Round 3 — owner's system-level list, checked (same day)
+
+Grow measured at its real pace (30 days in 150 frames, full garden): **ecology simulation 2.1 ms a frame**
+(p95 3.6), React 20.3 ms on average (median 5.8, **p95 114 ms**), render and growth 19.5 ms. The simulation is cheap,
+and fates are already settled when Grow starts (startGrowth); the stutter comes from React spikes once per whole
+day. Each whole day the neighbour maps (shade, water sharing, crowding; gardenStore `shadeMap`, `waterTakenMap`,
+`crowdMap`) are recomputed; as plants grow, some plants' rounded values change, and their looks are rebuilt, all in
+one frame. Spikes do not depend on vines or shapes (removing them changed nothing); 7 of 23 coincide with a seed
+coming up.
+
+| Suggestion | Verdict |
+|---|---|
+| Grow: precompute, then play | Fates are already precomputed; the simulation is 2 ms. The real cost is the daily look rebuilds → spread them over frames (next step). |
+| Ecology at 5–10 Hz | Not worth it: 2 ms a frame, and growth would step visibly. |
+| Freeze mature plants | Mostly done (driver fast path, memo views, holdFinal). |
+| Brushes only touch plants under them | Already so (gardenStore `careUnder`). |
+| Construct: low detail while dragging a slider | Not measured yet; plausible. |
+| Gallery as still images | Not needed: the row runs at ~105 FPS; tiles already use baked thumbnails (Thumbs.tsx). |
+| Pause hidden canvases | Already so: one screen is mounted at a time (PlayApp.tsx). |
+| Fixed seed, cached structure | Already so (genesOf(id), sharedGeos). |
+| Shared petal/leaf geometry, shader bending, batched stamens | Already so (sharedGeos, garden batches, unfold/pose/bloom in the shader). |
+| Buds reuse closed petals | No: the sculpted bud forms are the owner's own brief (2026-12-12). |
+| Stems by curvature | Low value here (triangles aren't the bottleneck); merging the 194 stem draw calls would be the better step. |
+| Grass as a far-off ground texture | Tried as distance thinning: looked coarser (round 2). |
+| Rocks sharing models | Small (11 props ≈ 1.1 ms). |
+| Roots kept as data only | Already so: roots are not drawn (layout.ts). |
+| Glass, iridescence | Not in the current garden (0 transmission, 0 iridescence materials). |
+| Bloom / post effects | None in the garden (Effects only in the Builder and Lab). |
+| One wind time | Already so (one garden clock, wind per plant in the batch row). |
+| Contact shadows | Different look; small parts already cast none. |
+| Noise baked to textures | Not measured; worth checking per look. |
+| Weather sim, particles, per-part post, per-plant lights | Not present. |
+
 ## Not done (follow-ups)
 
 - Merge the 194 stems into batches (one draw call each today).
