@@ -16,11 +16,19 @@
 import type { CenterSpec } from "./spec";
 import type { ClassId } from "./taxonomy";
 
-export type CenterBody = "none" | "disc" | "dome" | "cone" | "column" | "cup" | "tube" | "spadix";
-export type CenterArrangement = "ring" | "concentric" | "phyllotaxis" | "sphere" | "dome" | "helical" | "unilateral" | "clusters" | "pendant" | "fountain";
-export type FilamentPath = "straight" | "curved" | "recurved" | "hooked" | "drooping" | "twisted" | "coiled" | "wispy";
-export type CenterTip = "none" | "bead" | "oval" | "droplet" | "teardrop" | "capsule" | "needle" | "bilobed" | "bell" | "disc" | "bud";
+export type CenterBody = "none" | "disc" | "dome" | "cone" | "column" | "cup" | "tube" | "spadix" | "pod" | "funnel";
+export type CenterArrangement = "ring" | "concentric" | "phyllotaxis" | "sphere" | "dome" | "helical" | "unilateral" | "clusters" | "pendant" | "fountain" | "fan" | "eccentric" | "tiered";
+export type FilamentPath = "straight" | "curved" | "recurved" | "hooked" | "drooping" | "twisted" | "coiled" | "wispy" | "feathered" | "branched";
+export type CenterTip = "none" | "bead" | "oval" | "droplet" | "teardrop" | "capsule" | "needle" | "bilobed" | "bell" | "disc" | "bud" | "gourd" | "bladder" | "beaded" | "umbrella";
 export type PistilKind = "none" | "bead" | "lobed" | "plumose" | "split";
+/** Corona 副花冠: a ring of its own between the petals and the stamens (passionflower, daffodil, spider lily). */
+export type CoronaKind = "none" | "ring" | "crown" | "threads" | "cup";
+/** Ovary 子房 at the foot of the style. */
+export type OvaryKind = "none" | "round" | "swollen" | "lobed";
+/** Nectary 蜜腺 on the body. */
+export type NectaryKind = "none" | "bumps" | "pits" | "ring" | "grains";
+/** The tips' own surface, over the part's Styling (glass droplets on matte stalks). */
+export type TipLook = "same" | "glass" | "pearl" | "gloss" | "velvet" | "matte";
 
 export interface CenterForm {
   body: CenterBody;
@@ -55,6 +63,20 @@ export interface CenterForm {
   lobes: number;
   /** × the base length: a hair-thin thread hanging on from each tip (0 = none). */
   trail?: number;
+  /** 0 – 3 times each filament forks on its way out (branched: 2 when unset). */
+  branching?: number;
+  /** 2 – 5 branches at each fork (2 bifurcated, 3 trifurcated, 5 stellate). */
+  forks?: number;
+  /** Neighbouring tips joined by sagging threads (a net). */
+  web?: boolean;
+  corona?: CoronaKind;
+  ovary?: OvaryKind;
+  nectary?: NectaryKind;
+  /** 1 – 5 styles (separate stalks, each with its own stigma). */
+  styles?: number;
+  /** 0 – 1 how far the styles twist round each other. */
+  styleTwist?: number;
+  tipLook?: TipLook;
 }
 
 const C = (body: CenterBody, arrangement: CenterArrangement, filament: FilamentPath, tip: CenterTip, o: Partial<CenterForm> = {}): CenterForm => ({
@@ -63,10 +85,14 @@ const C = (body: CenterBody, arrangement: CenterArrangement, filament: FilamentP
 });
 
 /** The four choices, in the order the Construct will offer them. */
-export const CENTER_BODIES: CenterBody[] = ["none", "disc", "dome", "cone", "column", "cup", "tube", "spadix"];
-export const CENTER_ARRANGEMENTS: CenterArrangement[] = ["ring", "concentric", "phyllotaxis", "sphere", "dome", "helical", "unilateral", "clusters", "pendant", "fountain"];
-export const FILAMENT_PATHS: FilamentPath[] = ["straight", "curved", "recurved", "hooked", "drooping", "twisted", "coiled", "wispy"];
-export const CENTER_TIPS: CenterTip[] = ["none", "bead", "oval", "droplet", "teardrop", "capsule", "needle", "bilobed", "bell", "disc", "bud"];
+export const CENTER_BODIES: CenterBody[] = ["none", "disc", "dome", "cone", "column", "cup", "tube", "spadix", "pod", "funnel"];
+export const CENTER_ARRANGEMENTS: CenterArrangement[] = ["ring", "concentric", "phyllotaxis", "sphere", "dome", "helical", "unilateral", "clusters", "pendant", "fountain", "fan", "eccentric", "tiered"];
+export const FILAMENT_PATHS: FilamentPath[] = ["straight", "curved", "recurved", "hooked", "drooping", "twisted", "coiled", "wispy", "feathered", "branched"];
+export const CENTER_TIPS: CenterTip[] = ["none", "bead", "oval", "droplet", "teardrop", "capsule", "needle", "bilobed", "bell", "disc", "bud", "gourd", "bladder", "beaded", "umbrella"];
+export const CORONAS: CoronaKind[] = ["none", "ring", "crown", "threads", "cup"];
+export const OVARIES: OvaryKind[] = ["none", "round", "swollen", "lobed"];
+export const NECTARIES: NectaryKind[] = ["none", "bumps", "pits", "ring", "grains"];
+export const TIP_LOOKS: TipLook[] = ["same", "glass", "pearl", "gloss", "velvet", "matte"];
 /** A form from the four choices, the rest at their defaults (or as given). */
 export const makeCenterForm = C;
 
@@ -74,10 +100,10 @@ export const makeCenterForm = C;
 const STAMENS: Partial<Record<ClassId, CenterForm>> = {
   // lily: six long filaments arching out of the flower, a swinging capsule anther across each tip, a longer style
   // with a three-lobed stigma
-  liliaceae: C("none", "ring", "curved", "capsule", { count: 6, length: 2.2, spread: 0.45, thickness: 1.3, tipSize: 2.2, tipAcross: true, curl: 0.55, irregular: 0.35, pistil: "lobed", pistilLength: 2.4, lobes: 3 }),
+  liliaceae: C("none", "ring", "curved", "capsule", { count: 6, length: 2.2, spread: 0.45, thickness: 1.3, tipSize: 2.2, tipAcross: true, curl: 0.55, irregular: 0.35, pistil: "lobed", pistilLength: 2.4, lobes: 3, ovary: "swollen" }),
   asparagaceae: C("none", "ring", "curved", "oval", { count: 6, length: 2, spread: 0.35, thickness: 1.1, tipSize: 1.6, tipAcross: true, curl: 0.3, pistil: "bead", pistilLength: 2.1 }),
   // rose: many short stamens in rings round a cushion of styles, curving in a little
-  rosaceae: C("disc", "concentric", "curved", "oval", { length: 0.9, spread: 0.55, thickness: 0.8, tipSize: 1.3, curl: 0.35, layers: 3, irregular: 0.45, pistil: "bead", pistilLength: 0.45 }),
+  rosaceae: C("disc", "concentric", "curved", "oval", { length: 0.9, spread: 0.55, thickness: 0.8, tipSize: 1.3, curl: 0.35, layers: 3, irregular: 0.45, pistil: "bead", pistilLength: 0.45, styles: 5, nectary: "ring" }),
   // tomato / potato: five big anthers leaning together in a cone round the style
   solanaceae: C("none", "ring", "straight", "capsule", { count: 5, length: 0.35, spread: 0.12, thickness: 1.6, tipSize: 3.6, curl: 0.1, irregular: 0.15, pistil: "bead", pistilLength: 1.25 }),
   // squash: stamens fused into one column with a wavy head
@@ -90,7 +116,7 @@ const STAMENS: Partial<Record<ClassId, CenterForm>> = {
   orchidaceae: C("none", "unilateral", "curved", "bud", { count: 1, length: 2.4, spread: 0.35, thickness: 4.5, tipSize: 2.6, curl: 0.45, irregular: 0, pistil: "none" }),
   // cactus: masses of stamens in rings, a style rising above them with a star-shaped stigma
   cactaceae: C("dome", "concentric", "curved", "bead", { length: 1, spread: 0.45, thickness: 0.7, tipSize: 1, curl: 0.35, layers: 4, irregular: 0.5, pistil: "lobed", pistilLength: 1.6, lobes: 7 }),
-  crassulaceae: C("none", "ring", "straight", "bead", { count: 10, length: 1, spread: 0.3, thickness: 0.9, tipSize: 1.3, pistil: "lobed", pistilLength: 0.9, lobes: 5 }),
+  crassulaceae: C("none", "ring", "straight", "bead", { count: 10, length: 1, spread: 0.3, thickness: 0.9, tipSize: 1.3, pistil: "bead", pistilLength: 0.9, styles: 5, ovary: "lobed", lobes: 5 }),
   // grasses: anthers dangling on long thin filaments, feathery stigmas
   poaceae: C("none", "ring", "drooping", "capsule", { count: 3, length: 2.2, spread: 0.6, thickness: 0.5, tipSize: 2, curl: 0.8, irregular: 0.5, pistil: "plumose", pistilLength: 1.3 }),
   // banana / bird of paradise: long stamens, slightly curving

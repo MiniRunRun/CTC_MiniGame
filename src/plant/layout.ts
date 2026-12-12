@@ -24,6 +24,9 @@ export interface Placement {
   openness: number;
   /** Growing State: 0 fresh → 1 dry and brown (scene draws it as a per-copy color change). */
   wither?: number;
+  /** Flowers only, garden: the plant's care (vigor, 0.45 – 1.6; 1 = as designed): how much of its center it brings
+   *  out (scene/centerGrow.ts). */
+  vigor?: number;
   /** Growing State, flowers only: petal size 1 → 0 as they wilt and drop. */
   petals?: number;
   /** Growing State, flowers only (scatter death): 0 → 1 as the petals blow away. */
@@ -247,6 +250,7 @@ function reshape(look: PlantLook, flowers: Placement[], buds: Placement[], leave
   for (const f of flowers) {
     f.scale *= look.flower;
     f.openness *= look.open;
+    f.vigor = look.vigor; // care: how much of its center it brings out (scene/centerGrow.ts)
     const w = look.face * (1 - (f.wither ?? 0));
     if (w > 0.001) {
       headDir.copy(UP).applyQuaternion(f.quaternion);

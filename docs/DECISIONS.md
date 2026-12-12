@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Center care and tips share existing per-copy slots
+
+- Care reaches the center packed over the head's openness in aBloom (open + 2 × vigor step), and each filament's seed
+  rides in aRoot.w: WebGL has 16 vertex attributes and some Stylings already use nearly all, so new center data must
+  not add slots.
+
 ## 2026-12-12 — Each flower brings out its own share of the center
 
 - The center as designed is the most a flower can show: each flower's seed decides how many filaments come out and

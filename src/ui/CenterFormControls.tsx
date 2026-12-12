@@ -6,8 +6,9 @@ import { Choice, More, Slider } from "./controls";
 import { shapesOf, type CenterSpec, type PlantSpec } from "../plant/spec";
 import { classify, CLASS_BY_ID } from "../plant/taxonomy";
 import {
-  CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, FILAMENT_PATHS, centerFormOf,
-  type CenterArrangement, type CenterBody, type CenterForm, type CenterTip, type FilamentPath, type PistilKind,
+  CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, CORONAS, FILAMENT_PATHS, NECTARIES, OVARIES, TIP_LOOKS, centerFormOf,
+  type CenterArrangement, type CenterBody, type CenterForm, type CenterTip, type CoronaKind, type FilamentPath, type NectaryKind,
+  type OvaryKind, type PistilKind, type TipLook,
 } from "../plant/centerForm";
 
 const ZH: Record<string, string> = {
@@ -22,6 +23,12 @@ const ZH: Record<string, string> = {
   bead: "小球", oval: "椭圆", droplet: "水滴", teardrop: "泪滴", capsule: "胶囊", needle: "针", bilobed: "双瓣", bell: "钟", bud: "花苞",
   // pistil
   lobed: "裂片", plumose: "羽毛", split: "分叉",
+  // new bodies / arrangements / filaments / tips
+  pod: "莲蓬", funnel: "漏斗", fan: "扇形", eccentric: "偏心", tiered: "层叠", feathered: "羽状", branched: "分叉",
+  gourd: "葫芦", bladder: "囊泡", beaded: "串珠", umbrella: "菌伞",
+  // corona / ovary / nectary / tip look
+  crown: "冠状", threads: "丝状", round: "球形", swollen: "膨大", bumps: "凸起", pits: "凹陷", grains: "颗粒",
+  same: "同上", glass: "玻璃", pearl: "珍珠", gloss: "光泽", velvet: "丝绒", matte: "哑光",
 };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const opts = <T extends string>(list: readonly T[], zhOverride: Partial<Record<T, string>> = {}) =>
@@ -37,7 +44,9 @@ export default function CenterFormControls({ spec, setCenter }: { spec: PlantSpe
   const cls = CLASS_BY_ID[classId];
   const count = f.count ?? Math.round(c.density);
   const set = (patch: Partial<CenterForm>) => setCenter({ form: { ...f, count, ...patch } });
-  const advancedNote = edited && (f.thickness !== 1 || f.tipSize !== 1 || f.twist !== 0 || (f.trail ?? 0) > 0) ? "changed 已调整" : undefined;
+  const branching = f.branching ?? (f.filament === "branched" ? 2 : 0);
+  const advancedNote = edited && (f.thickness !== 1 || f.tipSize !== 1 || f.twist !== 0 || (f.trail ?? 0) > 0 || branching > 0 || f.web) ? "changed 已调整" : undefined;
+  const layersNote = [f.corona, f.ovary, f.nectary].some((v) => v && v !== "none") || (f.styles ?? 1) > 1 || (f.tipLook ?? "same") !== "same" ? "on 已开启" : undefined;
   return (
     <details className="category" open>
       <summary>
@@ -71,14 +80,30 @@ export default function CenterFormControls({ spec, setCenter }: { spec: PlantSpe
           <Slider label="Irregular 不规则" value={f.irregular} min={0} max={1} step={0.01} format={f2} onChange={(irregular) => set({ irregular })} />
           <Slider label="Layers 层数" value={f.layers} min={1} max={6} step={1} onChange={(layers) => set({ layers })} />
           <Slider label="Trail 拖尾" value={f.trail ?? 0} min={0} max={4} step={0.05} format={f2} onChange={(trail) => set({ trail })} />
+          <Slider label="Branching 分叉" value={branching} min={0} max={3} step={1} onChange={(v) => set({ branching: v })} />
+          {branching > 0 && <Slider label="Forks 每次分几支" value={f.forks ?? 2} min={2} max={5} step={1} onChange={(forks) => set({ forks })} />}
+          <Choice<"off" | "on">
+            label="Web 连网"
+            value={f.web ? "on" : "off"}
+            options={[{ value: "off", label: "Off 无" }, { value: "on", label: "Joined 相连" }]}
+            onChange={(v) => set({ web: v === "on" })}
+          />
+        </More>
+        <More id="center-layers" label="Layers 结构层" note={layersNote}>
+          <Choice<CoronaKind> label="Corona 副花冠" value={f.corona ?? "none"} options={opts(CORONAS, { ring: "环形", cup: "杯状" })} onChange={(corona) => set({ corona })} />
+          <Choice<OvaryKind> label="Ovary 子房" value={f.ovary ?? "none"} options={opts(OVARIES, { lobed: "分瓣" })} onChange={(ovary) => set({ ovary })} />
+          <Choice<NectaryKind> label="Nectary 蜜腺" value={f.nectary ?? "none"} options={opts(NECTARIES, { ring: "环状" })} onChange={(nectary) => set({ nectary })} />
+          <Choice<TipLook> label="Tip look 末端材质" value={f.tipLook ?? "same"} options={opts(TIP_LOOKS)} onChange={(tipLook) => set({ tipLook })} />
         </More>
         <Choice<PistilKind> label="Pistil 雌蕊" value={f.pistil} options={opts(PISTILS, { bead: "球头" })} onChange={(pistil) => set({ pistil })} />
         {f.pistil !== "none" && (
           <>
             <Slider label="Pistil length 雌蕊长度" value={f.pistilLength} min={0.2} max={4} step={0.05} format={f2} onChange={(pistilLength) => set({ pistilLength })} />
-            {(f.pistil === "lobed" || f.pistil === "split") && (
+            {(f.pistil === "lobed" || f.pistil === "split" || f.ovary === "lobed") && (
               <Slider label="Lobes 裂片" value={f.lobes} min={2} max={10} step={1} onChange={(lobes) => set({ lobes })} />
             )}
+            <Slider label="Styles 花柱数" value={f.styles ?? 1} min={1} max={5} step={1} onChange={(styles) => set({ styles })} />
+            <Slider label="Style twist 花柱扭转" value={f.styleTwist ?? 0} min={0} max={1} step={0.01} format={f2} onChange={(styleTwist) => set({ styleTwist })} />
           </>
         )}
       </div>

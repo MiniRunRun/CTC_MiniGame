@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-12 — Flower centers: the rest of the research list
+
+- Filaments: **feathered** (fine hairs both sides) and **branched** (crooked between forks); any filament can fork
+  (`branching` 0–3, `forks` 2–5: bifurcated, trifurcated, dendritic, coral, stellate, antler) and tips can be
+  joined into a **web** (reticulate).
+- Tips: **gourd**, **bladder**, **beaded** (beads strung along the filament), **umbrella**.
+- Bodies: **pod** (lotus: flat top with set-in seeds), **funnel**. Arrangements: **fan**, **eccentric**, **tiered**.
+- Layers: **corona** (ring, crown, threads, cup), **ovary** (round, swollen, lobed), **nectary** (bumps, pits, ring,
+  grains); 1–5 **styles**, twisting round each other (`styleTwist`).
+- Growth: tips **swell last** (each tip rides on its filament's end, from 12 % to full size once the filament is
+  nearly out; tips carry `aTip` = their anchor). **Care**: the garden's vigor is packed over the flower head's
+  openness (aBloom = open + 2·step); a poorly kept plant brings out fewer, shorter filaments, a well kept one more and
+  longer (on top of each flower's own share). Care-based Styling already decides which flowers wear the special look.
+- **Tip look** (same, glass, pearl, gloss, velvet, matte): the tips' own surface over the part's Styling.
+- Construct: More gets Branching / Forks / Web; new **Layers 结构层** fold (Corona, Ovary, Nectary, Tip look); Pistil
+  gets Styles and Style twist. Studio rows `?centers&row=branch` and `&row=layers`.
+- Fix found while checking: plants whose Styling already uses many vertex attributes hit WebGL's 16-slot limit once
+  tips got `aTip` ("Too many attributes"); the filament seed now rides in `aRoot.w` (no `aFil`), so the count is as
+  before. Checked in clay, Builder and garden: no errors.
+
 ## 2026-12-12 — Not every flower brings out its whole center
 
 - Owner: not every flower ends up showing its stamens; randomize how many come out and how far they grow.

@@ -228,7 +228,9 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     const petalOn = (i: number) => level >= 1 || (level > 0 && hash01(f.seed ?? 0, 130 + i) < level);
     flag = level > 0;
     // the center grows with the flower, and each flower's own seed says how much of it ever comes out (centerGrow.ts)
-    add("heads", m, f.position, w, 1, c, f.openness, copySeed(f.seed ?? fi * 7919 + 13, 90));
+    // packed: the openness, plus 2 × the care step (vigor / 0.2) when the garden set one
+    const careStep = f.vigor !== undefined ? Math.max(1, Math.min(9, Math.round(f.vigor / 0.2))) : 0;
+    add("heads", m, f.position, w, 1, c, Math.min(1, f.openness) * 0.999 + 2 * careStep, copySeed(f.seed ?? fi * 7919 + 13, 90));
     add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
     if (layout.growing) {
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,

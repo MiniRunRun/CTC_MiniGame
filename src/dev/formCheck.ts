@@ -17,7 +17,7 @@ import { applyLeafPose, setLeafPose } from "../scene/leafPose";
 import { applyUnfold } from "../scene/unfold";
 import { applyWither } from "../scene/wither";
 import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
-import { applyCenterGrow } from "../scene/centerGrow";
+import { applyCenterGrow, applyTipLook } from "../scene/centerGrow";
 import { buildCenter } from "../plant/center";
 import { CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, FILAMENT_PATHS, makeCenterForm, type CenterForm } from "../plant/centerForm";
 import type { CenterSpec } from "../plant/spec";
@@ -187,6 +187,19 @@ if (CENTERS_MODE) {
     { name: "arrangement", cells: CENTER_ARRANGEMENTS.map((a) => [a, { ...base, arrangement: a, body: a === "helical" ? "cone" : a === "fountain" ? "none" : "dome", count: a === "ring" || a === "unilateral" ? 8 : 60, layers: 3, filament: a === "pendant" ? "drooping" : a === "fountain" ? "recurved" : "curved", tip: a === "pendant" ? "teardrop" : "bead", tipSize: a === "pendant" ? 2.4 : 1 }]) },
     { name: "filament", cells: FILAMENT_PATHS.map((f) => [f, { ...base, filament: f, count: 10, curl: 0.7 }]) },
     { name: "tip", cells: CENTER_TIPS.map((t) => [t, { ...base, tip: t, count: 7, tipSize: 2.2, filament: "curved", curl: 0.4 }]) },
+    // forks, feathers, nets
+    { name: "branch", cells: ([
+      ["bifurcated", { branching: 1, forks: 2 }], ["trifurcated", { branching: 1, forks: 3 }], ["dendritic", { branching: 3, forks: 2 }],
+      ["coral", { branching: 2, forks: 2, thickness: 2.6, filament: "branched", irregular: 0.8 }], ["stellate", { branching: 1, forks: 5 }],
+      ["antler", { branching: 2, forks: 2, filament: "branched", irregular: 1 }], ["feathered", { filament: "feathered" }], ["web", { web: true, count: 12, spread: 0.8 }],
+    ] as [string, Partial<CenterForm>][]).map(([label, o]) => [label, { ...base, count: 8, tip: "bead", filament: "straight", spread: 0.6, ...o } as CenterForm]) },
+    // corona, ovary, nectary, styles
+    { name: "layers", cells: ([
+      ["corona ring", { corona: "ring" }], ["corona crown", { corona: "crown" }], ["corona threads", { corona: "threads" }], ["corona cup", { corona: "cup" }],
+      ["ovary swollen", { ovary: "swollen", pistil: "lobed" }], ["ovary lobed", { ovary: "lobed", lobes: 5, pistil: "bead", styles: 5 }],
+      ["nectary bumps", { nectary: "bumps" }], ["nectary ring", { nectary: "ring" }], ["nectary grains", { nectary: "grains" }],
+      ["styles 3 twist", { styles: 3, styleTwist: 0.7, pistil: "bead", pistilLength: 2 }],
+    ] as [string, Partial<CenterForm>][]).map(([label, o]) => [label, { ...base, count: 10, ...o } as CenterForm]) },
     // growth (centerGrow.ts): the flower's openness 0 → 1, then wilting; ?play runs it
     { name: "grow", cells: GROW.map(([label]) => [label, { ...base, arrangement: "concentric", count: 40, layers: 2, tip: "capsule", tipSize: 1.6, pistil: "lobed", lobes: 3 }]) },
     // each flower's own seed: how much of its center ever comes out (centerGrow.ts), all fully open
@@ -204,6 +217,7 @@ if (CENTERS_MODE) {
       for (const part of buildCenter(spec)) {
         const mat = clay();
         applyCenterGrow(mat);
+        if (part.geometry.userData.tipLook) applyTipLook(mat, part.geometry.userData.tipLook);
         centerMats.push(mat);
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
         applyCenterGrow(depth, 1, mat.userData.centerTime);
