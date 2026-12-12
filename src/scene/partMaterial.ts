@@ -26,7 +26,7 @@ import { applyDissolve } from "./dissolve";
 import { applyWear } from "./wear";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
 import type { LookUniforms } from "./look";
-import { makeMatcapTexture } from "./matcap";
+import { shareMatcapTexture } from "./matcap";
 import { geometryCenter, makeDreamMaterial } from "./dreamMaterial";
 import { makeGlitchMaterial } from "./glitchMaterial";
 import { makeHydraMaterial } from "./hydraMaterial";
@@ -191,7 +191,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   const imageOpt = image ? { texture: image, project: o.paint.mapping === "project" } : undefined;
 
   if (m.type === "pearl") {
-    const matcap = makeMatcapTexture(m.pearl);
+    const { texture: matcap, release } = shareMatcapTexture(m.pearl);
     const material = new THREE.MeshMatcapMaterial({
       matcap,
       side,
@@ -204,7 +204,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       material.color.set("#ffffff");
       applySurface(material, { image: imageOpt, size: o.size });
     }
-    return { material, halo: null, mix: null, disposables: image ? [material, matcap, image] : [material, matcap] };
+    return { material, halo: null, mix: null, disposables: image ? [material, release, image] : [material, release] };
   }
 
   if (m.type === "dream") {

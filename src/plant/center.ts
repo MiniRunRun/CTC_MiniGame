@@ -34,9 +34,8 @@ const smooth = (a: number, b: number, x: number) => {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tip shapes: lathe profiles along +Y from the filament's end (0) outward, in units of the tip size. [radius, y].
-function profile(tip: CenterTip): [number, number][] {
+function profile(tip: CenterTip, n = 10): [number, number][] {
   const out: [number, number][] = [];
-  const n = 10;
   const add = (len: number, r: (h: number) => number) => { for (let i = 0; i <= n; i++) out.push([Math.max(0, r(i / n)), (i / n) * len]); };
   switch (tip) {
     case "bead": add(2, (h) => Math.sqrt(1 - (2 * h - 1) ** 2)); break;
@@ -75,17 +74,24 @@ function profile(tip: CenterTip): [number, number][] {
   return out;
 }
 const TIPS = new Map<string, THREE.BufferGeometry>();
-function tipGeometry(tip: CenterTip, fine: boolean): THREE.BufferGeometry | null {
+/** A tip's mesh at a detail level: 0 coarsest (hundreds of tiny tips) – 3 finest (a few big ones). One tip is
+ *  copied onto every filament, so its triangle count is multiplied by hundreds and then by every flower: a daisy disc
+ *  of 364 florets went from 43 680 tip triangles to 11 648 at level 0 (2026-12-12, "it is laggy"). */
+function tipGeometry(tip: CenterTip, detail: number | boolean): THREE.BufferGeometry | null {
   if (tip === "none") return null;
-  const key = tip + (fine ? "+" : "");
+  const d = typeof detail === "boolean" ? (detail ? 3 : 1) : detail;
+  const key = tip + ":" + d;
   let g = TIPS.get(key);
   if (!g) {
-    const pts = profile(tip).map(([r, y]) => new THREE.Vector2(r, y));
-    g = new THREE.LatheGeometry(pts, fine ? 10 : 6);
+    const [rings, sides] = [[4, 4], [6, 5], [8, 7], [10, 10]][d];
+    const pts = profile(tip, rings).map(([r, y]) => new THREE.Vector2(r, y));
+    g = new THREE.LatheGeometry(pts, sides);
     TIPS.set(key, g);
   }
   return g;
 }
+/** Detail for a center with n filaments (more, smaller tips → coarser). */
+const tipDetail = (n: number) => (n <= 12 ? 3 : n <= 40 ? 2 : n <= 120 ? 1 : 0);
 const tipLength = (tip: CenterTip) => { const p = profile(tip); return p.length ? Math.max(...p.map((x) => x[1])) : 0; };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -292,7 +298,7 @@ export function buildCenter(spec: CenterSpec, classId?: ClassId): CenterPart[] {
   // ---- nectary: bumps, pits, a ring or grains on the body ------------------------------------------------------
   if (f.nectary && f.nectary !== "none") {
     const rN = f.body === "none" ? r * 0.3 : f.body === "cup" || f.body === "funnel" ? r * 0.4 : r * 0.6;
-    const bead = tipGeometry("bead", false)!;
+    const bead = tipGeometry("bead", 0)!;
     const m0 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
     const nk = Math.max(w, r * 0.025);
     if (f.nectary === "ring") {
@@ -443,9 +449,9 @@ export function buildCenter(spec: CenterSpec, classId?: ClassId): CenterPart[] {
   // ---- filaments ---------------------------------------------------------------------------------------------
   const segs = f.filament === "straight" ? 2 : f.filament === "coiled" ? 16 : 10;
   const sides = n > 200 ? 4 : n > 40 ? 5 : 7;
-  const tipG = tipGeometry(f.tip, n <= 60);
+  const tipG = tipGeometry(f.tip, tipDetail(n));
   const tipLen = tipLength(f.tip);
-  const bead = tipGeometry("bead", false)!;
+  const bead = tipGeometry("bead", Math.max(0, tipDetail(n) - 1))!;
   // forks: how often (fewer when there are many filaments, so the count of tubes stays sane) and how many ways
   const levels = Math.min(Math.max(0, Math.round(f.branching ?? (f.filament === "branched" ? 2 : 0))), n > 120 ? 1 : n > 40 ? 2 : 3);
   const forks = Math.max(2, Math.min(5, Math.round(f.forks ?? 2)));

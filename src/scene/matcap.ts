@@ -67,3 +67,23 @@ export function makeMatcapTexture(look: PearlSpec): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/** One texture per look, shared by every material wearing it (a garden had 253 identical 256² matcaps, ~66 MB of
+ *  GPU memory, 2026-12-12). `release` gives this user's share back; the last one frees it. */
+const SHARED = new Map<string, { tex: THREE.CanvasTexture; users: number }>();
+export function shareMatcapTexture(look: PearlSpec): { texture: THREE.CanvasTexture; release: { dispose: () => void } } {
+  const key = JSON.stringify(look);
+  let e = SHARED.get(key);
+  if (!e) { e = { tex: makeMatcapTexture(look), users: 0 }; SHARED.set(key, e); }
+  e.users++;
+  let done = false;
+  const entry = e;
+  return {
+    texture: e.tex,
+    release: { dispose: () => {
+      if (done) return;
+      done = true;
+      if (--entry.users <= 0) { entry.tex.dispose(); SHARED.delete(key); }
+    } },
+  };
+}

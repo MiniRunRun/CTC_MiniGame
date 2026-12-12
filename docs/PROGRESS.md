@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-12 — Garden memory and load: shared matcaps, lighter center tips, attribute fix
+
+- Owner: "it is laggy, reduce memory". Measured in the garden (renderer info + scene walk): 1051 textures, 253 of
+  them identical 256² Pearl matcaps (one per material, ~66 MB GPU + their canvases), 1568 draw calls, 8.9 M
+  triangles a frame, JS heap ~400 MB.
+- scene/matcap.ts `shareMatcapTexture`: one texture per look, reference-counted (released with the material).
+  Matcaps 253 → 2; textures 1051 → ~700.
+- plant/center.ts: tip meshes get a detail level from the filament count (4×4 … 10×10 lathe; more, smaller tips →
+  coarser): a daisy disc's tips 43 680 → 11 648 triangles; nectary grains at the lowest level.
+- Found while measuring: some plants' center **tips never drew** — with a busy Styling (PS1, Toon + Rust, Wear) their
+  program passed WebGL's 16 vertex attributes ("Too many attributes"). `aTip` is now declared only for the tips'
+  material (CG_TIP), and tip batches skip the per-copy tint. Failing programs 4 → 0, programs 110 → 96, draw calls
+  ~1300.
+- Still the biggest cost: blades (petals, leaves, sepals) ≈ 3.5 M triangles in ~700 batches.
+
 ## 2026-12-12 — Flower centers: the rest of the research list
 
 - Filaments: **feathered** (fine hairs both sides) and **branched** (crooked between forks); any filament can fork

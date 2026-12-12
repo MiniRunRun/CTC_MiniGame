@@ -216,11 +216,12 @@ if (CENTERS_MODE) {
       const [open, wilt] = row.name === "grow" ? GROW[k][1] : [1, 0];
       for (const part of buildCenter(spec)) {
         const mat = clay();
-        applyCenterGrow(mat);
+        const tip = part.geometry.hasAttribute("aTip");
+        applyCenterGrow(mat, 1, undefined, tip);
         if (part.geometry.userData.tipLook) applyTipLook(mat, part.geometry.userData.tipLook);
         centerMats.push(mat);
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-        applyCenterGrow(depth, 1, mat.userData.centerTime);
+        applyCenterGrow(depth, 1, mat.userData.centerTime, tip);
         const mesh = new THREE.InstancedMesh(part.geometry, mat, 1);
         mesh.customDepthMaterial = depth;
         mesh.setMatrixAt(0, new THREE.Matrix4());

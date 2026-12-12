@@ -474,7 +474,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         );
         if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
         // the flower center grows with the flower, each filament swaying on its own (centerGrow.ts)
-        if (geometry.hasAttribute("aRoot")) applyCenterGrowAll(pm);
+        if (geometry.hasAttribute("aRoot")) applyCenterGrowAll(pm, geometry.hasAttribute("aTip"));
         if (geometry.userData.tipLook) for (const m of [pm.material, pm.mix]) if (m) applyTipLook(m, geometry.userData.tipLook);
         if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
         if (batcher) for (const m of [pm.material, pm.mix]) if (m) applyGardenSat(m); // the garden's Sun: saturation

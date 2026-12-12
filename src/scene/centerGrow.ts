@@ -31,7 +31,10 @@ attribute float aBloom;
 uniform float uCgTime;
 uniform float uCgSway;
 float cgHash(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
-attribute vec4 aTip; // tips: xyz = the point the tip swells from, w = 2 (other geometry: the default, w = 1)
+#ifdef CG_TIP
+attribute vec4 aTip; // tips only: xyz = the point the tip swells from, w = 2 (declared only for the tips' material:
+                     // an unused-but-read attribute still takes one of WebGL's 16 slots)
+#endif
 // A point of a filament moved to where it is now; g = how far its filament has grown (−1: it never comes out).
 vec3 cgPoint(vec3 p, out float g) {
 #ifdef USE_INSTANCING
@@ -80,42 +83,44 @@ vec3 cgPoint(vec3 p, out float g) {
 }
 vec3 cgMove(vec3 p) {
   float g;
+#ifdef CG_TIP
   if (aTip.w > 1.5) {
     // a tip rides on its filament's end and swells last, once the filament is nearly out (anthers, droplets)
     vec3 a = cgPoint(aTip.xyz, g);
     if (g < 0.0) return aRoot.xyz;
     return a + (p - aTip.xyz) * mix(0.12, 1.0, smoothstep(0.55, 1.0, g));
   }
+#endif
   return cgPoint(p, g);
 }
 `;
 
 /** Grows / sways / droops a flower center material. Its geometry must carry aRoot / aAlong / aFil (center.ts).
  *  `time` shares one clock between a material and its shadow. */
-export function applyCenterGrow(material: THREE.Material, sway = 1, time?: { value: number }) {
+export function applyCenterGrow(material: THREE.Material, sway = 1, time?: { value: number }, tip = false) {
   if (!canWither(material) && !(material instanceof THREE.MeshDepthMaterial)) return;
   const t = (material.userData.centerTime ??= time ?? { value: 0 }) as { value: number };
   const amt = { value: sway };
-  patchShader(material, "centerGrow", (shader) => {
+  patchShader(material, tip ? "centerGrowTip" : "centerGrow", (shader) => {
     shader.uniforms.uCgTime = t;
     shader.uniforms.uCgSway = amt;
-    shader.vertexShader = (HEAD + shader.vertexShader).replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed = cgMove(transformed);");
+    shader.vertexShader = ((tip ? "#define CG_TIP\n" : "") + HEAD + shader.vertexShader).replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed = cgMove(transformed);");
   });
 }
 
 /** A center part's materials, and its shadow (made here if it has none, so the bud casts a bud's shadow). */
-export function applyCenterGrowAll(pm: { material: THREE.Material; mix: THREE.Material | null; disposables: { dispose: () => void }[] }) {
-  applyCenterGrow(pm.material);
+export function applyCenterGrowAll(pm: { material: THREE.Material; mix: THREE.Material | null; disposables: { dispose: () => void }[] }, tip = false) {
+  applyCenterGrow(pm.material, 1, undefined, tip);
   const time = pm.material.userData.centerTime as { value: number } | undefined;
   if (!time) return;
-  if (pm.mix) applyCenterGrow(pm.mix, 1, time);
+  if (pm.mix) applyCenterGrow(pm.mix, 1, time, tip);
   let depth = pm.material.userData.dsDepth as THREE.Material | undefined;
   if (!depth) {
     depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: pm.material.side });
     pm.material.userData.dsDepth = depth;
     pm.disposables.push(depth);
   }
-  applyCenterGrow(depth, 1, time);
+  applyCenterGrow(depth, 1, time, tip);
 }
 
 /** The tips' own surface over the part's Styling (CenterForm.tipLook): glass droplets on matte stalks and the like. */

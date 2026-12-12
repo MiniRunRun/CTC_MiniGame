@@ -132,7 +132,9 @@ class Batch {
       for (const s of this.slices) {
         shadow ||= s.castShadow;
         order = s.renderOrder;
-        tinted ||= s.tint.some((v) => v !== 0);
+        // flower-center tips (aTip) go without the per-copy tint: with a busy Styling their program would pass WebGL's
+        // 16 vertex attributes ("Too many attributes", 2026-12-12)
+        tinted ||= !this.base.getAttribute("aTip") && s.tint.some((v) => v !== 0);
       }
       if (tinted && !mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 3).fill(1), 3);
       const anchor = g.getAttribute("anchor").array as Float32Array;
