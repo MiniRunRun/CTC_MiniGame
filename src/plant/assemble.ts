@@ -44,6 +44,11 @@ export interface Assembly {
    * `petals` petals per head. Null otherwise.
    */
   fused: { petals: number; data: Float32Array } | null;
+  /**
+   * Garden Styling by care (2026-12-11): per copy, whether it wears the designed Styling (true) or the plain look,
+   * parallel to the lists above. Null when every copy is styled (no `styled` option).
+   */
+  styled: Record<AnchoredList, boolean[]> | null;
 }
 
 /** The wind the petals are carried by (spec.plantAnimation): strength 0 – 1 and the direction it blows toward. */
@@ -116,6 +121,11 @@ export interface AssembleOptions {
   fusedFlower?: boolean;
   /** Growing State: how each flower opens and ends (habit.ts). */
   habit?: FlowerHabit;
+  /**
+   * Garden Styling by care: how much of its Styling an organ came out with, from its stable id and the day it began
+   * to form: 1 all of it, 0 none, between = some of its petals (a flower) or a chance (a leaf, bud, fruit).
+   */
+  styled?: (seed: number, born: number) => number;
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -148,7 +158,13 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const tint: Assembly["tint"] = lists();
   const bloom: Assembly["bloom"] = lists();
   const gone: Assembly["gone"] = lists();
-  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint, gone, fused: null };
+  const styledOf = opts.styled;
+  const flags: Assembly["styled"] = styledOf ? lists() : null;
+  const out: Assembly = { ...lists(), anchors, wither, unfold, bloom, tint, gone, fused: null, styled: flags };
+  /** The flag the next add() records (styledOf only). */
+  let flag = true;
+  /** An organ that is one piece (leaf, bud, fruit, a flower's head): styled, plain, or by chance between. */
+  const whole = (seed = 0, born = 0) => { if (!styledOf) return true; const k = styledOf(seed, born); return k >= 1 || (k > 0 && hash01(seed, 7) < k); };
   /** Add one copy to a list: its matrix, where it is attached, how withered / unfolded / open it is, its tint. */
   const add = (list: AnchoredList, m: THREE.Matrix4, at: THREE.Vector3, w = 0, u = 1, c = 0, b = 1, g = 0) => {
     out[list].push(m);
@@ -158,6 +174,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     tint[list].push(c);
     bloom[list].push(b);
     gone[list].push(g);
+    if (flags) flags[list].push(flag);
   };
   // Scatter death: petals let go a few at a time, lift and fan out, then the plant's wind carries them off while they
   // dissolve (Codrops "Still", teamLab "Flowers and People").
@@ -200,6 +217,11 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     const r = layout.growing ? ring32(f.openness) : ringsFor(f.openness); // finished plant: exact, as designed
     const w = f.wither ?? 0;
     const c = f.tint ?? 0;
+    // Styling by care: the flower's level when its bud formed. Its head, cup and sepals are styled from any of it;
+    // its petals each by chance at that level (all at 1, none at 0), so a half-cared-for flower is half styled.
+    const level = styledOf ? styledOf(f.seed ?? 0, f.born ?? 0) : 1;
+    const petalOn = (i: number) => level >= 1 || (level > 0 && hash01(f.seed ?? 0, 130 + i) < level);
+    flag = level > 0;
     add("heads", m, f.position, w, 1, c);
     add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
     if (layout.growing) {
@@ -240,11 +262,13 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
           pm = flyPetal(pm, ti, flyFar, f.position, windDir, windAmt, h3, h);
           g = Math.floor(h2 * 997) + 0.999 * THREE.MathUtils.smoothstep(ti, 0.35, 0.97);
         }
+        flag = petalOn(i);
         add("petals", pm, f.position, Math.max(w, di * 0.8), 1, c + (h2 - 0.5) * 0.05, ti > 0 ? 1 + 0.06 * Math.sin(ti * 20 + h * 6) : oi, g);
       });
     } else {
-      for (const p of r.petals) add("petals", m.clone().multiply(p), f.position, w);
+      r.petals.forEach((p, i) => { flag = petalOn(i); add("petals", m.clone().multiply(p), f.position, w); });
     }
+    flag = level > 0;
     for (const s of r.sepals) add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c);
   }
 
@@ -252,12 +276,14 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const hug = ring(spec.sepals.count, 18, 0.002).map(ringMatrix);
   for (const b of layout.buds) {
     const m = placementMatrix(b);
+    flag = whole(b.seed, b.born);
     add("buds", m, b.position, b.wither, 1, b.tint);
     for (const s of hug) add("sepals", m.clone().multiply(s), b.position, b.wither, 1, b.tint);
   }
 
-  for (const l of layout.leaves) add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint);
-  for (const f of layout.fruits) add("fruits", placementMatrix(f), f.position, f.wither, 1, f.tint);
+  for (const l of layout.leaves) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint); }
+  for (const f of layout.fruits) { flag = whole(f.seed, f.born); add("fruits", placementMatrix(f), f.position, f.wither, 1, f.tint); }
+  flag = false; // the seed leaves and the seed come before any care
   for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither, c.unfold);
   for (const s of layout.seeds) add("seeds", placementMatrix(s), s.position, 0);
   return out;

@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
-import { PlantClockContext, PlantView, type PlantDriver } from "../scene/Plant";
+import { PlantClockContext, PlantView, type OrganStyle, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
@@ -27,13 +27,13 @@ import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Seeds from "./Seeds";
-import { bloomDay, inBloom, quietParts, styledParts, styleShare } from "./bloomStyle";
+import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, organStyle, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -261,18 +261,16 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // (each step lays the whole plant out again: 2026-12-10, lag)
   const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
-  // Its Styling only while it blooms (bloomStyle.ts); re-renders only when that flips.
-  // A poor bloomer (bloom below POOR_BLOOM, about one plant in six) doesn't get its Styling: it stays plain, unless
-  // regular watering lifts it (steady) (owner, 2026-12-10: "the poor ones shouldn't have the crazy textures").
-  // Stage 4 (owner, 2026-12-10): not all or nothing but a share by life stage (bloomStyle.ts styleShare: 0 % as a
-  // seed … 100 % in flower … 5 % dead). A poor bloomer gets at most 30 %.
-  const share = useGarden((s) => (!s.bloomOnly ? 1 : styleShare(timing, s.day - p.sowDay)) * (bloom >= POOR_BLOOM ? 1 : 0.3));
-  // With sun (2026-12-11): the sun it gets brings its Styling out, flower first, part by part (bloomStyle SUN_ORDER):
-  // the Sun brush's care counts most, then sun painted where it stands and the garden's Sun above 50. Steps of 0.1.
-  const sunK = useGarden((s) => (!s.styleSun ? undefined
-    : Math.round(Math.max(0, Math.min(1, (care?.sun ?? 0) + Math.max(0, localSun) / 60 + Math.max(0, s.env.sun - 50) / 80)) * 10) / 10));
-  const styled = `${share}|${sunK ?? "-"}`;
-  const parts = useMemo(() => gardenParts(styledParts(kind.parts, share, sunK)), [kind.parts, share, sunK]);
+  // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
+  // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
+  // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
+  const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
+  const plain = useMemo(() => gardenParts(styledParts(kind.parts, 0)), [kind.parts]);
+  const organ = useMemo<OrganStyle>(
+    () => ({ plain, styled: (seed, born) => organStyle(p, seed, born), stem: organStyle(p, 1, timing.germinate) >= 0.5 }),
+    [plain, p, timing],
+  );
+  const styled = "one"; // one look for good: the fade below never runs
   const spec = useMemo<PlantSpec>(
     () => ({
       ...kind,
@@ -398,7 +396,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
             {ready && [
               <FadeContext.Provider key={String(styled)} value={fades[String(styled)]}>
-                <PlantView spec={spec} driver={driver} />
+                <PlantView spec={spec} driver={driver} organStyle={organ} />
               </FadeContext.Provider>,
               leaving.current && (
                 <FadeContext.Provider key={leaving.current.key} value={fades[leaving.current.key]}>

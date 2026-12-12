@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { tintRGB } from "./tint";
 import { usePlant } from "../state/store";
 import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
-import { assemble, type Assembly } from "../plant/assemble";
+import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { useRenderStyle, withRender } from "./renderStyle";
@@ -581,10 +581,51 @@ export default function Plant() {
 }
 
 /** One plant drawn from its settings: used by the builder and, once per sown plant, by the Digital Garden. */
-export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: PlantDriver }) {
+/**
+ * Garden Styling by care (2026-12-11): the plant's plain look, and which organs came out styled (assemble.ts
+ * `styled`). Each part is drawn twice: its styled copies in the designed parts, the rest in `plain`. The stem and
+ * roots (one piece each) go with `stem`.
+ */
+export interface OrganStyle {
+  plain: PlantSpec["parts"];
+  styled: (seed: number, born: number) => number;
+  stem: boolean;
+}
+const subsets = new WeakMap<Assembly, [Assembly, Assembly]>();
+/** The styled copies and the plain ones of an assembly, as two assemblies (cached). */
+function splitAssembly(a: Assembly): [Assembly, Assembly] {
+  let out = subsets.get(a);
+  if (out) return out;
+  const pick = (want: boolean): Assembly => {
+    const b = { ...a, anchors: { ...a.anchors }, wither: { ...a.wither }, unfold: { ...a.unfold }, bloom: { ...a.bloom }, tint: { ...a.tint }, gone: { ...a.gone }, fused: null, styled: null } as Assembly;
+    for (const L of Object.keys(a.anchors) as AnchoredList[]) {
+      const f = a.styled![L];
+      if (f.every((v) => v === want)) continue; // all of this list: as it is
+      const keep = (_: unknown, i: number) => f[i] === want;
+      (b as unknown as Record<string, unknown>)[L] = a[L].filter(keep);
+      b.anchors[L] = a.anchors[L].filter(keep);
+      b.wither[L] = a.wither[L].filter(keep);
+      b.unfold[L] = a.unfold[L].filter(keep);
+      b.bloom[L] = a.bloom[L].filter(keep);
+      b.tint[L] = a.tint[L].filter(keep);
+      b.gone[L] = a.gone[L].filter(keep);
+    }
+    return b;
+  };
+  out = [pick(true), pick(false)];
+  subsets.set(a, out);
+  return out;
+}
+
+export function PlantView({ spec: given, driver, organStyle }: { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle }) {
   // the global Rendering (renderStyle.ts): one look for every plant
   const render = useRenderStyle();
   const spec = useMemo(() => withRender(given, render), [given, render]);
+  const plainSpec = useMemo(() => (organStyle ? withRender({ ...given, parts: organStyle.plain }, render) : null), [given, render, organStyle?.plain]); // eslint-disable-line react-hooks/exhaustive-deps
+  // read through a ref, so a new rule (more care recorded) doesn't lay the plant out again; organs already grown keep
+  // the look they were born with, as the history they are read from doesn't change
+  const styleRef = useRef(organStyle);
+  styleRef.current = organStyle;
   const p = spec.parts;
 
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
@@ -605,6 +646,8 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
     [gr.on, timing, gr.death, blowDays, spec.look, spec.vine, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const fusedFlower = flowerFused(spec);
+  // a melted whole flower can't be split petal by petal: the whole plant goes with its stem then
+  const byOrgan = !!organStyle && !fusedFlower;
   const windSpec = spec.plantAnimation.wind ?? WIND_DEFAULT.wind;
   const windDirSpec = spec.plantAnimation.windDir ?? WIND_DEFAULT.windDir;
   const assembleOn = useMemo(
@@ -612,9 +655,9 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
       // Blown petals ride the plant's wind (only matters while they fly, so it's only read then).
       const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
       const wind = blowing ? { amount: windSpec, dir: THREE.MathUtils.degToRad(windDirSpec) } : { amount: 0, dir: 0 };
-      return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit });
+      return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit, styled: byOrgan ? (seed, born) => styleRef.current?.styled(seed, born) ?? 1 : undefined });
     },
-    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit, byOrgan], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const day = driver ? driver.day : gr.day;
   const st = useRef<{ layoutOn?: typeof layoutOn; assembleOn?: typeof assembleOn; day?: number; layout?: PlantLayout; assembly?: Assembly; laidFor?: PlantLayout; stale: PlantLayout[] }>({ stale: [] });
@@ -639,6 +682,7 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
   // Growth without re-rendering (PlantDriver): lay out the new day and hand it to every part; re-render only if one
   // of them can't take it as it is.
   const fast = useMemo(() => new Set<{ current: FastUpdate }>(), []);
+  const fastPlain = useMemo(() => new Set<{ current: FastUpdate }>(), []);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
     if (!driver) return;
@@ -651,13 +695,15 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
       const assembly = s.assembleOn(layout);
       Object.assign(s, { day: d, layout, assembly, laidFor: layout });
       let ok = true;
-      for (const u of fast) if (!u.current(layout, assembly)) ok = false;
+      const [yes, no] = assembly.styled ? splitAssembly(assembly) : [assembly, assembly];
+      for (const u of fast) if (!u.current(layout, yes)) ok = false;
+      for (const u of fastPlain) if (!u.current(layout, no)) ok = false;
       if (!ok) rerender();
       // the parts draw the new stem / roots now (or after that re-render): free the old ones
       disposeLayout(was);
     };
     return () => { driver.apply = undefined; };
-  }, [driver, fast]);
+  }, [driver, fast, fastPlain]);
   // A layout replaced during a render (new settings) may be one only the driver drew: free its stem / roots once the
   // new one is on screen (freeing one twice does nothing).
   useLayoutEffect(() => {
@@ -679,11 +725,27 @@ export function PlantView({ spec: given, driver }: { spec: PlantSpec; driver?: P
     [stemSway, stemGlitch, sa.glitchBlock, sa.speed, p.stem.shape.length, spec.plantAnimation],
   );
 
+  if (organStyle && plainSpec && byOrgan) {
+    // two passes: the styled copies in the designed parts, the plain ones in the plain look; stem and roots in one
+    const [yes, no] = assembly.styled ? splitAssembly(assembly) : [assembly, null];
+    const pass = (sp: PlantSpec, a: Assembly | null, styled: boolean) =>
+      PART_MESHES.filter((def) => (def.place(sp).list ? a !== null : organStyle.stem === styled)).map((def) => (
+        <PartMesh key={(styled ? "s-" : "p-") + def.id} def={def} spec={sp} layout={layout} assembly={a ?? assembly} plant={plant} habit={habit} leafPose={leafPose} />
+      ));
+    return (
+      <group>
+        <FastContext.Provider value={driver ? fast : null}>{pass(spec, yes, true)}</FastContext.Provider>
+        <FastContext.Provider value={driver ? fastPlain : null}>{pass(plainSpec, no, false)}</FastContext.Provider>
+      </group>
+    );
+  }
+  // a melted whole flower (no split): the whole plant styled or plain, with its stem
+  const whole = organStyle && plainSpec && !organStyle.stem ? plainSpec : spec;
   return (
     <FastContext.Provider value={driver ? fast : null}>
       <group>
         {PART_MESHES.map((def) => (
-          <PartMesh key={def.id} def={def} spec={spec} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
+          <PartMesh key={def.id} def={def} spec={whole} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
         ))}
       </group>
     </FastContext.Provider>

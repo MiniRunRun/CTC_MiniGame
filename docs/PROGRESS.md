@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-11 — Styling by care, organ by organ
+- The Construct design is the plant's full potential. Each plant keeps a care history (gardenStore careQuality,
+  GardenPlant.qh): comfort (no stress from dark, dry, wet, hunger, crowding, wind; up to −70 %) × how well it is
+  tended (sun, water and feed painted or brushed on it). Untended ≈ 0.15 – 0.3; well tended ≈ 0.65 – 0.9;
+  overwatered drops again.
+- Each new organ takes the quality of the day it began to form (growth.ts / layout.ts `born` on flowers, buds,
+  fruits, leaves): a flower is fully styled, partly (some petals) or plain (organStyle); leaves, buds, fruits by
+  chance at that level; the stem by its germination; seed leaves always plain. Grown organs keep their look.
+- Drawing: assemble.ts flags each copy; PlantView draws the styled copies in the designed parts and the rest in the
+  plain look (bloomStyle styledParts 0), two passes. The whole-plant look change and its fade are gone, and the
+  Scene "Styling shows" choice with them.
+- Checked in own tab: tended patch (sun 30, water 20, feed 30) → quality 0.55 – 0.65, flowers 70 – 100 % styled;
+  untended → 0.3, flowers 0 – 40 %; no console errors. Not checked: how it looks close up with a strong Look, and
+  the frame rate in a foreground tab with many plants (each part is now drawn twice).
+
 ## 2026-12-11 — Global panel removed (Wind too)
 - Owner: "Remove Wind too". The Global panel (top right) is gone; the garden's overall sun, water and wind (and their
   directions) stay at the defaults (environment.ts ENV_DEFAULT), also in saved gardens. Only the Sun, Water and Wind

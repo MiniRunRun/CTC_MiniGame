@@ -128,6 +128,8 @@ export interface FlowerState {
   blow?: number;
   /** The day this flower's petals start to fade (wilt / drop, or blow away in scatter death). */
   fadeAt?: number;
+  /** Day its bud starts to form (see OrganState.born). */
+  born?: number;
 }
 export interface LeafState {
   size: number;
@@ -137,6 +139,8 @@ export interface LeafState {
 export interface OrganState {
   size: number;
   wither: number;
+  /** Day the organ starts to form (garden Styling by care, 2026-12-11: it is styled or plain from then on). */
+  born?: number;
 }
 
 /** Answers "how is this organ on this day" for layout.ts. */
@@ -246,7 +250,7 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
     const o = F + rank * t.flowering + delay; // opening starts
     const budStart = o - t.bud;
     // A plant whose life ends first (a short-lived one in a poor garden, plant/environment.ts) never opens this one.
-    if (day < budStart || budStart >= t.life) return { size: 0, open: 0, petals: 1, wither: 0 };
+    if (day < budStart || budStart >= t.life) return { size: 0, open: 0, petals: 1, wither: 0, born: budStart };
     // The bud swells to ~half size; on opening the flower pops to full size (spring overshoot) as it opens.
     const x = (day - o) / Math.max(0.05, t.open);
     const size = 0.2 + 0.3 * easeOut((day - budStart) / Math.max(0.1, t.bud)) + 0.5 * springIn(x * 0.8);
@@ -254,18 +258,18 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
     const fade = o + t.open + t.bloom;
     const w = late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));
     const petals = 1 - late(fade, Math.max(0.5, t.bloom * 0.5));
-    return { size, open, petals, wither: Math.max(wither, w), fadeAt: fade };
+    return { size, open, petals, wither: Math.max(wither, w), fadeAt: fade, born: budStart };
   };
   const fruit = (rank: number, delay = 0): OrganState => {
     const start = F + t.open + t.bloom + rank * t.flowering + delay;
-    if (start - t.open - t.bloom - t.bud >= t.life) return { size: 0, wither: 0 }; // its flower never came
-    return { size: easeOut((day - start) / Math.max(0.1, t.fruit)), wither: wither * 0.7 };
+    if (start - t.open - t.bloom - t.bud >= t.life) return { size: 0, wither: 0, born: start }; // its flower never came
+    return { size: easeOut((day - start) / Math.max(0.1, t.fruit)), wither: wither * 0.7, born: start };
   };
   const bud = (rank: number, delay = 0): OrganState => {
     const start = F - t.bud + rank * t.flowering * 0.5 + delay;
-    if (start >= t.life) return { size: 0, wither: 0 };
+    if (start >= t.life) return { size: 0, wither: 0, born: start };
     const s = easeOut((day - start) / Math.max(0.1, t.bud));
-    return { size: s, wither };
+    return { size: s, wither, born: start };
   };
   const cotWither = late(E + t.vegetative * 0.45, t.leaf * 1.5);
   const cotyledons = {

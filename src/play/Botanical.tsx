@@ -417,8 +417,6 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
-  const bloomOnly = useGarden((s) => s.bloomOnly);
-  const styleSun = useGarden((s) => s.styleSun);
   const canDie = useGarden((s) => s.canDie);
   return (
     <>
@@ -426,9 +424,7 @@ function ScenePanel() {
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
-      <Choice label="Styling shows" value={styleSun && bloomOnly ? "sun" : bloomOnly ? "bloom" : "always"} onChange={(v) => useGarden.setState({ bloomOnly: v !== "always", styleSun: v === "sun" })}
-        options={[{ value: "sun", label: "With sun" }, { value: "bloom", label: "With life" }, { value: "always", label: "Always" }]} />
-      <p>{styleSun && bloomOnly ? "Plants start plain. Sun brings out their Styling, flower first, then leaves and stem: half sun gives styled flowers on a plain plant, full sun the whole look. Still by life stage." : bloomOnly ? "Plants show their Styling by life stage: none as a seed, a little as they grow, half in bud, all of it in flower, less as they fruit and fade." : "Plants wear their Styling all their life."}</p>
+      <p>Styling comes with care: each new flower, leaf and fruit grows with as much of your design as the plant's care allows when it forms. Sun, Water and Feed it with the brushes.</p>
       <RenderSwitch />
     </>
   );

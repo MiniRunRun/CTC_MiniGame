@@ -269,6 +269,10 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
 - **Conditions:** only by brush (Sun, Water, Feed, Wind); no Global panel. Overall sun, water and wind stay at the defaults (50, as designed).
 - **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
+- **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
+  fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
+  form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so
+  the same seed differs from bed to bed. No transformation, fade or reskin.
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
   **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =

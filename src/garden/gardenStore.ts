@@ -46,6 +46,9 @@ export interface GardenPlant {
   care?: Care;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
+  /** Care history (Styling by care, 2026-12-11): [garden day, quality 0 – 1, day, quality, …], a pair added each time
+   *  its growing quality moves by a step (careQuality). Organs read the quality of the day they began to form. */
+  qh?: number[];
 }
 
 export type BrushMode = "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
@@ -1094,6 +1097,45 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
       continue;
     }
     if (now > 0) stress[p.id] = now;
+    // Care history: its growing quality now, kept when it has moved a step
+    const q = careQuality({ ...s, plants }, p, total);
+    const h = p.qh;
+    if (!h || h[h.length - 1] !== q) plants = plants.map((x) => (x.id === p.id ? { ...x, qh: [...(x.qh ?? []), Math.round(day * 100) / 100, q] } : x));
   }
   return { stress, steady, plants };
+}
+
+// ── Styling by care (owner, 2026-12-11) ──────────────────────────────────────────────────────────────────────────
+// The plant designed in Construct is its full potential. How much of its Styling each new organ comes out with
+// depends on how well the plant is growing when that organ begins to form: its comfort (no stress from too little
+// sun or water, too much water, hunger, crowding, wind) times how well it is tended (sun, water and feed given with
+// the brushes, painted on the ground or onto the plant). Untended it grows mostly plain; well tended, as designed.
+/** Painted value (0 – LIMIT 50) that counts as fully tended. */
+const TENDED = 30;
+/** Growing quality 0 – 1 (steps of 0.05) of plant `p` now; `stress` = its stressOf total, if known. */
+export function careQuality(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant, stress?: number): number {
+  const total = stress ?? stressOf(s, p).total;
+  const comfort = 1 - 0.7 * Math.min(1, total); // bad conditions cost up to 70 %
+  const c = p.care;
+  const cl = (v: number) => Math.max(0, Math.min(1, v));
+  const sun = cl((sampleField(s.field.sun, p.x, p.z) + 40 * Math.max(0, c?.sun ?? 0)) / TENDED);
+  const water = cl((sampleField(s.field.water, p.x, p.z) + 40 * Math.max(0, c?.water ?? 0)) / TENDED);
+  const feed = cl(sampleField(s.field.nutr, p.x, p.z) / TENDED);
+  const tended = 0.35 * sun + 0.35 * water + 0.3 * feed;
+  return Math.round(comfort * (0.3 + 0.7 * tended) * 20) / 20;
+}
+/** Its growing quality on garden day `day`, from its care history (the first one before it, the latest after). */
+export function qualityOn(p: GardenPlant, day: number, now = 0.3): number {
+  const h = p.qh;
+  if (!h || !h.length) return now;
+  let q = h[1];
+  for (let i = 0; i < h.length && h[i] <= day; i += 2) q = h[i + 1];
+  return q;
+}
+/** How much of its Styling an organ came out with (0 – 1), from the plant's quality when it began to form (`born`,
+ *  days since sowing) and a chance of its own (`seed`): all at quality 1, none below about 0.1, between a mix. */
+export function organStyle(p: GardenPlant, seed: number, born: number): number {
+  const q = qualityOn(p, p.sowDay + born);
+  const u = Math.abs(Math.sin((p.id * 7.13 + seed) * 12.9898) * 43758.5453) % 1;
+  return Math.max(0, Math.min(1, 1.5 * q - 0.25 + (u - 0.5) * 0.5));
 }

@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Styling comes with care, organ by organ (no transformation)
+- Owner's spec: plants grow plain until care brings out their design; good care → as designed, middling → partly
+  (some petals / some flowers), poor → plain flowers. No transformation animation, fade or whole-plant reskin: an
+  organ is styled or plain from the moment it forms, and later care only affects later organs.
+- Done by drawing each part twice (styled copies / plain copies) rather than a shader blend, because Looks differ in
+  material type (glass, toon, pearl …) and can't be mixed per copy in one material.
+- Quality = comfort × tending, so care means doing the brushes, and too much (waterlogged) costs again. Replaces
+  "Styling shows" (With sun / With life / Always).
+
 ## 2026-12-11 — Sun and water only by brush
 - The garden's overall sun and water are fixed at 50; the player changes them only where they paint (Sun / Water
   brushes). Sun direction went with Sun (lighting stays at its default angle). Later the same day Wind went too:
