@@ -43,57 +43,6 @@ function Clock() {
   );
 }
 
-/** Global Control: a tile like the editor's data tile; open = its sliders. Only Wind now (owner, 2026-12-11: "no
- *  global sun and water, only the brushes"): the garden's overall sun and water stay at 50, as designed. */
-function Weather() {
-  const [open, setOpen] = useState(false);
-  const env = useGarden((s) => s.env);
-  const setEnv = useGarden((s) => s.setEnv);
-  return (
-    <div className="pl-weather">
-      {/* Same tile as the editor's plant data tile: one bar per setting (sun, irrigation, wind) */}
-      <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
-        title="Global control: wind" aria-expanded={open}>
-        <b>Global</b>
-        {([["Wind", env.wind]] as const).map(([icon, v]) => (
-          <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
-        ))}
-      </button>
-      {open && (
-        <div className="pl-float pl-editor">
-          {/* 50 = the plants as designed; each control has its own Reset (owner, 2026-12-09) */}
-          <div className="pl-env-row"><Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
-            <button type="button" className="pl-env-reset" onClick={() => setEnv({ wind: ENV_DEFAULT.wind, windDir: ENV_DEFAULT.windDir })}>Reset</button></div>
-          <Dial label="Wind direction" value={env.windDir} icon="➤" onChange={(windDir) => setEnv({ windDir })} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Direction dial: drag around the circle to point it (0° = right, clockwise on screen). */
-function Dial({ label, value, icon, onChange }: { label: string; value: number; icon: string; onChange: (deg: number) => void }) {
-  const set = (e: React.PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const a = (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI;
-    onChange(Math.round((a + 360) % 360));
-  };
-  const a = (value * Math.PI) / 180;
-  return (
-    <label className="ctl pl-dial">
-      <span className="ctl-label">{label}</span>
-      <svg width={56} height={56} viewBox="-28 -28 56 56" style={{ touchAction: "none", cursor: "grab" }}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(e); }}
-        onPointerMove={(e) => { if (e.buttons) set(e); }}>
-        <circle r={25} fill="none" stroke="currentColor" strokeOpacity={0.25} />
-        <line x1={0} y1={0} x2={Math.cos(a) * 18} y2={Math.sin(a) * 18} stroke="currentColor" strokeWidth={2} />
-        <text x={Math.cos(a) * 18} y={Math.sin(a) * 18} fontSize={12} textAnchor="middle" dominantBaseline="central"
-          transform={icon === "➤" ? `rotate(${value} ${Math.cos(a) * 18} ${Math.sin(a) * 18})` : undefined}>{icon}</text>
-      </svg>
-      <span className="ctl-value">{value}°</span>
-    </label>
-  );
-}
 
 type Tool = "plant" | "select" | "clean" | "thin" | "prune" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
@@ -645,8 +594,9 @@ export function Botanical() {
   useEffect(() => {
     startGardenSave();
     useGarden.getState().setPlaying(false);
-    // No global sun or water (owner, 2026-12-11): back to 50 (as designed), also in gardens saved before
-    useGarden.getState().setEnv({ sun: ENV_DEFAULT.sun, water: ENV_DEFAULT.water, sunDir: ENV_DEFAULT.sunDir });
+    // No global controls (owner, 2026-12-11: "only the brushes"): sun, water and wind stay at their defaults (as
+    // designed), also in gardens saved with other values. The Sun, Water and Wind brushes change them where painted.
+    useGarden.getState().setEnv({ ...ENV_DEFAULT });
     return () => useGarden.getState().setPlaying(false);
   }, []);
   useEffect(() => {
@@ -673,7 +623,6 @@ export function Botanical() {
         </GardenView>
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
-        <Weather />
         <nav className="pl-tools">
           {(["plant", "thin", "prune", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>

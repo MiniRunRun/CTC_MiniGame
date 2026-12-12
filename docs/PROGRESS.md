@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-11 — Global panel removed (Wind too)
+- Owner: "Remove Wind too". The Global panel (top right) is gone; the garden's overall sun, water and wind (and their
+  directions) stay at the defaults (environment.ts ENV_DEFAULT), also in saved gardens. Only the Sun, Water and Wind
+  brushes change the conditions.
+- Checked in own tab: no Global tile; env 50 / 50 / 50 after opening a garden saved with wind 21; brushes all there.
+
 ## 2026-12-11 — No global Sun or Water, only the brushes
 - Owner: "no global control for sun and water, only the brushes". The Global panel keeps only Wind (strength and
   direction); Sun, Sun direction and Water are gone from it. Opening the garden puts the overall sun and water back
