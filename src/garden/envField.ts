@@ -23,12 +23,16 @@ export interface EnvField {
   /** Paths 小路 (owner, 2026-12-11): 0 – 1 per cell, drawn with the Path tool. Nothing is sown or grows there; the
    *  ground stays white, so a path is the gap between the plants. */
   path: Float32Array;
+  /** Ground cover 地被 (owner, 2026-12-12): grass painted with the Plant tool's Grass brush. `grass` is how dense
+   *  (0 – 1), `grassH` how tall (m) where it was painted. Drawn by garden/Grass.tsx. */
+  grass: Float32Array;
+  grassH: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -137,6 +141,20 @@ export function paintPath(a: Float32Array, x: number, z: number, radius: number,
       a[k] = erase ? Math.min(a[k], 1 - w) : Math.max(a[k], w);
     }
 }
+/** Grass dab: eases the grass under a soft disc toward `density` (0 rubs it out) and `height` (m). */
+export function paintGrass(f: EnvField, x: number, z: number, radius: number, density: number, height: number) {
+  const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
+  for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
+    for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
+      const d = Math.hypot(i - cx, j - cz) / rc;
+      if (d >= 1) continue;
+      const k = j * FIELD_N + i, w = 0.6 * (1 - d * d);
+      f.grass[k] += (density - f.grass[k]) * w;
+      if (density > 0) f.grassH[k] = f.grassH[k] > 0 ? f.grassH[k] + (height - f.grassH[k]) * w : height;
+      if (f.grass[k] < 0.02) { f.grass[k] = 0; f.grassH[k] = 0; }
+    }
+}
+
 /** On a path at this point (sowing is refused there). */
 export const onPath = (f: EnvField, x: number, z: number) => !!f.path && sampleField(f.path, x, z) > 0.5;
 

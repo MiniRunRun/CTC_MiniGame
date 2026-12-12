@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, onPath, paintChannel, paintField, paintPath, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
+import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -59,7 +59,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -102,6 +102,9 @@ export interface Brush {
   /** Sun / Water brushes: how much one dab adds (0 – 1 → up to ±12 per dab) and whether it adds or takes away. */
   strength?: number;
   sign?: 1 | -1;
+  /** Plant tool, Grass (ground cover, 2026-12-12): how dense (0 – 1; 0 rubs grass out) and how tall (m) it paints. */
+  grassDensity?: number;
+  grassHeight?: number;
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -177,7 +180,7 @@ export interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -199,8 +202,8 @@ export interface GardenState {
   steady: Record<number, number>;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
-  /** Wild grass over the bed (owner, 2026-12-12; garden/Grass.tsx). On by default. */
-  grass: boolean;
+  /** Ground cover's color (owner, 2026-12-12; garden/Grass.tsx): one for all the grass, the sun and water shift it. */
+  grassColor: string;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -403,6 +406,8 @@ export const useGarden = create<GardenState>((set, get) => ({
       const b = s.brush;
       // Channel (Irrigate): a narrow groove a third of the brush wide; the other side of the switch rubs it out
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
+      // Ground cover (2026-12-12): eases the grass toward the brush's Density and Height
+      if (b.mode === "grass") { paintGrass(s.field, x, z, b.radius, b.grassDensity ?? 0.6, b.grassHeight ?? 0.12); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Path (owner, 2026-12-11): a disc as wide as Width; plants standing on it are cleared away
       if (b.mode === "path") {
         const erase = (b.sign ?? 1) < 0;
@@ -428,6 +433,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   clearField: (which) =>
     set((s) => {
       if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
+      else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); }
       else s.field[which].fill(0);
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
@@ -443,7 +449,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   styleSun: false,
   stress: {},
   steady: {},
-  grass: true,
+  grassColor: "#9ee6c8",
   canDie: false, // off by default (owner, 2026-12-11): conditions shape the plants first; only age ends them
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],

@@ -642,7 +642,7 @@ function Bed() {
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "prune") g.cutBack(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
-    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
@@ -685,7 +685,7 @@ function Bed() {
       painting.current = e.point.clone();
       return;
     }
-    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "irrigate" ? 0.08 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" ? 0.25 : 0.6)) {
+    if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "irrigate" ? 0.08 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" || brush.mode === "grass" ? 0.25 : 0.6)) {
       painting.current = e.point.clone();
       dab(e.point);
     }

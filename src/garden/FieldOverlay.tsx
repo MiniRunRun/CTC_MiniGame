@@ -56,7 +56,7 @@ function WindArrows() {
 
 export default function FieldOverlay() {
   const windMode = useGarden((s) => s.brush.mode === "wind");
-  const pathShown = useGarden((s) => s.brush.mode === "path" || s.brush.mode === "sow");
+  const pathShown = useGarden((s) => s.brush.mode === "path" || s.brush.mode === "sow" || s.brush.mode === "grass");
   return (
     <>
       {windMode ? <WindArrows /> : <SunWaterOverlay />}

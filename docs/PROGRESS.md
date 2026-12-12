@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-12 — Grass becomes painted Ground Cover; white ground by default again
+- Owner: grass should be optional Ground Cover, painted with the Plant tool, the default ground staying white (the
+  minimal, futuristic look). Plant panel tabs are now Seeds | Grass | Vines (Vines once there are shapes).
+- Grass tab: Density (0 rubs it out), Height (3 – 50 cm), brush Size, a color (six swatches or any color), Clear
+  grass. Two new field layers `grass` / `grassH` (saved; copied by Grow's Reset; Clear all clears them); grassColor
+  saved with the garden.
+- Look (garden/Grass.tsx, rewritten): thin long blades, 72 % opaque, glossy clearcoat, a gentle sway. Sun and water
+  where they stand: wetter taller and fuller, dry shorter and toward straw, sun brighter, shade darker; the wind
+  leans them its way and sways them faster. No life cycle, no spreading. None on paths. Up to 16 blades per 12.5 cm
+  cell, one draw call, rebuilt only when grass / paths / ground / color change.
+- Removed: the full-bed lawn, the green underlay and Scene → Wild grass.
+- Checked in own tab: Grass tab switches the brush, a painted band shows mint glass-like blades, the path through it
+  stays white, a dried patch is paler; no console errors. Not measured: foreground frame rate with a lot of grass.
+
 ## 2026-12-12 — Grass fully covers the bed
 - Owner: "完全铺满". Grass.tsx adds a grass-green ground under the blades (one 64 × 64 texture, clear on paths) and
   tufts every 8.5 cm (was 10). No white shows between tufts; paths stay clean white strips.

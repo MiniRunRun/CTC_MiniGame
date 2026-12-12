@@ -1,28 +1,27 @@
-// Wild grass 野草 (owner, 2026-12-12: "the default plane should have wild grass"): low tufts of thin blades over the
-// whole bed, a few dry ones among the green, so the white ground reads as a meadow. None grow on a path (envField
-// `path`), so paths show as clear strips. One InstancedMesh for every blade; rebuilt only when the paths change.
-// Scene → Wild grass turns it off.
+// Ground cover 地被 (owner, 2026-12-12): grass the player paints with the Plant tool's Grass brush (Density, Height),
+// not a lawn over everything: the ground stays white by default. Abstract blades, thin, long, half see-through and a
+// little glossy, in the player's color (Plant → Grass). The ground's sun and water change them where they stand:
+// more water, taller and fuller in color; dry, shorter and paler toward straw; sun, brighter; shade, darker. The wind
+// leans them its way and sways them. No life cycle and no spreading: they stay as painted. None on paths.
+// One InstancedMesh for every blade, rebuilt only when the grass, paths, ground or color change.
 import { useLayoutEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { GROUND_HALF, useGarden } from "./gardenStore";
-import { FIELD_N, sampleField } from "./envField";
+import { FIELD_N, sampleField, windAt } from "./envField";
 
-// Covers the whole bed (owner, 2026-12-12: "铺满"): a tuft every GAP m on a jittered grid, each wide enough to meet
-// its neighbours. 80 × 80 tufts × 8 blades ≈ 51 k instances, one draw call.
-const GAP = 0.085; // was 0.1 ("完全铺满")
-const SIDE = Math.round((GROUND_HALF * 2) / GAP);
-const TUFTS = SIDE * SIDE;
-const PER_TUFT = 8;
-const GREENS = ["#6f8f4e", "#7d9a55", "#5f7f45", "#8aa463", "#94a86a"].map((c) => new THREE.Color(c));
-const DRY = ["#b8ab78", "#a99c6a"].map((c) => new THREE.Color(c));
+const CELL = (GROUND_HALF * 2) / FIELD_N; // 12.5 cm
+const PER_CELL = 16; // blades in a cell at full Density (≈ 1000 / m²)
+const MAX = FIELD_N * FIELD_N * PER_CELL;
+const STRAW = new THREE.Color("#e8dfbf");
 
-/** One blade: a thin tapered strip, 1 tall, curving forward; darker at the foot (vertex colors). */
+/** One blade: a thin tapered strip, 1 tall, curving forward; dim at the foot, bright at the tip (vertex colors). */
 function bladeGeometry(): THREE.BufferGeometry {
   const seg = 4, pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg, w = 0.016 * (1 - t * 0.92), bend = t * t * 0.25;
+    const t = i / seg, w = 0.009 * (1 - t * 0.95), bend = t * t * 0.3;
     pos.push(-w, t, bend, w, t, bend);
-    const c = 0.55 + 0.45 * t;
+    const c = 0.7 + 0.45 * t;
     col.push(c, c, c, c, c, c);
     if (i < seg) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
@@ -36,78 +35,104 @@ function bladeGeometry(): THREE.BufferGeometry {
 
 /** A steady random number from an integer seed. */
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
+
+/** A checksum of what the grass depends on, so it is rebuilt only when one of them changes (growing bumps the
+ *  field's version every step without touching these). */
+function grassKey(s: ReturnType<typeof useGarden.getState>): string {
+  const f = s.field;
+  if (!f.grass) return "";
+  let h = 0, any = false;
+  for (let i = 0; i < f.grass.length; i++) {
+    if (f.grass[i] <= 0) continue;
+    any = true;
+    h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 200) + Math.round(f.path[i] * 4) * 11
+      + Math.round(f.sun[i] / 5) * 13 + Math.round(f.water[i] / 5) * 17 + Math.round(f.windX[i] / 5) * 19 + Math.round(f.windZ[i] / 5) * 23) | 0;
+  }
+  return any ? `${h},${s.grassColor},${s.env.wind},${s.env.windDir}` : "";
+}
 
 export default function Grass() {
-  const on = useGarden((s) => s.grass);
-  const path = useGarden((s) => s.field.path);
-  // a checksum of the paths, so growing (which bumps the field's version) doesn't rebuild the grass
-  const pathSum = useGarden((s) => { const a = s.field.path; let h = 0; if (a) for (let i = 0; i < a.length; i++) h = (h * 31 + Math.round(a[i] * 8)) | 0; return h; });
+  const key = useGarden(grassKey);
+  const wind = useGarden((s) => s.env.wind);
   const geo = useMemo(bladeGeometry, []);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), []);
+  const time = useMemo(() => ({ value: 0 }), []);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, transparent: true, opacity: 0.72, roughness: 0.28, metalness: 0,
+      clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide, depthWrite: false,
+    });
+    // a gentle sway, more toward the tip, each blade on its own beat (from where it stands)
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = time;
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uTime;")
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          float ph = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 2.3;
+          transformed.z += sin(uTime * 1.7 + ph) * 0.12 * position.y * position.y;
+          transformed.x += sin(uTime * 1.3 + ph * 1.7) * 0.004 * position.y;`);
+    };
+    return m;
+  }, [time]);
   const mesh = useMemo(() => {
-    const m = new THREE.InstancedMesh(geo, mat, TUFTS * PER_TUFT);
+    const m = new THREE.InstancedMesh(geo, mat, MAX);
+    m.count = 0;
     m.receiveShadow = true;
     m.castShadow = false;
     m.frustumCulled = false;
+    m.renderOrder = 3;
     m.raycast = () => {}; // the brushes paint through it
     return m;
   }, [geo, mat]);
   useLayoutEffect(() => () => { mesh.dispose(); geo.dispose(); mat.dispose(); }, [mesh, geo, mat]);
   useLayoutEffect(() => {
-    const o = new THREE.Object3D();
+    const s = useGarden.getState(), f = s.field;
+    const o = new THREE.Object3D(), c = new THREE.Color(), base = new THREE.Color(s.grassColor), axis = new THREE.Vector3();
     let n = 0;
-    for (let t = 0; t < TUFTS; t++) {
-      const gi = t % SIDE, gj = Math.floor(t / SIDE);
-      const cx = -GROUND_HALF + (gi + 0.15 + rnd(t * 3 + 1) * 0.7) * GAP, cz = -GROUND_HALF + (gj + 0.15 + rnd(t * 3 + 2) * 0.7) * GAP;
-      if (path && sampleField(path, cx, cz) > 0.3) continue; // nothing grows on a path
-      const tall = 0.07 + rnd(t * 3 + 3) * 0.09; // a tuft 7 – 16 cm
-      const dry = rnd(t * 7 + 5) < 0.12;
-      for (let b = 0; b < PER_TUFT; b++) {
-        const k = t * PER_TUFT + b;
-        const a = rnd(k * 5 + 1) * Math.PI * 2, r = rnd(k * 5 + 2) * 0.06;
-        o.position.set(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r);
-        // leaning outward from the tuft's middle, each its own way
-        o.rotation.set(0, a + Math.PI / 2 + (rnd(k * 5 + 3) - 0.5) * 0.8, 0);
-        o.rotateX(0.15 + rnd(k * 5 + 4) * 0.5);
-        const h = tall * (0.6 + rnd(k * 5 + 5) * 0.6);
-        o.scale.set(1 + rnd(k * 7) * 0.6, h, h);
-        o.updateMatrix();
-        mesh.setMatrixAt(n, o.matrix);
-        const pal = dry && b % 2 === 0 ? DRY : GREENS;
-        mesh.setColorAt(n, pal[Math.floor(rnd(k * 11) * pal.length)]);
-        n++;
+    if (key && f.grass) {
+      for (let cell = 0; cell < FIELD_N * FIELD_N; cell++) {
+        // a neighbour's grass may reach in at the edge, so look at the cell and around it
+        const ci = cell % FIELD_N, cj = Math.floor(cell / FIELD_N);
+        let near = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const i = ci + di, j = cj + dj;
+          if (i >= 0 && j >= 0 && i < FIELD_N && j < FIELD_N) near = Math.max(near, f.grass[j * FIELD_N + i]);
+        }
+        if (near <= 0) continue;
+        const w = windAt(s.env, f, -GROUND_HALF + (ci + 0.5) * CELL, -GROUND_HALF + (cj + 0.5) * CELL);
+        const wa = (w.windDir * Math.PI) / 180, lean = Math.min(1, w.wind / 100) * 0.9;
+        axis.set(Math.sin(wa), 0, -Math.cos(wa)); // tipping about this leans the blade toward (cos wa, sin wa)
+        for (let b = 0; b < PER_CELL; b++) {
+          const k = cell * PER_CELL + b;
+          const x = -GROUND_HALF + (ci + rnd(k * 5 + 1)) * CELL, z = -GROUND_HALF + (cj + rnd(k * 5 + 2)) * CELL;
+          const dens = sampleField(f.grass, x, z);
+          if (rnd(k * 5 + 3) >= dens) continue; // soft edges: fewer blades where it thins out
+          if (sampleField(f.path, x, z) > 0.3) continue; // nothing grows on a path
+          const sun = clamp1(sampleField(f.sun, x, z) / 30), water = clamp1(sampleField(f.water, x, z) / 30);
+          const H = sampleField(f.grassH, x, z) / Math.max(0.3, Math.min(1, dens * 1.5)); // undo some of the edge fade
+          const h = Math.min(0.6, H) * (0.55 + rnd(k * 5 + 4) * 0.6) * (1 + 0.35 * water) * (1 + 0.15 * sun);
+          if (h < 0.01) continue;
+          o.position.set(x, 0, z);
+          // leaned with the wind (world space), then facing every way and tipped a little at random
+          o.quaternion.setFromAxisAngle(axis, -lean * (0.7 + rnd(k * 7 + 3) * 0.6));
+          o.rotateY(rnd(k * 7 + 1) * Math.PI * 2);
+          o.rotateX(0.1 + rnd(k * 7 + 2) * 0.35);
+          o.scale.set(0.8 + rnd(k * 7 + 4) * 0.6, h, h);
+          o.updateMatrix();
+          mesh.setMatrixAt(n, o.matrix);
+          // the player's color; drier → toward straw and paler, wetter → fuller, sun → brighter, shade → darker
+          c.copy(base);
+          if (water < 0) c.lerp(STRAW, -water * 0.7);
+          c.offsetHSL(0, water > 0 ? water * 0.12 : 0, sun * 0.08 + (rnd(k * 11) - 0.5) * 0.08);
+          mesh.setColorAt(n, c);
+          n++;
+        }
       }
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [mesh, path, pathSum]);
-  // Under the blades, a grass-green ground (owner: "完全铺满", no white between the tufts); clear on paths, so they
-  // stay white strips. One 64 × 64 alpha texture from the path layer.
-  const under = useMemo(() => {
-    const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
-    t.magFilter = t.minFilter = THREE.LinearFilter;
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }, []);
-  useLayoutEffect(() => () => under.dispose(), [under]);
-  useLayoutEffect(() => {
-    const d = under.image.data as Uint8Array;
-    for (let i = 0; i < FIELD_N * FIELD_N; i++) {
-      const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
-      const pv = path ? path[i] : 0;
-      d.set([104, 132, 74, Math.round(Math.max(0, Math.min(1, 1 - pv * 2.2)) * 255)], o);
-    }
-    under.needsUpdate = true;
-  }, [under, path, pathSum]);
-  if (!on) return null;
-  return (
-    <>
-      <primitive object={mesh} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow raycast={() => null}>
-        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
-        <meshStandardMaterial map={under} transparent depthWrite={false} roughness={0.95} metalness={0} />
-      </mesh>
-    </>
-  );
+  }, [mesh, key]);
+  useFrame((_, dt) => { time.value += dt * (0.4 + Math.min(1, wind / 60)); });
+  return <primitive object={mesh} />;
 }

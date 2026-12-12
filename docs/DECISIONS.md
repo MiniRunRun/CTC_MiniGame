@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Grass is painted Ground Cover, not a default lawn (replaces the entry below)
+- Owner: a lawn over everything weakens the minimal, futuristic, experimental look. The ground stays white; grass is
+  painted with the Plant tool (Density, Height, a color), abstract and glassy rather than realistic. It answers sun,
+  water and wind but has no life cycle and doesn't spread.
+
 ## 2026-12-12 — The bed is a lawn by default; paths are the white
 - Owner asked for wild grass covering the bed completely. So the ground under the grass is green and only paths
   show the white ground (this replaces "white ground with paths as gaps between plants" while grass is on).

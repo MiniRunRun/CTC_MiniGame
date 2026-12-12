@@ -112,30 +112,19 @@ function PropPanel() {
  *  starts on a shape grows the chosen flower along it as a vine (the brush sits on the shape's surface). Edit vines =
  *  click a vine to pick it, then change its settings, regrow it, swap its flower or delete it. Clean erases vines
  *  under the brush too. Shown once the garden has shapes or vines. */
-function VinePanel({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
-  const shown = useGarden((s) => s.props.length > 0 || s.vines.length > 0);
+function VinePanel() {
   const draw = useGarden((s) => s.vineOptions);
   const seedName = useGarden((s) => s.seedName);
   const editing = useGarden((s) => s.editing);
   const sel = useGarden((s) => s.vines.find((v) => v.id === s.selVine));
   const g = useGarden.getState();
   const o = editing && sel ? sel.options : draw;
-  if (!shown) return null;
   const set = (patch: Partial<typeof o>) => {
     if (editing && sel) g.updateVine(sel.id, { options: { ...sel.options, ...patch } });
     else useGarden.setState((s) => ({ vineOptions: { ...s.vineOptions, ...patch } }));
   };
-  // Seeds | Vines: which settings the Plant panel shows (the dock has room for one); the brush does both either way
-  const tabs = (
-    <div className="pl-shape-row">
-      <button type="button" className={open ? "" : "on"} onClick={() => { onOpen(false); useGarden.setState({ editing: false, selVine: null }); }}>Seeds</button>
-      <button type="button" className={open ? "on" : ""} onClick={() => onOpen(true)}>Vines</button>
-    </div>
-  );
-  if (!open) return <div className="pl-float pl-shape pl-plant-tabs">{tabs}</div>;
   return (
     <div className="pl-float pl-shape">
-      {tabs}
       <ModeSwitch add="Plant" edit="Edit vines" />
       {!editing && <p>Start a stroke on a shape: the brush snaps to it and {seedName} grows along it as a vine.</p>}
       {editing && !sel && <p>Click a vine to pick it.</p>}
@@ -155,6 +144,56 @@ function VinePanel({ open, onOpen }: { open: boolean; onOpen: (open: boolean) =>
           <button type="button" onClick={() => g.removeVine(sel.id)}>Delete vine</button>
         </div>
       )}
+    </div>
+  );
+}
+
+type PlantTab = "seeds" | "grass" | "vines";
+
+/** Seeds | Grass | Vines: which settings the Plant panel shows (the dock has room for one). Seeds and Vines share the
+ *  seed brush (a stroke starting on a shape draws a vine); Grass paints ground cover. Vines only once there are shapes. */
+function PlantTabs({ tab, onTab }: { tab: PlantTab; onTab: (t: PlantTab) => void }) {
+  const vines = useGarden((s) => s.props.length > 0 || s.vines.length > 0);
+  const pick = (t: PlantTab) => {
+    onTab(t);
+    useGarden.getState().setBrush({ mode: t === "grass" ? "grass" : "sow" });
+    if (t !== "vines") useGarden.setState({ editing: false, selVine: null });
+  };
+  return (
+    <div className="pl-float pl-shape pl-plant-tabs">
+      <div className="pl-shape-row">
+        <button type="button" className={tab === "seeds" ? "on" : ""} onClick={() => pick("seeds")}>Seeds</button>
+        <button type="button" className={tab === "grass" ? "on" : ""} onClick={() => pick("grass")}>Grass</button>
+        {vines && <button type="button" className={tab === "vines" ? "on" : ""} onClick={() => pick("vines")}>Vines</button>}
+      </div>
+    </div>
+  );
+}
+
+/** Ground cover 地被 (owner, 2026-12-12), part of the Plant tool: paint grass where you want it (the ground is white
+ *  until you do). Density (0 rubs it out) and Height; one color for all of it. It answers the ground's sun, water and
+ *  wind (garden/Grass.tsx) but has no life cycle and doesn't spread. Nothing grows on paths. */
+const GRASS_COLORS = ["#9ee6c8", "#b8d98a", "#cfe3ee", "#d6c6f0", "#f0d9a0", "#7fc9b0"];
+function GrassPanel() {
+  const brush = useGarden((s) => s.brush);
+  const color = useGarden((s) => s.grassColor);
+  const g = useGarden.getState();
+  return (
+    <div className="pl-float pl-shape">
+      <h2>Grass</h2>
+      <p>Paint ground cover. Density 0 rubs it out. Sun, water and wind change its height, color and lean.</p>
+      <Slider label="Density" value={brush.grassDensity ?? 0.6} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
+      <Slider label="Height" value={brush.grassHeight ?? 0.12} min={0.03} max={0.5} step={0.01} onChange={(grassHeight) => g.setBrush({ grassHeight })} format={(v) => `${Math.round(v * 100)} cm`} />
+      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+      <div className="pl-shape-row pl-wrap pl-grass-colors">
+        {GRASS_COLORS.map((c) => (
+          <button key={c} type="button" aria-label={c} className={c === color ? "on" : ""} style={{ background: c }} onClick={() => useGarden.setState({ grassColor: c })} />
+        ))}
+        <input type="color" value={color} onChange={(e) => useGarden.setState({ grassColor: e.target.value })} aria-label="Grass color" />
+      </div>
+      <div className="pl-shape-row pl-wrap">
+        <button type="button" onClick={() => g.clearField("grass")}>Clear grass</button>
+      </div>
     </div>
   );
 }
@@ -441,12 +480,9 @@ function PlantHealth({ p }: { p: GardenPlant }) {
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
 function ScenePanel() {
   const canDie = useGarden((s) => s.canDie);
-  const grass = useGarden((s) => s.grass);
   return (
     <>
       <h2>Scene</h2>
-      <Choice label="Wild grass" value={grass ? "on" : "off"} onChange={(v) => useGarden.setState({ grass: v === "on" })}
-        options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
       <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
@@ -607,9 +643,10 @@ export function Botanical() {
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
   const [tool, setTool] = useState<Tool | null>("plant");
-  // Plant panel: the vine settings in place of the seed brush (only once there are shapes or vines)
-  const [vineTabOn, setVineTab] = useState(false);
-  const vineTab = useGarden((s) => vineTabOn && (s.props.length > 0 || s.vines.length > 0));
+  // Plant panel: Seeds, Grass or (once there are shapes or vines) Vines
+  const [plantTabOn, setPlantTab] = useState<PlantTab>("seeds");
+  const plantTab = useGarden((s) => (plantTabOn === "vines" && !(s.props.length > 0 || s.vines.length > 0) ? "seeds" : plantTabOn));
+  const vineTab = plantTab === "vines";
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
   // No time running on its own (owner, 2026-12-11): the garden grows only when Grow is pressed (GrowRun.tsx).
@@ -624,7 +661,7 @@ export function Botanical() {
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
     useGarden.setState({ editing: false, selProp: null, selVine: null });
-    setVineTab(false);
+    setPlantTab("seeds");
     if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [
@@ -638,7 +675,7 @@ export function Botanical() {
   // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
   const growing = useGrowing();
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || (tool === "plant" && plantTab === "grass") || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />
@@ -669,8 +706,10 @@ export function Botanical() {
             </div>
           )}
           {tool === "select" && <Inspector />}
-          {tool === "plant" && <VinePanel open={vineTab} onOpen={setVineTab} />}
-          {tool === "plant" && !vineTab && <BrushPanel sow />}
+          {tool === "plant" && <PlantTabs tab={plantTab} onTab={setPlantTab} />}
+          {tool === "plant" && plantTab === "vines" && <VinePanel />}
+          {tool === "plant" && plantTab === "grass" && <GrassPanel />}
+          {tool === "plant" && plantTab === "seeds" && <BrushPanel sow />}
           {tool === "thin" && <ThinPanel />}
           {tool === "prune" && <PrunePanel />}
           {tool === "shape" && <ShapePanel />}
