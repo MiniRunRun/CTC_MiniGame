@@ -71,3 +71,33 @@ export function moundMaterial(): THREE.ShaderMaterial {
     toneMapped: false,
   });
 }
+
+/** The mound's sides at the bed's edge (owner, 2026-12-12: "a hill should be closed at the sides"): a wall on each
+ *  of the bed's four edges from the bed's top (y = 0) up to the ground there, like the slab's own sides. Null when
+ *  nothing is raised at the edge. Dispose it yourself. */
+export function buildSkirt(a: Float32Array | undefined): THREE.BufferGeometry | null {
+  if (!a) return null;
+  const H = GROUND_HALF, pos: number[] = [], idx: number[] = [];
+  let any = false;
+  // each edge walked from one corner to the next; outward normal implied by the winding (drawn double-sided anyway)
+  const edges: [number, number, number, number][] = [[-H, H, H, H], [H, H, H, -H], [H, -H, -H, -H], [-H, -H, -H, H]];
+  for (const [x0, z0, x1, z1] of edges) {
+    const base = pos.length / 3;
+    for (let i = 0; i <= SEG; i++) {
+      const t = i / SEG, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+      const h = sampleField(a, x, z);
+      if (h > 0.003) any = true;
+      pos.push(x, 0, z, x, h, z);
+    }
+    for (let i = 0; i < SEG; i++) {
+      const b = base + i * 2;
+      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+    }
+  }
+  if (!any) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}

@@ -28,7 +28,7 @@ import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
-import { moundMaterial, useGroundAt, useGroundGeometry } from "./terrain";
+import { buildSkirt, moundMaterial, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
 import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
 import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
@@ -652,8 +652,21 @@ function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
     const a = (sunDir * Math.PI) / 180;
     (mat.uniforms.uSun.value as THREE.Vector3).set(Math.cos(a) * 0.707, 0.707, Math.sin(a) * 0.707);
   }, [mat, sunDir]);
+  // closed at the bed's edge: walls the colour of the slab's sides up to the mound (terrain.ts buildSkirt)
+  const groundKey = useGroundKey();
+  const skirt = useMemo(() => buildSkirt(useGarden.getState().field.height), [groundKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => skirt?.dispose(), [skirt]);
   if (!any) return null;
-  return <mesh geometry={geo} material={mat} raycast={() => null} />;
+  return (
+    <>
+      <mesh geometry={geo} material={mat} raycast={() => null} />
+      {skirt && (
+        <mesh geometry={skirt} raycast={() => null}>
+          <meshBasicMaterial color="#dfe5ed" side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      )}
+    </>
+  );
 }
 
 function Bed() {

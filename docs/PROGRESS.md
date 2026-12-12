@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-12 — Mounds closed at the bed's edge
+- Owner (screenshot of a mound at the edge, open underneath): "a hill should be closed at the sides". terrain.ts
+  `buildSkirt` makes a wall on each of the bed's four edges from y = 0 up to the ground there, the slab's side colour
+  (#dfe5ed), drawn with the mound surface. Checked in own tab (ridge along an edge, Low and 45°): closed, no errors.
+
 ## 2026-12-12 — Shape tool phase 3: Mound
 - envField `height` layer (m, saved, copied on Reset), `paintMound` (cosine dome, raise toward it / lower toward 0),
   MOUND_MAX 1.2. New garden/ground.ts (imports nothing) holds a synced copy and `groundAt` for props.ts — importing
