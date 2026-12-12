@@ -272,7 +272,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   the conditions where it stands allow — never comes up, withers as a seedling (and stays as dry grass in the
   picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
-- **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height, one color). Thin glassy blades;
+- **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height up to 1.2 m, one color). Thin glassy blades;
   wetter taller, drier shorter and paler, sun brighter, the wind leans and sways them. No life cycle or spreading;
   none on paths. The ground is white unless painted.
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or

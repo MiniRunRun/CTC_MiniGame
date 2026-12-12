@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-12 — Taller grass allowed
+- Owner: "raise the grass height limit". Plant → Grass Height now 3 cm – 1.2 m (was 50 cm); blades can reach 1.5 m
+  with water and sun. Seen in own tab: a 1.2 m patch beside a 15 cm one reads as a tall soft meadow; no errors.
+
 ## 2026-12-12 — Ground cover dense enough to hide the ground from above
 - Owner: "too sparse; from overhead you shouldn't see the ground". Grass.tsx: 36 blades per 12.5 cm cell at full
   Density (was 16, ≈ 2300 / m²), blades ~50 % wider, and a ground under the grass in the blades' own color (darker;

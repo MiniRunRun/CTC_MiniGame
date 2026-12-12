@@ -46,7 +46,7 @@ function grassKey(s: ReturnType<typeof useGarden.getState>): string {
   for (let i = 0; i < f.grass.length; i++) {
     if (f.grass[i] <= 0) continue;
     any = true;
-    h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 200) + Math.round(f.path[i] * 4) * 11
+    h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 100) + Math.round(f.path[i] * 4) * 11
       + Math.round(f.sun[i] / 5) * 13 + Math.round(f.water[i] / 5) * 17 + Math.round(f.windX[i] / 5) * 19 + Math.round(f.windZ[i] / 5) * 23) | 0;
   }
   return any ? `${h},${s.grassColor},${s.env.wind},${s.env.windDir}` : "";
@@ -117,7 +117,7 @@ export default function Grass() {
           if (sampleField(f.path, x, z) > 0.3) continue; // nothing grows on a path
           const sun = clamp1(sampleField(f.sun, x, z) / 30), water = clamp1(sampleField(f.water, x, z) / 30);
           const H = sampleField(f.grassH, x, z) / Math.max(0.3, Math.min(1, dens * 1.5)); // undo some of the edge fade
-          const h = Math.min(0.6, H) * (0.55 + rnd(k * 5 + 4) * 0.6) * (1 + 0.35 * water) * (1 + 0.15 * sun);
+          const h = Math.min(1.5, H) * (0.55 + rnd(k * 5 + 4) * 0.6) * (1 + 0.35 * water) * (1 + 0.15 * sun);
           if (h < 0.01) continue;
           o.position.set(x, 0, z);
           // leaned with the wind (world space), then facing every way and tipped a little at random

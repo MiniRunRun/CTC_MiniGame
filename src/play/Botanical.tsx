@@ -183,7 +183,7 @@ function GrassPanel() {
       <h2>Grass</h2>
       <p>Paint ground cover. Density 0 rubs it out. Sun, water and wind change its height, color and lean.</p>
       <Slider label="Density" value={brush.grassDensity ?? 0.6} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
-      <Slider label="Height" value={brush.grassHeight ?? 0.12} min={0.03} max={0.5} step={0.01} onChange={(grassHeight) => g.setBrush({ grassHeight })} format={(v) => `${Math.round(v * 100)} cm`} />
+      <Slider label="Height" value={brush.grassHeight ?? 0.12} min={0.03} max={1.2} step={0.01} onChange={(grassHeight) => g.setBrush({ grassHeight })} format={(v) => `${Math.round(v * 100)} cm`} />
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
       <div className="pl-shape-row pl-wrap pl-grass-colors">
         {GRASS_COLORS.map((c) => (
