@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-12 — Grass distance thinning tried and dropped
+
+- Fewer, wider grass blades far from the camera saved ~0.7 ms of the grass's ~3.4 ms but looked coarser, so it was
+  removed. The grass's cost is its covered pixel area; cutting it means changing its look (docs/PERF_AUDIT.md).
+
 ## 2026-12-12 — Perf round 2: mid blade detail 0.45 → 0.3; grass found to be the real cost
 
 - The heavy blade batches were all at the mid level, which still had ~75 % of the near triangles. Mid detail is now

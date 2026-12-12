@@ -79,10 +79,17 @@ What actually bounds the frame on this Mac (Apple GPU), measured by hiding thing
   gloss. Neither was done: both change the look.
 - The other heavy items: 194 stem meshes ≈ 2 ms, 5 ground planes ≈ 1.7 ms, 11 icosahedron props ≈ 1.1 ms.
 
+### Grass, tried and dropped
+
+Distance thinning was tried: past 6 m from the camera, only a share of the blades is drawn, falling with the square
+of the distance (at least 40 %), and those are widened by the same factor. It saved about 0.7 ms of the grass's
+3.4 ms. Widening keeps the same covered pixel area, and covered area is what the grass costs. The thinned lawn looked
+visibly coarser (wider, sparser blades), so it was removed. The grass's cost is its look (dense, see-through,
+double-sided, glossy). A real cut means a different look, which is the owner's call: a single pass, no clearcoat,
+fewer blades, or opaque blades.
+
 ## Not done (follow-ups)
 
-- Grass at less pixel cost with the same look (for example opaque blades with alpha-to-coverage, or fewer blades
-  far from the camera); it needs the owner to judge the look.
 - Merge the 194 stems into batches (one draw call each today).
 
 - Normal-map baking for fine wrinkles and veins: blades are already 200 or fewer triangles a copy in the garden, and
