@@ -44,13 +44,17 @@ export interface BladeForm {
   veinCount: number; // side veins (pinnate) or ribs (parallel)
   veinMode: 0 | 1 | 2; // 0 pinnate (net), 1 parallel along the blade (monocots), 2 parallel across (banana)
   vary: number; // 0 – 1 how much each copy differs
+  relief: number; // 0 – 2 extra depth in the shading only (normal map): 1 = shades as if twice as deep
 }
 
 const F = (ruffle: number, waves: number, cascade: number, undulate: number, pleats: number, pleatCount: number, recurve: number,
   twist: number, asym: number, arch: number, micro: number, veins: number, veinCount: number, veinMode: 0 | 1 | 2, vary: number): BladeForm =>
-  ({ ruffle, waves, cascade, undulate, pleats, pleatCount, recurve, twist, asym, arch, micro, veins, veinCount, veinMode, vary });
+  ({ ruffle, waves, cascade, undulate, pleats, pleatCount, recurve, twist, asym, arch, micro, veins, veinCount, veinMode, vary, relief: RELIEF });
+// Shading depth on top of the mesh (owner, 2026-12-12: "emphasize the relief with a normal map"). Clay checks:
+// 1.2 makes the ruffles and pleats read from across the garden without changing any outline.
+const RELIEF = 1.2;
 
-export const FORM_FLAT: BladeForm = F(0, 3, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 8, 0, 0);
+export const FORM_FLAT: BladeForm = { ...F(0, 3, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 8, 0, 0), relief: 0 };
 const PETAL_DEFAULT = F(0.18, 3, 0.4, 0.35, 0.15, 5, 0.15, 0.15, 0.3, 0, 0.5, 0.5, 22, 1, 0.6);
 
 /** Petals (and tepals) by family. */

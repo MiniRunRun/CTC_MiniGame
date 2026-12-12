@@ -89,7 +89,8 @@ These were not in the user's list. They were added because the 3D needs them; re
   on them, the finest only in the shading), a centre channel and soft pleats, a gradual recurve (lily), a slight
   twist, one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or
   corrugated (banana). Each blade has its own seed, so no two match. Buds are smooth and tight; the ruffle and
-  recurve come in as the flower opens, and a leaf's form grows as it unfolds. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
+  recurve come in as the flower opens, and a leaf's form grows as it unfolds. The shading deepens the relief further (a normal
+  map of the same shape), so it reads from a distance without changing any outline. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
   flower stays at its fullest, then its petals let go a few at a time, lift, and are carried off by the plant's wind
   while they dissolve from the edges; then the rest of the plant dissolves where it stands, from the top down to the
   ground, shadow included).

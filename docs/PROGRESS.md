@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Natural blade form: relief emphasized with a normal map
+
+- The fragment shader evaluates the blade's own height field (ruffle, pleats, vein puffs, arch) again per pixel and
+  adds it to the bump once more, so the relief shades as if 2.2× as deep (`relief` 1.2 in plant/bladeForm.ts) while
+  outlines and shadows stay the same; fine wrinkles get 1.7×. Crests read sharper than the vertex normals allow.
+- Per-copy form passed to the fragment as varyings (vBfA/B/C), so the shading matches each blade's mesh waves.
+- form.html: `?relief=0` to compare. Checked lily and squash leaves in clay and flower 9 in the game; no errors.
+
 ## 2026-12-12 — Natural blade form: petals, sepals and leaves deform like real ones
 
 - New `src/plant/bladeForm.ts` (per-family form values, automatic, no UI) and `src/scene/bladeForm.ts` (vertex +

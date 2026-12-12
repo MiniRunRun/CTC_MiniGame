@@ -23,7 +23,7 @@ export interface BladeFormUniforms {
   uBfB: { value: THREE.Vector4 }; // pleats, pleat count, recurve, twist
   uBfC: { value: THREE.Vector4 }; // asym, arch, micro, vary
   uBfD: { value: THREE.Vector4 }; // length, veins, vein count, vein mode
-  uBfE: { value: THREE.Vector4 }; // on, opening source (1 petal bloom, 2 leaf unfold, 0 none), 0, 0
+  uBfE: { value: THREE.Vector4 }; // on, opening source (1 petal bloom, 2 leaf unfold, 0 none), relief emphasis, 0
   uBfW: { value: number[] }; // half-width profile, WIDTH_SAMPLES samples base → tip (fraction of length)
 }
 
@@ -37,69 +37,13 @@ float bfNoise2(vec2 p) {
 }
 `;
 
-const VERT_HEAD = /* glsl */ `
-${ALONG}
-#ifndef ATTR_ACROSS
-#define ATTR_ACROSS
-attribute float aAcross;
-#endif
-#if defined(USE_INSTANCING) && !defined(ATTR_GONE)
-#define ATTR_GONE
-attribute float aGone;
-#endif
-#if defined(USE_INSTANCING) && !defined(ATTR_BLOOM)
-#define ATTR_BLOOM
-attribute float aBloom;
-#endif
-#if defined(USE_INSTANCING) && !defined(ATTR_UNFOLD)
-#define ATTR_UNFOLD
-attribute float aUnfold;
-#endif
-uniform vec4 uBfA, uBfB, uBfC, uBfD, uBfE;
-uniform float uBfW[${WIDTH_SAMPLES}];
-varying vec4 vBf; // across (−1 … 1), along (0 … 1), seed, openness
-${COMMON}
+// The blade's height field, shared: the vertex shader moves the mesh by it, the fragment shader evaluates it again
+// per pixel to deepen its shading (relief emphasis).
+const SHAPE = /* glsl */ `
 float bfHalf(float v) {
   float x = clamp(v, 0.0, 1.0) * ${(WIDTH_SAMPLES - 1).toFixed(1)};
   int i = int(min(floor(x), ${(WIDTH_SAMPLES - 2).toFixed(1)}));
   return mix(uBfW[i], uBfW[i + 1], x - float(i));
-}
-float bfSeed() {
-#ifdef USE_INSTANCING
-  return floor(aGone) + 0.37;
-#else
-  return 0.37;
-#endif
-}
-float bfOpen() {
-#ifdef USE_INSTANCING
-  if (uBfE.y > 1.5) return clamp(aUnfold, 0.0, 1.0);
-  if (uBfE.y > 0.5) return clamp(aBloom, 0.0, 1.0);
-#endif
-  return 1.0;
-}
-// This copy's form: the set form varied by its seed and shaped by its openness.
-// A: ruffle, waves, cascade, undulate · B: pleats, count, recurve, twist · C: asym, arch, micro, vary
-void bfCopy(float sd, float o, out vec4 A, out vec4 B, out vec4 C) {
-  A = uBfA; B = uBfB; C = uBfC;
-  float vr = C.w;
-  float h1 = bfHash(sd + 0.11) - 0.5, h2 = bfHash(sd + 1.93) - 0.5, h3 = bfHash(sd + 3.71) - 0.5, h4 = bfHash(sd + 5.27) - 0.5;
-  A.x *= 1.0 + vr * h1 * 0.9;
-  A.y *= 1.0 + vr * h2 * 0.35;
-  A.w *= 1.0 + vr * h3 * 0.8;
-  B.x *= 1.0 + vr * h4 * 0.6;
-  B.z = B.z * (1.0 + vr * h2 * 0.7) + vr * h3 * 0.12;
-  B.w = B.w * (1.0 + vr * h1) * sign(h4 + 0.15); // most turn one way, some the other
-  if (uBfE.y > 1.5) {
-    // a young leaf: folded and smooth, the form grows as it opens
-    float g = smoothstep(0.1, 1.0, o);
-    A.x *= g; A.w *= g; B.w *= g;
-  } else if (uBfE.y > 0.5) {
-    // a petal: the margin grows as it opens (ruffle), the fan folds are deepest in the bud, the tips roll back last
-    A.x *= 0.2 + 0.8 * smoothstep(0.15, 0.95, o);
-    B.x *= 1.0 + 0.7 * (1.0 - o);
-    B.z *= smoothstep(0.55, 1.0, o);
-  }
 }
 // Height above the flat blade at (u across −1 … 1, v along 0 … 1), fraction of the length.
 float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
@@ -138,6 +82,69 @@ float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
   }
   return h;
 }
+`;
+
+const VERT_HEAD = /* glsl */ `
+${ALONG}
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
+#if defined(USE_INSTANCING) && !defined(ATTR_GONE)
+#define ATTR_GONE
+attribute float aGone;
+#endif
+#if defined(USE_INSTANCING) && !defined(ATTR_BLOOM)
+#define ATTR_BLOOM
+attribute float aBloom;
+#endif
+#if defined(USE_INSTANCING) && !defined(ATTR_UNFOLD)
+#define ATTR_UNFOLD
+attribute float aUnfold;
+#endif
+uniform vec4 uBfA, uBfB, uBfC, uBfD, uBfE;
+uniform float uBfW[${WIDTH_SAMPLES}];
+varying vec4 vBf; // across (−1 … 1), along (0 … 1), seed, openness
+varying vec4 vBfA, vBfB, vBfC; // this copy's form (bfCopy), for the per-pixel relief
+${COMMON}
+${SHAPE}
+float bfSeed() {
+#ifdef USE_INSTANCING
+  return floor(aGone) + 0.37;
+#else
+  return 0.37;
+#endif
+}
+float bfOpen() {
+#ifdef USE_INSTANCING
+  if (uBfE.y > 1.5) return clamp(aUnfold, 0.0, 1.0);
+  if (uBfE.y > 0.5) return clamp(aBloom, 0.0, 1.0);
+#endif
+  return 1.0;
+}
+// This copy's form: the set form varied by its seed and shaped by its openness.
+// A: ruffle, waves, cascade, undulate · B: pleats, count, recurve, twist · C: asym, arch, micro, vary
+void bfCopy(float sd, float o, out vec4 A, out vec4 B, out vec4 C) {
+  A = uBfA; B = uBfB; C = uBfC;
+  float vr = C.w;
+  float h1 = bfHash(sd + 0.11) - 0.5, h2 = bfHash(sd + 1.93) - 0.5, h3 = bfHash(sd + 3.71) - 0.5, h4 = bfHash(sd + 5.27) - 0.5;
+  A.x *= 1.0 + vr * h1 * 0.9;
+  A.y *= 1.0 + vr * h2 * 0.35;
+  A.w *= 1.0 + vr * h3 * 0.8;
+  B.x *= 1.0 + vr * h4 * 0.6;
+  B.z = B.z * (1.0 + vr * h2 * 0.7) + vr * h3 * 0.12;
+  B.w = B.w * (1.0 + vr * h1) * sign(h4 + 0.15); // most turn one way, some the other
+  if (uBfE.y > 1.5) {
+    // a young leaf: folded and smooth, the form grows as it opens
+    float g = smoothstep(0.1, 1.0, o);
+    A.x *= g; A.w *= g; B.w *= g;
+  } else if (uBfE.y > 0.5) {
+    // a petal: the margin grows as it opens (ruffle), the fan folds are deepest in the bud, the tips roll back last
+    A.x *= 0.2 + 0.8 * smoothstep(0.15, 0.95, o);
+    B.x *= 1.0 + 0.7 * (1.0 - o);
+    B.z *= smoothstep(0.55, 1.0, o);
+  }
+}
 bool bfDone = false;
 float bfY;
 vec2 bfGrad; // d(height)/d(x), d(height)/d(z), blade space
@@ -157,6 +164,7 @@ void bfEval() {
   bfY = h0 * L;
   bfGrad = vec2(hv, hu / max(bfHalf(v), 0.01));
   vBf = vec4(u, v, bfSd, o);
+  vBfA = bfA; vBfB = bfB; vBfC = bfC;
 }
 // Twist (about +X) and recurve (a spiral curl from a third of the length: the blade arcs back gradually, as a
 // lily's tepal does, instead of folding at one line) at v, for the point and its normal.
@@ -197,8 +205,15 @@ if (uBfE.x > 0.5) {
 const FRAG_HEAD = /* glsl */ `
 uniform vec4 uBfA, uBfC, uBfD, uBfE;
 uniform float uBfW[${WIDTH_SAMPLES}];
-varying vec4 vBf;
+varying vec4 vBf, vBfA, vBfB, vBfC;
 ${COMMON}
+${SHAPE}
+// Relief emphasis (normal map): the blade's own height field again, per pixel, added to the bump once more, so the
+// ruffles, pleats and vein puffs the mesh already has shade as if they were (1 + relief)× as deep — the silhouette
+// stays the same, and the crests read sharper than the vertex normals can show between the mesh rows.
+float bfRelief() {
+  return uBfE.z * bfH(vBf.x, vBf.y, vBf.z, vBfA, vBfB, vBfC) * uBfD.x * (gl_FrontFacing ? 1.0 : -1.0);
+}
 float bfFade(float phase) { return 1.0 - smoothstep(0.25, 0.7, fwidth(phase)); }
 float bfMicro() {
   float u = vBf.x, v = vBf.y, sd = vBf.z, L = uBfD.x, au = abs(u);
@@ -240,13 +255,13 @@ float bfMicro() {
     vec2 q = vec2(u * 13.0, v * 24.0) + sd;
     h += uBfC.z * 0.0012 * (bfNoise2(q) - 0.5) * bfFade(q.y);
   }
-  return h * L * (gl_FrontFacing ? 1.0 : -1.0);
+  return h * L * (1.0 + 0.6 * uBfE.z) * (gl_FrontFacing ? 1.0 : -1.0);
 }
 `;
 
 const FRAG_BUMP = /* glsl */ `
-if (uBfE.x > 0.5 && uBfC.z + uBfD.y > 0.0) {
-  float bfHm = bfMicro();
+if (uBfE.x > 0.5) {
+  float bfHm = bfMicro() + bfRelief();
   vec3 bfSx = dFdx(-vViewPosition), bfSy = dFdy(-vViewPosition);
   vec3 bfR1 = cross(bfSy, normal), bfR2 = cross(normal, bfSx);
   float bfDet = dot(bfSx, bfR1) * faceDirection;
@@ -298,6 +313,7 @@ export function setBladeForm(materials: (THREE.Material | null | undefined)[], f
       u.uBfC.value.set(f.asym, f.arch, f.micro, f.vary);
       u.uBfD.value.set(u.uBfD.value.x, f.veins, f.veinCount, f.veinMode);
       u.uBfE.value.x = on ? 1 : 0;
+      u.uBfE.value.z = f.relief;
       for (let i = 0; i < WIDTH_SAMPLES; i++) u.uBfW.value[i] = width[i] ?? 0.2;
     }
   }

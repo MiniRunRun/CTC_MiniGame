@@ -9,7 +9,7 @@ import { buildLeafGeometry, leafMaxHalf } from "../plant/leaf";
 import { ringMatrix } from "../plant/assemble";
 import { CLASS_HABIT } from "../plant/habit";
 import { CLASS_LEAF_POSE } from "../plant/leafPose";
-import { formsLeaf, leafForm, petalForm, widthProfile, FORM_FLAT } from "../plant/bladeForm";
+import { formsLeaf, leafForm, petalForm, widthProfile, FORM_FLAT, type BladeForm } from "../plant/bladeForm";
 import type { ClassId } from "../plant/taxonomy";
 import type { LeafSpec, PetalSpec } from "../plant/spec";
 import { applyBloom, setBloomHabit } from "../scene/bloom";
@@ -20,6 +20,7 @@ import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
 
 const params = new URLSearchParams(location.search);
 const OFF = params.has("off");
+const RELIEF = params.get("relief"); // override the shading depth, e.g. ?relief=0 to compare
 const PLAY = params.has("play");
 const OPEN = Number(params.get("open") ?? 1);
 const only = params.get("only")?.split(",");
@@ -75,6 +76,7 @@ floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
 
+const relief = (f: BladeForm): BladeForm => (RELIEF === null ? f : { ...f, relief: Number(RELIEF) });
 const clay = () => new THREE.MeshStandardMaterial({ color: "#c9c6c0", roughness: 0.6, side: THREE.DoubleSide });
 const labels = document.getElementById("labels")!;
 const bloomAttrs: THREE.InstancedBufferAttribute[] = [];
@@ -110,7 +112,7 @@ FAMILIES.forEach((fam, k) => {
   const pu = applyBladeForm(pMat, ps.size, 1);
   const habit = CLASS_HABIT[fam.id];
   setBloomHabit([pMat], habit.cup, habit.hook, habit.reflex);
-  setBladeForm([pMat], OFF ? FORM_FLAT : petalForm(fam.id, ps), widthProfile("petal", ps), !OFF);
+  setBladeForm([pMat], OFF ? FORM_FLAT : relief(petalForm(fam.id, ps)), widthProfile("petal", ps), !OFF);
   void pu;
   const flower = new THREE.Group();
   flower.position.set(0, 0.2, -0.08);
@@ -138,7 +140,7 @@ FAMILIES.forEach((fam, k) => {
   applyBladeForm(lMat, ls.size, 2);
   const formed = formsLeaf(ls.shape) && !OFF;
   setLeafPose([lMat], formed ? { ...pose, wave: 0 } : pose);
-  setBladeForm([lMat], OFF ? FORM_FLAT : leafForm(fam.id, ls, pose), widthProfile("leaf", ls), !OFF);
+  setBladeForm([lMat], OFF ? FORM_FLAT : relief(leafForm(fam.id, ls, pose)), widthProfile("leaf", ls), !OFF);
   void lu;
   const lmats = [-0.7, 0, 0.7].map((a) => new THREE.Matrix4().makeTranslation(0, 0.02, 0.02).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2 + a)).multiply(new THREE.Matrix4().makeRotationZ(0.35)).multiply(new THREE.Matrix4().makeScale(0.16 / ls.size, 0.16 / ls.size, 0.16 / ls.size)));
   group.add(instanced(buildLeafGeometry(ls), lMat, lmats, 2, k + 50));
