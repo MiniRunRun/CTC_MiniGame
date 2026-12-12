@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — The bed is a lawn by default; paths are the white
+- Owner asked for wild grass covering the bed completely. So the ground under the grass is green and only paths
+  show the white ground (this replaces "white ground with paths as gaps between plants" while grass is on).
+  Scene → Wild grass Off brings the plain white bed back.
+
 ## 2026-12-11 — Paths are negative space, not a material
 - Owner: paths plan the garden's structure; keep the white ground, no stones or soil. So a path is only a layer
   that refuses plants; what you see is the gap. A faint grey shows it only while planning (Path / Plant tools).

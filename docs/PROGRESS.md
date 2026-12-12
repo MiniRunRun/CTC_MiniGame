@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 — Grass fully covers the bed
+- Owner: "完全铺满". Grass.tsx adds a grass-green ground under the blades (one 64 × 64 texture, clear on paths) and
+  tufts every 8.5 cm (was 10). No white shows between tufts; paths stay clean white strips.
+- Checked in own tab: a solid lawn with the wavy path; no console errors. Note: short flowers (e.g. "2") sit low
+  in the 7 – 16 cm grass and are partly hidden.
+
 ## 2026-12-12 — Wild grass covers the whole bed
 - Owner: "铺满". Grass.tsx now puts a tuft every 10 cm on a jittered grid (80 × 80 × 8 blades ≈ 51 k, one draw
   call), blades a little wider, tufts wider so neighbours meet. Paths still clear.

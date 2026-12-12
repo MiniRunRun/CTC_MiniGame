@@ -5,11 +5,11 @@
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { GROUND_HALF, useGarden } from "./gardenStore";
-import { sampleField } from "./envField";
+import { FIELD_N, sampleField } from "./envField";
 
 // Covers the whole bed (owner, 2026-12-12: "铺满"): a tuft every GAP m on a jittered grid, each wide enough to meet
 // its neighbours. 80 × 80 tufts × 8 blades ≈ 51 k instances, one draw call.
-const GAP = 0.1;
+const GAP = 0.085; // was 0.1 ("完全铺满")
 const SIDE = Math.round((GROUND_HALF * 2) / GAP);
 const TUFTS = SIDE * SIDE;
 const PER_TUFT = 8;
@@ -82,5 +82,32 @@ export default function Grass() {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [mesh, path, pathSum]);
-  return on ? <primitive object={mesh} /> : null;
+  // Under the blades, a grass-green ground (owner: "完全铺满", no white between the tufts); clear on paths, so they
+  // stay white strips. One 64 × 64 alpha texture from the path layer.
+  const under = useMemo(() => {
+    const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useLayoutEffect(() => () => under.dispose(), [under]);
+  useLayoutEffect(() => {
+    const d = under.image.data as Uint8Array;
+    for (let i = 0; i < FIELD_N * FIELD_N; i++) {
+      const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
+      const pv = path ? path[i] : 0;
+      d.set([104, 132, 74, Math.round(Math.max(0, Math.min(1, 1 - pv * 2.2)) * 255)], o);
+    }
+    under.needsUpdate = true;
+  }, [under, path, pathSum]);
+  if (!on) return null;
+  return (
+    <>
+      <primitive object={mesh} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow raycast={() => null}>
+        <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+        <meshStandardMaterial map={under} transparent depthWrite={false} roughness={0.95} metalness={0} />
+      </mesh>
+    </>
+  );
 }
