@@ -13,7 +13,7 @@ import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { sampleField, windAt } from "./envField";
+import { sampleField, sunAt, waterAt, windAt } from "./envField";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import type { VineOptions } from "./vine";
 import type { PlantLook, PlantSpec } from "../plant/spec";
@@ -300,8 +300,8 @@ function Vine({ v }: { v: GardenVine }) {
     const m = Math.floor(v.stroke.length / 12) * 6;
     return [v.stroke[m], v.stroke[m + 2]];
   }, [host, v.stroke]);
-  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, at[0], at[1])));
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, at[0], at[1])));
+  const localSun = useGarden((s) => Math.round(sunAt(s.field, at[0], at[1])));
+  const localWater = useGarden((s) => Math.round(waterAt(s.field, at[0], at[1])));
   const resp = useMemo(() => responseOf(v.spec), [v.spec]);
   // in steps, as for plants (GardenView): exact painted wind gives every vine its own materials, outside the batch
   const localWind = useGarden((s) => Math.round(windAt(s.env, s.field, at[0], at[1]).wind / 10) * 10);

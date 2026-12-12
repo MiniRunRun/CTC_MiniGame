@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape tool phase 2: shapes change sun, water and wind
+- New garden/shapeEffects.ts fills envField `shapeFx` (sun, water, shelter grids, not saved) from the shapes, the
+  pebble layer and the sun / wind directions; gardenStore keeps it in step with a subscription made before any view.
+- envField: `sunAt` / `waterAt` add it in; `windAt` multiplies by the shelter. Used by stressOf, careQuality, seed
+  sprouting, the plants' and vines' look, and the Sun / Water / Wind overlays. Shape panel shows what each element does.
+- Effects: shade away from the sun (only where the shape lies sunward, so a rock's sunny side stays lit), rock warm
+  side +12 and moist foot +10, pebbles +10 water, lee shelter up to 75 % over 4 × height.
+- Checked in own tab: wall shade −33 sun, wind 60 → 19 behind it; rock sunny side +10 sun / +7 water; a flower in
+  the wall's shade gets "Too dark" while the same one in the open is fine; overlays show it; no console errors.
+- Not done: painted grass doesn't read the shape effects yet (it still reads the painted sun / water, but the wind
+  shelter does reach it).
+
 ## 2026-12-12 — Shape tool phase 1: Rock, Pebble, Wall, Pillar, Arch, Frame
 - Owner asked for phase 1 of the Shape rework, keeping the old version to go back to: tagged `before-shape-phase1`
   (23e312f) and pushed the tag (`git checkout before-shape-phase1` or reset to it to return).

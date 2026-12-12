@@ -14,7 +14,8 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintPebble, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
+import { emptyField, onPath, paintChannel, paintField, paintGrass, paintPath, paintPebble, paintWind, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
+import { computeShapeFx } from "./shapeEffects";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -1069,7 +1070,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
       // offsets grow in a clump, closer than seed would
       const closest = how.mode === "offsets" ? SOW_CLOSEST * 0.6 : SOW_CLOSEST;
       if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * closest) ** 2)) continue;
-      const wet = s.env.water + sampleField(s.field.water, x, z);
+      const wet = s.env.water + waterAt(s.field, x, z);
       if (how.wet && wet < 55) continue; // spores need wet ground
       if (Math.random() >= Math.min(1, sproutChance(wet) * how.sprout)) continue;
       const p: GardenPlant = { id: nextId++, kind: parent.kind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.25,
@@ -1188,9 +1189,9 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   // Topiary (owner, 2026-12-12: "relax crowding"): plants shaped together are meant to stand close, so in a shape
   // neighbours don't crowd, shade or take water from them; the ground's own sun, water and soil still count
   const shaped = isShrub(kind) && !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
-  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
+  const sun = s.env.sun + sunAt(s.field, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
   const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) + (shapeFx.any ? sampleField(shapeFx.water, p.x, p.z) : 0) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
   const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, roots);
   const crowd = shaped ? 0 : crowdMap(s).get(p.id) ?? 0;
   const wind = windAt(s.env, s.field, p.x, p.z).wind;
@@ -1269,9 +1270,9 @@ export function careQuality(s: Pick<GardenState, "plants" | "kinds" | "env" | "f
   const comfort = 1 - 0.7 * Math.min(1, total); // bad conditions cost up to 70 %
   const c = p.care;
   const cl = (v: number) => Math.max(0, Math.min(1, v));
-  const sun = cl((sampleField(s.field.sun, p.x, p.z) + 40 * Math.max(0, c?.sun ?? 0)) / TENDED);
+  const sun = cl((sunAt(s.field, p.x, p.z) + 40 * Math.max(0, c?.sun ?? 0)) / TENDED);
   // water counts as fully given at half as much (more soon makes it too wet: comfort)
-  const water = cl((sampleField(s.field.water, p.x, p.z) + 40 * Math.max(0, c?.water ?? 0)) / (TENDED / 2));
+  const water = cl((waterAt(s.field, p.x, p.z) + 40 * Math.max(0, c?.water ?? 0)) / (TENDED / 2));
   const feed = cl(sampleField(s.field.nutr, p.x, p.z) / TENDED);
   const tended = 0.35 * sun + 0.35 * water + 0.3 * feed;
   return Math.round(comfort * (0.3 + 0.7 * tended) * 20) / 20;
@@ -1301,3 +1302,30 @@ export function careVigor(q: number): { size: number; count: number; flower: num
   const k = Math.max(0, Math.min(1, q)) - 0.5;
   return { size: 1 + k * 0.6, count: 1 + k * 1.1, flower: 1 + k * 0.7 };
 }
+
+// ── Shape effects (Shape tool phase 2, 2026-12-12) ──────────────────────────────────────────────────────────────
+// Keep envField's shapeFx in step with the shapes, the pebbles and the sun and wind directions (shapeEffects.ts).
+// Subscribed here, before any view, so a view reading sunAt / waterAt / windAt in the same update sees the new one.
+let fxSeen: { props: GardenProp[]; pebble: number; sunDir: number; windDir: number } | null = null;
+function pebbleSum(a: Float32Array | undefined): number {
+  if (!a) return 0;
+  let h = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] > 0) h = (h * 31 + i * 7 + Math.round(a[i] * 50)) | 0;
+  return h;
+}
+function syncShapeFx(s: GardenState) {
+  if (fxSeen && fxSeen.props === s.props && fxSeen.sunDir === s.env.sunDir && fxSeen.windDir === s.env.windDir) {
+    const ps = pebbleSum(s.field.pebble);
+    if (ps === fxSeen.pebble) return;
+    fxSeen.pebble = ps;
+  } else fxSeen = { props: s.props, pebble: pebbleSum(s.field.pebble), sunDir: s.env.sunDir, windDir: s.env.windDir };
+  computeShapeFx(s.props, s.field.pebble, GROUND_HALF, s.env.sunDir, s.env.windDir);
+}
+let fxField: EnvField | null = null;
+useGarden.subscribe((s) => {
+  // the pebble layer is painted in place: look at it only when the field changed
+  if (fxSeen && fxSeen.props === s.props && fxSeen.sunDir === s.env.sunDir && fxSeen.windDir === s.env.windDir && fxField === s.field) return;
+  fxField = s.field;
+  syncShapeFx(s);
+});
+syncShapeFx(useGarden.getState());

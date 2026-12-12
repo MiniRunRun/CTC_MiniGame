@@ -1,0 +1,106 @@
+// What shapes do to the ground around them (Shape tool phase 2, owner 2026-12-12; research: rocks store heat on
+// their sunny side and keep the soil under and beside them moist; gravel keeps moisture in; walls and rocks shade the
+// side away from the sun and calm the wind in their lee). Worked out on the 64 × 64 field grid into envField's
+// `shapeFx`, which sunAt / waterAt / windAt add in; so care (stressOf, careQuality), the plants' look and the Sun /
+// Water / Wind overlays all see it. Recomputed only when the shapes, the pebbles, the sun or the wind direction move.
+import { FIELD_N, shapeFx } from "./envField";
+import type { GardenProp, PropType } from "./props";
+
+/** Sun (0 – 100 scale) lost in a solid shape's full shadow (a plant's own full shade is 55). */
+export const SHAPE_SHADE = 40;
+/** Sun added right at a rock's sunny side (warm stone), fading over half its size. */
+const ROCK_WARM = 12;
+/** Water added right beside a rock (under-stone moisture), fading over a third of its size. */
+const ROCK_WET = 10;
+/** Water kept under a full bed of pebbles (and just beside it). */
+const PEBBLE_WET = 10;
+/** Wind taken away just behind a solid barrier; it comes back over 4 × the barrier's height downwind. */
+const SHELTER = 0.75;
+
+/** Each type at size 1: height, width (its x), depth (its z) in metres, and how solid it is (1 = blocks sun and wind,
+ *  less for open frames). */
+const FORM: Record<PropType, [number, number, number, number]> = {
+  rock: [0.55, 0.9, 0.8, 1],
+  wall: [0.8, 1.2, 0.08, 1],
+  pillar: [1.6, 0.18, 0.18, 0.9],
+  arch: [1.35, 1.0, 0.1, 0.45],
+  grid: [1.6, 1.0, 0.03, 0.35],
+  tower: [1.7, 0.5, 0.5, 0.3],
+  sphere: [1, 1, 1, 1],
+  box: [1, 1, 1, 1],
+  cylinder: [1, 0.6, 0.6, 1],
+  cone: [1, 0.8, 0.8, 0.8],
+  torus: [0.88, 0.76, 0.24, 0.5],
+  tube: [0.6, 0.6, 0.6, 0.4],
+};
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Fill shapeFx for these shapes and pebbles; `half` = the ground's half width, sun / wind directions in degrees. */
+export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undefined, half: number, sunDir: number, windDir: number) {
+  const { sun, water, shelter } = shapeFx;
+  sun.fill(0); water.fill(0); shelter.fill(1);
+  const cell = (half * 2) / FIELD_N;
+  const sa = (sunDir * Math.PI) / 180, sx = Math.cos(sa), sz = Math.sin(sa); // toward the sun
+  const wa = (windDir * Math.PI) / 180, wx = Math.cos(wa), wz = Math.sin(wa); // the way the wind blows
+  const forms = props.map((p) => {
+    const [h, w, d, solid] = FORM[p.type] ?? FORM.box;
+    const c = Math.cos(p.rot), s = Math.sin(p.rot);
+    const hw = (w * p.size) / 2, hd = (d * p.size) / 2, H = p.y + h * p.size;
+    // half its width across the wind: the footprint's corners projected on the line across the wind
+    const across = hw * Math.abs(-wz * c + wx * -s) + hd * Math.abs(-wz * s + wx * c);
+    return { p, c, s, hw, hd, H, solid, across, reach: Math.max(hw, hd) + Math.max(H * 4, 0.6 * p.size) + 0.3 };
+  });
+  /** Distance from (x, z) to a shape's footprint (0 inside). */
+  const footDist = (f: (typeof forms)[number], x: number, z: number) => {
+    const dx = x - f.p.x, dz = z - f.p.z;
+    const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+    return Math.hypot(Math.max(0, Math.abs(lx) - f.hw), Math.max(0, Math.abs(lz) - f.hd));
+  };
+  for (let j = 0; j < FIELD_N; j++)
+    for (let i = 0; i < FIELD_N; i++) {
+      const x = -half + (i + 0.5) * cell, z = -half + (j + 0.5) * cell, k = j * FIELD_N + i;
+      let shade = 0, warm = 0, wet = 0, through = 1;
+      for (const f of forms) {
+        const dx = x - f.p.x, dz = z - f.p.z;
+        if (Math.abs(dx) > f.reach || Math.abs(dz) > f.reach) continue;
+        // Shade: does a line from here toward the sun meet the shape before it has risen above it? (the sun ~45° up,
+        // so its shadow runs about 0.6 × as long as it is tall, as for plants)
+        const L = f.H * 0.6, soft = 0.1 + 0.08 * f.p.size;
+        // only where the shape lies toward the sun (walking sunward brings it nearer): its sunny side stays lit
+        const dist = footDist(f, x, z);
+        let sh = 0;
+        for (let t = 1; t <= 4; t++) {
+          const tt = (t / 4) * L, dd = footDist(f, x + sx * tt, z + sz * tt);
+          if (dd < soft && dd < dist - 0.02) sh = Math.max(sh, (1 - dd / soft) * (1 - 0.35 * (t / 4)));
+        }
+        shade = Math.max(shade, sh * f.solid);
+        if (f.p.type === "rock") {
+          // warm on the sunny side, moist all round at its foot
+          const r = Math.hypot(dx, dz) || 1, facing = clamp01((dx * sx + dz * sz) / r);
+          warm = Math.max(warm, ROCK_WARM * clamp01(1 - dist / (0.5 * f.p.size)) * facing);
+          wet = Math.max(wet, ROCK_WET * clamp01(1 - dist / (0.35 * f.p.size)));
+        }
+        // Wind: calmer in its lee (downwind), for 4 × its height, as wide as it stands across the wind
+        const along = dx * wx + dz * wz, side = Math.abs(-dx * wz + dz * wx);
+        const lee = f.H * 4;
+        if (along > 0 && along < lee && f.p.y < 0.5) {
+          const edge = clamp01(1 - (side - f.across) / 0.25);
+          through = Math.min(through, 1 - SHELTER * f.solid * (1 - along / lee) * edge);
+        }
+      }
+      // pebbles keep the soil moist under them and just beside them
+      if (pebble) {
+        let near = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          const ii = i + di, jj = j + dj;
+          if (ii >= 0 && jj >= 0 && ii < FIELD_N && jj < FIELD_N) near = Math.max(near, pebble[jj * FIELD_N + ii] * (di || dj ? 0.7 : 1));
+        }
+        wet = Math.max(wet, PEBBLE_WET * Math.min(1, near));
+      }
+      sun[k] = warm - SHAPE_SHADE * shade;
+      water[k] = wet;
+      shelter[k] = through;
+    }
+  shapeFx.any = props.length > 0 || !!pebble?.some((v) => v > 0);
+}

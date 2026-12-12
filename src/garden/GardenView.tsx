@@ -22,7 +22,7 @@ import Props, { Vines } from "./VineView";
 import { propMeshes } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { careBloom, careLook, careStep, hump, pulses } from "./care";
-import { sampleField, windAt } from "./envField";
+import { sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
@@ -269,11 +269,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
   const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
-  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
+  const localSun = useGarden((s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
   // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
   // every plant every quarter day (2026-12-11, lag)
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
+  const localWater = useGarden((s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
   const crowd = useGarden((s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).

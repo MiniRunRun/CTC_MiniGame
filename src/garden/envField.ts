@@ -217,7 +217,23 @@ export function paintWind(f: EnvField, x: number, z: number, radius: number, dx:
 }
 
 /** The wind at a garden point: the global wind (slider + direction) with what was painted there. */
+/** What the garden's shapes do to the ground around them (Shape tool phase 2, 2026-12-12; garden/shapeEffects.ts
+ *  fills it whenever the shapes, the pebbles, the sun or the wind move): sun added or taken (shade, a rock's warm
+ *  side), water added (under and beside stones and pebbles), and how much of the wind gets through (1 = all; less in
+ *  the lee of a wall or rock). Not saved: it is worked out again from the shapes. */
+export const shapeFx = { sun: new Float32Array(FIELD_N * FIELD_N), water: new Float32Array(FIELD_N * FIELD_N), shelter: new Float32Array(FIELD_N * FIELD_N).fill(1), any: false };
+/** Sun here: painted plus what the shapes do. */
+export const sunAt = (f: EnvField, x: number, z: number) => sampleField(f.sun, x, z) + (shapeFx.any ? sampleField(shapeFx.sun, x, z) : 0);
+/** Water here: painted plus what the stones and pebbles keep. */
+export const waterAt = (f: EnvField, x: number, z: number) => sampleField(f.water, x, z) + (shapeFx.any ? sampleField(shapeFx.water, x, z) : 0);
+
 export function windAt(env: { wind: number; windDir: number }, f: EnvField, x: number, z: number): { wind: number; windDir: number } {
+  const w = windRaw(env, f, x, z);
+  if (!shapeFx.any) return w;
+  const k = sampleField(shapeFx.shelter, x, z);
+  return k >= 0.995 ? w : { wind: Math.round(w.wind * k), windDir: w.windDir };
+}
+function windRaw(env: { wind: number; windDir: number }, f: EnvField, x: number, z: number): { wind: number; windDir: number } {
   const lx = sampleField(f.windX, x, z), lz = sampleField(f.windZ, x, z);
   if (Math.abs(lx) + Math.abs(lz) < 0.5) return { wind: env.wind, windDir: env.windDir };
   // Where it was painted the painted wind leads ("it blows the way you draw"): the global wind fades out as the

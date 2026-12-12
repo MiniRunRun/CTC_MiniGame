@@ -286,8 +286,11 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
   **Frame** (Grid trellis, Tower obelisk, or Draw a tube). All white / pale grey, minimal. Vines climb any of them.
-  Fill is removed (Topiary does that job). Later phases: elements change sun, water and wind nearby; Mound raises the
-  ground. Restore point before this rework: git tag `before-shape-phase1`.
+  Fill is removed (Topiary does that job). **Phase 2 (2026-12-12)**: shapes change the ground around them, so where
+  you set them matters for care: solid shapes shade the side away from the sun (−40 sun at most, open frames less);
+  a rock is warmer on its sunny side (+12) and keeps its foot moist (+10 water); pebbles keep the soil moist under
+  and beside them (+10); walls and rocks calm the wind in their lee (−75 % right behind, back over 4 × their height).
+  Seen in the Sun / Water / Wind overlays and as a line in the Shape panel. Later: Mound raises the ground. Restore point before this rework: git tag `before-shape-phase1`.
 - **Styling by care:** the Construct design is the full potential. Plants grow plain; each new flower, leaf, bud or
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so

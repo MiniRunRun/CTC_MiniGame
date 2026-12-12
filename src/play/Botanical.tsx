@@ -60,6 +60,16 @@ function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
 
 /** Shapes for vines (owner, 2026-12-09): Place puts the chosen shape where you click (on the ground or stacked on a
  *  shape); Edit picks one to move (drag it), resize, raise, turn or delete. Vines on it regrow when it settles. */
+/** What each element does to the plants around it (phase 2, shapeEffects.ts); seen with the Sun, Water and Wind tools. */
+const SHAPE_EFFECT: Record<ShapePick, string> = {
+  rock: "Warmer on its sunny side, moist soil at its foot, shade and calm air behind it.",
+  pebble: "Keeps the soil under and beside it moist.",
+  wall: "Shade on the side away from the sun, and calm air in its lee.",
+  pillar: "A narrow shadow and a little shelter.",
+  arch: "Light shade and a little shelter.",
+  frame: "Open: only light shade and shelter.",
+};
+
 /** Shape tool, phase 1 (owner, 2026-12-12): garden elements. Ground: Rock (one, or a Group of three), Pebble (a
  *  brush). Built: Wall, Pillar, Arch, Frame (Grid, Tower or Draw). Brush Plant over them to grow vines. */
 function PropPanel() {
@@ -92,6 +102,7 @@ function PropPanel() {
         <h2>Shapes</h2>
         {picks}
         <p>Brush a bed of pebbles. Nothing grows where it is thick. Density 0 rubs it out.</p>
+        <p className="pl-note">{SHAPE_EFFECT.pebble}</p>
         <Slider label="Density" value={brush.grassDensity ?? 0.7} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
         <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
         <div className="pl-shape-row pl-wrap">
@@ -124,6 +135,7 @@ function PropPanel() {
             ? "Drag from the ground or a shape: up into the air, or along surfaces (Shift: surfaces only)."
             : pick === "rock" ? "Click the ground to set a rock; each is its own shape. A group is a main stone and two smaller ones."
             : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
+          <p className="pl-note">{SHAPE_EFFECT[pick]}</p>
           {type === "tube" ? (
             <>
               <Slider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />

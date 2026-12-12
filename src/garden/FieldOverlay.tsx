@@ -4,7 +4,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { heightOf, shadowOf, useGarden, GROUND_HALF } from "./gardenStore";
-import { FIELD_N, paintField, windAt } from "./envField";
+import { FIELD_N, paintField, shapeFx, windAt } from "./envField";
 
 const COLORS = {
   sun: { add: [255, 196, 40], sub: [90, 80, 140] },
@@ -19,6 +19,7 @@ const ARROWS = 20;
 function WindArrows() {
   const env = useGarden((s) => s.env);
   const field = useGarden((s) => s.field);
+  const props = useGarden((s) => s.props); // walls and rocks calm the wind in their lee (shapeEffects.ts)
   const lines = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ARROWS * ARROWS * 6 * 3), 3));
@@ -50,7 +51,7 @@ function WindArrows() {
         put(tx, tz, c); put(tx - dx * h + dz * h * 0.6, tz - dz * h - dx * h * 0.6, c);
       }
     pos.needsUpdate = col.needsUpdate = true;
-  }, [env, field, lines]);
+  }, [env, field, props, lines]);
   return <primitive object={lines} />;
 }
 
@@ -125,6 +126,7 @@ function SunWaterOverlay() {
   const day = useGarden((s) => Math.floor(s.day));
   const plants = useGarden((s) => s.plants);
   const sunDir = useGarden((s) => s.env.sunDir);
+  const props = useGarden((s) => s.props);
   // the Water brush's Channel mode (irrigate) shows the water too
   const which = mode === "irrigate" ? "water" : mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
   const tex = useMemo(() => {
@@ -137,6 +139,8 @@ function SunWaterOverlay() {
   useEffect(() => {
     if (!which) return;
     let a = field[which];
+    // what the shapes do (shapeEffects.ts): shade and a rock's warm side; moist soil by stones and pebbles
+    if (shapeFx.any && which !== "nutr") { const fx = shapeFx[which]; a = a.map((v, i) => v + fx[i]); }
     if (which === "sun") {
       a = a.slice();
       const g = useGarden.getState();
@@ -161,7 +165,7 @@ function SunWaterOverlay() {
       }
     }
     tex.needsUpdate = true;
-  }, [which, field, tex, which === "sun" ? day : 0, which === "sun" ? plants : null, which === "sun" ? sunDir : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [which, field, props, tex, which === "sun" ? day : 0, which === "sun" ? plants : null, which === "sun" ? sunDir : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!which) return null;
   // grid row j = z, column i = x; the flat plane maps texture rows to −z, so rows are written flipped above
   return (
