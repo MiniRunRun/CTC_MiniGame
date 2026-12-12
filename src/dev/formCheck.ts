@@ -20,7 +20,9 @@ import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
 import { applyCenterGrow, applyTipLook } from "../scene/centerGrow";
 import { buildCenter } from "../plant/center";
 import { CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, FILAMENT_PATHS, makeCenterForm, type CenterForm } from "../plant/centerForm";
-import type { CenterSpec } from "../plant/spec";
+import type { CenterSpec, SepalSpec } from "../plant/spec";
+import { buildBudGeometry } from "../plant/bud";
+import { BUD_FORMS, type BudChoice } from "../plant/budForm";
 
 const params = new URLSearchParams(location.search);
 const OFF = params.has("off");
@@ -62,7 +64,8 @@ const ALL: Fam[] = [
   { id: "moraceae", label: "Fig", petal: petal("round", 6, 1, 60, 0, 0.05), leaf: leaf("heart", 0.18) },
 ];
 const CENTERS_MODE = params.has("centers");
-const FAMILIES = CENTERS_MODE ? [] : ALL.filter((f) => !only || only.includes(f.id));
+const BUDS_MODE = params.has("buds");
+const FAMILIES = CENTERS_MODE || BUDS_MODE ? [] : ALL.filter((f) => !only || only.includes(f.id));
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -248,8 +251,36 @@ if (CENTERS_MODE) {
   controls.update();
 }
 
+// ?buds: the bud forms in plain clay (plant/bud.ts): one row per form as set, one row as Auto gives each family
+if (BUDS_MODE) {
+  const sep = (budShape: BudChoice, count = 5): SepalSpec =>
+    ({ count, shape: "pointed", budShape, budCount: 1, color: "#ffffff", drawnSepal: [], drawnBud: [0, 0.18, 0.3, 0.36, 0.34, 0.26, 0.14, 0] });
+  const ctr = (c: Partial<CenterSpec> = {}): CenterSpec => ({ type: "stamens", size: 0.03, height: 0.02, density: 6, color: "#fff", ...c });
+  const rowsB: { name: string; cells: [string, THREE.BufferGeometry][] }[] = [
+    { name: "form", cells: BUD_FORMS.map((f) => [f, buildBudGeometry(sep(f), petal("pointed", 5, 1, 80, 0, 0.12), ctr())]) },
+    { name: "auto", cells: ALL.map((fam) => [fam.label, buildBudGeometry(sep("auto"), { ...fam.petal, size: 0.12 }, ctr(CENTERS[fam.id]), fam.id)]) },
+  ];
+  rowsB.forEach((row, ri, all) => {
+    const z = (ri - (all.length - 1) / 2) * 0.32;
+    row.cells.forEach(([label, geo], k) => {
+      const x = (k - (row.cells.length - 1) / 2) * 0.13;
+      const m = new THREE.Mesh(geo, clay());
+      m.position.set(x, 0.03, z);
+      m.castShadow = m.receiveShadow = true;
+      scene.add(m);
+      const span = document.createElement("span");
+      span.textContent = k === 0 ? `${row.name}: ${label} (${geo.userData.bud})` : `${label}${row.name === "auto" ? ` (${geo.userData.bud})` : ""}`;
+      labels.appendChild(span);
+      span.dataset.x = String(x);
+      span.dataset.z = String(z + 0.07);
+    });
+  });
+  camera.position.set(0, 0.55, 1.1);
+  controls.target.set(0, 0.06, 0);
+}
+
 // one family: close up on its flower; several: the whole grid
-if (CENTERS_MODE) { /* set above */ }
+if (CENTERS_MODE || BUDS_MODE) { /* set above */ }
 else if (FAMILIES.length === 1) { camera.position.set(0.05, 0.42, 0.42); controls.target.set(0, 0.17, -0.08); }
 else { camera.position.set(0, 0.55 * COLS, 0.75 * COLS + rows * 0.3); controls.target.set(0, 0.08, 0); }
 controls.update();

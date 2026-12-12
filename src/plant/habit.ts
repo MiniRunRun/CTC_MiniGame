@@ -23,6 +23,8 @@ export interface FlowerHabit {
   cupHold: number; // 0 spreads evenly → 1 stays cup-shaped long and spreads last
   reflex: number; // tips flick back past open as it opens (1 = default, 0 none, 3 lily)
   drop: number; // 0 petals dry on the flower → 1 petals fall
+  roll?: number; // bud: petals rolled across their width into a tube, unrolling as they open (calla, 0 – 1)
+  pleat?: number; // bud: petals pleated across their width, smoothing out as they open (datura, 0 – 1)
 }
 
 const H = (order: PetalOrder, stagger: number, cup: number, hook: number, twist: number, turn: number, cupHold: number, reflex: number, drop: number): FlowerHabit =>
@@ -80,7 +82,7 @@ export function habitOf(edited: FlowerHabit | undefined, classId: ClassId): Flow
 }
 
 /** Slider fields for the panel. */
-export const HABIT_FIELDS: { key: Exclude<keyof FlowerHabit, "order">; en: string; zh: string; min: number; max: number; step: number }[] = [
+export const HABIT_FIELDS: { key: Exclude<keyof FlowerHabit, "order" | "roll" | "pleat">; en: string; zh: string; min: number; max: number; step: number }[] = [
   { key: "stagger", en: "Petals out of step", zh: "花瓣错开", min: 0, max: 1, step: 0.05 },
   { key: "cup", en: "Bud: edges cupped", zh: "花蕾：边缘内卷", min: 0, max: 2, step: 0.05 },
   { key: "hook", en: "Bud: tips hooked in", zh: "花蕾：尖端内弯", min: 0, max: 2, step: 0.05 },

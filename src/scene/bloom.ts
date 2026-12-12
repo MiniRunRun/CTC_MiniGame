@@ -15,6 +15,7 @@ import { canWither } from "./wither";
 const VERT_HEAD = /* glsl */ `
 uniform float uBlLen;
 uniform vec3 uBlHabit; // flowering habit (plant/habit.ts): bud cup, bud hook, opening flick; 1 = default
+uniform vec2 uBlFold; // the bud's folding (plant/budForm.ts): roll across the width (unroll), pleats (unpleat); 0 = none
 #if defined(USE_INSTANCING) && !defined(ATTR_WITHER)
 #define ATTR_WITHER
 attribute float aWither;
@@ -65,6 +66,19 @@ const VERT_MAIN = /* glsl */ `
     float zs = transformed.z / L;
     transformed.y += blCup(st) * L * zs * zs * (0.4 + a);
     transformed.z *= 1.0 - 0.3 * st.x - 0.3 * st.z;
+    // The bud's folding, undone as it opens: pleats across the width smooth out (datura), a rolled tube unrolls (calla).
+    float pl = uBlFold.y * st.x;
+    if (pl > 0.001) {
+      transformed.y += pl * 0.07 * L * (abs(fract(zs * 7.0 + 0.25) * 2.0 - 1.0) - 0.5) * (0.3 + a);
+      transformed.z *= 1.0 - 0.35 * pl;
+    }
+    float rl = uBlFold.x * st.x;
+    if (rl > 0.001) {
+      float k = rl * 9.0;
+      float ph = zs * k;
+      transformed.y += (1.0 - cos(ph)) / k * L;
+      transformed.z = sin(ph) / k * L;
+    }
     // Unfurling: a ripple runs from base to tip while the petal opens, gone once it is open.
     float o = 1.0 - st.x;
     transformed.y += 4.0 * o * st.x * 0.05 * L * sin(a * 9.0 - o * 6.0) * abs(zs) * 2.5;
@@ -81,10 +95,13 @@ export function applyBloom(material: THREE.Material, length: number) {
   if (!canWither(material)) return; // same material kinds as wither.ts
   const uLen = { value: length };
   const uHabit = { value: new THREE.Vector3(1, 1, 1) };
+  const uFold = { value: new THREE.Vector2(0, 0) };
   material.userData.bloomHabit = uHabit;
+  material.userData.bloomFold = uFold;
   patchShader(material, "bloom", (shader) => {
     shader.uniforms.uBlLen = uLen;
     shader.uniforms.uBlHabit = uHabit;
+    shader.uniforms.uBlFold = uFold;
     shader.vertexShader = (VERT_HEAD + shader.vertexShader)
       .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${NORMAL_MAIN}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERT_MAIN}`);
@@ -92,6 +109,9 @@ export function applyBloom(material: THREE.Material, length: number) {
 }
 
 /** Sets the flowering habit's bud cup / bud hook / opening flick (plant/habit.ts) on petal materials. */
-export function setBloomHabit(materials: (THREE.Material | null)[], cup: number, hook: number, flick: number) {
-  for (const m of materials) (m?.userData.bloomHabit as { value: THREE.Vector3 } | undefined)?.value.set(cup, hook, flick);
+export function setBloomHabit(materials: (THREE.Material | null)[], cup: number, hook: number, flick: number, roll = 0, pleat = 0) {
+  for (const m of materials) {
+    (m?.userData.bloomHabit as { value: THREE.Vector3 } | undefined)?.value.set(cup, hook, flick);
+    (m?.userData.bloomFold as { value: THREE.Vector2 } | undefined)?.value.set(roll, pleat);
+  }
 }

@@ -25,7 +25,8 @@ function classOf(s: PlantSpec): ClassId {
   return c;
 }
 import { buildLeafGeometry } from "../plant/leaf";
-import { buildBudGeometry, buildSepalGeometry } from "../plant/sepal";
+import { buildSepalGeometry } from "../plant/sepal";
+import { buildBudGeometry } from "../plant/bud";
 import { buildFusedFlower } from "../plant/fused";
 import { buildFruitGeometry, buildHuskGeometry } from "../plant/fruit";
 import { cotyledonSize, seedSize } from "../plant/growth";
@@ -192,10 +193,10 @@ export const PART_MESHES: PartMeshDef[] = [
     roughness: 0.6,
     halo: true,
     follow: true,
-    inputs: (s) => [s.parts.sepals.shape, s.parts.petals.shape],
+    inputs: (s) => [s.parts.sepals.shape, s.parts.petals.shape, s.parts.center.shape.size, classOf(s)],
     // Buds show the petal color at the top, so pieces start from it.
     source: (s) => ({
-      pieces: [{ geometry: buildBudGeometry(s.parts.sepals.shape, s.parts.petals.shape), color: s.parts.petals.shape.color }],
+      pieces: [{ geometry: buildBudGeometry(s.parts.sepals.shape, s.parts.petals.shape, s.parts.center.shape, classOf(s)), color: s.parts.petals.shape.color }],
     }),
     place: (s) => ({ list: "buds", kind: "blob", size: s.parts.petals.shape.size * 0.6 }),
   },

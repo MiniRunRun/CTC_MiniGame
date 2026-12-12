@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Buds: Auto by default, "oval" read as Auto, buds carry their own sepals
+
+- Bud form is chosen by Auto unless the player picks one. The saved value "oval" was the default everywhere, not a
+  choice, so it is read as Auto (no data files rewritten; players' saved round / pointed / drawn keep their look
+  as Orb / Taper / Draw).
+- Bud sepals are part of the bud mesh, laid on its outline, instead of a separate fixed ring of sepal blades.
+- The opening of a flower comes from its bud form layered over the family's habit; an edited habit keeps its own
+  order and pace.
+
 ## 2026-12-12 — Center care and tips share existing per-copy slots
 
 - Care reaches the center packed over the head's openness in aBloom (open + 2 × vigor step), and each filament's seed

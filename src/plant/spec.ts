@@ -76,7 +76,9 @@ export interface CenterSpec {
 }
 
 export type SepalShape = "pointed" | "round" | "narrow" | "drawn";
-export type BudShape = "round" | "oval" | "pointed" | "drawn";
+/** Bud form (plant/budForm.ts): "auto" (default) = from the family and the petals; round / oval / pointed = saved
+ *  before 2026-12-12. */
+export type BudShape = import("./budForm").BudChoice;
 
 export interface SepalSpec {
   /** Garden only, never saved: mesh detail 0–1 for blades (plant/blade.ts). */
@@ -88,6 +90,8 @@ export interface SepalSpec {
   color: string;
   drawnSepal: number[]; // width profile used when shape = "drawn"
   drawnBud: number[]; // radius profile (base → top) used when budShape = "drawn"
+  /** Bud numbers the player set (Size, Wrap, Variation, Advanced); unset = from the form and the flower. */
+  bud?: Partial<import("./budForm").BudParams>;
 }
 
 // none 无花 = flowerless (ferns): no flowers or buds at all
@@ -1052,7 +1056,7 @@ export const DEFAULT_SPEC: PlantSpec = {
       shape: {
         count: 5,
         shape: "pointed",
-        budShape: "oval",
+        budShape: "auto",
         budCount: 1,
         color: "#5d9a45",
         drawnSepal: sampleProfile((v) => 0.16 * Math.pow(1 - v, 0.8) * Math.pow(Math.min(1, v * 6), 0.5)),

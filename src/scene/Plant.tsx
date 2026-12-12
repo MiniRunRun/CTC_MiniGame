@@ -27,6 +27,7 @@ import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./
 import { setWither } from "./wither";
 import { setDissolve } from "./dissolve";
 import { setBloomHabit } from "./bloom";
+import { budSpecOf, withBudOpening } from "../plant/budForm";
 import { applyCenterGrowAll, applyTipLook } from "./centerGrow";
 import { habitOf, type FlowerHabit } from "../plant/habit";
 import { leafPoseOf, type LeafPose } from "../plant/leafPose";
@@ -520,7 +521,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const whole = list ? 0 : layout.stemWither;
   useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
   // Flowering habit: how cupped / hooked the petals are in the bud and how hard they flick back opening (bloom.ts).
-  useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex)), [mats, habit]);
+  useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex, habit.roll ?? 0, habit.pleat ?? 0)), [mats, habit]);
   // Natural form (bladeForm.ts): the family's ruffle, folds, twist, recurve and relief, against the blade's outline.
   const leafShape = spec.parts.leaves.shape, petalShape = spec.parts.petals.shape, sepalShape = spec.parts.sepals.shape;
   const lookVeins = spec.parts.leaves.material.leaf?.veinCount;
@@ -698,7 +699,10 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
   // Growing State: the plant on the chosen day (growth.ts), or the finished plant when off.
   const gr = spec.growth;
   const { timing, classId } = useMemo(() => timingOf(gr, shapesOf(spec)), [gr.auto, gr.timing, spec.architecture, p.stem.shape, p.leaves.shape, p.petals.shape, p.fruit.shape, p.center.shape]);
-  const habit = useMemo(() => habitOf(gr.habit, classId), [gr.habit, classId]);
+  // the bud the flower comes from decides how it opens (plant/budForm.ts)
+  const budSpec = useMemo(() => budSpecOf(p.sepals.shape, p.petals.shape, p.center.shape, classId), [p.sepals.shape, p.petals.shape, p.center.shape, classId]);
+  const habit = useMemo(() => withBudOpening(habitOf(gr.habit, classId), budSpec, !!gr.habit), [gr.habit, classId, budSpec]);
+  const budOpts = useMemo(() => ({ variation: budSpec.variation, droop: budSpec.droop }), [budSpec.variation, budSpec.droop]);
   const leafPose = useMemo(() => leafPoseOf(p.leaves.shape.pose, classId), [p.leaves.shape.pose, classId]);
   // Scatter death: one flower blows away over ~3 s of Play (gr.speed = seconds for the whole life).
   const blowDays = ((timing.life + timing.decline) / Math.max(1, gr.speed)) * 3;
@@ -724,9 +728,9 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
       // Blown petals ride the plant's wind (only matters while they fly, so it's only read then).
       const blowing = layout.flowers.some((f) => (f.blow ?? 0) > 0);
       const wind = blowing ? { amount: windSpec, dir: THREE.MathUtils.degToRad(windDirSpec) } : { amount: 0, dir: 0 };
-      return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit, styled: byOrgan ? (seed, born) => styleRef.current?.styled(seed, born) ?? 1 : undefined });
+      return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit, bud: budOpts, styled: byOrgan ? (seed, born) => styleRef.current?.styled(seed, born) ?? 1 : undefined });
     },
-    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit, byOrgan], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit, budOpts, byOrgan], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const day = driver ? driver.day : gr.day;
   const st = useRef<{ layoutOn?: typeof layoutOn; assembleOn?: typeof assembleOn; day?: number; layout?: PlantLayout; assembly?: Assembly; laidFor?: PlantLayout; stale: PlantLayout[] }>({ stale: [] });

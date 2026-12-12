@@ -8,7 +8,8 @@ import { Choice, ColorPicker, More, RampEditor, Slider, cm, deg, mm, pct } from 
 import DrawPad from "./DrawPad";
 import { petalWidth } from "../plant/petal";
 import { leafWidth } from "../plant/leaf";
-import { budWidth, sepalWidth } from "../plant/sepal";
+import { sepalWidth } from "../plant/sepal";
+import BudControls from "./BudControls";
 import { AnimationEditor, ColorEditor, MaterialEditor, MonoSliders } from "./MaterialEditors";
 import ModeTabs, { goTo } from "./ModeTabs";
 import { useLab } from "../lab/labStore";
@@ -259,6 +260,7 @@ function LeafControls() {
 function SepalControls() {
   const [sp, set] = useLayer("sepals", "shape");
   const petalColor = usePlant((st) => st.spec.parts.petals.shape.color);
+  const spec = usePlant((st) => st.spec);
   return (
     <>
       <Slider label="Sepal Count 萼片数量" value={sp.count} min={0} max={10} step={1} onChange={(count) => set({ count })} />
@@ -276,21 +278,7 @@ function SepalControls() {
       {sp.shape === "drawn" && (
         <DrawPad width={(v) => sepalWidth("drawn", v, sp.drawnSepal)} color={sp.color} onDraw={(drawnSepal) => set({ drawnSepal })} />
       )}
-      <Choice
-        label="Bud Shape 花蕾形状"
-        value={sp.budShape}
-        onChange={(budShape) => set({ budShape })}
-        options={[
-          { value: "round", label: "Round 圆形" },
-          { value: "oval", label: "Oval 椭圆" },
-          { value: "pointed", label: "Pointed 尖形" },
-          DRAWN,
-        ]}
-      />
-      {sp.budShape === "drawn" && (
-        <DrawPad width={(v) => budWidth("drawn", v, sp.drawnBud)} color={petalColor} onDraw={(drawnBud) => set({ drawnBud })} />
-      )}
-      <Slider label="Bud Count 花蕾数量" value={sp.budCount} min={0} max={8} step={1} onChange={(budCount) => set({ budCount })} />
+      <BudControls spec={spec} set={set} petalColor={petalColor} />
       <ColorPicker label="Color 颜色" value={sp.color} onChange={(color) => set({ color })} />
     </>
   );

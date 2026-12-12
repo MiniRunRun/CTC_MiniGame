@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { DEFAULT_SPEC } from "../plant/spec";
 import { buildPetalGeometry } from "../plant/petal";
 import { buildLeafGeometry } from "../plant/leaf";
-import { buildBudGeometry } from "../plant/sepal";
+import { buildBudGeometry } from "../plant/bud";
 import { ensureAlong, type BuildAxis } from "../plant/build";
 import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { AnimKind, PlantMotion } from "../scene/animation";
@@ -45,7 +45,7 @@ function makeSpecimens(): Specimen[] {
     { name: "petal", geometry: ensureAlong(buildPetalGeometry(petal), "x"), axis: "x", kind: "blade", size: 0.24, blade: true },
     { name: "leaf", geometry: ensureAlong(buildLeafGeometry(leaf), "x"), axis: "x", kind: "blade", size: 0.24, blade: true },
     { name: "ball", geometry: ensureAlong(new THREE.SphereGeometry(0.09, 48, 32), "y"), axis: "y", kind: "blob", size: 0.18, blade: false },
-    { name: "bud", geometry: ensureAlong(buildBudGeometry(p.sepals.shape, { ...p.petals.shape, size: 0.5 }), "y"), axis: "y", kind: "blob", size: 0.2, blade: false },
+    { name: "bud", geometry: ensureAlong(buildBudGeometry(p.sepals.shape, { ...p.petals.shape, size: 0.5 }, p.center.shape), "y"), axis: "y", kind: "blob", size: 0.2, blade: false },
   ];
 }
 

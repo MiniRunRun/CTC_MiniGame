@@ -30,7 +30,7 @@ Stamen and pistil are grouped together as "Flower Center".
 | 02 | **Leaves / 叶** | Shape: heart 心形 / oval 椭圆 / slender 细长 / serrated 锯齿 / succulent 肉质厚叶 / compound 羽状复叶 / *drawn* · Number 数量 · Size 大小 · Arrangement: alternate 互生 / opposite 对生 / whorled 轮生 / rosette 莲座 / crown 顶生叶冠 · Angle 生长角度 · Pose 叶子姿态: auto per family or Flat / Natural / Arch / Droop / Hook / Folded / Twisted / Crescent / Wavy, sliders arch · droop · tip curl · side bend · fold · twist · edge roll · edge wave · uneven halves · each leaf different · Eaten when dying 枯死时虫洞 (holes and bitten edges as leaves die, which also yellow in patches and spot) |
 | 03 | **Petals / 花瓣** | Shape: round 圆形 / pointed 尖形 / wavy 波浪形 / *drawn* · Number 数量 (0 = none 无花瓣, 1 = spathe 佛焰苞) · Symmetry: radial / bilateral 两侧对称 · Layers: single 单层 / multi 多层 · Curvature 弯曲程度 · Spread 张开角度 |
 | 04 | **Flower Center / 花心** (stamen 雄蕊 + pistil 雌蕊) | Type: disc 圆盘形 / column 柱状 / stamen cluster 花蕊群 · Size 直径 · Height 突出程度 · Density 花蕊密度 · Color 中心颜色 |
-| 05 | **Sepals & Buds / 萼片与花蕾** | Sepal count 萼片数量 · Sepal shape 萼片形状 (*drawable*) · Bud shape 花蕾形状 · Bud count 未开放花蕾数量 |
+| 05 | **Sepals & Buds / 萼片与花蕾** | Sepal count 萼片数量 · Sepal shape 萼片形状 (*drawable*) · Bud Form 花苞形态 (Auto + 12 forms, *drawable*) · Size · Count · Wrap · Variation · Advanced (Elongation, Inflation, Twist, Fold, Ribbing, Sepal Length/Spread, Droop, Surface Detail) |
 | 06 | **Fruit / 果实** | Number · Shape: round 圆果 / pepper 辣椒形 / long 长条 · Size · Width · Curve · Hang 下垂 · Color · Husk 宿萼 (cap 果蒂 → lantern 灯笼) · Husk color |
 
 ### Flower Architecture / 整体结构
@@ -180,7 +180,10 @@ These were not in the user's list. They were added because the 3D needs them; re
 - A **Reset 重置** button.
 - Milestone 3: **Color** for leaves and sepals/buds; **Flowers 花朵数量** (3–30) for Spike and Cluster.
   Stem **Branching 分枝数量** (1–6) only has an effect in the Branched architecture.
-- Sepal shapes chosen: pointed 尖形 / round 圆形 / narrow 细长. Bud shapes: round 圆形 / oval 椭圆 / pointed 尖形.
+- Sepal shapes chosen: pointed 尖形 / round 圆形 / narrow 细长. Bud forms (2026-12-12, plant/budForm.ts): Auto (default, from the
+  family and the petals) · Orb · Spindle · Taper · Spiral · Pleated · Balloon · Scaled · Droplet · Capped · Sheath · Crown · Draw.
+  Each bud folds its petals a real way (valvate, imbricate, contorted, plicate, contortiplicate, involute, operculum)
+  and its flower opens that way (unfold, untwist, unpleat, split, peel, unroll, lift, uncap, reflex).
   (The user listed "sepal shape" and "bud shape" without options; these are our picks.)
 
 ### Free drawing / 自由绘画

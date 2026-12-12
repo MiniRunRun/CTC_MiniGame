@@ -128,7 +128,7 @@ const BANANA = preset({
   leaves: { shape: "paddle", count: 9, size: 1.7, arrangement: "crown", angle: 55, color: "#4c8f3a" },
   petals: { shape: "pointed", count: 5, layers: 1, size: 0.05, curvature: -0.2, spread: 50, color: "#8a3a5a", symmetry: "radial" },
   center: { type: "stamens", size: 0.015, height: 0.02, density: 8, color: "#f2e2a0" },
-  sepals: { count: 0, shape: "round", budShape: "pointed", budCount: 1, color: "#5e2440" },
+  sepals: { count: 0, shape: "round", budShape: "auto", budCount: 1, color: "#5e2440" },
   fruit: { shape: "long", count: 24, size: 0.2, width: 0.8, curve: 0.45, hang: 0.12, color: "#a8c23a", husk: 0.04, huskColor: "#4a5a2a" },
   architecture: { mode: "crown", flowers: 6, bunchLength: 0.75, bunchHang: 1 },
 });

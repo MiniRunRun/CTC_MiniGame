@@ -127,6 +127,8 @@ export interface AssembleOptions {
    * to form: 1 all of it, 0 none, between = some of its petals (a flower) or a chance (a leaf, bud, fruit).
    */
   styled?: (seed: number, born: number) => number;
+  /** Buds (plant/budForm.ts): how much the buds of the plant differ, and how far they nod over. */
+  bud?: { variation: number; droop: number };
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -281,14 +283,20 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     r.sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i)));
   }
 
-  // Bud sepals hug the bud: a nearly upright ring.
-  const hug = ring(spec.sepals.count, 18, 0.002).map(ringMatrix);
-  for (const b of layout.buds) {
+  // Buds carry their own sepals, laid on their outline (plant/bud.ts). Each bud its own size, lean, turn and nod,
+  // stable from its seed (owner, 2026-12-12: buds on one plant differ naturally).
+  const bv = opts.bud?.variation ?? 0.5, droop = opts.bud?.droop ?? 0;
+  layout.buds.forEach((b, bi) => {
     const m = placementMatrix(b);
+    const h = (k: number) => { const x = Math.sin(((b.seed ?? bi * 7919 + 13) + k * 17.31) * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    const sc = 1 + bv * 0.45 * (h(1) - 0.5);
+    m.multiply(new THREE.Matrix4().makeRotationY(h(2) * Math.PI * 2))
+      .multiply(new THREE.Matrix4().makeRotationX(droop * (1.25 + 0.4 * bv * (h(3) - 0.5)) + bv * 0.4 * (h(4) - 0.5)))
+      .multiply(new THREE.Matrix4().makeRotationZ(bv * 0.3 * (h(5) - 0.5)))
+      .multiply(new THREE.Matrix4().makeScale(sc, sc * (1 + bv * 0.2 * (h(6) - 0.5)), sc));
     flag = whole(b.seed, b.born);
     add("buds", m, b.position, b.wither, 1, b.tint);
-    for (const s of hug) add("sepals", m.clone().multiply(s), b.position, b.wither, 1, b.tint);
-  }
+  });
 
   for (const [li, l] of layout.leaves.entries()) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint, 1, copySeed(l.seed ?? li * 104729 + 7, 3)); }
   for (const f of layout.fruits) { flag = whole(f.seed, f.born); add("fruits", placementMatrix(f), f.position, f.wither, 1, f.tint); }

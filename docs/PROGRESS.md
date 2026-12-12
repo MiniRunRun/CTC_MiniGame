@@ -13,6 +13,40 @@ Template:
 
 ---
 
+## 2026-12-12 — Bud forms: 12 sculpted buds, Auto from the flower, buds that open their own way
+
+- Owner's brief (Bud Form · structure · opening · UI · performance). New `plant/budForm.ts` (forms, folding,
+  opening, Auto) and `plant/bud.ts` (geometry); `plant/sepal.ts` keeps only sepals and the drawing pad's outline.
+- **Forms**: Orb, Spindle, Taper, Spiral, Pleated, Balloon, Scaled, Droplet, Capped, Sheath, Crown, Draw. Each one is
+  its own parametric surface: an outline, then folds cut along the petal seams (valvate grooves and midribs,
+  imbricate ledges, contorted spiral ledges, plicate pleats), plus ribs, swelling between the seams, fine surface
+  and a slight lean. Scaled = phyllotactic overlapping scales; Crown = three rows of pointed bracts, the outer
+  ones flaring; Capped = a ribbed cup and a separate cap with a groove under its rim; Sheath = one rolled sheet
+  whose free edge winds up to the tip.
+- **Parts**: every bud is pedicel + receptacle + folded petals + sepals. The sepals lie on the bud's own surface
+  (so they neither float nor pass through it) and lean out by Sepal Spread. Buds carry their own sepals now: the
+  fixed upright ring of separate sepals under each bud is gone.
+- **Auto** (the default): a single spathe makes Sheath, wavy petals make Pleated, 4+ layers make Orb, otherwise the
+  family's bud (rose Taper, lily Spindle, tomato Pleated, daisy Scaled, cactus Crown, sage Droplet, …). The
+  petals then shape it: long petals make it slimmer, more layers fuller, wavy ones more folded, curvature more
+  twisted. The old "oval" (everyone's default) now reads as Auto, so the default plants no longer share one oval.
+  Saved round and pointed become Orb and Taper.
+- **Each bud differs**: size, lean, turn, nod and proportions come from its own seed, scaled by Variation (assemble.ts).
+- **Opening**: the bud sets how its flower opens. It adds twist (untwist), pleats across the petals that smooth out
+  (unpleat, new in bloom.ts), a rolled tube that unrolls (unroll, new in bloom.ts), and a stronger flick back
+  (reflex / split / peel). Unless the habit was edited, it also sets the order and pace (peel outer first;
+  split, lift and uncap all together). Buds stay plain green with the petal colour only at the tip; the petals'
+  Styling and Care look appear as they open. Unopened buds that never open are still a possible end state.
+- **UI** (`ui/BudControls.tsx`): Bud Form (Auto shows what it picked), Size, Count, Wrap, Variation; Advanced holds
+  Elongation, Inflation, Twist, Fold, Ribbing, Sepal Length, Sepal Spread, Droop and Surface Detail, each starting
+  at Auto's value, plus Reset to auto.
+- **Performance**: the bud mesh follows the garden's detail level (`sepals.detail`), and large buds are decimated by
+  the garden's existing level of detail.
+- Checked in clay at `form.html?buds`: one row of forms, one row of Auto per family. The forms are clearly different
+  in white, with no errors in the garden or the builder.
+- **Gap**: a flower still opens from its own closed petals, folded the way its bud says. The sculpted bud mesh is
+  for the plant's unopened buds and doesn't morph into the flower.
+
 ## 2026-12-12 — Garden: blades step down earlier, plus a third far level
 
 - Owner said the garden is laggy. Blade (petal/leaf/sepal) LOD now starts earlier and has a third, far level:
