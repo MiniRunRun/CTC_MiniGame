@@ -813,6 +813,9 @@ export interface GrowthTiming {
   fruit: number; // a fruit takes this long to grow
   life: number; // sowing → the whole plant starts to decline
   decline: number; // yellowing → dry → dead
+  /** Garden, one growth cycle (2026-12-11): opened flowers stay open and old leaves stay green; the plant holds its
+   *  final state instead of ageing. */
+  hold?: boolean;
 }
 
 /** Growing State: the plant at one day of its life, from sowing to death. Off = the finished plant as designed. */

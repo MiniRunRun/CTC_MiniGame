@@ -28,7 +28,7 @@ function TimingSliders({ keys }: { keys: (keyof GrowthTiming)[] }) {
         <Slider
           key={f.key}
           label={`${f.en} ${f.zh}`}
-          value={timing[f.key]}
+          value={timing[f.key] as number}
           min={f.key === "open" ? 0.1 : 1}
           max={f.max}
           step={f.key === "open" ? 0.1 : 1}

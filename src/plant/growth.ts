@@ -243,7 +243,7 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
     const size = easeOut((day - born) / Math.max(0.1, t.leaf * 1.2));
     const unfold = beta((day - born - t.leaf * 0.1) / Math.max(0.1, t.leaf * 0.6));
     // Old leaves yellow before the whole plant does (lower leaves first), then everything in the decline.
-    const old = late(born + t.leaf + (t.life - E) * 0.75, t.leaf * 2);
+    const old = t.hold ? 0 : late(born + t.leaf + (t.life - E) * 0.75, t.leaf * 2);
     return { size, unfold, wither: Math.max(wither, old) };
   };
   const flower = (rank: number, delay = 0): FlowerState => {
@@ -256,8 +256,9 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
     const size = 0.2 + 0.3 * easeOut((day - budStart) / Math.max(0.1, t.bud)) + 0.5 * springIn(x * 0.8);
     const open = Math.min(1.08, springIn(x * 0.7) * 0.6 + beta(x) * 0.4);
     const fade = o + t.open + t.bloom;
-    const w = late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));
-    const petals = 1 - late(fade, Math.max(0.5, t.bloom * 0.5));
+    // hold: an opened flower stays open (one growth cycle: what has bloomed doesn't wither)
+    const w = t.hold ? 0 : late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));
+    const petals = t.hold ? 1 : 1 - late(fade, Math.max(0.5, t.bloom * 0.5));
     return { size, open, petals, wither: Math.max(wither, w), fadeAt: fade, born: budStart };
   };
   const fruit = (rank: number, delay = 0): OrganState => {

@@ -11,6 +11,15 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — One growth cycle, fates by conditions
+- Owner's spec: one growth cycle for the whole garden; no day-based life cycle, self-sowing, repeated flowering or
+  ageing; outcomes from care (no germination, dying, stuck seedling, flowering); plants stop at their final state and
+  bloomed ones don't wither; the garden stops when all are done. Replaces the later-cycle logic of Grow.
+- Survival comes from comfort (conditions fit the plant's needs), the look from tending (organStyle), so a plant can
+  survive plainly in a spot that suits it, and overdoing water kills seeds.
+- "Holding" is done by moving sowDay on, like Prune and thirst already did, so every age-based part (stages, look,
+  litter) needs no change.
+
 ## 2026-12-11 — Styling comes with care, organ by organ (no transformation)
 - Owner's spec: plants grow plain until care brings out their design; good care → as designed, middling → partly
   (some petals / some flowers), poor → plain flowers. No transformation animation, fade or whole-plant reskin: an

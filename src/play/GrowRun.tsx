@@ -1,20 +1,16 @@
-// Grow 生长 (owner, 2026-12-11: growth energy and an ecosystem cycle instead of days, years and seasons; no
-// timeline, speed or span to pick). Each press of Grow runs one growth cycle of the garden, played live once, then
-// it pauses and the tools come back to intervene (water, prune, change the conditions, sow more) before the next.
-//  · First cycle: until every plant has reached its full bloom, so the player sees the plant designed in Construct.
-//  · Later cycles: each plant goes on from where it was, under the new conditions; once all have bloomed, a cycle is
-//    a stretch of their lives (CYCLE_SHARE of a typical one) in which they seed themselves, crowd, age and fade.
-// How each plant grows (its pace, size, look) is still the garden's own simulation: gardenStore advance, from the
-// plant's kind, sun, water, soil, wind, room and its neighbours.
-// Played live, not calculated then replayed (owner: "the growth animation plays only once"): every frame the garden
-// is stepped forward along a slow-in, slow-out curve, and the state it reaches is recorded, so Replay shows the
-// same cycle again without growing it twice. Reset puts the garden back as it was before that Grow.
+// Grow 生长 (owner, 2026-12-11): one growth cycle for the whole garden. Pressing Grow starts every seed at once
+// (gardenStore startGrowth: each gets its fate from the conditions where it stands); the garden then grows, played
+// live once, until every plant has reached its final state (growthLeft) — a seed that never came up, a seedling that
+// withered and faded, one that stayed small, or a plant in flower and fruit, which holds there — and stops on that
+// picture. No days, no repeated flowering, no seeding itself, no ageing. Seeds sown after that start at the next
+// Grow; plants already done stay as they are.
+// Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
+// curve and the state it reaches is recorded, so Replay shows the same growth again without growing it twice.
+// Reset puts the garden back as it was before that Grow.
 import { useEffect, useSyncExternalStore } from "react";
-import { isAlive, timingOf, useGarden, type GardenPlant, type GardenState } from "../garden/gardenStore";
+import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 
-/** A later cycle: this share of a typical plant's life. */
-const CYCLE_SHARE = 0.35;
 const ease = (t: number) => t * t * (3 - 2 * t); // slow in, slow out, no overshoot
 
 type Snap = Pick<GardenState, "plants" | "field" | "stress" | "steady" | "day">;
@@ -45,21 +41,6 @@ function useRun(): Run | null {
 
 const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
 const snap = (): Snap => { const g = useGarden.getState(); return { plants: g.plants, field: g.field, stress: g.stress, steady: g.steady, day: g.day }; };
-
-/** Age at which a plant is in full bloom: all its flowers open (plant/growth.ts timing). */
-function peakAge(s: GardenState, p: GardenPlant): number {
-  const t = timingOf(s, p);
-  return t.germinate + t.vegetative + t.flowering + t.open + t.bloom * 0.3;
-}
-/** How far this cycle grows the garden: to the last plant's full bloom, or a stretch of their lives. */
-function cycleSpan(s: GardenState): number {
-  const living = s.plants.filter((p) => s.kinds[p.kind] && p.pulled === undefined && (p.sowDay > s.day || isAlive(s, p, s.day)));
-  if (!living.length) return 0;
-  const toBloom = Math.max(0, ...living.map((p) => p.sowDay + peakAge(s, p) - s.day));
-  if (toBloom > 0.5) return toBloom;
-  const lives = living.map((p) => { const t = timingOf(s, p); return t.life + t.decline; }).sort((a, b) => a - b);
-  return lives[Math.floor(lives.length / 2)] * CYCLE_SHARE;
-}
 
 function play(r: Run) {
   const t0 = performance.now() - r.at * r.seconds * 1000;
@@ -98,7 +79,8 @@ function saveImage() {
 
 export function GrowBar({ onStart }: { onStart: () => void }) {
   const r = useRun();
-  const has = useGarden((s) => s.plants.length > 0 || s.vines.length > 0);
+  // something still to grow: a seed not started yet, or plants not at their final state
+  const has = useGarden((s) => s.plants.some((p) => !p.fate && s.kinds[p.kind]) || growthLeft(s) > 0.01);
   // leaving the garden mid-cycle: finish it at once, so the garden isn't left half way
   useEffect(() => () => {
     if (run?.phase === "grow") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }
@@ -107,10 +89,12 @@ export function GrowBar({ onStart }: { onStart: () => void }) {
   }, []);
 
   const grow = () => {
+    const before = useGarden.getState();
+    const setup = { ...snap(), field: copyField(before.field) };
+    startGrowth();
     const g = useGarden.getState();
-    const span = cycleSpan(g);
+    const span = growthLeft(g);
     if (span <= 0) return;
-    const setup = { ...snap(), field: copyField(g.field) };
     run = { from: g.day, to: g.day + span, seconds: Math.min(10, Math.max(5, 4 + span / 40)), phase: "grow", at: 0, frames: [], setup, cycle: ++cycles };
     g.select([]);
     useGarden.setState({ playing: false });
@@ -155,7 +139,7 @@ export function GrowBar({ onStart }: { onStart: () => void }) {
       ) : (
         <>
           <button type="button" className="pl-grow-go" disabled={!has} onClick={grow}
-            title={r ? "Grow on from here, under the conditions as they are now" : "Grow the garden until your plants are in full bloom"}>▶ Grow</button>
+            title={has ? "Grow the garden once: every seed starts together and grows as far as its conditions allow" : "The garden has finished growing. Sow more seeds to grow them"}>▶ Grow</button>
           {r && <button type="button" onClick={replay} title="Play the last growth again">Replay</button>}
           {r && <button type="button" onClick={reset} title="Put the garden back as it was before the last Grow">Reset</button>}
           {r && <button type="button" onClick={saveImage}>Save image</button>}

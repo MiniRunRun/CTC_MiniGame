@@ -46,10 +46,16 @@ export interface GardenPlant {
   care?: Care;
   /** Its start is already staggered (sown since 2026-12-09, or spread out once on load; play/gardenSave.ts). */
   staggered?: boolean;
-  /** Care history (Styling by care, 2026-12-11): [garden day, quality 0 – 1, day, quality, …], a pair added each time
+  /** Care history (Styling by care, 2026-12-11): [age in days, quality 0 – 1, age, quality, …], a pair added each time
    *  its growing quality moves by a step (careQuality). Organs read the quality of the day they began to form. */
   qh?: number[];
+  /** One growth cycle (2026-12-11): what becomes of it, decided when Grow starts it (startGrowth), and the age at
+   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one;
+   *  "bloom" flowers and sets fruit, and holds there. */
+  fate?: Fate;
+  endAge?: number;
 }
+export type Fate = "dud" | "die" | "seedling" | "bloom";
 
 export type BrushMode = "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
@@ -262,7 +268,8 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
     // A longer mature time and a shorter decay (owner, 2026-12-11): from its first flower the plant stays at its
     // full form MATURE_K × as long, flowering longer too, and withers in DECAY_K of the time, then fades away.
     const F = base.germinate + base.vegetative + base.bud;
-    const timing = { ...base, life: F + (base.life - F) * MATURE_K, flowering: base.flowering * MATURE_K, bloom: base.bloom * MATURE_K, decline: base.decline * DECAY_K };
+    // hold: one growth cycle (2026-12-11), flowers stay open and leaves green; each plant stops at its final state
+    const timing = { ...base, life: F + (base.life - F) * MATURE_K, flowering: base.flowering * MATURE_K, bloom: base.bloom * MATURE_K, decline: base.decline * DECAY_K, hold: true };
     timingCache.set(spec, (t = { timing, cycle: cycleDays(timing) }));
   }
   const info = { classId, needs, fit, timing: t.timing, cycle: t.cycle };
@@ -501,8 +508,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           const room = living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) ** 2 * SOW_CLOSEST ** 2);
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
           placed++;
-          // Nearly every seed comes up (sproutChance: 90 – 100 %, owner 2026-12-11).
-          if ((exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
+          // Every seed is placed; whether it comes up is decided when Grow starts it (startGrowth, its fate).
           const kind = kindOf(pick.spec, pick.name, pick.id);
           const late = exact ? twin.late : Math.random();
           // mirrored twins face mirrored ways
@@ -688,8 +694,67 @@ function stepGarden(days: number) {
       plants = st.plants;
       set({ stress: st.stress, steady: st.steady });
     }
+    plants = holdFinal(plants, s, day);
     set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
   }
+}
+
+// ── One growth cycle (owner, 2026-12-11) ──────────────────────────────────────────────────────────────────────────
+// Grow starts every seed not yet started at once (startGrowth). How the conditions suit it where it stands (its
+// comfort: no stress from dark, dry, wet, hunger, crowding, wind) decides how far it gets, with a little chance of
+// its own: a poor spot leaves seeds that never come up or seedlings that wither, a middling one seedlings that stay
+// small, a good one plants that flower and fruit. How much of its design it shows is care (organStyle). Each plant
+// stops at its final state (holdFinal) and the garden stops when all have.
+/** Comfort score thresholds: below DUD it never comes up, below DIE it withers as a seedling, below STUNT it stays
+ *  a seedling; at or above STUNT it flowers. */
+const DUD = 0.35, DIE = 0.45, STUNT = 0.55;
+/** Age at which a plant of `fate` stops (for "die": where its decline begins). */
+export function fateEnd(t: GrowthTiming, fate: Fate): number {
+  const E = t.germinate, V = t.vegetative, F = E + V;
+  if (fate === "dud") return E * 0.9;
+  if (fate === "die") return E + V * 0.15;
+  if (fate === "seedling") return E + V * 0.22;
+  return F + t.flowering + t.open + 1; // every flower open, the first fruits set
+}
+/** Start every plant Grow hasn't started yet: all from today, each with its fate. */
+export function startGrowth(): void {
+  const s = useGarden.getState();
+  let changed = false;
+  const plants = s.plants.map((p) => {
+    if (p.fate || !s.kinds[p.kind]) return p;
+    changed = true;
+    const comfort = 1 - Math.min(1, stressOf(s, p).total);
+    const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.3; // its own luck, ±0.15
+    const f = comfort + u;
+    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
+    return { ...p, sowDay: s.day, fate, endAge: fateEnd(timingOf(s, p), fate), cut: undefined, qh: undefined };
+  });
+  if (changed) useGarden.setState({ plants });
+}
+/** Days from today until every started plant is at its final state (a withering one: faded away). */
+export function growthLeft(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): number {
+  let left = 0;
+  for (const p of s.plants) {
+    if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) continue;
+    const end = p.sowDay + p.endAge + (p.fate === "die" ? timingOf(s, p).decline + ROT_DAYS : 0);
+    left = Math.max(left, end - s.day);
+  }
+  return left;
+}
+/** Plants past their final state stay there (sowDay moves on, as Prune and thirst do); a withering one begins its
+ *  decline instead. */
+function holdFinal(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, day: number): GardenPlant[] {
+  let out = plants;
+  plants.forEach((p, i) => {
+    if (!p.fate || p.endAge === undefined) return;
+    const age = day - p.sowDay;
+    if (age <= p.endAge) return;
+    if (p.fate === "die") { if (p.cut === undefined) { if (out === plants) out = plants.slice(); out[i] = { ...p, cut: p.endAge }; } return; }
+    if (out === plants) out = plants.slice();
+    out[i] = { ...p, sowDay: day - p.endAge };
+  });
+  void s;
+  return out;
 }
 
 /** Garden days played since the water last dried (tick). Jumping on the timeline doesn't dry it: the field is
@@ -891,7 +956,7 @@ const SOW_WINDOW = 30;
 
 function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number): GardenPlant[] {
   const ready = plants.filter((p) => {
-    if (p.sowed || !s.kinds[p.kind]) return false;
+    if (p.sowed || p.fate || !s.kinds[p.kind]) return false; // one growth cycle: no seeding itself
     const end = endOf(s, p);
     if (end > day || end < day - SOW_WINDOW) return false;
     const t = kindInfo(s.kinds[p.kind], s.env).timing;
@@ -1070,7 +1135,7 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     const { total, causes } = stressOf({ ...s, plants }, p);
     // Too little water slows growth (with or without death): until its first flower opens, a thirsty plant's age
     // runs slower, down to THIRST_SLOW of the pace when as dry as it gets. Done by moving sowDay on, as Prune does.
-    const thirst = causes.find((c) => c[0] === "Thirsty")?.[1] ?? 0;
+    const thirst = p.fate ? 0 : causes.find((c) => c[0] === "Thirsty")?.[1] ?? 0; // a fated plant's pace is set
     if (thirst > 0) {
       if (day - p.sowDay < growUntil(s, p)) {
         const lag = days * Math.min(1, thirst) * (1 - THIRST_SLOW);
@@ -1100,7 +1165,7 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     // Care history: its growing quality now, kept when it has moved a step
     const q = careQuality({ ...s, plants }, p, total);
     const h = p.qh;
-    if (!h || h[h.length - 1] !== q) plants = plants.map((x) => (x.id === p.id ? { ...x, qh: [...(x.qh ?? []), Math.round(day * 100) / 100, q] } : x));
+    if (!h || h[h.length - 1] !== q) plants = plants.map((x) => (x.id === p.id ? { ...x, qh: [...(x.qh ?? []), Math.round((day - p.sowDay) * 100) / 100, q] } : x)); // by its age: holding it (holdFinal) moves sowDay
   }
   return { stress, steady, plants };
 }
@@ -1124,18 +1189,18 @@ export function careQuality(s: Pick<GardenState, "plants" | "kinds" | "env" | "f
   const tended = 0.35 * sun + 0.35 * water + 0.3 * feed;
   return Math.round(comfort * (0.3 + 0.7 * tended) * 20) / 20;
 }
-/** Its growing quality on garden day `day`, from its care history (the first one before it, the latest after). */
-export function qualityOn(p: GardenPlant, day: number, now = 0.3): number {
+/** Its growing quality at age `age` (days since sowing), from its care history (the first one before it). */
+export function qualityOn(p: GardenPlant, age: number, now = 0.3): number {
   const h = p.qh;
   if (!h || !h.length) return now;
   let q = h[1];
-  for (let i = 0; i < h.length && h[i] <= day; i += 2) q = h[i + 1];
+  for (let i = 0; i < h.length && h[i] <= age; i += 2) q = h[i + 1];
   return q;
 }
 /** How much of its Styling an organ came out with (0 – 1), from the plant's quality when it began to form (`born`,
  *  days since sowing) and a chance of its own (`seed`): all at quality 1, none below about 0.1, between a mix. */
 export function organStyle(p: GardenPlant, seed: number, born: number): number {
-  const q = qualityOn(p, p.sowDay + born);
+  const q = qualityOn(p, born);
   const u = Math.abs(Math.sin((p.id * 7.13 + seed) * 12.9898) * 43758.5453) % 1;
   return Math.max(0, Math.min(1, 1.5 * q - 0.25 + (u - 0.5) * 0.5));
 }

@@ -20,8 +20,9 @@ export default function Seeds() {
     const st = { kinds, env };
     for (const p of plants) {
       if (!kinds[p.kind]) continue;
-      const g = timingOf(st, p).germinate, age = day - p.sowDay;
-      if (age >= g) continue;
+      // a seed that never comes up (fate "dud", gardenStore startGrowth) holds short of sprouting: its mark goes then
+      const g = p.fate === "dud" && p.endAge !== undefined ? p.endAge : timingOf(st, p).germinate, age = day - p.sowDay;
+      if (age >= g - (p.fate === "dud" ? 0.01 : 0)) continue;
       const left = (g - Math.max(0, age)) / Math.max(1e-6, g * SPROUT_FADE);
       out.push({ x: p.x, z: p.z, k: Math.min(1, left), rot: p.rot, scale: p.scale });
     }

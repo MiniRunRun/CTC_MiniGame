@@ -396,7 +396,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
             <button type="button" className={brush.mirror ? "on" : ""} onClick={() => setBrush({ mirror: !brush.mirror })}>Mirror</button>
           </div>
         )}
-        {sow && <p className="pl-brush-count">{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more in Your plants to mix them. "}{planning ? "" : <>About {Math.round(sproutChance(water) * 10)} in 10 seeds come up here.</>}</p>}
+        {sow && <p className="pl-brush-count">{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more in Your plants to mix them. "}{planning ? "" : <>How far each seed gets depends on the sun, water, soil, wind and room where it lands.</>}</p>}
         {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
       </div>
     </div>

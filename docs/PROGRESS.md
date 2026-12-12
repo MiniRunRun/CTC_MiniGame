@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-11 — One growth cycle: every plant to its own final state, then stop
+- Grow starts every unstarted seed at once (gardenStore startGrowth) and gives each a fate from its comfort where it
+  stands (1 − stress from dark, dry, wet, hunger, crowding, wind) ± 0.15 luck: below 0.35 it never comes up (its
+  seed mark fades), below 0.45 it withers as a seedling and fades, below 0.55 it stays a seedling, else it flowers
+  and sets fruit. How much of the design shows is still care (organStyle).
+- Each plant stops at its final state (holdFinal moves sowDay on); timing `hold` keeps opened flowers open and old
+  leaves green. No self-sowing, no repeated flowering, no ageing. GrowRun plays until growthLeft is 0, then stops;
+  Grow is greyed out until new seeds are sown. The care history is now keyed by age, so holding keeps grown organs'
+  looks.
+- Checked in own tab: suited patch → 6 / 6 flower; drowned patch → 5 never come up, 1 at the drier edge flowers;
+  50 more days change nothing; Grow greyed out; no console errors. Untended spot by flower: 1 / 2 / 3 comfort 1,
+  5 / 6 / 10 / 11 / 000 0.45 – 0.6 (mixed), 4 0.13 (mostly duds).
+
 ## 2026-12-11 — Styling by care, organ by organ
 - The Construct design is the plant's full potential. Each plant keeps a care history (gardenStore careQuality,
   GardenPlant.qh): comfort (no stress from dark, dry, wet, hunger, crowding, wind; up to −70 %) × how well it is
