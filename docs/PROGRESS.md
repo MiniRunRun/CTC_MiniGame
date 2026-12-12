@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-11 — Sown seeds are marked on the ground
+- Owner: "after sowing, the user should see roughly where the seeds are". New garden/Seeds.tsx: until a seed
+  sprouts, its spot shows a small patch of dark turned soil with a pale seed on it (one InstancedMesh), shrinking
+  away over the last 30 % of germination.
+- Checked in own tab: three dabs show their marks; after the longest germination (≈ 8 days) all are gone and the
+  shoots stand there; no console errors.
+
 ## 2026-12-11 — Growth-cycle redesign, part 1 (defaults and speed fixes)
 - gardenStore: germination 90 – 100 % (sproutChance); Plants can die off and Styling shows Always by default;
   sowing places seeds (a small head start for Spread) instead of grown plants; mature time × 1.6, decay × 0.35;

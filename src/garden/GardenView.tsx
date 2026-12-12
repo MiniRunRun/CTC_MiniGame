@@ -26,6 +26,7 @@ import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
+import Seeds from "./Seeds";
 import { bloomDay, inBloom, quietParts, styledParts, styleShare } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
@@ -809,6 +810,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
       <Litter />
+      <Seeds />
       <Shapes />
       <FieldOverlay />
       <Props />
