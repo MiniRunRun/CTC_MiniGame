@@ -54,6 +54,8 @@ export interface GardenPlant {
    *  "bloom" flowers and sets fruit, and holds there. */
   fate?: Fate;
   endAge?: number;
+  /** Its care quality when Grow started it (0 – 1, with its own luck): sets its fate, size and Styling tier. */
+  cq?: number;
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
@@ -705,9 +707,11 @@ function stepGarden(days: number) {
 // its own: a poor spot leaves seeds that never come up or seedlings that wither, a middling one seedlings that stay
 // small, a good one plants that flower and fruit. How much of its design it shows is care (organStyle). Each plant
 // stops at its final state (holdFinal) and the garden stops when all have.
-/** Comfort score thresholds: below DUD it never comes up, below DIE it withers as a seedling, below STUNT it stays
- *  a seedling; at or above STUNT it flowers. */
-const DUD = 0.35, DIE = 0.45, STUNT = 0.55;
+/** Care quality tiers (owner, 2026-12-11): below DUD it never comes up, below DIE it withers as a seedling, below
+ *  STUNT it stays a seedling; above, it flowers: plain up to GOOD, partly styled up to GREAT, as designed above. An
+ *  untended plant in a spot that suits it is about 0.3: on the edge between seedling and a plain flower. */
+const DUD = 0.1, DIE = 0.18, STUNT = 0.3;
+export const GOOD = 0.48, GREAT = 0.72;
 /** Age at which a plant of `fate` stops (for "die": where its decline begins). */
 export function fateEnd(t: GrowthTiming, fate: Fate): number {
   const E = t.germinate, V = t.vegetative, F = E + V;
@@ -723,11 +727,11 @@ export function startGrowth(): void {
   const plants = s.plants.map((p) => {
     if (p.fate || !s.kinds[p.kind]) return p;
     changed = true;
-    const comfort = 1 - Math.min(1, stressOf(s, p).total);
-    const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.3; // its own luck, ±0.15
-    const f = comfort + u;
+    // its care quality (comfort × tending, careQuality) with a little luck of its own, ±0.08
+    const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
+    const f = Math.max(0, Math.min(1, careQuality(s, p) + u));
     const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
-    return { ...p, sowDay: s.day, fate, endAge: fateEnd(timingOf(s, p), fate), cut: undefined, qh: undefined };
+    return { ...p, sowDay: s.day, fate, endAge: fateEnd(timingOf(s, p), fate), cut: undefined, qh: undefined, cq: f };
   });
   if (changed) useGarden.setState({ plants });
 }
@@ -1187,7 +1191,8 @@ export function careQuality(s: Pick<GardenState, "plants" | "kinds" | "env" | "f
   const c = p.care;
   const cl = (v: number) => Math.max(0, Math.min(1, v));
   const sun = cl((sampleField(s.field.sun, p.x, p.z) + 40 * Math.max(0, c?.sun ?? 0)) / TENDED);
-  const water = cl((sampleField(s.field.water, p.x, p.z) + 40 * Math.max(0, c?.water ?? 0)) / TENDED);
+  // water counts as fully given at half as much (more soon makes it too wet: comfort)
+  const water = cl((sampleField(s.field.water, p.x, p.z) + 40 * Math.max(0, c?.water ?? 0)) / (TENDED / 2));
   const feed = cl(sampleField(s.field.nutr, p.x, p.z) / TENDED);
   const tended = 0.35 * sun + 0.35 * water + 0.3 * feed;
   return Math.round(comfort * (0.3 + 0.7 * tended) * 20) / 20;
@@ -1201,9 +1206,19 @@ export function qualityOn(p: GardenPlant, age: number, now = 0.3): number {
   return q;
 }
 /** How much of its Styling an organ came out with (0 – 1), from the plant's quality when it began to form (`born`,
- *  days since sowing) and a chance of its own (`seed`): all at quality 1, none below about 0.1, between a mix. */
+ *  days since sowing), in clear tiers (owner, 2026-12-11: "make the difference between care levels stronger"):
+ *  below GOOD plain, GOOD – GREAT partly (about a quarter to three quarters of the petals, a little chance of its
+ *  own per organ, `seed`), from GREAT all of it. The plant's own luck at Grow (cq) shifts it the same way. */
 export function organStyle(p: GardenPlant, seed: number, born: number): number {
-  const q = qualityOn(p, born);
+  const q = Math.max(0, Math.min(1, qualityOn(p, born) + (p.cq !== undefined ? p.cq - qualityOn(p, 0) : 0)));
+  if (q < GOOD) return 0;
+  if (q >= GREAT) return 1;
   const u = Math.abs(Math.sin((p.id * 7.13 + seed) * 12.9898) * 43758.5453) % 1;
-  return Math.max(0, Math.min(1, 1.5 * q - 0.25 + (u - 0.5) * 0.5));
+  return Math.max(0.15, Math.min(0.85, 0.25 + ((q - GOOD) / (GREAT - GOOD)) * 0.5 + (u - 0.5) * 0.2));
+}
+/** Size and abundance by care (owner, 2026-12-11): a plain grower small and sparse, a well cared-for one tall,
+ *  lush, with more and bigger flowers. 1 at quality 0.5. */
+export function careVigor(q: number): { size: number; count: number; flower: number } {
+  const k = Math.max(0, Math.min(1, q)) - 0.5;
+  return { size: 1 + k * 0.6, count: 1 + k * 1.1, flower: 1 + k * 0.7 };
 }

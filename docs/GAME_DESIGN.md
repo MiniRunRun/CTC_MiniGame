@@ -277,6 +277,9 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so
   the same seed differs from bed to bed. No transformation, fade or reskin.
+- **Care tiers (2026-12-11):** one care quality (comfort × tending) sets each plant's fate, size and Styling: very
+  poor → never comes up or withers to dry grass; poor → stays a seedling; ordinary → plain flowers; good → partly
+  styled (some petals); excellent → as designed, taller and with more, bigger flowers.
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
   **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =

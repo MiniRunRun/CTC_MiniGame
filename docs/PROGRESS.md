@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Care tiers: growth, flowering and Styling all from care quality
+- Owner: one care quality decides how far a plant grows, whether it flowers and how much Styling shows, with stronger
+  visual differences. startGrowth now uses careQuality (comfort × tending) ± 0.08 luck, kept as GardenPlant.cq:
+  < 0.1 never comes up, < 0.18 withers (dry grass), < 0.3 stays a seedling, then flowers. organStyle in tiers:
+  < 0.48 plain, 0.48 – 0.72 partly (about ¼ – ¾ of the petals), ≥ 0.72 as designed. careVigor: size ×0.7 – 1.3,
+  flower count ×0.45 – 1.55, flower size ×0.65 – 1.35 by cq. Water counts as fully given at 15 (sun, feed 30).
+- Checked in own tab (flower "2", 2 seeds × 3 bands): untended → seedlings and small plain flowers (q 0.26 – 0.37);
+  some care → plain flowers (0.37 – 0.53); full care → 4 fully styled and larger (0.75 – 0.85), 2 at the edge partly;
+  the screenshot shows beige plain flowers next to the patterned pink ones; no console errors.
+
 ## 2026-12-11 — Withered plants stay in the final picture
 - Owner: keep the dry grass in the final picture. A plant whose fate is "die" now begins its decline at endAge and
   is held 42 % into it (DRY_HOLD): dried out and still standing, before it would dissolve. growthLeft waits only for

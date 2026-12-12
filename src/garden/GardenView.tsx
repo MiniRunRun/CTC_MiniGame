@@ -33,7 +33,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, isAlive, kindInfo, organStyle, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -260,7 +260,12 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
   const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
-  const shaped = useMemo(() => stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM), [look, p.pruned, stress]);
+  // Care quality at Grow (gardenStore careVigor): smaller and sparser with little care, taller and lusher with a lot
+  const cv = careVigor(p.cq ?? 0.5);
+  const shaped = useMemo(() => {
+    const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
+    return { ...l, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
+  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower]);
   // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
   // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).

@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — One care quality, clear tiers
+- Fate, size and Styling all follow care quality (comfort × tending) in steps: very poor → no germination or dry
+  grass, poor → seedling, ordinary → plain flowers, good → partly styled, excellent → as designed. An untended plant
+  in a spot that suits it sits at about 0.3, between seedling and plain flower, so care is what brings the design out.
+  Supersedes the comfort-only fates of the entry below.
+
 ## 2026-12-11 — One growth cycle, fates by conditions
 - Owner's spec: one growth cycle for the whole garden; no day-based life cycle, self-sowing, repeated flowering or
   ageing; outcomes from care (no germination, dying, stuck seedling, flowering); plants stop at their final state and
