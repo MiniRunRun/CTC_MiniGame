@@ -19,6 +19,7 @@ import type { GrassLookSpec } from "../plant/spec";
 import type { BuildPreset, PartLayer, PartName, PartsSpec } from "../plant/spec";
 import PlantTypeCard from "./PlantTypeCard";
 import LeafPoseControls from "./LeafPoseControls";
+import CenterFormControls from "./CenterFormControls";
 import { GrowthControls, PartGrowth } from "./GrowthPanel";
 
 /** One layer of one part from the store + a setter that merges into the latest state. */
@@ -430,10 +431,11 @@ function PetalControls() {
 
 function CenterControls() {
   const [c, set] = useLayer("center", "shape");
+  const spec = usePlant((st) => st.spec);
   return (
     <>
       <Choice
-        label="Type 类型"
+        label={c.form ? "Type 类型 (for Auto 自动用)" : "Type 类型"}
         value={c.type}
         onChange={(type) => set({ type })}
         options={[
@@ -444,8 +446,10 @@ function CenterControls() {
       />
       <Slider label="Size 直径" value={c.size} min={0.02} max={0.25} step={0.005} format={cm} onChange={(size) => set({ size })} />
       <Slider label="Height 突出程度" value={c.height} min={0} max={0.15} step={0.002} format={cm} onChange={(height) => set({ height })} />
-      <Slider label="Density 密度" value={c.density} min={0} max={400} step={1} onChange={(density) => set({ density })} />
+      {/* an edited form has its own Count (below) */}
+      {!c.form && <Slider label="Density 密度" value={c.density} min={0} max={400} step={1} onChange={(density) => set({ density })} />}
       <ColorPicker label="Color 中心颜色" value={c.color} onChange={(color) => set({ color })} />
+      <CenterFormControls spec={spec} setCenter={set} />
     </>
   );
 }

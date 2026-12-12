@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-12 — Construct: flower center form controls
+
+- Center panel → new **Form 花心形态** fold (`src/ui/CenterFormControls.tsx`): Auto (the family's own) or the user's
+  own center from its parts — Body, Arrangement, Filament, Tip, then Count / Length / Spread; More holds Curl,
+  Thickness, Tip size, Tip faces (along / across), Twist, Irregular, Layers, Trail; then Pistil (+ length, lobes).
+  The first change copies the auto form into `center.shape.form`; Auto clears it. With an edited form the old
+  Density slider hides (Count replaces it) and Type is marked as used only by Auto.
+- Checked in the Builder (clay): choices and sliders rebuild the center live, Auto goes back, no console errors.
+
 ## 2026-12-12 — Flower centers: reference presets removed, parts first
 
 - Owner: don't copy the references; what matters is building the center from its parts, which the user will
