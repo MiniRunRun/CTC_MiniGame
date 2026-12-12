@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
-import { PlantClockContext, PlantView, type OrganStyle, type PlantDriver } from "../scene/Plant";
+import { PlantClockContext, PlantView, type OrganStyle, type PlantClip, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
@@ -28,6 +28,8 @@ import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
 import Seeds from "./Seeds";
 import Grass from "./Grass";
+import { keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
+import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
@@ -287,6 +289,21 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
   const away = useGarden((s) => pathAway(s.field, p.x, p.z));
+  // Topiary (2026-12-12, topiary.ts): the shape this plant stands in, if any. Set before it grew, it grows up to the
+  // shape's top and branches out more to fill it; either way what sticks out is cut (PlantView clip).
+  const topi = useGarden((s) => topiaryOf(s.topiaries, p.x, p.z));
+  const fill = !!topi && !topi.grown.includes(p.id);
+  const fillTop = topi ? (spanAt(topi, p.x, p.z)?.[1] ?? 0) : 0;
+  // how far it must grow to reach the top: taller (its stem grows longer) or, for a low shape, the whole plant smaller
+  // so it fits with its leaves and flowers in proportion (rather than a long stem cut short)
+  const fitK = fill ? (fillTop * 1.08) / Math.max(0.05, kind.parts.stem.shape.length * cv.size * p.scale) : 1;
+  const fitUp = Math.max(1, Math.min(3, fitK)), fitDown = Math.max(0.25, Math.min(1, fitK));
+  const clip = useMemo<PlantClip | undefined>(() => {
+    if (!topi) return undefined;
+    const c = Math.cos(p.rot), sn = Math.sin(p.rot), k = p.scale * fitDown;
+    // plant space → world: turned by its rot, scaled, at its foot (the group below)
+    return (v, stem) => keeps(topi, p.x + k * (v.x * c + v.z * sn), k * v.y, p.z + k * (-v.x * sn + v.z * c), stem);
+  }, [topi, p.x, p.z, p.rot, p.scale, fitDown]);
   const shaped = useMemo(() => {
     const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
     let lean = l.lean, leanDir = l.leanDir;
@@ -297,8 +314,17 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
       lean = Math.min(72, Math.hypot(lx, lz)); // layout caps the whole lean at 75°
       leanDir = (Math.atan2(lz, lx) * 180) / Math.PI;
     }
-    return { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
-  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot]);
+    const out = { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
+    if (fill) {
+      // grow toward the shape's top (a little past it, to be cut flat) and branch out more to fill it; care still
+      // scales it (cv above), so a poorly kept plant fills it less
+      out.height *= fitUp;
+      out.vigor *= 1.8;
+      out.leaf *= 1.2;
+      out.lean = Math.min(out.lean, 10); // upright, into the shape
+    }
+    return out;
+  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot, fill, fitUp]);
   // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
   // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
@@ -428,13 +454,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
         <group ref={perk}>
         <group
           rotation={[0, p.rot, 0]}
-          scale={p.scale}
+          scale={p.scale * fitDown}
         >
           <PlantClockContext.Provider value={clock}>
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
             {ready && [
               <FadeContext.Provider key={String(styled)} value={fades[String(styled)]}>
-                <PlantView spec={spec} driver={driver} organStyle={organ} />
+                <PlantView spec={spec} driver={driver} organStyle={organ} clip={clip} />
               </FadeContext.Provider>,
               leaving.current && (
                 <FadeContext.Provider key={leaving.current.key} value={fades[leaving.current.key]}>
@@ -619,9 +645,20 @@ function Bed() {
   // Area / Rows planting (plantPlan.ts): the outline being drawn, planted on release
   const plan = useRef<{ how: "area" | "rows"; pts: Pt[] } | null>(null);
   const [, redrawPlan] = useState(0);
+  // Topiary: the shape being dragged (and where it was grabbed), or the closed outline being drawn
+  const topiDrag = useRef<{ id: number; ox: number; oz: number } | null>(null);
+  const topiLine = useRef<Pt[] | null>(null);
   useEffect(() => {
     const up = () => {
       painting.current = null;
+      topiDrag.current = null;
+      const tl = topiLine.current;
+      if (tl) {
+        topiLine.current = null;
+        redrawPlan((n) => n + 1);
+        const t = outlineShape(tl, useGarden.getState().brush.topiaryHeight ?? 1);
+        if (t) useGarden.getState().addTopiary(t);
+      }
       // the Draw stroke ends first, whatever happens below (2026-12-11: an error in the Area / Rows planting after
       // it left every Draw stroke open, so no tube was ever made)
       if (useGarden.getState().drawing) useGarden.getState().endDraw();
@@ -640,7 +677,6 @@ function Bed() {
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
-    else if (g.brush.mode === "prune") g.cutBack(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
@@ -654,6 +690,14 @@ function Bed() {
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
     if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
+    const td = topiDrag.current;
+    if (td) { useGarden.getState().updateTopiary(td.id, { x: e.point.x + td.ox, z: e.point.z + td.oz }); return; }
+    const tl = topiLine.current;
+    if (tl) {
+      const [lx, lz] = tl[tl.length - 1];
+      if (Math.hypot(e.point.x - lx, e.point.z - lz) > 0.05) { tl.push([e.point.x, e.point.z]); redrawPlan((n) => n + 1); }
+      return;
+    }
     const pl = plan.current;
     if (pl) {
       const last = pl.pts[pl.pts.length - 1];
@@ -664,7 +708,7 @@ function Bed() {
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       // Area / Rows draw an outline instead of dabbing a brush
-      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush");
+      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush") && brush.mode !== "topiary";
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
@@ -703,6 +747,17 @@ function Bed() {
       redrawPlan((n) => n + 1);
       return;
     }
+    // Topiary: grab a shape to move it (and pick it); elsewhere place a new one, or start a closed outline
+    if (brush.mode === "topiary") {
+      const x = e.point.x, z = e.point.z, hit = topiaryAt(g0.topiaries, x, z);
+      if (hit) { useGarden.setState({ selTopiary: hit.id }); topiDrag.current = { id: hit.id, ox: hit.x - x, oz: hit.z - z }; return; }
+      const kind = brush.topiaryShape ?? "sphere";
+      if (kind === "outline") { topiLine.current = [[x, z]]; redrawPlan((n) => n + 1); return; }
+      const size = brush.topiarySize ?? 1;
+      const id = g0.addTopiary({ kind, x, z, w: size, d: size, h: brush.topiaryHeight ?? 1, rot: 0 });
+      topiDrag.current = { id, ox: 0, oz: 0 };
+      return;
+    }
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();
@@ -719,6 +774,7 @@ function Bed() {
         <shadowMaterial transparent opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
+      {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
         <meshBasicMaterial color={ringColor} map={glowTexture()} transparent opacity={brush.mode === "look" ? 0 : GLOW_OPACITY} toneMapped={false} depthTest={false} depthWrite={false} />
@@ -727,6 +783,18 @@ function Bed() {
   );
 }
 
+
+/** The closed outline being drawn with Topiary → Draw. */
+function OutlinePreview({ pts, n }: { pts: Pt[]; n: number }) {
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry().setFromPoints([...pts, pts[0]].map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: GLOW_GREEN, depthTest: false, transparent: true, opacity: 0.9 }));
+    l.renderOrder = 11;
+    return l;
+  }, [pts, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { line.geometry.dispose(); (line.material as THREE.Material).dispose(); }, [line]);
+  return <primitive object={line} />;
+}
 
 /** Where an Area / Rows outline puts plants: the seed's own spacing × the chosen Spacing. */
 function planRows(pl: { how: "area" | "rows"; pts: Pt[] }): Pt[][] {
@@ -848,6 +916,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <Litter />
       <Seeds />
       <Grass />
+      <TopiaryShapes />
       <Shapes />
       <FieldOverlay />
       <Props />

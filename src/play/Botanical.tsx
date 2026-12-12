@@ -6,6 +6,7 @@
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
+import { topiaryOf } from "../garden/topiary";
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
@@ -44,7 +45,7 @@ function Clock() {
 }
 
 
-type Tool = "path" | "plant" | "select" | "clean" | "thin" | "prune" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
+type Tool = "path" | "plant" | "select" | "clean" | "thin" | "topiary" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
@@ -331,7 +332,7 @@ function ClearAllButton() {
   const click = () => {
     if (!asking) { setAsking(true); return; }
     const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], topiaries: [], selTopiary: null, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
     setAsking(false);
   };
   return (
@@ -341,7 +342,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", prune: "prune", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", topiary: "topiary", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -509,14 +510,53 @@ function ThinPanel() {
 /** Prune 修剪 (Ecosystem design §7, 2026-12-10): drag over plants that are budding, flowering or going over; they are
  *  cut back to a leafy plant, regrow, flower again and live that much longer, each time a little bushier and lower.
  *  Up to MAX_PRUNES times a plant. */
-function PrunePanel() {
+/** Topiary 造型修剪 (owner, 2026-12-12; replaced Prune): shape plants into spheres, cubes, cones, arches or any closed
+ *  outline drawn on the ground (letters, figures). Click the ground to place a shape, or with Draw drag a closed
+ *  outline; drag a shape to move it; pick one to change its size and turn it. Plants standing in it take its form
+ *  (garden/topiary.ts): set before Grow they grow to fill it, grown ones are cut to it. */
+const TOPIARY_SHAPES = [["sphere", "Sphere"], ["cube", "Cube"], ["cone", "Cone"], ["arch", "Arch"], ["outline", "Draw"]] as const;
+function TopiaryPanel() {
   const brush = useGarden((s) => s.brush);
+  const sel = useGarden((s) => s.topiaries.find((t) => t.id === s.selTopiary));
+  const count = useGarden((s) => s.topiaries.length);
+  const grown = useGarden((s) => (sel ? s.plants.filter((p) => topiaryOf([sel], p.x, p.z)).length : 0));
   const g = useGarden.getState();
+  const shape = brush.topiaryShape ?? "sphere";
+  const up = (patch: Partial<NonNullable<typeof sel>>) => sel && g.updateTopiary(sel.id, patch);
+  const m = (v: number) => `${v.toFixed(2)} m`;
   return (
-    <div className="pl-float pl-tool-panel">
-      <h2>Prune</h2>
-      <p>Drag over plants in bud, in flower or going over to cut them back. They regrow bushier and flower again, and live longer. A plant takes {MAX_PRUNES} cuts.</p>
-      <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+    <div className="pl-float pl-shape">
+      <h2>Topiary</h2>
+      <div className="pl-shape-row pl-wrap">
+        {TOPIARY_SHAPES.map(([k, label]) => (
+          <button key={k} type="button" className={shape === k ? "on" : ""} onClick={() => { g.setBrush({ topiaryShape: k }); useGarden.setState({ selTopiary: null }); }}>{label}</button>
+        ))}
+      </div>
+      {!sel && (
+        <>
+          <p>{shape === "outline" ? "Drag a closed outline on the ground: letters, figures, any form." : "Click the ground to place the shape."} Drag a shape to move it, click it to change it. Set before Grow, the plants inside grow to fill it; grown plants are cut to it.</p>
+          <Slider label="Size" value={brush.topiarySize ?? 1} min={0.2} max={4} step={0.05} onChange={(topiarySize) => g.setBrush({ topiarySize })} format={m} />
+          <Slider label="Height" value={brush.topiaryHeight ?? 1} min={0.1} max={3} step={0.05} onChange={(topiaryHeight) => g.setBrush({ topiaryHeight })} format={m} />
+        </>
+      )}
+      {sel && (
+        <>
+          <p>{grown} plant{grown === 1 ? "" : "s"} in it. Drag it on the ground to move it.</p>
+          <Slider label="Width" value={sel.w} min={0.15} max={8} step={0.05} onChange={(w) => up({ w })} format={m} />
+          <Slider label="Depth" value={sel.d} min={0.15} max={8} step={0.05} onChange={(d) => up({ d })} format={m} />
+          <Slider label="Height" value={sel.h} min={0.1} max={3} step={0.05} onChange={(h) => up({ h })} format={m} />
+          <Slider label="Turn" value={Math.round(((((sel.rot * 180) / Math.PI) % 360) + 360) % 360)} min={0} max={359} step={1} onChange={(deg) => up({ rot: (deg * Math.PI) / 180 })} format={(v) => `${v}°`} />
+          <div className="pl-shape-row pl-wrap">
+            <button type="button" onClick={() => g.removeTopiary(sel.id)}>Delete shape</button>
+            <button type="button" onClick={() => useGarden.setState({ selTopiary: null })}>Done</button>
+          </div>
+        </>
+      )}
+      {!sel && count > 0 && (
+        <div className="pl-shape-row pl-wrap">
+          <button type="button" onClick={() => useGarden.setState({ topiaries: [], selTopiary: null })}>Clear shapes</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -675,7 +715,7 @@ export function Botanical() {
   // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
   const growing = useGrowing();
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || (tool === "plant" && plantTab === "grass") || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || vineTab || (tool === "plant" && plantTab === "grass") || tool === "topiary" || tool === "prop" || tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind" ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView>
           <ViewBridge />
@@ -683,9 +723,9 @@ export function Botanical() {
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
         <nav className="pl-tools">
-          {(["plant", "path", "thin", "prune", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
+          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ path: "Path", plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ path: "Path", plant: "Plant", thin: "Thin", topiary: "Topiary", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -711,7 +751,7 @@ export function Botanical() {
           {tool === "plant" && plantTab === "grass" && <GrassPanel />}
           {tool === "plant" && plantTab === "seeds" && <BrushPanel sow />}
           {tool === "thin" && <ThinPanel />}
-          {tool === "prune" && <PrunePanel />}
+          {tool === "topiary" && <TopiaryPanel />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}

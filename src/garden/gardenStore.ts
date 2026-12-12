@@ -6,6 +6,7 @@
 // environment (kindInfo, cached): its lifespan in this garden = the family's life × how well the garden fits it
 // (plant/environment.ts). Plants past their life + decline are hidden but kept, so the Time slider can jump back
 // (and forward) to any day: plants show if they were sown by then and not yet gone.
+import { topiaryOf, type Topiary, type TopiaryKind } from "./topiary";
 import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
@@ -59,7 +60,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -105,6 +106,10 @@ export interface Brush {
   /** Plant tool, Grass (ground cover, 2026-12-12): how dense (0 – 1; 0 rubs grass out) and how tall (m) it paints. */
   grassDensity?: number;
   grassHeight?: number;
+  /** Topiary tool (2026-12-12): the shape a click places (or "outline": drag a closed outline), its size and height. */
+  topiaryShape?: TopiaryKind;
+  topiarySize?: number;
+  topiaryHeight?: number;
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -167,6 +172,12 @@ export interface GardenState {
   editing: boolean;
   selProp: number | null;
   selVine: number | null;
+  /** Topiary shapes (garden/topiary.ts) and the one picked to move, resize or turn. */
+  topiaries: Topiary[];
+  selTopiary: number | null;
+  addTopiary: (t: Omit<Topiary, "id" | "grown">) => number;
+  updateTopiary: (id: number, patch: Partial<Topiary>) => void;
+  removeTopiary: (id: number) => void;
   updateProp: (id: number, patch: Partial<GardenProp>) => void;
   updateVine: (id: number, patch: Partial<GardenVine>) => void;
   removeProp: (id: number) => void;
@@ -369,6 +380,19 @@ export const useGarden = create<GardenState>((set, get) => ({
   editing: false,
   selProp: null,
   selVine: null,
+  topiaries: [],
+  selTopiary: null,
+  addTopiary: (t) => {
+    const s = get();
+    const id = s.topiaries.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+    // plants already grown under it are only cut; the rest (seeds, not yet grown) will grow to fill it
+    const full = { ...t, id, grown: [] as number[] };
+    full.grown = s.plants.filter((p) => p.fate && topiaryOf([full], p.x, p.z)).map((p) => p.id);
+    set({ topiaries: [...s.topiaries, full], selTopiary: id });
+    return id;
+  },
+  updateTopiary: (id, patch) => set((s) => ({ topiaries: s.topiaries.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+  removeTopiary: (id) => set((s) => ({ topiaries: s.topiaries.filter((t) => t.id !== id), selTopiary: s.selTopiary === id ? null : s.selTopiary })),
   // A vine on a shape is drawn in the shape's own frame (props.ts strokeFrame), so moving it needs nothing here.
   updateProp: (id, patch) => set((s) => ({ props: s.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
   updateVine: (id, patch) => set((s) => ({ vines: s.vines.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),

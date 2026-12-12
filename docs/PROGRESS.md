@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-12 — Topiary replaces Prune
+- Owner: turn Prune into a topiary tool. New garden/topiary.ts (shapes + their maths), garden/TopiaryShapes.tsx (shown
+  while the tool is in hand), plant/layout.ts clipLayout, PlantView `clip`.
+- Tool "Topiary" (where Prune was): Sphere, Cube, Cone, Arch, or Draw (drag a closed outline on the ground, raised
+  straight up: letters, figures). Click the ground to place a shape (Size, Height), drag a shape to move it, click it
+  to pick it: Width, Depth, Height, Turn, Delete shape; Clear shapes. Saved with the garden; Clear all clears them.
+- Plants whose foot stands in a shape take it, one plant or a group. Set before Grow ("fill"): they grow up to the
+  shape's top (or the whole plant smaller in proportion for a low shape), branch out more (vigor ×1.8, leaves ×1.2),
+  upright. On plants already grown ("cut"): only cut. Either way each stem piece is cut where it leaves the shape,
+  and leaves (by their middle), flowers, buds and fruits outside go. Species, colors, materials, Styling are kept;
+  care still scales the plant. A bare trunk may run under a ball.
+- Checked in own tab (flower "9", well kept): sphere set before Grow → a round dome; cube set after Grow → a cut
+  block; L outline and arch also tried. No console errors.
+- Limits seen: cutting is by organ, so edges are leafy rather than sheared flat; an arch's crown over its opening is
+  not reached (plants grow up from its legs); letters need many small, well-kept plants — crowded ones end up
+  seedlings by the care rules, and a sparse species reads faintly. The old cutBack is no longer reachable.
+
 ## 2026-12-12 — Taller grass allowed
 - Owner: "raise the grass height limit". Plant → Grass Height now 3 cm – 1.2 m (was 50 cm); blades can reach 1.5 m
   with water and sun. Seen in own tab: a 1.2 m patch beside a 15 cm one reads as a tall soft meadow; no errors.

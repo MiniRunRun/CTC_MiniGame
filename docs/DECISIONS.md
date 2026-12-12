@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Topiary instead of Prune; shaping only changes space
+- Prune had no real use in the one-cycle Grow. Owner: make it a topiary tool. Shapes are volumes on the ground;
+  plants standing in one are cut to it organ by organ (layout clip), and set before Grow they also grow to fill it.
+  Nothing else about the plant changes (species, colors, materials, Styling, care).
+
 ## 2026-12-12 — Grass is painted Ground Cover, not a default lawn (replaces the entry below)
 - Owner: a lawn over everything weakens the minimal, futuristic, experimental look. The ground stays white; grass is
   painted with the Plant tool (Density, Height, a color), abstract and glassy rather than realistic. It answers sun,

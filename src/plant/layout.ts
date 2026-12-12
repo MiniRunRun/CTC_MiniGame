@@ -61,6 +61,43 @@ export function disposeLayout(layout: PlantLayout) {
   layout.rootGeometry?.dispose();
 }
 
+/** The first `end` (0 – 1) of a curve, as a curve of its own (a stem cut back). */
+class CurvePart extends THREE.Curve<THREE.Vector3> {
+  constructor(private base: THREE.Curve<THREE.Vector3>, private end: number) { super(); }
+  getPoint(t: number, out = new THREE.Vector3()) { return this.base.getPoint(t * this.end, out); }
+}
+/**
+ * Topiary 造型修剪 (2026-12-12, garden/topiary.ts): the layout cut to a shape. `keep(point, stem)` says whether a point
+ * (plant space) stays. Each stem piece is cut where it first leaves the shape (dropped if it starts outside); leaves,
+ * flowers, buds and fruits outside it go. Only space changes: every kept organ is as it was.
+ */
+export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolean) => boolean, leafLength = 0): PlantLayout {
+  const N = 24, p = new THREE.Vector3();
+  const tubes: StemTube[] = [];
+  for (const t of l.stemTubes) {
+    let last = -1;
+    for (let i = 0; i <= N; i++) {
+      t.curve.getPoint(i / N, p);
+      if (!keep(p, true)) break;
+      last = i;
+    }
+    if (last <= 0) continue;
+    if (last === N) { tubes.push(t); continue; }
+    const end = last / N;
+    tubes.push({ ...t, curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
+  }
+  const inside = (x: Placement) => keep(x.position, false);
+  // a leaf stays only if its middle is inside too (a blade runs along its own +x, blade.ts), so outlines come out
+  // cleaner (its tip would strip big-leaved plants bare)
+  const tip = new THREE.Vector3();
+  const leafIn = (x: Placement) => inside(x) && (leafLength <= 0 || keep(tip.set(0.5 * leafLength * x.scale, 0, 0).applyQuaternion(x.quaternion).add(x.position), false));
+  return makeLayout(
+    tubes,
+    { flowers: l.flowers.filter(inside), buds: l.buds.filter(inside), leaves: l.leaves.filter(leafIn), fruits: l.fruits.filter(inside), cotyledons: l.cotyledons, seeds: l.seeds },
+    l.rootGeometry, l.stemWither, l.dissolve, l.growing,
+  );
+}
+
 /** A layout from its tubes and placements; the stem is built only when read (and freed by disposeLayout). */
 export function makeLayout(
   tubes: StemTube[],

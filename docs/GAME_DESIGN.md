@@ -272,6 +272,9 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   the conditions where it stands allow — never comes up, withers as a seedling (and stays as dry grass in the
   picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
+- **Topiary (2026-12-12):** shape plants into a sphere, cube, cone, arch or any drawn closed outline (letters,
+  figures); move, resize and turn shapes. Set before Grow, plants grow to fill the shape; after, they are cut to it.
+  Only their space changes; care still decides how full they get.
 - **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height up to 1.2 m, one color). Thin glassy blades;
   wetter taller, drier shorter and paler, sun brighter, the wind leans and sways them. No life cycle or spreading;
   none on paths. The ground is white unless painted.
