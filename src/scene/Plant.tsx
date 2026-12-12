@@ -159,7 +159,7 @@ function Instances({ geometry, material, matrices, anchors, wither, unfold, bloo
  * the garden, which draws every plant's copies of the same geometry and material at once. Renders only a marker
  * group, whose world matrix tells the garden where this plant is.
  */
-function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve, slices }: {
+function BatchedInstances({ geometry, material, matrices, anchors, wither, unfold, bloom, tint, gone, castShadow = true, renderOrder = 0, clock, dissolve, slices, lod }: {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   matrices: THREE.Matrix4[];
@@ -175,6 +175,8 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   dissolve: number;
   /** The part's slices, so it can update them without a re-render (PlantDriver). */
   slices?: Set<BatchSlice>;
+  /** Coarser copies of the geometry for farther away, and the part's size (gardenBatch.ts level of detail). */
+  lod?: { levels: THREE.BufferGeometry[]; size: number };
   updates?: unknown;
 }) {
   const batcher = useContext(BatchContext)!;
@@ -184,10 +186,10 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
   const base = (geometry.userData.sharedFrom as THREE.BufferGeometry | undefined) ?? geometry;
   useLayoutEffect(() => {
     const s: BatchSlice = (slice.current ??= { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, clock, dissolve, fade });
-    Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone });
+    Object.assign(s, { base, material, castShadow, renderOrder, marker: marker.current!, matrices, anchors, wither, unfold, bloom, tint, gone, levels: lod?.levels, lodSize: lod?.size ?? 0 });
     batcher.set(s);
     slices?.add(s);
-  }, [batcher, base, material, castShadow, renderOrder, matrices, anchors, wither, unfold, bloom, tint, gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [batcher, base, material, castShadow, renderOrder, matrices, anchors, wither, unfold, bloom, tint, gone, lod]); // eslint-disable-line react-hooks/exhaustive-deps
   // clock and dissolve are read every frame, so changing them needs no rewrite of the copies
   useLayoutEffect(() => {
     if (!slice.current) return;
@@ -210,7 +212,7 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
   tint: number[];
   gone: number[];
   /** In the garden: hand the copies to the garden batches, with this plant's clock and dissolve. */
-  batch?: { clock: { rate: number; offset: number }; dissolve: number; slices: Set<BatchSlice> };
+  batch?: { clock: { rate: number; offset: number }; dissolve: number; slices: Set<BatchSlice>; lod?: { levels: THREE.BufferGeometry[]; size: number } };
   updates?: Set<{ current: CopyUpdate }>;
 }) {
   const w = { anchors, wither, unfold, bloom, tint, gone, updates };
@@ -234,6 +236,9 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
 const bufferSize = new THREE.Vector2();
 /** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
 const GROWING_DETAIL = 40;
+/** Blade mesh detail for plants farther from the camera (garden level of detail, gardenBatch.ts LOD_STEPS): mid
+ *  (a quarter of the triangles, the form still on) and low (about a sixteenth, flat). */
+const LOD_DETAIL = [0.5, 0.25];
 
 // Shared part geometry (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md B: "instances that reference the geometry").
 // A part's geometry depends only on its settings (def.inputs + Build), not on the plant: plants of one kind built
@@ -361,6 +366,29 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine], () => build().map(({ geometry, color }) => ({ geometry, color }))) : null),
     [shareable, ...inputs, ps.build, fine], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // Garden level of detail: blades (petals, leaves, sepals) also built coarse, drawn for plants far from the camera
+  // (gardenBatch.ts picks per plant; the natural form has faded out by then, bladeForm.ts).
+  const batcherCtx = useContext(BatchContext);
+  const lodable = !!batcherCtx && !!shared && (def.id === "petal" || def.id === "leaf" || def.id === "sepal") && !!def.place(spec).list && def.place(spec).kind === "blade";
+  const sharedLow = useMemo(() => {
+    if (!lodable) return null;
+    return LOD_DETAIL.map((d, i) => {
+      const at = { ...spec, parts: { ...spec.parts, [def.part]: { ...ps, shape: { ...ps.shape, detail: d } } } } as PlantSpec;
+      return sharedGeos(`${def.id}:lod${i}`, [...inputs, ps.build, fine], () => def.source(at, layout).pieces.map(({ geometry, color }) => ({ geometry: ensureAlong(geometry, def.axis), color })));
+    });
+  }, [lodable, ...inputs, ps.build, fine]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lodSize = def.place(spec).size;
+  const lods = useMemo(() => sharedLow?.[0].pieces.map((_, i) => ({ levels: sharedLow.map((e) => e.pieces[i].geometry), size: lodSize })), [sharedLow, lodSize]);
+  useEffect(() => {
+    if (!sharedLow) return;
+    sharedLow.forEach((e) => e.refs++);
+    return () => {
+      sharedLow.forEach((e, i) => {
+        e.refs--;
+        setTimeout(() => { if (e.refs === 0) dropShared(`${def.id}:lod${i}`, e); }, 1000);
+      });
+    };
+  }, [sharedLow, def.id]);
   useEffect(() => {
     if (!shared) return;
     shared.refs++;
@@ -586,7 +614,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     <group name={def.id} {...events} {...tag}>
       {geos.map((g, i) => (
         <group key={i}>
-          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch} updates={copyUpdates} />
+          <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch && { ...batch, lod: lods?.[i] }} updates={copyUpdates} />
         </group>
       ))}
     </group>

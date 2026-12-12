@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-12 — Garden level of detail for petals, leaves and sepals
+
+- gardenBatch.ts: each batched blade part carries two coarser shared meshes (Plant.tsx, `LOD_DETAIL` 0.5 and 0.25 of
+  the rows/columns). A few times a second the batcher measures each plant's blade size on screen (part size × scale
+  × lens / distance, ortho too) and moves the plant between full / mid / low batches (`LOD_STEPS` 0.15 and 0.032 of
+  half the view height, 1.2× gap so nothing flickers). Mid keeps enough rows for the margin waves.
+- bladeForm.ts: the form fades out with the same screen size (0.075 → 0.034), so it is flat before the low mesh
+  comes in, and far copies skip the form maths entirely.
+- Measured in the garden overview: batched blade triangles 2.68 M → 1.87 M (no full-detail petals left at that
+  distance); zoomed in, plants step back up. No errors. Frame rate not measurable in the background test tab.
+- Not changed: the other batched parts (centers, buds …, ≈ 3.2 M triangles in the overview) have no levels yet.
+
 ## 2026-12-12 — Natural blade form: margin roll, stronger bends and folds, every blade different
 
 - New margin roll 翻卷 (`roll`, per family: rose 0.75 rims rolled back, lily 0.55, grasses/lily leaves roll up −0.3):

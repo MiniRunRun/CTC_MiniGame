@@ -524,7 +524,7 @@ const batchBuffer = new THREE.Vector2();
 function BatchRunner({ batcher }: { batcher: GardenBatcher }) {
   useFrame((state) => {
     state.gl.getDrawingBufferSize(batchBuffer);
-    batcher.update(state.clock.elapsedTime, batchBuffer);
+    batcher.update(state.clock.elapsedTime, batchBuffer, state.camera);
   });
   return <primitive object={batcher.group} />;
 }

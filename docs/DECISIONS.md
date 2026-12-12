@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Garden blades switch mesh by size on screen
+
+- Petals, leaves and sepals in the garden have three meshes (full, ½, ¼ detail), chosen per plant by how big its
+  blades are on screen, not by a fixed distance, so it holds for every zoom and plant size. The blade form fades
+  flat just before the coarsest mesh takes over, so the switch can't be seen.
+
 ## 2026-12-12 — Natural petal and leaf form is automatic per family, judged in clay
 
 - The ruffle, pleats, recurve, twist, asymmetry and vein relief are set per plant family (and adjusted by petal

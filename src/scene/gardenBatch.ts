@@ -30,6 +30,12 @@ export interface BatchSlice {
   dissolve: number;
   /** The plant's look cross-fade (fade.ts), read every frame. */
   fade?: { value: number } | null;
+  /** Level of detail: coarser copies of `base` (mid, low) drawn while the plant's blades are small on screen, and
+   *  the part's size (its own space) to measure that by. */
+  levels?: THREE.BufferGeometry[];
+  lodSize?: number;
+  /** Which geometry draws it now: 0 base, 1 levels[0], 2 levels[1] (set by the batcher). */
+  level?: number;
 }
 
 // per copy: anchor, the packed states (wither, unfold, bloom, gone) and the row of its plant in the plant texture
@@ -45,6 +51,12 @@ const tintColor = new THREE.Color();
 /** The garden's shared clock (seconds): one for every batcher, since a material's patch keeps the first it gets. */
 const GARDEN_TIME = { value: 0 };
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const _cam = new THREE.Vector3(), _at = new THREE.Vector3(), _sc = new THREE.Vector3();
+/** Blade length on screen (fraction of half the view height) below which a plant's blades step down a level: mid
+ *  below 0.15 (≈ 60 px on an 800 px tall view; still enough rows for the margin waves), low below 0.032 (≈ 13 px;
+ *  the blade form has faded flat by then, bladeForm.ts). A plant steps back up only at LOD_GAP × the threshold. */
+export const LOD_STEPS = [0.15, 0.032];
+const LOD_GAP = 1.2;
 
 /** Drawn at all: the marker and every parent visible. */
 function shown(o: THREE.Object3D | null): boolean {
@@ -204,14 +216,17 @@ export class GardenBatcher {
 
   /** Adds or updates a slice (call again after changing it). */
   set(slice: BatchSlice) {
-    const key = `${slice.base.uuid}|${slice.material.uuid}`;
+    const lv = Math.min(slice.level ?? 0, slice.levels?.length ?? 0);
+    slice.level = lv;
+    const base = lv > 0 ? slice.levels![lv - 1] : slice.base;
+    const key = `${base.uuid}|${slice.material.uuid}`;
     let b = this.batches.get(key);
     if (!b) {
       if (!this.materials.has(slice.material)) {
         applyGardenBatch(slice.material, this.time);
         this.materials.add(slice.material);
       }
-      b = new Batch(this, slice.base, slice.material);
+      b = new Batch(this, base, slice.material);
       this.batches.set(key, b);
     }
     const was = this.of.get(slice);
@@ -233,13 +248,42 @@ export class GardenBatcher {
     if (b.slices.size === 0) {
       b.destroy();
       this.batches.delete(`${b.base.uuid}|${b.material.uuid}`);
-      this.materials.delete(b.material);
+      // the material stays patched while another batch (the plant's far or near copy) still draws it
+      if (![...this.batches.values()].some((x) => x.material === b.material)) this.materials.delete(b.material);
     }
   }
 
+  /** Level of detail, a few times a second: each plant's blades drawn coarse while they are small on screen. Measured
+   *  as the part's size over its distance (× the lens), so it holds for every zoom; a gap between the two thresholds
+   *  keeps a plant from flickering between them. The blade form (bladeForm.ts) has faded flat before the switch. */
+  private lodTick = 0;
+  private updateLod(camera: THREE.Camera) {
+    if (++this.lodTick % 8 !== 0) return;
+    const cam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+    const p11 = cam.projectionMatrix.elements[5];
+    const ortho = cam.projectionMatrix.elements[15] > 0.5;
+    camera.getWorldPosition(_cam);
+    const moves: BatchSlice[] = [];
+    for (const s of this.of.keys()) {
+      if (!s.levels?.length || !s.lodSize) continue;
+      s.marker.getWorldPosition(_at);
+      s.marker.getWorldScale(_sc);
+      const size = s.lodSize * Math.max(_sc.x, _sc.y, _sc.z) * p11;
+      const onScreen = ortho ? size : size / Math.max(1e-3, _at.distanceTo(_cam));
+      // the level this size wants, kept where it is while the size sits in a threshold's gap
+      const cur = s.level ?? 0;
+      let lv = 0;
+      LOD_STEPS.forEach((t, i) => { if (onScreen < t * (cur > i ? LOD_GAP : 1)) lv = i + 1; });
+      lv = Math.min(lv, s.levels.length);
+      if (lv !== cur) { s.level = lv; moves.push(s); }
+    }
+    for (const s of moves) this.set(s);
+  }
+
   /** Every frame: the shared clock, the materials' clock constants (ticked at time 1), then the batches. */
-  update(elapsed: number, bufferSize: THREE.Vector2) {
+  update(elapsed: number, bufferSize: THREE.Vector2, camera?: THREE.Camera) {
     this.time.value = elapsed;
+    if (camera) this.updateLod(camera);
     const list: PartMaterials[] = [];
     for (const b of this.batches.values()) list.push({ material: b.material, halo: null, mix: null, disposables: [] });
     tickMaterials(list, 1, bufferSize);

@@ -163,12 +163,35 @@ float bfY;
 vec2 bfGrad; // d(height)/d(x), d(height)/d(z), blade space
 vec4 bfA, bfB, bfC;
 float bfSd;
+// Level of detail: how big this copy's blade is on screen (its length over its distance, × the lens; a fraction of
+// half the view height). The form fades out from 0.075 down to 0.034, just above where the garden swaps in the
+// coarsest mesh (gardenBatch.ts LOD_STEPS, 0.032), so the swap shows nothing and far copies skip the work.
+float bfLod() {
+#ifdef USE_INSTANCING
+  vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  float len = length((modelViewMatrix * instanceMatrix * vec4(uBfD.x, 0.0, 0.0, 0.0)).xyz);
+  float s = projectionMatrix[1][1] * len / (projectionMatrix[3][3] > 0.5 ? 1.0 : max(-c.z, 1e-3));
+  return smoothstep(0.034, 0.075, s);
+#else
+  return 1.0;
+#endif
+}
 void bfEval() {
   if (bfDone) return;
   bfDone = true;
   bfSd = bfSeed();
   float o = bfOpen();
+  float lod = bfLod();
+  if (lod <= 0.0) {
+    // far: flat, nothing to compute
+    bfA = vec4(0.0); bfB = vec4(0.0, 1.0, 0.0, 0.0); bfC = vec4(0.0);
+    bfY = 0.0; bfGrad = vec2(0.0);
+    vBf = vec4(aAcross * 2.0 - 1.0, aAlong, bfSd, o);
+    vBfA = bfA; vBfB = bfB; vBfC = bfC;
+    return;
+  }
   bfCopy(bfSd, o, bfA, bfB, bfC);
+  bfA.x *= lod; bfA.w *= lod; bfB.x *= lod; bfB.z *= lod; bfB.w *= lod; bfC.x *= lod; bfC.y *= lod; bfC.w *= lod;
   float u = aAcross * 2.0 - 1.0, v = aAlong, e = 0.012;
   float L = uBfD.x;
   float h0 = bfH(u, v, bfSd, bfA, bfB, bfC);
