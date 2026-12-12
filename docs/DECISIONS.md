@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Sun and water only by brush
+- The garden's overall sun and water are fixed at 50; the player changes them only where they paint (Sun / Water
+  brushes). Wind keeps its global control. Sun direction went with Sun (lighting stays at its default angle).
+
 ## 2026-12-11 — Growth cycles instead of time
 - Owner's spec: growth driven by growth energy and an ecosystem cycle, not days / years / seasons. Removed: the Time
   panel, the garden timeline, speed, the span choice, Keep, the Clean tool, Seedling only / Show grown and

@@ -267,6 +267,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   designed. Later cycles carry on from there under the conditions as they are now: until the newest plants bloom,
   or, once all have bloomed, a stretch of about a third of a typical life, in which plants seed themselves, crowd,
   age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
+- **Conditions:** sun and water only by brush (overall fixed at 50, as designed); the Global panel holds Wind only.
 - **Intervene** between cycles with the garden tools (Thin, Prune, Sun, Water, Feed, Wind, Shape, Fill, more seeds).
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
   **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).

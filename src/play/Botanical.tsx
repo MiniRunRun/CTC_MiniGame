@@ -43,7 +43,8 @@ function Clock() {
   );
 }
 
-/** Global Control: a tile like the editor's data tile (bars for sun / irrigation / wind); open = their sliders. */
+/** Global Control: a tile like the editor's data tile; open = its sliders. Only Wind now (owner, 2026-12-11: "no
+ *  global sun and water, only the brushes"): the garden's overall sun and water stay at 50, as designed. */
 function Weather() {
   const [open, setOpen] = useState(false);
   const env = useGarden((s) => s.env);
@@ -52,20 +53,15 @@ function Weather() {
     <div className="pl-weather">
       {/* Same tile as the editor's plant data tile: one bar per setting (sun, irrigation, wind) */}
       <button type="button" className={open ? "ed-tile ed-data pl-global on" : "ed-tile ed-data pl-global"} onClick={() => setOpen(!open)}
-        title="Global control: sun, irrigation, wind" aria-expanded={open}>
+        title="Global control: wind" aria-expanded={open}>
         <b>Global</b>
-        {([["Sun", env.sun], ["Water", env.water], ["Wind", env.wind]] as const).map(([icon, v]) => (
+        {([["Wind", env.wind]] as const).map(([icon, v]) => (
           <span key={icon} className="ed-need"><i>{icon}</i><span><em style={{ width: `${Math.round(v)}%` }} /></span></span>
         ))}
       </button>
       {open && (
         <div className="pl-float pl-editor">
           {/* 50 = the plants as designed; each control has its own Reset (owner, 2026-12-09) */}
-          <div className="pl-env-row"><Slider label="☀ Sun" value={env.sun} min={0} max={100} step={1} onChange={(sun) => setEnv({ sun })} />
-            <button type="button" className="pl-env-reset" onClick={() => setEnv({ sun: ENV_DEFAULT.sun, sunDir: ENV_DEFAULT.sunDir })}>Reset</button></div>
-          <Dial label="Sun direction" value={env.sunDir} icon="☀" onChange={(sunDir) => setEnv({ sunDir })} />
-          <div className="pl-env-row"><Slider label="💧 Water" value={env.water} min={0} max={100} step={1} onChange={(water) => setEnv({ water })} />
-            <button type="button" className="pl-env-reset" onClick={() => setEnv({ water: ENV_DEFAULT.water })}>Reset</button></div>
           <div className="pl-env-row"><Slider label="🌬 Wind" value={env.wind} min={0} max={100} step={1} onChange={(wind) => setEnv({ wind })} />
             <button type="button" className="pl-env-reset" onClick={() => setEnv({ wind: ENV_DEFAULT.wind, windDir: ENV_DEFAULT.windDir })}>Reset</button></div>
           <Dial label="Wind direction" value={env.windDir} icon="➤" onChange={(windDir) => setEnv({ windDir })} />
@@ -649,6 +645,8 @@ export function Botanical() {
   useEffect(() => {
     startGardenSave();
     useGarden.getState().setPlaying(false);
+    // No global sun or water (owner, 2026-12-11): back to 50 (as designed), also in gardens saved before
+    useGarden.getState().setEnv({ sun: ENV_DEFAULT.sun, water: ENV_DEFAULT.water, sunDir: ENV_DEFAULT.sunDir });
     return () => useGarden.getState().setPlaying(false);
   }, []);
   useEffect(() => {

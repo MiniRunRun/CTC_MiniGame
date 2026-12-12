@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-11 — No global Sun or Water, only the brushes
+- Owner: "no global control for sun and water, only the brushes". The Global panel keeps only Wind (strength and
+  direction); Sun, Sun direction and Water are gone from it. Opening the garden puts the overall sun and water back
+  at 50 (as designed), also in gardens saved with other values. The Sun and Water brushes are unchanged.
+- Checked in own tab: the saved garden (Sun 27, Water 15) opens at 50 / 50; the tile and panel show Wind only.
+
 ## 2026-12-11 — Growth-cycle redesign, part 2 (Grow, no time, Construct)
 - GrowRun.tsx rewritten: Grow plays one growth cycle live (5 – 10 s, slow in / out) and pauses; first cycle to every
   plant's full bloom, later ones to the newest plants' bloom or a third of a typical life. After: Grow, Replay,
