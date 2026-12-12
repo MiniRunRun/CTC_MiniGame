@@ -80,6 +80,9 @@ far away.
 
 ## 5. The four photos as recipes
 
+(Owner, 2026-12-12: these are references for what the parts must be able to do, not presets — the center is
+built from its parts, by the family defaults or by the user.)
+
 | photo | body | arrangement | filament | tip | material |
 |---|---|---|---|---|---|
 | 1 clematis | dark dome | concentric, 2 rings | curved up and out | needle / small oval, darker | matte, tips purple |

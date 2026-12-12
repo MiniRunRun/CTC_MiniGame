@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — No center presets copying the reference photos
+
+- The owner's photos show what the parts must be able to make; they are not shipped as presets. The center is
+  built from body / arrangement / filament / tip (+ pistil), by family defaults or by the user in the Construct.
+
 ## 2026-12-12 — Flower centers are built from four choices, automatic per family
 
 - A center = body + arrangement + filament path + tip (+ pistil), not a list of presets (docs/CENTER_RESEARCH.md).

@@ -10,8 +10,9 @@
 //                 disc · bud
 // plus numbers (length, spread, thickness, tip size, curl, twist, irregularity, layers) and the pistil.
 // Every plant family gets a form of its own automatically (no controls needed: the default plants should look
-// right), chosen from its family and the center type the plant already has (disc / column / stamens). Presets
-// recreate the owner's four reference photos (crown, droplet fountain, brush, pendant). Pure data.
+// right), chosen from its family and the center type the plant already has (disc / column / stamens). The user
+// builds their own by choosing each part (owner, 2026-12-12: "what matters is constructing the center from its
+// parts, and the user can construct them" — no presets copying reference photos). Pure data.
 import type { CenterSpec } from "./spec";
 import type { ClassId } from "./taxonomy";
 
@@ -61,27 +62,13 @@ const C = (body: CenterBody, arrangement: CenterArrangement, filament: FilamentP
   pistil: "bead", pistilLength: 1.15, lobes: 3, ...o,
 });
 
-/** The reference photos (docs/CENTER_RESEARCH.md §5) and a few more, for presets and the clay check. */
-export const CENTER_PRESETS = {
-  // clematis: two rings of slim filaments curving up and out around a dark dome, small pointed anthers
-  // (curl < 0: they lean out from the dome, then turn back up and in at the tips)
-  crown: C("dome", "concentric", "curved", "capsule", { count: 60, length: 1.4, spread: 0.75, thickness: 0.9, tipSize: 0.9, curl: -0.9, layers: 3, irregular: 0.35, pistil: "lobed", pistilLength: 0.7, lobes: 8 }),
-  // glass droplets on long recurving stalks, rising in tiers from a central stalk
-  dropletFountain: C("none", "fountain", "recurved", "droplet", { count: 26, length: 2.4, spread: 0.45, thickness: 1.6, tipSize: 4.4, curl: 0.75, layers: 3, irregular: 0.45, pistil: "none" }),
-  // a dense velvet brush of hair-fine filaments in clusters, needle tips
-  brush: C("cup", "clusters", "wispy", "needle", { count: 380, length: 1.8, spread: 0.35, thickness: 0.45, tipSize: 0.8, curl: 0.35, irregular: 0.7, pistil: "none" }),
-  // a dome of hanging pearls with long trailing threads
-  pendant: C("dome", "pendant", "drooping", "teardrop", { count: 48, length: 0.75, spread: 0.85, thickness: 1.1, tipSize: 4.6, curl: 0.9, irregular: 0.35, pistil: "none", trail: 2.4 }),
-  // mimosa / acacia: a ball of fine filaments in every direction
-  puff: C("none", "sphere", "straight", "bead", { count: 260, length: 1.3, thickness: 0.4, tipSize: 0.7, irregular: 0.3, pistil: "none" }),
-  // passionflower: rings of wavy filaments flat out (corona), a stalk with three nail-like styles
-  corona: C("disc", "concentric", "wispy", "none", { count: 140, length: 2.2, spread: 1.05, thickness: 0.7, curl: 0.5, layers: 2, irregular: 0.25, pistil: "split", pistilLength: 1.6, lobes: 3 }),
-  // fern-crozier coils
-  coils: C("dome", "ring", "coiled", "bead", { count: 12, length: 1.8, spread: 0.3, thickness: 1.4, tipSize: 1.4, curl: 0.8, irregular: 0.3, pistil: "none" }),
-  // hibiscus: a long staminal tube, anthers spiralling up its top half, five stigma lobes on top
-  tube: C("tube", "helical", "curved", "bead", { count: 50, length: 0.45, spread: 0.7, thickness: 0.8, tipSize: 1.2, curl: 0.4, twist: 0.6, pistil: "split", pistilLength: 1.25, lobes: 5 }),
-} satisfies Record<string, CenterForm>;
-export type CenterPreset = keyof typeof CENTER_PRESETS;
+/** The four choices, in the order the Construct will offer them. */
+export const CENTER_BODIES: CenterBody[] = ["none", "disc", "dome", "cone", "column", "cup", "tube", "spadix"];
+export const CENTER_ARRANGEMENTS: CenterArrangement[] = ["ring", "concentric", "phyllotaxis", "sphere", "dome", "helical", "unilateral", "clusters", "pendant", "fountain"];
+export const FILAMENT_PATHS: FilamentPath[] = ["straight", "curved", "recurved", "hooked", "drooping", "twisted", "coiled", "wispy"];
+export const CENTER_TIPS: CenterTip[] = ["none", "bead", "oval", "droplet", "teardrop", "capsule", "needle", "bilobed", "bell", "disc", "bud"];
+/** A form from the four choices, the rest at their defaults (or as given). */
+export const makeCenterForm = C;
 
 /** Stamen recipes by family (center type "stamens"), from botanical descriptions of each family's flowers. */
 const STAMENS: Partial<Record<ClassId, CenterForm>> = {

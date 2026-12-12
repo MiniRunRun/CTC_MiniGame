@@ -18,7 +18,7 @@ import { applyUnfold } from "../scene/unfold";
 import { applyWither } from "../scene/wither";
 import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
 import { buildCenter } from "../plant/center";
-import { CENTER_PRESETS, type CenterPreset } from "../plant/centerForm";
+import { CENTER_ARRANGEMENTS, CENTER_BODIES, CENTER_TIPS, FILAMENT_PATHS, makeCenterForm, type CenterForm } from "../plant/centerForm";
 import type { CenterSpec } from "../plant/spec";
 
 const params = new URLSearchParams(location.search);
@@ -174,32 +174,41 @@ FAMILIES.forEach((fam, k) => {
   span.dataset.z = String(cz + 0.26);
 });
 
-// ?centers: every center preset (the owner's four reference photos first) on its own, big
+// ?centers: the center's parts, one row per choice (body, arrangement, filament, tip), each cell changing only that
+// part of a plain base form, so each option is judged on its own
 if (CENTERS_MODE) {
-  const names = (Object.keys(CENTER_PRESETS) as CenterPreset[]).filter((n) => !only || only.includes(n));
-  const cols = Math.min(4, names.length);
-  names.forEach((name, k) => {
-    const x = (k % cols - (cols - 1) / 2) * 0.32, z = (Math.floor(k / cols) - 0.5) * 0.36;
-    const spec: CenterSpec = { type: "stamens", size: 0.06, height: 0.05, density: 60, color: "#ffffff", form: CENTER_PRESETS[name] };
-    const g = new THREE.Group();
-    g.position.set(x, 0.1, z);
-    for (const part of buildCenter(spec)) {
-      const mesh = new THREE.Mesh(part.geometry, clay());
-      mesh.castShadow = mesh.receiveShadow = true;
-      g.add(mesh);
-    }
-    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.1, 8), clay());
-    stalk.position.set(x, 0.05, z);
-    stalk.castShadow = true;
-    scene.add(g, stalk);
-    const span = document.createElement("span");
-    span.textContent = name;
-    labels.appendChild(span);
-    span.dataset.x = String(x);
-    span.dataset.z = String(z + 0.15);
+  const base = makeCenterForm("dome", "ring", "curved", "bead", { count: 18, length: 1.4, spread: 0.5, curl: 0.5, pistil: "bead" });
+  const rows: { name: string; cells: [string, CenterForm][] }[] = [
+    { name: "body", cells: CENTER_BODIES.map((b) => [b, { ...base, body: b, arrangement: b === "tube" || b === "spadix" || b === "cone" ? "helical" : "ring", count: b === "spadix" ? 90 : 18 }]) },
+    { name: "arrangement", cells: CENTER_ARRANGEMENTS.map((a) => [a, { ...base, arrangement: a, body: a === "helical" ? "cone" : a === "fountain" ? "none" : "dome", count: a === "ring" || a === "unilateral" ? 8 : 60, layers: 3, filament: a === "pendant" ? "drooping" : a === "fountain" ? "recurved" : "curved", tip: a === "pendant" ? "teardrop" : "bead", tipSize: a === "pendant" ? 2.4 : 1 }]) },
+    { name: "filament", cells: FILAMENT_PATHS.map((f) => [f, { ...base, filament: f, count: 10, curl: 0.7 }]) },
+    { name: "tip", cells: CENTER_TIPS.map((t) => [t, { ...base, tip: t, count: 7, tipSize: 2.2, filament: "curved", curl: 0.4 }]) },
+  ];
+  const only = params.get("row");
+  rows.filter((r) => !only || r.name === only).forEach((row, ri, all) => {
+    const z = (ri - (all.length - 1) / 2) * 0.3;
+    row.cells.forEach(([label, form], k) => {
+      const x = (k - (row.cells.length - 1) / 2) * 0.16;
+      const spec: CenterSpec = { type: "stamens", size: 0.04, height: 0.035, density: 60, color: "#ffffff", form };
+      const g = new THREE.Group();
+      g.position.set(x, 0.08, z);
+      for (const part of buildCenter(spec)) {
+        const mesh = new THREE.Mesh(part.geometry, clay());
+        mesh.castShadow = mesh.receiveShadow = true;
+        g.add(mesh);
+      }
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.08, 8), clay());
+      stalk.position.set(x, 0.04, z);
+      scene.add(g, stalk);
+      const span = document.createElement("span");
+      span.textContent = k === 0 ? `${row.name}: ${label}` : label;
+      labels.appendChild(span);
+      span.dataset.x = String(x);
+      span.dataset.z = String(z + 0.09);
+    });
   });
-  camera.position.set(0, 0.75, 1.45);
-  controls.target.set(0, 0.12, 0);
+  camera.position.set(0, only ? 0.45 : 1.0, only ? 0.75 : 1.55);
+  controls.target.set(0, 0.08, 0);
   controls.update();
 }
 

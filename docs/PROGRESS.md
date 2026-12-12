@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-12 — Flower centers: reference presets removed, parts first
+
+- Owner: don't copy the references; what matters is building the center from its parts, which the user will
+  construct. Removed `CENTER_PRESETS` (crown, dropletFountain, brush, pendant, puff, corona, coils, tube).
+  centerForm.ts now exports the option lists per part (`CENTER_BODIES`, `CENTER_ARRANGEMENTS`, `FILAMENT_PATHS`,
+  `CENTER_TIPS`) and `makeCenterForm`, for the Construct controls.
+- form.html `?centers`: one row per part (body, arrangement, filament, tip), each cell changing only that part of a
+  plain base form; `?centers&row=tip` shows one row. Checked in clay, no errors.
+
 ## 2026-12-12 — Flower center generator (step 1 of docs/CENTER_RESEARCH.md)
 
 - New `src/plant/centerForm.ts`: `CenterForm` = body (none, disc, dome, cone, column, cup, tube, spadix) ·
