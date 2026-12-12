@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-11 — Path tool
+- New Path tool (Garden, after Plant): draw freehand with a Width (0.2 – 3 m); Draw / Erase; Clear paths. A path is
+  a new 64 × 64 layer (envField `path`, saved with the garden, copied by Grow's Reset). Drawing clears plants on it;
+  sowing (Brush, Area, Rows) skips it; plants within 0.6 m lean away from it, up to 22° (GardenView pathAway). The
+  ground stays white; the path shows as a faint grey only while Path or Plant is in hand (FieldOverlay PathOverlay).
+- Checked in own tab: 150 seeds, a curved path through them → 30 cleared, none left on it, sowing on it places
+  nothing; after Grow the path is a clear white gap; the faint grey shows with Path in hand; no console errors.
+  Not measured: the lean itself (only seen in the picture).
+
 ## 2026-12-11 — Care tiers: growth, flowering and Styling all from care quality
 - Owner: one care quality decides how far a plant grows, whether it flowers and how much Styling shows, with stronger
   visual differences. startGrowth now uses careQuality (comfort × tending) ± 0.08 luck, kept as GardenPlant.cq:

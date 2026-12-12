@@ -13,7 +13,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, paintChannel, paintField, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
+import { emptyField, onPath, paintChannel, paintField, paintPath, paintWind, sampleField, sampleRoots, spreadWater, windAt, type EnvField } from "./envField";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -59,7 +59,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -177,7 +177,7 @@ export interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
-  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan") => void;
+  clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
   clearDraft: () => void;
@@ -401,6 +401,15 @@ export const useGarden = create<GardenState>((set, get) => ({
       const b = s.brush;
       // Channel (Irrigate): a narrow groove a third of the brush wide; the other side of the switch rubs it out
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
+      // Path (owner, 2026-12-11): a disc as wide as Width; plants standing on it are cleared away
+      if (b.mode === "path") {
+        const erase = (b.sign ?? 1) < 0;
+        paintPath(s.field.path, x, z, b.radius, erase);
+        const field = { ...s.field, v: s.field.v + 1 };
+        if (erase) return { field };
+        const plants = s.plants.filter((p) => !onPath(field, p.x, p.z));
+        return { field, ...(plants.length === s.plants.length ? {} : { plants, selected: s.selected.filter((id) => plants.some((p) => p.id === id)) }) };
+      }
       if (b.mode !== "sun" && b.mode !== "water" && b.mode !== "nutr") return s;
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
       const plants = b.mode === "nutr" ? s.plants : careUnder(s, x, z, b.mode, (b.sign ?? 1) * ((b.strength ?? 0.5) / 0.5));
@@ -509,6 +518,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           // the same spot is refused (35 % of the spacing; was 80 %, which kept every plant apart).
           const room = living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) ** 2 * SOW_CLOSEST ** 2);
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
+          if (onPath(s.field, x, z)) continue; // nothing is sown on a path
           placed++;
           // Every seed is placed; whether it comes up is decided when Grow starts it (startGrowth, its fate).
           const kind = kindOf(pick.spec, pick.name, pick.id);
@@ -547,6 +557,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         for (const [x, z] of row) {
           if (living.length >= MAX_PLANTS) return;
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
+          if (onPath(s.field, x, z)) continue; // nothing is sown on a path
           const pick = rowPick ?? pool[Math.floor(Math.random() * pool.length)];
           const gap = spacingOf(pick.spec);
           if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) * SOW_CLOSEST) ** 2)) continue;

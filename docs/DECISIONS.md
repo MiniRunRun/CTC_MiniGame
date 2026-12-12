@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Paths are negative space, not a material
+- Owner: paths plan the garden's structure; keep the white ground, no stones or soil. So a path is only a layer
+  that refuses plants; what you see is the gap. A faint grey shows it only while planning (Path / Plant tools).
+
 ## 2026-12-11 — One care quality, clear tiers
 - Fate, size and Styling all follow care quality (comfort × tending) in steps: very poor → no germination or dry
   grass, poor → seedling, ordinary → plain flowers, good → partly styled, excellent → as designed. An untended plant

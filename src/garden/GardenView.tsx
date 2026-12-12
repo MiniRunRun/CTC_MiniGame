@@ -212,6 +212,28 @@ function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
 
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
+/** Most lean (°) a plant right at a path's edge takes away from it. */
+const PATH_LEAN = 22;
+/** How a plant at (x, z) is pushed away from a nearby path: "strength,direction" (strength 0 – 1 in steps of 0.1,
+ *  direction in radians, world space), or "" with no path within reach. A string, so the plant re-renders only when
+ *  it changes. */
+function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
+  const a = f.path;
+  if (!a) return "";
+  const R = 0.6; // reach (m)
+  let gx = 0, gz = 0, near = 0;
+  for (let k = 0; k < 8; k++) {
+    const t = (k / 8) * Math.PI * 2, v = sampleField(a, x + Math.cos(t) * R, z + Math.sin(t) * R);
+    gx -= Math.cos(t) * v;
+    gz -= Math.sin(t) * v;
+    near = Math.max(near, v);
+  }
+  if (near < 0.15 || Math.hypot(gx, gz) < 0.05) return "";
+  const w = Math.round(Math.min(1, near) * 10) / 10;
+  const d = Math.round((Math.atan2(gz, gx) / (Math.PI / 8))) * (Math.PI / 8); // 16 directions
+  return `${w},${d.toFixed(3)}`;
+}
+
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const ready = useBuildTurn();
   const kind = useGarden((s) => s.kinds[p.kind]);
@@ -262,10 +284,20 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   // Care quality at Grow (gardenStore careVigor): smaller and sparser with little care, taller and lusher with a lot
   const cv = careVigor(p.cq ?? 0.5);
+  // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
+  const away = useGarden((s) => pathAway(s.field, p.x, p.z));
   const shaped = useMemo(() => {
     const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
-    return { ...l, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
-  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower]);
+    let lean = l.lean, leanDir = l.leanDir;
+    if (away) {
+      const [aw, ad] = away.split(",").map(Number); // strength 0 – 1, world direction (radians)
+      const a = (l.leanDir * Math.PI) / 180, b = ad + p.rot; // into the plant's own space (environment.ts toLocal)
+      const lx = l.lean * Math.cos(a) + aw * PATH_LEAN * Math.cos(b), lz = l.lean * Math.sin(a) + aw * PATH_LEAN * Math.sin(b);
+      lean = Math.min(60, Math.hypot(lx, lz));
+      leanDir = (Math.atan2(lz, lx) * 180) / Math.PI;
+    }
+    return { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
+  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot]);
   // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
   // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
@@ -609,7 +641,7 @@ function Bed() {
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "prune") g.cutBack(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
-    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate") g.paintEnv(pt.x, pt.z);
+    else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
     else if (g.brush.mode === "shape") {
@@ -643,9 +675,9 @@ function Bed() {
       }
       return;
     }
-    if (last && brush.mode === "irrigate") {
-      // a channel is a line: fill in between pointer events so a quick stroke doesn't leave gaps
-      const step = 0.05, n = Math.floor(last.distanceTo(e.point) / step);
+    if (last && (brush.mode === "irrigate" || brush.mode === "path")) {
+      // a channel or a path is a line: fill in between pointer events so a quick stroke doesn't leave gaps
+      const step = brush.mode === "path" ? Math.max(0.05, brush.radius * 0.3) : 0.05, n = Math.floor(last.distanceTo(e.point) / step);
       if (n < 1) return;
       const g = useGarden.getState(), p = new THREE.Vector3();
       for (let i = 1; i <= n; i++) { p.lerpVectors(last, e.point, i / n); g.paintEnv(p.x, p.z); }

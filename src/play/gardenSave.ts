@@ -4,7 +4,7 @@ import { kindInfo, useGarden, type GardenPlant, type GardenVine } from "../garde
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
-import { packField, unpackField } from "../garden/envField";
+import { FIELD_N, packField, unpackField } from "../garden/envField";
 
 const STORAGE = "ctc-player-garden-v1";
 
@@ -46,7 +46,7 @@ export function startGardenSave() {
       }
       if (s.field) {
         const water = unpackField(s.field.water);
-        useGarden.setState({ field: { sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
+        useGarden.setState({ field: { sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), path: s.field.path ? unpackField(s.field.path).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ), v: 1 } });
       }
       useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
       // Stress and steadiness as they were. The garden doesn't grow while the player is away (set up, then let it grow,
@@ -62,7 +62,7 @@ export function startGardenSave() {
     timer = 0;
     const g = useGarden.getState();
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
+      localStorage.setItem(STORAGE, JSON.stringify({ kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), path: packField(g.field.path.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ) }, savedAt: Date.now() }));
     } catch {
       // full or blocked: this visit only
     }

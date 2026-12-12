@@ -39,7 +39,7 @@ function useRun(): Run | null {
   return run;
 }
 
-const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
+const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), path: f.path.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
 const snap = (): Snap => { const g = useGarden.getState(); return { plants: g.plants, field: g.field, stress: g.stress, steady: g.steady, day: g.day }; };
 
 function play(r: Run) {

@@ -56,11 +56,41 @@ function WindArrows() {
 
 export default function FieldOverlay() {
   const windMode = useGarden((s) => s.brush.mode === "wind");
+  const pathShown = useGarden((s) => s.brush.mode === "path" || s.brush.mode === "sow");
   return (
     <>
       {windMode ? <WindArrows /> : <SunWaterOverlay />}
+      {pathShown && <PathOverlay />}
       <PlantingGuide />
     </>
+  );
+}
+
+/** Paths (owner, 2026-12-11), while Path or Plant is in hand: a faint cool grey where they run, so the player sees
+ *  where nothing will grow. Otherwise nothing is drawn: the path is the white ground between the plants. */
+function PathOverlay() {
+  const field = useGarden((s) => s.field);
+  const tex = useMemo(() => {
+    const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  useEffect(() => {
+    const a = field.path, d = tex.image.data as Uint8Array;
+    if (!a) return;
+    for (let i = 0; i < a.length; i++) {
+      const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
+      d.set([196, 202, 212, Math.round(Math.min(1, a[i]) * 110)], o);
+    }
+    tex.needsUpdate = true;
+  }, [field, tex]);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0045, 0]} renderOrder={5} raycast={() => null}>
+      <planeGeometry args={[GROUND_HALF * 2, GROUND_HALF * 2]} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 

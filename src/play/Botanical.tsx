@@ -44,7 +44,7 @@ function Clock() {
 }
 
 
-type Tool = "plant" | "select" | "clean" | "thin" | "prune" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
+type Tool = "path" | "plant" | "select" | "clean" | "thin" | "prune" | "shape" | "sun" | "water" | "nutr" | "wind" | "prop" | "vine";
 
 /** Place | Edit switch for the Shape and Vine tools. */
 function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
@@ -193,6 +193,29 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   );
 }
 
+/** Path 小路 (owner, 2026-12-11): draw the garden's paths and open space freehand. Nothing is sown or grows on a
+ *  path (plants there are cleared), and plants beside it lean away. The ground stays white: a path is the gap
+ *  between the plants; it shows faintly only while Path or Plant is in hand. */
+function PathPanel() {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState();
+  const erase = (brush.sign ?? 1) < 0;
+  return (
+    <div className="pl-float pl-shape">
+      <h2>Path</h2>
+      <p>Draw paths and open space. Nothing grows on them; plants beside a path lean away from it.</p>
+      <div className="pl-shape-row pl-wrap">
+        <button type="button" className={!erase ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Draw</button>
+        <button type="button" className={erase ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Erase</button>
+      </div>
+      <Slider label="Width" value={brush.radius * 2} min={0.2} max={3} step={0.05} onChange={(w) => g.setBrush({ radius: w / 2 })} format={(v) => `${v.toFixed(2)} m`} />
+      <div className="pl-shape-row pl-wrap">
+        <button type="button" onClick={() => g.clearField("path")}>Clear paths</button>
+      </div>
+    </div>
+  );
+}
+
 /** Wind Brush (owner, 2026-12-10): drag over the ground and the wind follows the stroke there; plants lean and sway
  *  that way (the thin, flexible ones most: plant/response.ts). Calm combs it out. Arrows show the wind while the
  *  brush is in hand (FieldOverlay). */
@@ -279,7 +302,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { plant: "sow", select: "select", clean: "erase", thin: "thin", prune: "prune", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", prune: "prune", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -620,9 +643,9 @@ export function Botanical() {
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
         <nav className="pl-tools">
-          {(["plant", "thin", "prune", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
+          {(["plant", "path", "thin", "prune", "select", "sun", "water", "nutr", "wind", "prop", "shape"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+              {{ path: "Path", plant: "Plant", thin: "Thin", prune: "Prune", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
           ))}
           <ClearAllButton />
@@ -650,6 +673,7 @@ export function Botanical() {
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
           {tool === "wind" && <WindBrushPanel />}
+          {tool === "path" && <PathPanel />}
           {tool === "prop" && <PropPanel />}
         </div>
         <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => setTool("plant")} />

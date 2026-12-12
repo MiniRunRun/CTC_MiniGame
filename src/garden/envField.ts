@@ -20,12 +20,15 @@ export interface EnvField {
   /** Irrigation channels 灌溉 (Ecosystem design §7 Irrigate, 2026-12-10): 0 – 1 per cell, drawn with the Water brush's
    *  Channel mode. Water runs along them far faster than it seeps through soil. */
   chan: Float32Array;
+  /** Paths 小路 (owner, 2026-12-11): 0 – 1 per cell, drawn with the Path tool. Nothing is sown or grows there; the
+   *  ground stays white, so a path is the gap between the plants. */
+  path: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -122,6 +125,20 @@ export function drinkField(a: Float32Array, x: number, z: number, radius: number
       a[k] = Math.max(0, a[k] - amount * w);
     }
 }
+
+/** Path dab: a disc of `radius` (m) set to 1, with a soft edge one cell wide; `erase` clears it instead. */
+export function paintPath(a: Float32Array, x: number, z: number, radius: number, erase = false) {
+  const cx = cell(x), cz = cell(z), rc = Math.max(0.5, (radius / (2 * GROUND_HALF)) * FIELD_N);
+  for (let j = Math.max(0, Math.floor(cz - rc - 1)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc + 1)); j++)
+    for (let i = Math.max(0, Math.floor(cx - rc - 1)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc + 1)); i++) {
+      const w = Math.max(0, Math.min(1, rc - Math.hypot(i - cx, j - cz) + 0.5));
+      if (w <= 0) continue;
+      const k = j * FIELD_N + i;
+      a[k] = erase ? Math.min(a[k], 1 - w) : Math.max(a[k], w);
+    }
+}
+/** On a path at this point (sowing is refused there). */
+export const onPath = (f: EnvField, x: number, z: number) => !!f.path && sampleField(f.path, x, z) > 0.5;
 
 /** Channel dab: a narrow soft line piece (0 – 1), or rubbed out with a negative amount. */
 export function paintChannel(a: Float32Array, x: number, z: number, radius: number, amount: number) {
