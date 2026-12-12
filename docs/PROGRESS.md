@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-12 — Plain plants keep their Construct colors
+- Owner: "plain plants should take the colors from Construct, not all yellow". bloomStyle styledParts no longer
+  flattens each part to its first gradient color nor drops saturation to 55 %: plain (little care) now sets aside
+  only the special looks (material type, patterns, glow, sheen, the second material), keeping the player's colors.
+- Checked in own tab: flower 5 plain petals keep #e98bb0 → #5468e0 at full saturation; a bed of 1, 4, 5, 6, 10, 11
+  at middling care shows purple / pink-white / orange flowers as designed; no console errors.
+
 ## 2026-12-12 — Sown plants show their own sprout, not soil-and-seed marks
 - Owner: no seed marks; each flower's own little sprout first, as before. Seeds.tsx removed. A plant Grow hasn't
   started is shown at its sprout age (gardenStore sproutAge: germination + 14 % of the leafy stage; grows in when

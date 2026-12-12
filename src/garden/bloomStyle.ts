@@ -95,12 +95,13 @@ export function styledParts(parts: PlantSpec["parts"], k: number, sun?: number):
       pattern: { ...base.pattern, amount: base.pattern.amount * kp, bump: base.pattern.bump * kp, holes: base.pattern.holes * kp, glow: base.pattern.glow * kp },
       glow: s(base.glow), edgeFade: s(base.edgeFade), outline: s(base.outline), grain: s(base.grain), glitchFx: s(base.glitchFx),
       lightMap: s(base.lightMap), sheen: base.sheen * kp, iridescence: base.iridescence * kp, metal: s(base.metal),
-      saturation: (base.saturation ?? 1) * (0.55 + 0.45 * kp),
+      // the player's own colors stay at full strength (owner, 2026-12-12: "not all yellow"): plain sets aside only the
+      // special looks (effects, patterns, glow, sheen, the second material), never the colors chosen in Construct
+      saturation: base.saturation ?? 1,
       contrast: 1 + ((base.contrast ?? 1) - 1) * kp,
       plain: kp < 0.5, // the global Drawing comes with the part's own looks, from 50 %
     } as typeof m;
-    const ramp = p.color.ramp.map((c) => mixHex(p.color.ramp[0], c, kp));
-    (out as Record<string, unknown>)[name] = { ...p, material, color: { ...p.color, ramp }, mix: { ...p.mix, on: p.mix.on && kp >= 0.7 } };
+    (out as Record<string, unknown>)[name] = { ...p, material, mix: { ...p.mix, on: p.mix.on && kp >= 0.7 } };
   }
   byK.set(key, out);
   return out;

@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Care decides the special looks, never the player's colors
+- Owner: a plain (poorly kept) plant still wears the colors set in Construct; only effects, patterns and special
+  materials depend on care.
+
 ## 2026-12-12 — Topiary is for shrubs; a shrub is a branched or tree form
 - Owner wants topiary only on shrubs. There is no shrub class, so the plant's architecture decides: "branched" and
   "tree" are shrubs, everything else is left alone.
