@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-11 — Grow stops at full bloom; the first Grow is gentle; slower speeds
+- Owner: the healthy bloom was too hard to see: Fast was 30 days a second, pressures (weather, thirst, dark,
+  competition, damage, age) were too prominent, and nothing paused at the complete form. The first Grow should give
+  a good chance of seeing the designed plants in full bloom; pressure, competition, decay and death come later.
+- Speeds Slow / Normal / Fast = 1 / 3 / 8 days a second; the garden opens at Normal (it was left at real time by the
+  old timeline code, so Grow crawled until a speed was picked).
+- Auto-pause: each new day of a Grow, if as many plants (not already in flower when it began) are in flower as on
+  any day still to come, from each plant's own flowering window, it stops into Tend ("Day N · Full bloom").
+- The first Grow of a garden: no weather, and "Plants can die" off for its length (put back after). From the second
+  Grow on, everything counts. Undo round restores the count.
+- Big plants (Palm, Banana, Bird of Paradise, Cycad, Tree Fern, Agave) join the default flowers (Your plants);
+  returning players get them once each.
+
 ## 2026-12-11 — Weather unannounced and kept off the looks; smooth clock
 - Owner: "these random events needn't be told to the user; it stutters now; go back to how smooth it grew a few
   days ago; I just want to press Grow and see the flowers come out."

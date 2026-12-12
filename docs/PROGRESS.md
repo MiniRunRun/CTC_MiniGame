@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 — Grow pauses at full bloom; gentle first round; slower; big plants in the defaults
+- Rounds: SPEEDS 1 / 3 / 8; `atFullBloom` (flowering windows, plants new to this Grow) checked each day → stopGrow
+  with `bloomed`; first Grow `gentle` (no weather, canDie off, restored); round `count` (reset by Clear all,
+  restored by Undo). Botanical: GROW_SPEED 3 (was real time). playStore: BIG_PLANTS added to the defaults.
+- Checked in own tab: owner's six flowers at Sun 60 / Water 55: the first Grow paused itself at day 101 after 34 s
+  at Normal with 15 of 23 in flower and none dead (10 / 20 / 40 days later 12 / 10 / 2 would be); canDie off during
+  it and back on after; the second Grow had weather and paused at the next bloom. With the owner's saved garden
+  (Sun 27, Water 15) only 2 of 48 seeds came up (water 15 → 10 % germination). The six big plants appear in the
+  default list. No console errors. Not seen on screen.
+
 ## 2026-12-11 — Grow smooth again; weather no longer shown or redrawing plants
 - gardenStore: `weatherEnv`; stepGarden rewritten (day moves continuously, ecosystem in exact quarter steps, day
   hook at whole days); tick back to continuous; pendingDays / dryDays removed.

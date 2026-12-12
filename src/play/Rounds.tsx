@@ -11,7 +11,7 @@
 // quarter-day steps: environment, competition, survival, growth, life cycle; the view follows smoothly. Speed only
 // changes how fast the days are played.
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { isAlive, setDayHook, stressOf, useGarden, type GardenPlant, type GrewIn, type StressCause } from "../garden/gardenStore";
+import { growUntil, isAlive, isBlooming, setDayHook, stressOf, timingOf, useGarden, type GardenPlant, type GrewIn, type StressCause } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 import type { Environment } from "../plant/environment";
 import { snapView, useGallery } from "../garden/gallery";
@@ -70,16 +70,24 @@ interface Before {
   phase: Mode; day: number; env: Environment; heat: number; field: EnvField;
   plants: GardenPlant[]; kinds: Record<string, unknown>; kindMeta: Record<string, unknown>;
   stress: Record<number, number>; damage: Record<number, number>; steady: Record<number, number>; grewIn: Record<number, GrewIn>;
-  spell: Spell | null; today: Today | null;
+  spell: Spell | null; today: Today | null; count: number;
 }
 interface Round {
   mode: Mode; before?: Before;
+  /** Grows so far in this garden (the first is gentle) */
+  count: number;
+  /** plants already in flower when this Grow began (they don't count toward its bloom) */
+  wasOpen?: Set<number>;
+  /** the first Grow: the player's "Plants can die", put back when it ends */
+  gentle?: { canDie: boolean };
+  /** Tend reached by the auto-pause at full bloom */
+  bloomed?: boolean;
   /** the weather of the garden's day now (not shown: owner, 2026-12-11, chance events go unannounced) */
   today: Today | null;
 }
 
 // kept outside React so the round survives the panels coming and going
-const round: Round = { mode: "plant", today: null };
+const round: Round = { mode: "plant", today: null, count: 0 };
 const listeners = new Set<() => void>();
 let version = 0;
 const changed = () => { version++; listeners.forEach((f) => f()); };
@@ -106,19 +114,46 @@ export function enterGarden() {
 /** Clear all: a new garden starts with Plant. */
 export function newGarden() {
   if (round.mode === "grow") stopGrow();
-  Object.assign(round, { mode: "plant", before: undefined, today: null });
+  Object.assign(round, { mode: "plant", before: undefined, today: null, count: 0, bloomed: false });
   weather.spell = null;
   changed();
 }
 
 const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
 
-/** Each new day of a Grow: roll the weather and lay it over the player's own conditions. */
+/** Each new day of a Grow: roll the weather and lay it over the player's own conditions (not in the first, gentle
+ *  Grow), then pause if the garden is at its full bloom. */
 function onDay() {
   if (round.mode !== "grow") return;
-  const w = nextDay();
-  round.today = w;
-  useGarden.setState(weatherOf(useGarden.getState().env, w));
+  if (!round.gentle) {
+    const w = nextDay();
+    round.today = w;
+    useGarden.setState(weatherOf(useGarden.getState().env, w));
+  }
+  if (atFullBloom()) { round.bloomed = true; stopGrow(); }
+}
+/**
+ * Full bloom, auto-pause (owner, 2026-12-11: "the complete form should be stopped at, so the player sees what they
+ * made"): of the plants not already in flower when this Grow began, are as many in flower today as will be on any
+ * day still to come? Each plant's flowering window comes from its own timing (first flower … end of its life, as
+ * isBlooming), so this looks ahead without running the garden; nothing new will flower: no pause.
+ */
+function atFullBloom(): boolean {
+  const s = useGarden.getState(), day = s.day;
+  let now = 0;
+  const ev: [number, number][] = [];
+  for (const p of s.plants) {
+    if (p.dud || p.pulled !== undefined || p.cleared !== undefined || round.wasOpen?.has(p.id) || !s.kinds[p.kind]) continue;
+    if (p.sowDay <= day && !isAlive(s, p, day)) continue;
+    if (isBlooming(s, p, day)) now++;
+    const a = p.sowDay + growUntil(s, p), b = p.sowDay + (p.cut ?? timingOf(s, p).life);
+    if (b > day + 1) { ev.push([Math.max(a, day + 1), 1], [b, -1]); }
+  }
+  if (!now) return false;
+  ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let run = 0, best = 0;
+  for (const [, d] of ev) { run += d; best = Math.max(best, run); }
+  return now >= best;
 }
 /** Grow: time runs on from the garden as it is. */
 function grow() {
@@ -127,8 +162,15 @@ function grow() {
     phase: round.mode, day: g.day, env: g.env, heat: g.heat, field: copyField(g.field),
     plants: g.plants, kinds: g.kinds, kindMeta: g.kindMeta,
     stress: g.stress, damage: g.damage, steady: g.steady, grewIn: g.grewIn,
-    spell: weather.spell && { ...weather.spell }, today: round.today,
+    spell: weather.spell && { ...weather.spell }, today: round.today, count: round.count,
   };
+  round.wasOpen = new Set(g.plants.filter((p) => isBlooming(g, p, g.day)).map((p) => p.id));
+  // The first Grow is gentle (owner, 2026-12-11: "the first Grow should give a good chance of seeing the plants in
+  // full bloom; pressure, competition, decay and death later"): no weather and nobody dies of bad conditions (they
+  // still shape and wilt the plants). From the second Grow on, everything counts.
+  if (round.count === 0) { round.gentle = { canDie: g.canDie }; useGarden.setState({ canDie: false }); }
+  round.count++;
+  round.bloomed = false;
   round.mode = "grow";
   setDayHook(onDay);
   onDay(); // the weather of the day it starts on
@@ -143,7 +185,8 @@ function setPaused(on: boolean) {
 /** End the Grow: time stands still, the player's own conditions come back, the tools come back (Tend). */
 function stopGrow() {
   setDayHook(null);
-  useGarden.setState({ playing: false, weatherEnv: null, heat: 0 });
+  useGarden.setState({ playing: false, weatherEnv: null, heat: 0, ...(round.gentle ? { canDie: round.gentle.canDie } : {}) });
+  round.gentle = undefined;
   round.mode = "tend";
   changed();
 }
@@ -158,6 +201,8 @@ function undoRound() {
   });
   weather.spell = b.spell && { ...b.spell };
   round.today = b.today;
+  round.count = b.count;
+  round.bloomed = false;
   round.before = undefined;
   round.mode = b.phase;
   changed();
@@ -200,7 +245,8 @@ function useWhy(from: number | undefined): string {
   }, [day, plants, from]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const SPEEDS = [{ v: 3, label: "Slow" }, { v: 10, label: "Normal" }, { v: 30, label: "Fast" }];
+// Slower, so the bloom can be seen (owner, 2026-12-11: at 30 days a second the bloom was missed)
+const SPEEDS = [{ v: 1, label: "Slow" }, { v: 3, label: "Normal" }, { v: 8, label: "Fast" }];
 
 /** The bar at the bottom: the phase, the garden day and its weather, what is changing the plants; Plant / Tend:
  *  Grow (and Undo round, Save to Gallery); Grow: Pause / Go on, the speed, Stop to tend. */
@@ -222,7 +268,7 @@ export function RoundBar({ onGrow }: { onGrow: () => void }) {
       {(r.mode !== "plant" && why) && <p className="pl-grow-why">{why}</p>}
       <div className="pl-grow">
         <Modes mode={r.mode} />
-        <span className="pl-grow-note">Day {day}</span>
+        <span className="pl-grow-note">Day {day}{r.mode === "tend" && r.bloomed ? " · Full bloom" : ""}</span>
         {r.mode === "grow" ? (
           <>
             <button type="button" onClick={() => setPaused(playing)}>{playing ? "Pause" : "Go on"}</button>

@@ -269,8 +269,12 @@ days) and one ecosystem; no Timeline, no Forecast, no jump to a bloom.
   50); a seed that won't come up lies there until its germination time and is then gone without remains.
 - **Grow** ("▶ Grow"): time runs on from the garden as it is, day by day, and the garden grows by itself (weather,
   germination, competition, growth memory, damage, death, self-sowing, decay). The player can Pause / Go on and pick
-  Slow / Normal / Fast (3 / 10 / 30 days a second), which change only how fast the same steps are played; the
+  Slow / Normal / Fast (1 / 3 / 8 days a second), which change only how fast the same steps are played; the
   tools are away. "■ Stop and tend" ends it.
+- **Full bloom pause** (owner, 2026-12-11): Grow stops by itself into Tend when as many plants (new to this Grow)
+  are in flower as on any day still to come ("Day N · Full bloom"). The **first Grow** of a garden is gentle: no
+  weather and no deaths from bad conditions, so the designed plants are seen in full bloom; from the second Grow on,
+  weather, damage and death count. Speeds: Slow / Normal / Fast = 1 / 3 / 8 days a second (Normal on entering).
 - **Tend** (time stands still): look (Select tells one plant's state and causes), Clean, Thin, Prune, Sun, Water,
   Feed, Wind, Shape, Plant to sow more; or no care. Grow again carries on from here. **Undo round** puts back
   everything as it was before the last Grow: plants, soil and painted fields, stress, damage, steadiness, growth

@@ -27,7 +27,8 @@ import { enterGarden, newGarden, RoundBar, usePhase, useToolsAway } from "./Roun
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
-const REAL_SPEED = 1 / 86_400; // garden days per second = real time
+/** Grow plays at Normal (Rounds SPEEDS) when the garden opens: garden days per second. */
+const GROW_SPEED = 3;
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -755,13 +756,13 @@ export function Botanical() {
   const vineTab = useGarden((s) => vineTabOn && (s.props.length > 0 || s.vines.length > 0));
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
-  // The timeline doesn't start playing by itself (owner, 2026-12-09): the garden opens paused at its day. Its speed
-  // is real time, for whenever it does play; the Digital Garden's own speed comes back on leaving.
+  // The garden opens paused at its day; Grow plays it at Normal (was real time, left from the old timeline, which
+  // made Grow crawl, 2026-12-11). The Digital Garden's own speed comes back on leaving.
   useEffect(() => {
     startGardenSave();
     const g = useGarden.getState();
     const before = g.speed;
-    g.setSpeed(REAL_SPEED);
+    g.setSpeed(GROW_SPEED);
     g.setPlaying(false);
     return () => { useGarden.getState().setSpeed(before); useGarden.getState().setPlaying(false); };
   }, []);
