@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-12 — No crowding inside a topiary shape
+- Owner: "relax crowding". Plants standing in a shape are meant to be close: stressOf and the plant's look ignore
+  crowding, neighbours' shade and shared water for them (the ground's own sun, water and soil still count).
+- Checked in own tab: flower "2" sown every 20 cm into a drawn outline, well kept → 98 of 98 bloom (before: most
+  stayed seedlings) and the shape reads as a solid block from above. The 150-plant cap filled before the whole
+  letter was sown, so big letters need fewer, larger plants or a higher cap.
+
 ## 2026-12-12 — Topiary replaces Prune
 - Owner: turn Prune into a topiary tool. New garden/topiary.ts (shapes + their maths), garden/TopiaryShapes.tsx (shown
   while the tool is in hand), plant/layout.ts clipLayout, PlantView `clip`.

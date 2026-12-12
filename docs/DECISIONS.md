@@ -11,6 +11,10 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Plants in a topiary shape don't crowd each other
+- Owner chose to relax crowding there: shaped plants are planted tight on purpose, so crowding, shading by
+  neighbours and shared water don't count against their care. Outside shapes the care rules are unchanged.
+
 ## 2026-12-12 — Topiary instead of Prune; shaping only changes space
 - Prune had no real use in the one-cycle Grow. Owner: make it a topiary tool. Shapes are volumes on the ground;
   plants standing in one are cut to it organ by organ (layout clip), and set before Grow they also grow to fill it.

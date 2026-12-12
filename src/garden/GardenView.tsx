@@ -265,13 +265,15 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
-  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
+  // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
+  const inShape = useGarden((s) => !!topiaryOf(s.topiaries, p.x, p.z));
+  const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
   // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
   // every plant every quarter day (2026-12-11, lag)
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z) - (waterTakenMap(s).get(p.id) ?? 0)));
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useGarden((s) => Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10); // steps of 0.1, as above
+  const crowd = useGarden((s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)

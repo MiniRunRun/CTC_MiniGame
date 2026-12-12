@@ -1153,11 +1153,14 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   const kind = s.kinds[p.kind];
   if (!kind) return { total: 0, causes: [] };
   const needs = needsInfo(kind).needs;
-  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
+  // Topiary (owner, 2026-12-12: "relax crowding"): plants shaped together are meant to stand close, so in a shape
+  // neighbours don't crowd, shade or take water from them; the ground's own sun, water and soil still count
+  const shaped = !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
+  const sun = s.env.sun + sampleField(s.field.sun, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
   const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) - (waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
   const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, roots);
-  const crowd = crowdMap(s).get(p.id) ?? 0;
+  const crowd = shaped ? 0 : crowdMap(s).get(p.id) ?? 0;
   const wind = windAt(s.env, s.field, p.x, p.z).wind;
   // a range fit is 0.8 at the edge of what it bears and 0 at 30 beyond: only the part outside counts
   const beyond = (fit: number) => Math.max(0, Math.min(1, (0.8 - fit) / 0.8));
