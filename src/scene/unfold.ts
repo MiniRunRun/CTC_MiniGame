@@ -10,7 +10,8 @@ import { canWither } from "./wither";
 const VERT_HEAD = /* glsl */ `
 varying float vUnfold;
 uniform float uUfLen;
-#ifdef USE_INSTANCING
+#if defined(USE_INSTANCING) && !defined(ATTR_UNFOLD)
+#define ATTR_UNFOLD
 attribute float aUnfold;
 #endif
 float ufAmount() {

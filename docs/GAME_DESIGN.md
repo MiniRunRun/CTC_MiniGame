@@ -84,7 +84,12 @@ These were not in the user's list. They were added because the 3D needs them; re
   curling and crinkling as they wilt. **Flowering habit 开花习性** (auto per plant family, editable): which petals
   open first (roses outer ring first, lilies together), how the bud is shaped (cupped, hooked, twisted), orchids turning
   upside down as they open, a long cup stage (rose, tulip), tips flicking back (lily), petals falling or drying on.
-  Full bloom stays exactly as designed. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
+  Full bloom stays exactly as designed. **Natural form 自然形态** (automatic per plant family, no controls): every
+  petal, sepal and leaf is a little uneven like a real one — margins ruffle in three scales (big waves, smaller waves
+  on them, the finest only in the shading), a centre channel and soft pleats, a gradual recurve (lily), a slight
+  twist, one side a bit wider, the surface puckered between veins (pinnate leaves), ribbed (grasses, lilies) or
+  corrugated (banana). Each blade has its own seed, so no two match. Buds are smooth and tight; the ruffle and
+  recurve come in as the flower opens, and a leaf's form grows as it unfolds. **Death 死亡方式**: Wither 枯萎 (above) or Scatter 飘散 (after Codrops "Still": each
   flower stays at its fullest, then its petals let go a few at a time, lift, and are carried off by the plant's wind
   while they dissolve from the edges; then the rest of the plant dissolves where it stands, from the top down to the
   ground, shadow included).

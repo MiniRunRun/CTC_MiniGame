@@ -31,6 +31,9 @@ import { habitOf, type FlowerHabit } from "../plant/habit";
 import { leafPoseOf, type LeafPose } from "../plant/leafPose";
 import { leafMaxHalf } from "../plant/leaf";
 import { setLeafPose } from "./leafPose";
+import { setBladeForm } from "./bladeForm";
+import { formsLeaf, leafForm, petalForm, sepalForm, widthProfile } from "../plant/bladeForm";
+import type { ClassId } from "../plant/taxonomy";
 import { setLeafDamage } from "./leafDecay";
 import { makeGrower, timingOf } from "../plant/growth";
 
@@ -317,7 +320,7 @@ function liveKey(geos: { geometry: THREE.BufferGeometry }[]) {
 }
 
 /** One registry entry: source geometry → build → materials → instances. */
-function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
+function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId }: {
   def: PartMeshDef;
   spec: PlantSpec;
   layout: PlantLayout;
@@ -325,6 +328,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   plant: PlantMotion;
   habit: FlowerHabit;
   leafPose: LeafPose;
+  classId: ClassId;
 }) {
   const ps = spec.parts[def.part];
   // Cubes used to need finer faces when each piece shows its own gradient (Color by Piece); that gradient is now
@@ -400,6 +404,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   const anim = useMemo(() => (def.onStem && (a.type === "sway" || a.type === "glitch") ? { ...a, type: "none" as const } : a), [def.onStem, a]);
   // Leaf pose: the shader needs the leaf's length and widest half (margins roll / ripple against it).
   const poseHalf = def.pose ? leafMaxHalf(spec.parts.leaves.shape) : 0;
+  // Natural form: petals open with their bloom, leaves with their unfolding, sepals as they are (bladeForm.ts).
+  const formOpen: 0 | 1 | 2 | undefined = def.id === "petal" && list === "petals" ? 1 : def.id === "leaf" ? 2 : def.id === "sepal" ? 0 : undefined;
   const geosKey = useMemo(() => (geos.length > 0 && geos.every((g) => g.live) ? liveKey(geos) : geos), [geos]);
   // Garden batching: parts drawn as copies (list), shared geometry, not the fused-flower rig.
   const batcher = useContext(BatchContext);
@@ -421,6 +427,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
           def.bloom && list === "petals" ? size : undefined,
           growing,
           def.pose ? { length: size, half: poseHalf, across: geometry.hasAttribute("aAcross") } : undefined,
+          formOpen !== undefined && geometry.hasAttribute("aAcross") ? { length: size, open: formOpen } : undefined,
         );
         if (geometry.userData.pieceInstanced) applyPieceInstancing([pm.material, pm.mix, pm.halo]);
         if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
@@ -468,8 +475,20 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose }: {
   useEffect(() => mats.forEach((m) => setWither([m.material, m.mix], whole)), [mats, whole]);
   // Flowering habit: how cupped / hooked the petals are in the bud and how hard they flick back opening (bloom.ts).
   useEffect(() => mats.forEach((m) => setBloomHabit([m.material, m.mix], habit.cup, habit.hook, habit.reflex)), [mats, habit]);
-  // Leaf pose: arch, droop, fold, twist … and how much each leaf differs (leafPose.ts).
-  useEffect(() => { if (def.pose) mats.forEach((m) => setLeafPose([m.material, m.mix], leafPose)); }, [mats, leafPose, def.pose]);
+  // Natural form (bladeForm.ts): the family's ruffle, folds, twist, recurve and relief, against the blade's outline.
+  const leafShape = spec.parts.leaves.shape, petalShape = spec.parts.petals.shape, sepalShape = spec.parts.sepals.shape;
+  const lookVeins = spec.parts.leaves.material.leaf?.veinCount;
+  const leafFormed = def.id === "leaf" && formsLeaf(leafShape.shape);
+  const form = useMemo(() => {
+    if (formOpen === undefined) return null;
+    if (def.id === "petal") return { f: petalForm(classId, petalShape), w: widthProfile("petal", petalShape) };
+    if (def.id === "leaf") return { f: leafForm(classId, leafShape, leafPose, lookVeins), w: widthProfile("leaf", leafShape) };
+    return { f: sepalForm(classId), w: widthProfile("sepal", sepalShape) };
+  }, [formOpen, def.id, classId, petalShape, leafShape, sepalShape, leafPose, lookVeins]);
+  useEffect(() => { if (form) mats.forEach((m) => setBladeForm([m.material, m.mix], form.f, form.w)); }, [mats, form]);
+  // Leaf pose: arch, droop, fold, twist … and how much each leaf differs (leafPose.ts). A single blade's margin waves
+  // come from the natural form instead (its buckling cascade replaces the pose's one sine).
+  useEffect(() => { if (def.pose) mats.forEach((m) => setLeafPose([m.material, m.mix], leafFormed ? { ...leafPose, wave: 0 } : leafPose)); }, [mats, leafPose, def.pose, leafFormed]);
   // Dying leaves: how much they get eaten (holes, bitten edges), leafDecay.ts.
   const damage = spec.parts.leaves.shape.damage ?? 0.7;
   useEffect(() => { if (def.pose) mats.forEach((m) => setLeafDamage([m.material, m.mix, m.material.userData.dsDepth], damage)); }, [mats, damage, def.pose]);
@@ -734,7 +753,7 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
     const [yes, no] = assembly.styled ? splitAssembly(assembly) : [assembly, null];
     const pass = (sp: PlantSpec, a: Assembly | null, styled: boolean) =>
       PART_MESHES.filter((def) => (def.place(sp).list ? a !== null : organStyle.stem === styled)).map((def) => (
-        <PartMesh key={(styled ? "s-" : "p-") + def.id} def={def} spec={sp} layout={layout} assembly={a ?? assembly} plant={plant} habit={habit} leafPose={leafPose} />
+        <PartMesh key={(styled ? "s-" : "p-") + def.id} def={def} spec={sp} layout={layout} assembly={a ?? assembly} plant={plant} habit={habit} leafPose={leafPose} classId={classId} />
       ));
     return (
       <group>
@@ -749,7 +768,7 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
     <FastContext.Provider value={driver ? fast : null}>
       <group>
         {PART_MESHES.map((def) => (
-          <PartMesh key={def.id} def={def} spec={whole} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} />
+          <PartMesh key={def.id} def={def} spec={whole} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} classId={classId} />
         ))}
       </group>
     </FastContext.Provider>

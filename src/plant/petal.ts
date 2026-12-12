@@ -24,7 +24,8 @@ export function buildPetalGeometry(spec: PetalSpec): THREE.BufferGeometry {
   return buildBlade({
     length: spec.size,
     halfWidth: (v) => petalWidth(spec.shape, v, spec.drawn),
-    rows: spec.shape === "drawn" ? DRAWN_ROWS : 28,
+    rows: spec.shape === "drawn" ? DRAWN_ROWS : 48, // room for the margin waves (scene/bladeForm.ts)
+    cols: 24, // the waves fade in from the margin over a few columns
     detail: spec.detail,
     curvature: spec.curvature,
     cup: spec.count === 1 ? 0.5 : 0.12, // a single petal is a spathe 佛焰苞: cupped so it wraps the center

@@ -19,7 +19,8 @@ uniform vec3 uBlHabit; // flowering habit (plant/habit.ts): bud cup, bud hook, o
 #define ATTR_WITHER
 attribute float aWither;
 #endif
-#ifdef USE_INSTANCING
+#if defined(USE_INSTANCING) && !defined(ATTR_BLOOM)
+#define ATTR_BLOOM
 attribute float aBloom;
 #endif
 // closed (1 in the bud → 0 open), overshoot (0 → 1 at the 1.08 peak), wilt (0 → 1)

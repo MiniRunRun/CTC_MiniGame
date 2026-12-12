@@ -148,6 +148,10 @@ function petalLag(order: FlowerHabit["order"], i: number, n: number, perRing: nu
   }
 }
 
+/** A copy's own seed, 1 – 997, packed as the integer part of `gone` (its fraction is how far it has dissolved): the
+ *  blade's natural form (scene/bladeForm.ts) and its dissolve crumbs vary with it, the same every frame. */
+const copySeed = (seed: number, k: number) => 1 + Math.floor(hash01(seed, k) * 996);
+
 export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }, opts: AssembleOptions = {}): Assembly {
   const fusedFlower = !!opts.fusedFlower;
   const habit = opts.habit ?? DEFAULT_HABIT;
@@ -260,16 +264,17 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
         if (ti > 0) {
           if (ti >= 0.99) return; // gone
           pm = flyPetal(pm, ti, flyFar, f.position, windDir, windAmt, h3, h);
-          g = Math.floor(h2 * 997) + 0.999 * THREE.MathUtils.smoothstep(ti, 0.35, 0.97);
+          g = 0.999 * THREE.MathUtils.smoothstep(ti, 0.35, 0.97);
         }
+        g += copySeed(seed, 10 + i); // its own shape (scene/bladeForm.ts) and crumbs (dissolve.ts)
         flag = petalOn(i);
         add("petals", pm, f.position, Math.max(w, di * 0.8), 1, c + (h2 - 0.5) * 0.05, ti > 0 ? 1 + 0.06 * Math.sin(ti * 20 + h * 6) : oi, g);
       });
     } else {
-      r.petals.forEach((p, i) => { flag = petalOn(i); add("petals", m.clone().multiply(p), f.position, w); });
+      r.petals.forEach((p, i) => { flag = petalOn(i); add("petals", m.clone().multiply(p), f.position, w, 1, 0, 1, copySeed(f.seed ?? fi * 7919 + 13, 10 + i)); });
     }
     flag = level > 0;
-    for (const s of r.sepals) add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c);
+    r.sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i)));
   }
 
   // Bud sepals hug the bud: a nearly upright ring.
@@ -281,7 +286,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     for (const s of hug) add("sepals", m.clone().multiply(s), b.position, b.wither, 1, b.tint);
   }
 
-  for (const l of layout.leaves) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint); }
+  for (const [li, l] of layout.leaves.entries()) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint, 1, copySeed(l.seed ?? li * 104729 + 7, 3)); }
   for (const f of layout.fruits) { flag = whole(f.seed, f.born); add("fruits", placementMatrix(f), f.position, f.wither, 1, f.tint); }
   flag = false; // the seed leaves and the seed come before any care
   for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither, c.unfold);

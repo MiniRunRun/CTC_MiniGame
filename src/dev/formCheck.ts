@@ -1,0 +1,182 @@
+// Dev page (form.html): the natural blade form (scene/bladeForm.ts) in plain clay, one flower and three leaves per
+// plant family, under a raking key light, so the form is judged without color (owner, 2026-12-12: "test every petal
+// and leaf as a white clay render first"). Uses the game's own geometry and shader patches in the same order as
+// partMaterial.ts. Not part of the game build.
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { buildPetalGeometry, petalPlacements } from "../plant/petal";
+import { buildLeafGeometry, leafMaxHalf } from "../plant/leaf";
+import { ringMatrix } from "../plant/assemble";
+import { CLASS_HABIT } from "../plant/habit";
+import { CLASS_LEAF_POSE } from "../plant/leafPose";
+import { formsLeaf, leafForm, petalForm, widthProfile, FORM_FLAT } from "../plant/bladeForm";
+import type { ClassId } from "../plant/taxonomy";
+import type { LeafSpec, PetalSpec } from "../plant/spec";
+import { applyBloom, setBloomHabit } from "../scene/bloom";
+import { applyLeafPose, setLeafPose } from "../scene/leafPose";
+import { applyUnfold } from "../scene/unfold";
+import { applyWither } from "../scene/wither";
+import { applyBladeForm, setBladeForm } from "../scene/bladeForm";
+
+const params = new URLSearchParams(location.search);
+const OFF = params.has("off");
+const PLAY = params.has("play");
+const OPEN = Number(params.get("open") ?? 1);
+const only = params.get("only")?.split(",");
+
+const petal = (shape: PetalSpec["shape"], count: number, layers: number, spread: number, curvature: number, size = 0.1): PetalSpec =>
+  ({ shape, count, layers, size, curvature, spread, color: "#ffffff", drawn: [], stack: false, layerGap: 0, symmetry: "radial" });
+const leaf = (shape: LeafSpec["shape"], size = 0.16): LeafSpec =>
+  ({ shape, count: 3, size, arrangement: "alternate", angle: 45, color: "#ffffff", drawn: [] } as unknown as LeafSpec);
+
+// a representative flower and leaf per family (shapes as the game's starters use them)
+type Fam = { id: ClassId; label: string; petal: PetalSpec; leaf: LeafSpec };
+const ALL: Fam[] = [
+  { id: "liliaceae", label: "Lily", petal: petal("pointed", 6, 1, 100, -0.1, 0.13), leaf: leaf("slender", 0.22) },
+  { id: "rosaceae", label: "Rose", petal: petal("round", 5, 3, 70, 0.2, 0.08), leaf: leaf("serrated", 0.12) },
+  { id: "asteraceae", label: "Daisy", petal: petal("pointed", 16, 1, 88, 0, 0.09), leaf: leaf("oval", 0.14) },
+  { id: "solanaceae", label: "Tomato", petal: petal("pointed", 5, 1, 95, -0.1, 0.07), leaf: leaf("oval", 0.12) },
+  { id: "cucurbitaceae", label: "Squash", petal: petal("round", 5, 1, 55, -0.2, 0.09), leaf: leaf("heart", 0.2) },
+  { id: "orchidaceae", label: "Orchid", petal: petal("wavy", 5, 1, 85, 0, 0.08), leaf: leaf("oval", 0.18) },
+  { id: "brassicaceae", label: "Kale", petal: petal("round", 4, 1, 85, 0, 0.05), leaf: leaf("serrated", 0.2) },
+  { id: "lamiaceae", label: "Sage", petal: petal("round", 5, 1, 70, 0.1, 0.04), leaf: leaf("oval", 0.1) },
+  { id: "musaceae", label: "Banana", petal: petal("pointed", 5, 1, 40, 0, 0.08), leaf: leaf("paddle", 0.3) },
+  { id: "moraceae", label: "Fig", petal: petal("round", 6, 1, 60, 0, 0.05), leaf: leaf("heart", 0.18) },
+];
+const FAMILIES = ALL.filter((f) => !only || only.includes(f.id));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#4f5258");
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+// clay studio: a raking key light (shapes read from their shading), a cool fill from the sky, a rim from behind
+scene.add(new THREE.HemisphereLight("#dfe6ee", "#3a3936", 0.9));
+const key = new THREE.DirectionalLight("#fff4e6", 2.6);
+key.position.set(-2.5, 3, 2);
+key.castShadow = true;
+key.shadow.mapSize.set(4096, 4096);
+key.shadow.normalBias = 0.02;
+const COLS = Math.min(5, FAMILIES.length), CELL = 0.62;
+const rows = Math.ceil(FAMILIES.length / COLS);
+Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 10 });
+scene.add(key);
+const rim = new THREE.DirectionalLight("#cfe0ff", 1.1);
+rim.position.set(2, 1.5, -3);
+scene.add(rim);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#5a5d62", roughness: 1 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const clay = () => new THREE.MeshStandardMaterial({ color: "#c9c6c0", roughness: 0.6, side: THREE.DoubleSide });
+const labels = document.getElementById("labels")!;
+const bloomAttrs: THREE.InstancedBufferAttribute[] = [];
+
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[], open: 1 | 2, seed0: number) {
+  const g = geo.clone();
+  const n = mats.length;
+  const one = (v: number) => new THREE.InstancedBufferAttribute(new Float32Array(n).fill(v), 1);
+  g.setAttribute("aWither", one(0));
+  g.setAttribute("aUnfold", one(1));
+  const bloom = one(OPEN);
+  g.setAttribute("aBloom", bloom);
+  if (open === 1) bloomAttrs.push(bloom);
+  g.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(mats.map((_, i) => 1 + ((seed0 * 131 + i * 37) % 996))), 1));
+  g.setAttribute("anchor", new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
+  const mesh = new THREE.InstancedMesh(g, mat, n);
+  mats.forEach((m, i) => mesh.setMatrixAt(i, m));
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
+FAMILIES.forEach((fam, k) => {
+  const cx = (k % COLS - (COLS - 1) / 2) * CELL, cz = (Math.floor(k / COLS) - (rows - 1) / 2) * CELL * 1.1;
+  const group = new THREE.Group();
+  group.position.set(cx, 0, cz);
+  scene.add(group);
+
+  // the flower: its ring of petals at the flower's openness, facing up on a short stalk, a little tilted to the camera
+  const ps = fam.petal;
+  const pMat = clay();
+  applyWither(pMat);
+  applyBloom(pMat, ps.size);
+  const pu = applyBladeForm(pMat, ps.size, 1);
+  const habit = CLASS_HABIT[fam.id];
+  setBloomHabit([pMat], habit.cup, habit.hook, habit.reflex);
+  setBladeForm([pMat], OFF ? FORM_FLAT : petalForm(fam.id, ps), widthProfile("petal", ps), !OFF);
+  void pu;
+  const flower = new THREE.Group();
+  flower.position.set(0, 0.2, -0.08);
+  flower.rotation.x = 0.35;
+  flower.scale.setScalar(0.1 / ps.size);
+  const rings = petalPlacements(ps, 0.008, OPEN).map(ringMatrix);
+  flower.add(instanced(buildPetalGeometry(ps), pMat, rings, 1, k + 1));
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 12), clay());
+  disc.scale.y = 0.6;
+  disc.castShadow = true;
+  flower.add(disc);
+  group.add(flower);
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.2, 8), clay());
+  stalk.position.set(0, 0.1, -0.08);
+  stalk.castShadow = true;
+  group.add(stalk);
+
+  // three leaves fanning out low in front
+  const ls = fam.leaf;
+  const lMat = clay();
+  applyWither(lMat);
+  const pose = CLASS_LEAF_POSE[fam.id];
+  const lu = applyLeafPose(lMat, ls.size, leafMaxHalf(ls));
+  applyUnfold(lMat, ls.size);
+  applyBladeForm(lMat, ls.size, 2);
+  const formed = formsLeaf(ls.shape) && !OFF;
+  setLeafPose([lMat], formed ? { ...pose, wave: 0 } : pose);
+  setBladeForm([lMat], OFF ? FORM_FLAT : leafForm(fam.id, ls, pose), widthProfile("leaf", ls), !OFF);
+  void lu;
+  const lmats = [-0.7, 0, 0.7].map((a) => new THREE.Matrix4().makeTranslation(0, 0.02, 0.02).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2 + a)).multiply(new THREE.Matrix4().makeRotationZ(0.35)).multiply(new THREE.Matrix4().makeScale(0.16 / ls.size, 0.16 / ls.size, 0.16 / ls.size)));
+  group.add(instanced(buildLeafGeometry(ls), lMat, lmats, 2, k + 50));
+
+  const span = document.createElement("span");
+  span.textContent = fam.label + (OFF ? " (off)" : "");
+  labels.appendChild(span);
+  span.dataset.x = String(cx);
+  span.dataset.z = String(cz + 0.26);
+});
+
+// one family: close up on its flower; several: the whole grid
+if (FAMILIES.length === 1) { camera.position.set(0.05, 0.42, 0.42); controls.target.set(0, 0.17, -0.08); }
+else { camera.position.set(0, 0.55 * COLS, 0.75 * COLS + rows * 0.3); controls.target.set(0, 0.08, 0); }
+controls.update();
+
+// for scripted checks: view from an angle (degrees around, degrees up) at a distance
+(window as unknown as { view: (az: number, el: number, d: number, at?: number[]) => void }).view = (az, el, d, at) => {
+  if (at) controls.target.set(at[0], at[1], at[2]);
+  const t = controls.target, a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
+  camera.position.set(t.x + d * Math.cos(e) * Math.sin(a), t.y + d * Math.sin(e), t.z + d * Math.cos(e) * Math.cos(a));
+  controls.update();
+};
+const v = new THREE.Vector3();
+renderer.setAnimationLoop((t) => {
+  if (PLAY) {
+    const o = Math.min(1, Math.max(0, 0.5 - 0.6 * Math.cos(t * 0.0006)));
+    for (const a of bloomAttrs) { a.array.fill(o); a.needsUpdate = true; }
+  }
+  renderer.render(scene, camera);
+  for (const s of labels.children as HTMLCollectionOf<HTMLElement>) {
+    v.set(Number(s.dataset.x), 0, Number(s.dataset.z)).project(camera);
+    s.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`;
+    s.style.top = `${(-v.y * 0.5 + 0.5) * innerHeight}px`;
+  }
+});
+addEventListener("resize", () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});

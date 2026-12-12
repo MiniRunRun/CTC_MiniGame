@@ -26,8 +26,8 @@ export function buildSepalGeometry(spec: SepalSpec, petalSize: number): THREE.Bu
   return buildBlade({
     length: petalSize * SEPAL_RATIO,
     halfWidth: (v) => sepalWidth(spec.shape, v, spec.drawnSepal),
-    rows: spec.shape === "drawn" ? DRAWN_ROWS : 16,
-    cols: 8,
+    rows: spec.shape === "drawn" ? DRAWN_ROWS : 22,
+    cols: 10,
     detail: spec.detail,
     curvature: -0.15,
     cup: 0.1,

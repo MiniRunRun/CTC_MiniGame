@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-12 — Natural blade form: petals, sepals and leaves deform like real ones
+
+- New `src/plant/bladeForm.ts` (per-family form values, automatic, no UI) and `src/scene/bladeForm.ts` (vertex +
+  fragment shader patch). Research basis: margin buckling from edge growth (Marder 2003; Sharon, Roman & Swinney
+  2007 — waves cascade in scales, amplitude decays from the rim over ~one wavelength), lily petals opening by edge
+  growth (Liang & Mahadevan 2011).
+- Mesh: margin ruffle cascade (2 scales, uneven spacing, separate seed per side, fades at base and tip), low
+  undulation, pleats / centre channel, arch, gradual recurve from a third of the length, twist, asymmetry
+  (one side ±16 % wider, bowed midline), pinnate interveinal puffs. Normals follow analytically (central
+  differences + the same twist/curl rotations).
+- Shading: finest ruffle scale, faint irregular fan striations (petals), tertiary pillows / parallel ribs / banana
+  corrugation (leaves), crinkle noise; all faded by fwidth so far away they vanish (LOD).
+- Per-blade seed: integer part of `aGone` (assemble.ts `copySeed`), so the garden batch keeps it.
+- Growth stage: petal ruffle and recurve come in with `aBloom` (buds smooth); leaf form grows with `aUnfold`.
+- Petal mesh 48×24, sepal 22×10 for the waves. Leaf pose's single-sine wave is off where the new form takes over.
+- `?clay` on the game URL renders every plant part in plain grey clay; dev page `form.html` (src/dev/formCheck.ts)
+  shows one flower + leaves per family under a raking light (`?off`, `?open=0.3`, `?play`, `?only=liliaceae`).
+- Checked in clay: lily (recurved, wavy rims), rose (cupped layers), daisy (grooved rays), kale (blistered),
+  banana (parallel corrugation), half-open lily bud (smooth); garden renders with no shader errors.
+
 ## 2026-12-12 — Shape materials step 3: Glaze and Terrazzo details
 - Glaze, from pottery: the glaze runs down while firing, so it is deeper and darker just above a wavy drip line, and
   the foot below it is bare, rough unglazed clay (no clearcoat there); a crackle network in two sizes (sCraze, cell

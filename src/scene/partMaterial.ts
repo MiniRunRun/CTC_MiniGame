@@ -14,6 +14,14 @@ import { applyUnfold } from "./unfold";
 import { applyLeafPose, canPose } from "./leafPose";
 import { applyLeafDecay, applyLeafDecayDepth } from "./leafDecay";
 import { applyBloom } from "./bloom";
+import { applyBladeForm, canForm } from "./bladeForm";
+
+/**
+ * Clay check 白模 (2026-12-12, owner: "test every petal and leaf as a plain white clay render first"): with `?clay` in
+ * the address every plant part is one plain white matte material — no colors, patterns, looks, translucency or glow —
+ * so only the form (geometry, bends, natural form, relief) is judged. Read once at load.
+ */
+export const CLAY = typeof location !== "undefined" && new URLSearchParams(location.search).has("clay");
 import { applyDissolve } from "./dissolve";
 import { applyWear } from "./wear";
 import { applyAnimation, type AnimKind, type AnimUniforms, type PlantMotion } from "./animation";
@@ -76,10 +84,11 @@ export interface PartMaterials {
 }
 
 /** Material + animation for one part. Animation is added on top of whatever material was picked. */
-export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean, leafPose?: { length: number; half: number; across: boolean }): PartMaterials {
-  const pm = buildMaterial(m, o);
+export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim, mix?: MixSpec, unfoldLength?: number, bloomLength?: number, dissolve?: boolean, leafPose?: { length: number; half: number; across: boolean }, form?: { length: number; open: 0 | 1 | 2 }): PartMaterials {
+  if (CLAY) mix = undefined;
+  const pm = CLAY ? clayMaterial(o) : buildMaterial(m, o);
   // Input 输入: a texture the style draws with (texInput.ts), before B's mask so B can have one too.
-  applyTexInput(pm.material, m.input, o.paint, o.size, o.bounds, !o.doubleSide);
+  if (!CLAY) applyTexInput(pm.material, m.input, o.paint, o.size, o.bounds, !o.doubleSide);
   if (mix?.on) {
     // Material B: built like any part material (with its own Color), then masked. No halo for B.
     const b = buildMaterial(mix.material, { ...o, paint: mix.color, haloGeometry: undefined });
@@ -114,16 +123,21 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
       pm.disposables.push(mat.userData.dsDepth);
     }
   }
+  // Natural form (bladeForm.ts): every petal, leaf and sepal copy grows its own ruffle, folds, twist and relief.
+  // Applied after bloom / unfold / pose so it runs first, on the flat blade.
+  const formU = form && canForm(pm.material) ? applyBladeForm(pm.material, form.length, form.open) : undefined;
+  if (formU && pm.mix && canForm(pm.mix)) applyBladeForm(pm.mix, form!.length, form!.open, formU);
   // The posed leaf casts a posed shadow: its depth material gets the same pose (made here if dissolve made none).
-  if (pose) {
+  if (pose || formU) {
     let depth = pm.material.userData.dsDepth as THREE.Material | undefined;
     if (!depth) {
       depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: pm.material.side });
       pm.material.userData.dsDepth = depth;
       pm.disposables.push(depth);
     }
-    applyLeafPose(depth, leafPose!.length, leafPose!.half, pose);
+    if (pose) applyLeafPose(depth, leafPose!.length, leafPose!.half, pose);
     if (decay) applyLeafDecayDepth(depth, decay); // holes show in the shadow too
+    if (formU) applyBladeForm(depth, form!.length, form!.open, formU); // the shadow has the same form
   }
 
   return pm;
@@ -160,6 +174,12 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
       if (clock) clock.value = pt;
     }
   }
+}
+
+/** The clay check's material: plain white, matte, no vertex colors. */
+function clayMaterial(o: PartInfo): PartMaterials {
+  const material = new THREE.MeshStandardMaterial({ color: "#c9c6c0", roughness: 0.6, metalness: 0, side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide });
+  return { material, halo: null, mix: null, disposables: [material] };
 }
 
 function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {

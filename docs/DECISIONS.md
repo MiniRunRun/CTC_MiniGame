@@ -11,6 +11,14 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Natural petal and leaf form is automatic per family, judged in clay
+
+- The ruffle, pleats, recurve, twist, asymmetry and vein relief are set per plant family (and adjusted by petal
+  shape / leaf shape), with no new controls: the owner asked for the default plants to match real references.
+- Everything is in the shader (vertex displacement + analytic normals, finest detail as bump), seeded per blade,
+  so it costs no extra draw calls and fades out with distance.
+- Form is checked without colour first: `?clay` for the game, `form.html` for side-by-side families.
+
 ## 2026-12-12 — Shape colour comes from the garden's flowers, not a palette
 - Shape materials are real garden materials (one reference each), and their colour is echoed from flowers in the
   garden rather than picked freely, so variety follows the flowers and never clutters. Replaces Matte / Chrome /
