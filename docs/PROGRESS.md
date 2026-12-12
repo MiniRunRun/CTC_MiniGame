@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-11 — Plants lean more beside paths
+- Owner: "lean more". PATH_LEAN 22° → 40°, reach 0.6 → 0.9 m, and the strength rises sooner from the edge (√ of the
+  path value nearby). Seen in own tab (front view): heads beside the path tip away; short rosettes show it less.
+
 ## 2026-12-11 — Path tool
 - New Path tool (Garden, after Plant): draw freehand with a Width (0.2 – 3 m); Draw / Erase; Clear paths. A path is
   a new 64 × 64 layer (envField `path`, saved with the garden, copied by Grow's Reset). Drawing clears plants on it;

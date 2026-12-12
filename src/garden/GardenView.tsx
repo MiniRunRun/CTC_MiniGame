@@ -213,14 +213,14 @@ function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
 // 3. memo: a plant only re-renders when it changes. Without it every sowing dab re-rendered every plant already in
 //    the garden (84 plants: 44 ms per dab).
 /** Most lean (°) a plant right at a path's edge takes away from it. */
-const PATH_LEAN = 22;
+const PATH_LEAN = 40; // was 22 (owner, 2026-12-11: "lean more")
 /** How a plant at (x, z) is pushed away from a nearby path: "strength,direction" (strength 0 – 1 in steps of 0.1,
  *  direction in radians, world space), or "" with no path within reach. A string, so the plant re-renders only when
  *  it changes. */
 function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
   const a = f.path;
   if (!a) return "";
-  const R = 0.6; // reach (m)
+  const R = 0.9; // reach (m); was 0.6
   let gx = 0, gz = 0, near = 0;
   for (let k = 0; k < 8; k++) {
     const t = (k / 8) * Math.PI * 2, v = sampleField(a, x + Math.cos(t) * R, z + Math.sin(t) * R);
@@ -229,7 +229,7 @@ function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
     near = Math.max(near, v);
   }
   if (near < 0.15 || Math.hypot(gx, gz) < 0.05) return "";
-  const w = Math.round(Math.min(1, near) * 10) / 10;
+  const w = Math.round(Math.min(1, Math.sqrt(near) * 1.15) * 10) / 10; // strong soon after the edge, not only right at it
   const d = Math.round((Math.atan2(gz, gx) / (Math.PI / 8))) * (Math.PI / 8); // 16 directions
   return `${w},${d.toFixed(3)}`;
 }
