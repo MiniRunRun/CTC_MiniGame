@@ -26,7 +26,6 @@ import { sampleField, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
 import Litter from "./Litter";
-import Seeds from "./Seeds";
 import Grass from "./Grass";
 import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
 import TopiaryShapes from "./TopiaryShapes";
@@ -36,7 +35,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -197,14 +196,16 @@ function GrowthScheduler() {
   return null;
 }
 /** The plant's driver (PlantDriver): the scheduler moves its day, and PlantView grows it without a re-render. */
-function useShownDay(p: GardenPlant, cycle: number): PlantDriver {
+function useShownDay(p: GardenPlant, cycle: number, sprout: number): PlantDriver {
+  // not started by Grow yet: shown as its own sprout (gardenStore sproutAge), grown in when just sown
+  const sowDay = p.fate ? p.sowDay : Math.min(p.sowDay, useGarden.getState().day - sprout);
   // sown by hand just now: starts as a seed and grows in (the scheduler eases it to its age)
   const fresh = p.born !== undefined && Date.now() - p.born < GROW_IN * 1000;
-  const driver = useMemo<PlantDriver>(() => ({ day: fresh ? 0 : Math.max(0, useGarden.getState().day - p.sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const driver = useMemo<PlantDriver>(() => ({ day: fresh ? 0 : Math.max(0, useGarden.getState().day - sowDay) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const entry = useRef<Shown | null>(null);
-  entry.current ??= { sowDay: p.sowDay, cycle, day: driver.day, born: fresh ? p.born : undefined, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
+  entry.current ??= { sowDay, cycle, day: driver.day, born: fresh ? p.born : undefined, set: (d) => (driver.apply ? driver.apply(d) : (driver.day = d)) };
   entry.current.cycle = cycle;
-  entry.current.sowDay = p.sowDay;
+  entry.current.sowDay = sowDay;
   useEffect(() => {
     const e = entry.current!;
     SHOWN.add(e);
@@ -243,7 +244,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const env = useGarden((s) => s.env);
   const speed = useGarden((s) => s.speed);
   const info = kindInfo(kind, env);
-  const driver = useShownDay(p, info.cycle);
+  const driver = useShownDay(p, info.cycle, sproutAge(variedTiming(info.timing, genesOf(p.id))));
   // Once its decline has begun (gardenStore tick), its life ends there whatever the garden does next.
   // Variation (Ecosystem design §6): its own genes, from its id; it flowers a little earlier or later.
   const genes = useMemo(() => genesOf(p.id), [p.id]);
@@ -916,7 +917,6 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       <Motes night={night} radius={GROUND_RADIUS} />
       <Plants />
       <Litter />
-      <Seeds />
       <Grass />
       <TopiaryShapes />
       <Shapes />

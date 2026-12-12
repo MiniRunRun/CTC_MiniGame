@@ -764,7 +764,10 @@ export function fateEnd(t: GrowthTiming, fate: Fate): number {
   if (fate === "seedling") return E + V * 0.22;
   return F + t.flowering + t.open + 1; // every flower open, the first fruits set
 }
-/** Start every plant Grow hasn't started yet: all from today, each with its fate. */
+/** A sown plant shows as its own little sprout until Grow (owner, 2026-12-12: "each flower's own sprout first", in place
+ *  of the soil-and-seed marks): up, its seed leaves open and its first true leaves out. Grow carries on from there. */
+export const sproutAge = (t: GrowthTiming) => t.germinate + t.vegetative * 0.14;
+/** Start every plant Grow hasn't started yet: all from today (on from its sprout), each with its fate. */
 export function startGrowth(): void {
   const s = useGarden.getState();
   let changed = false;
@@ -775,7 +778,10 @@ export function startGrowth(): void {
     const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
     const f = Math.max(0, Math.min(1, careQuality(s, p) + u));
     const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
-    return { ...p, sowDay: s.day, fate, endAge: fateEnd(timingOf(s, p), fate), cut: undefined, qh: undefined, cq: f };
+    const t = timingOf(s, p), sprout = sproutAge(t);
+    // a sprout that doesn't make it withers away during the run (its life ends now, then its decline)
+    if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f };
+    return { ...p, sowDay: s.day - sprout, fate, endAge: fateEnd(t, fate), cut: undefined, qh: undefined, cq: f };
   });
   if (changed) useGarden.setState({ plants });
 }

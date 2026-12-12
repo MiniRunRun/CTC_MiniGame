@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Sown plants show their own sprout, not soil-and-seed marks
+- Owner: no seed marks; each flower's own little sprout first, as before. Seeds.tsx removed. A plant Grow hasn't
+  started is shown at its sprout age (gardenStore sproutAge: germination + 14 % of the leafy stage; grows in when
+  just sown). startGrowth starts every plant at that age, so Grow carries straight on from the sprout; a dud sprout
+  withers away during the run (its life ends at the sprout, then its decline).
+- Checked in own tab: six kinds sown → six different little sprouts; at Grow their ages are the sprout age (no
+  jump back); no console errors.
+
 ## 2026-12-12 — Topiary shapes shrubs only
 - Owner: "topiary should only shape shrubs". A shrub = a plant that branches into a bush by its Construct form
   (architecture "branched" or "tree"; topiary.ts isShrub). Others under a shape (single stems, clusters, spikes,
