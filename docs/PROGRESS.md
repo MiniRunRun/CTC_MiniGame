@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-12 — Shape materials step 3: Glaze and Terrazzo details
+- Glaze, from pottery: the glaze runs down while firing, so it is deeper and darker just above a wavy drip line, and
+  the foot below it is bare, rough unglazed clay (no clearcoat there); a crackle network in two sizes (sCraze, cell
+  borders F2 − F1), faint when new, darkened by dirt as it weathers (step 2 uses the same lines).
+- Terrazzo: polished (roughness 0.3) with angular chips (sChip: L1 cells, each tilted and sized on its own) in three
+  sizes: sparse big chips mostly in the garden's flower colours, middle chips about a third flower colours and the
+  rest white marble / grey / charcoal / warm stone, and fine sand speckle.
+- shapeMaterials detail() now also passes the world normal (vShapeN) and has a hook before lighting.
+- Checked in own tab: pink glazed box shows the clay foot and the pooled band, crackle visible on a glazed sphere;
+  terrazzo chips read clearly in the planted flowers' orange / pink / blue; no console errors.
+
 ## 2026-12-12 — Shape materials step 2: weathering by sun, water and time
 - Shapes remember the garden day they were set (GardenProp.born) and weather over WEATHER_DAYS (40) days, in 5
   visible steps (weatherOf), so Grow ages them with the plants and scrubbing back makes them fresh again.

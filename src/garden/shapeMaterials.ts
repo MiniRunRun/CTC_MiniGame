@@ -66,6 +66,28 @@ vec2 sCell(vec3 x) {
     float d = dot(r, r); if (d < best) { best = d; id = sHash(i + o + 5.3); }
   }
   return vec2(sqrt(best), id);
+}
+// crack network: distance to the nearest cell border (F2 − F1), 0 on a crack
+float sCraze(vec3 x) {
+  vec3 i = floor(x), f = fract(x); float d1 = 8.0, d2 = 8.0;
+  for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) {
+    vec3 o = vec3(float(a), float(b), float(c)), r = o + vec3(sHash(i + o), sHash(i + o + 11.1), sHash(i + o + 23.7)) - f;
+    float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+// angular chips (terrazzo): nearest cell in an L1 metric, so chips have corners; each cell its own size.
+// x = how far inside its chip (> 0 inside), y = the chip's random number
+vec2 sChip(vec3 x, float fill) {
+  vec3 i = floor(x), f = fract(x); float best = 8.0, id = 0.0, rad = 0.0;
+  for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) {
+    vec3 o = vec3(float(a), float(b), float(c)), r = o + vec3(sHash(i + o), sHash(i + o + 11.1), sHash(i + o + 23.7)) - f;
+    float h = sHash(i + o + 5.3);
+    r = vec3(r.x + 0.45 * h * r.y, r.y - 0.3 * h * r.z, r.z + 0.35 * h * r.x); // tilt each chip a little
+    float d = abs(r.x) + abs(r.y) + abs(r.z);
+    if (d < best) { best = d; id = h; rad = fill * (0.6 + 0.6 * sHash(i + o + 9.1)); }
+  }
+  return vec2(rad - best, id);
 }`;
 
 /** Weathering inputs shared by every shape material (one object, so updating it reaches them all): the sun's
@@ -119,8 +141,7 @@ const WEATHERING: Record<ShapeMat, string> = {
  metalnessFactor = mix(metalnessFactor, 0.0, pat);
  roughnessFactor = mix(roughnessFactor, 0.9, pat);`,
   glaze: `
- float cr = max(1.0 - smoothstep(0.0, 0.03, abs(sNoise(wp * 11.0) - 0.5)), 0.7 * (1.0 - smoothstep(0.0, 0.02, abs(sNoise(wp * 29.0 + 3.0) - 0.5))));
- diffuseColor.rgb *= 1.0 - A * (0.45 * cr + 0.15 * foot * damp);`,
+ diffuseColor.rgb *= 1.0 - A * (0.45 * craze * (0.5 + damp) + 0.15 * foot * damp); // dirt works into the crackle`,
   frosted: `
  float grime = A * (0.55 * foot + 0.3 * max(up, 0.0)) * (0.55 + 0.45 * sNoise(wp * 8.0))
              + A * 0.25 * smoothstep(0.6, 0.9, sNoise(vec3(wp.x * 12.0, wp.y * 0.8, wp.z * 12.0)));
@@ -148,11 +169,14 @@ function weather(m: THREE.Material, look: ShapeMat, age: number) {
         .replace("#include <common>", "#include <common>\nvarying vec3 vShapePos;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShapePos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     if (!sh.fragmentShader.includes("sNoise")) sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>\n${NOISE}`);
-    sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vShapeN;")
-      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvShapeN = normalize(mat3(modelMatrix) * objectNormal);");
+    if (!sh.vertexShader.includes("vShapeN")) {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vShapeN;")
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvShapeN = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vShapeN;");
+    }
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vShapeN; uniform vec3 uSun; uniform sampler2D uWet; uniform float uHalf; uniform float uAge;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uSun; uniform sampler2D uWet; uniform float uHalf; uniform float uAge;")
       .replace("#include <emissivemap_fragment>", `{
  vec3 wp = vShapePos, wn = normalize(vShapeN);
  float A = uAge, up = wn.y, sunny = dot(wn, uSun);
@@ -169,14 +193,16 @@ function weather(m: THREE.Material, look: ShapeMat, age: number) {
 
 /** Shader detail on a standard / physical material: `color` changes diffuseColor, `rough` roughnessFactor, `end`
  *  runs last on gl_FragColor (normal and geometryViewDir are there). Uniforms are added from `uniforms`. */
-function detail<T extends THREE.MeshStandardMaterial>(m: T, key: string, parts: { color?: string; rough?: string; end?: string; uniforms?: Record<string, THREE.IUniform>; head?: string }) {
+function detail<T extends THREE.MeshStandardMaterial>(m: T, key: string, parts: { color?: string; rough?: string; lights?: string; end?: string; uniforms?: Record<string, THREE.IUniform>; head?: string }) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, parts.uniforms ?? {});
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vShapePos;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vShapePos; varying vec3 vShapeN;")
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvShapeN = normalize(mat3(modelMatrix) * objectNormal);")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvShapePos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\n${NOISE}\n${parts.head ?? ""}`)
+      .replace("#include <common>", `#include <common>\n${NOISE}\nvarying vec3 vShapeN;\n${parts.head ?? ""}`)
+      .replace("#include <lights_fragment_begin>", `${parts.lights ?? ""}\n#include <lights_fragment_begin>`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${parts.color ?? ""}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${parts.rough ?? ""}`)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>\n${parts.end ?? ""}`);
@@ -222,8 +248,21 @@ function build(look: ShapeMat, tint: string | null, stoneColours: boolean, palet
       // glazed ceramic: the echoed colour as a glossy glaze that pools darker and deeper where the surface turns away
       // (edges, the foot), thinner and paler on the faces; a little uneven, as a hand-dipped glaze is
       const c = tint ? mute(tint, 0.75, 0.55, 0.35) : new THREE.Color("#9fb7b0"); // celadon when nothing is echoed
+      // Step 3 details from pottery: the glaze runs down while firing, so it is thicker and deeper just above a wavy
+      // drip line, and the foot below it is bare, rough unglazed clay; a crackle (craze) network of fine lines, two
+      // sizes, faint when new (dirt darkens it as it weathers)
       return detail(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 }), "glaze", {
-        color: "float gz = sNoise(vShapePos * 4.0);\n diffuseColor.rgb *= 0.92 + 0.12 * gz;",
+        color: `float gz = sNoise(vShapePos * 4.0);
+ diffuseColor.rgb *= 0.92 + 0.12 * gz;
+ float dripLine = 0.07 + 0.07 * sNoise(vec3(vShapePos.x * 8.0, 0.0, vShapePos.z * 8.0)) + 0.03 * sNoise(vShapePos * 23.0);
+ float bare = 1.0 - smoothstep(dripLine - 0.008, dripLine + 0.008, vShapePos.y);
+ float thick = smoothstep(dripLine + 0.22, dripLine + 0.01, vShapePos.y) * (1.0 - bare);
+ diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.35)) * 0.92, thick); // pooled: deeper, darker
+ float craze = max(1.0 - smoothstep(0.0, 0.045, sCraze(vShapePos * 5.5)), 0.6 * (1.0 - smoothstep(0.0, 0.035, sCraze(vShapePos * 14.0 + 2.0)))) * (1.0 - bare);
+ diffuseColor.rgb *= 1.0 - 0.13 * craze;
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.64, 0.50) * (0.9 + 0.15 * sNoise(vShapePos * 60.0)), bare);`,
+        rough: "roughnessFactor = mix(roughnessFactor, 0.92, bare);",
+        lights: "#ifdef USE_CLEARCOAT\n material.clearcoat *= 1.0 - bare;\n#endif",
         end: "float pool = pow(1.0 - abs(dot(normalize(normal), normalize(geometryViewDir))), 2.0);\n gl_FragColor.rgb *= 1.0 - 0.38 * pool;",
       });
     }
@@ -235,19 +274,25 @@ function build(look: ShapeMat, tint: string | null, stoneColours: boolean, palet
       });
     }
     case "terrazzo": {
-      // terrazzo: pale cement with chips; most chips grey and white stone, about a third in the colours of the
-      // garden's own flowers (muted), so the floor quietly gathers the whole garden
+      // terrazzo (step 3): polished cement with angular chips in three sizes: a few big ones (mostly the colours of
+      // the garden's own flowers, muted), many middle ones (about a third flower colours, the rest white marble,
+      // grey, charcoal and warm stone) and fine sand speckle; chips have corners and their own sizes
       const cols = (palette.length ? palette : ["#c9b8a6", "#9fb0b8", "#d8c6b4"]).slice(0, 4).map((h) => mute(h, 0.6, 0.6, 0.35));
       while (cols.length < 4) cols.push(cols[cols.length % Math.max(1, cols.length)].clone());
-      return detail(new THREE.MeshStandardMaterial({ color: "#f1eee8", roughness: 0.55, metalness: 0 }), "terrazzo", {
+      return detail(new THREE.MeshStandardMaterial({ color: "#efebe4", roughness: 0.3, metalness: 0 }), "terrazzo", {
         uniforms: { uChip: { value: cols } },
-        head: "uniform vec3 uChip[4];",
-        color: `vec2 tc = sCell(vShapePos * 26.0); vec2 tb = sCell(vShapePos * 9.0 + 4.0);
- float chip = smoothstep(0.42, 0.36, tc.x), big = smoothstep(0.38, 0.33, tb.x) * step(0.82, tb.y);
- vec3 chipCol = tc.y < 0.33 ? uChip[int(floor(tc.y * 12.0)) % 4] : mix(vec3(0.55), vec3(0.92), fract(tc.y * 7.0));
- vec3 bigCol = uChip[int(floor(tb.y * 37.0)) % 4];
- diffuseColor.rgb = mix(diffuseColor.rgb, chipCol, chip * step(0.35, fract(tc.y * 3.7)));
- diffuseColor.rgb = mix(diffuseColor.rgb, bigCol, big);`,
+        head: `uniform vec3 uChip[4];
+vec3 tzStone(float h) { return h < 0.35 ? vec3(0.94, 0.93, 0.9) : h < 0.6 ? vec3(0.62, 0.62, 0.6) : h < 0.78 ? vec3(0.83, 0.75, 0.64) : vec3(0.27, 0.27, 0.28); }`,
+        color: `vec3 tp = vShapePos;
+ diffuseColor.rgb *= 0.97 + 0.05 * sNoise(tp * 3.0);
+ vec2 cs = sChip(tp * 40.0 + 1.7, 0.4); // sand
+ diffuseColor.rgb = mix(diffuseColor.rgb, tzStone(fract(cs.y * 5.0)), smoothstep(0.0, 0.03, cs.x) * step(0.45, cs.y) * 0.8);
+ vec2 cm = sChip(tp * 11.0, 0.6);
+ vec3 mCol = cm.y < 0.33 ? uChip[int(floor(cm.y * 12.0)) % 4] : tzStone(fract(cm.y * 7.3));
+ diffuseColor.rgb = mix(diffuseColor.rgb, mCol, smoothstep(0.0, 0.025, cm.x) * step(0.22, fract(cm.y * 3.7)));
+ vec2 cb = sChip(tp * 4.5 + 4.0, 0.62);
+ vec3 bCol = cb.y < 0.7 ? uChip[int(floor(cb.y * 37.0)) % 4] : tzStone(fract(cb.y * 3.1));
+ diffuseColor.rgb = mix(diffuseColor.rgb, bCol, smoothstep(0.0, 0.02, cb.x) * step(0.45, fract(cb.y * 5.9)));`,
       });
     }
   }
