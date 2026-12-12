@@ -241,9 +241,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   const localSun = useGarden((s) => Math.round(sampleField(s.field.sun, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
-  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z)) - (waterTakenMap(s).get(p.id) ?? 0));
+  // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
+  // every plant every quarter day (2026-12-11, lag)
+  const localWater = useGarden((s) => Math.round(sampleField(s.field.water, p.x, p.z) - (waterTakenMap(s).get(p.id) ?? 0)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useGarden((s) => crowdMap(s).get(p.id) ?? 0);
+  const crowd = useGarden((s) => Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10); // steps of 0.1, as above
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)

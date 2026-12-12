@@ -18,6 +18,11 @@ export function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
 const GARDEN_BLADE_DETAIL = 0.5;
 /** Most triangles one Pieces part may have in the garden. */
 const GARDEN_PIECE_TRIS = 2_000; // 40 000 → 2 000 (2026-12-10, lag): one part is copied hundreds of times
+/** The same for a part placed many times on every plant (a leaf, petal, bud, center or fruit): 2 000 per copy made
+ *  39 torus leaves on 44 plants a million triangles, drawn twice with shadows (2026-12-11, lag). At 200 a piece
+ *  steps down to the coarser primitives (plant/build.ts template levels); a leaf is a few dozen pixels there. */
+const GARDEN_COPY_TRIS = 200;
+const COPIED = new Set(["leaves", "petals", "sepals", "center", "fruit"]);
 function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   let out = parts;
   for (const [k, ps] of Object.entries(parts) as [keyof PlantSpec["parts"], PlantSpec["parts"][keyof PlantSpec["parts"]]][]) {
@@ -28,7 +33,7 @@ function capParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
     // Pieces: a triangle budget per part, so a part of ~1 000 small spheres uses simpler spheres (plant/build.ts).
     if (ps.build.mode === "pieces") {
       if (out === parts) out = { ...parts };
-      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, budget: GARDEN_PIECE_TRIS } };
+      (out as Record<string, unknown>)[k] = { ...ps, build: { ...ps.build, budget: COPIED.has(k) ? GARDEN_COPY_TRIS : GARDEN_PIECE_TRIS } };
     }
   }
   // Blades (leaves, petals, sepals) at half the rows and columns: a quarter of the triangles. In the garden a leaf is

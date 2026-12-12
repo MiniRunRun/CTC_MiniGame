@@ -245,6 +245,7 @@ export function needsInfo(spec: PlantSpec): { classId: ClassId; needs: PlantNeed
 }
 
 /** Family, needs and lifespan of a kind in this environment (cached per spec object and environment). */
+const MATURE_K = 1.6, DECAY_K = 0.35;
 export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
   const c = infoCache.get(spec);
   if (c && c.env === env) return c.info;
@@ -254,7 +255,11 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
   // its family's full garden life. The timing is kept per spec, so moving a slider doesn't change it.
   let t = timingCache.get(spec);
   if (!t) {
-    const timing = timingIn(CLASS_TIMING[classId], { ...fit, life: 1 });
+    const base = timingIn(CLASS_TIMING[classId], { ...fit, life: 1 });
+    // A longer mature time and a shorter decay (owner, 2026-12-11): from its first flower the plant stays at its
+    // full form MATURE_K × as long, flowering longer too, and withers in DECAY_K of the time, then fades away.
+    const F = base.germinate + base.vegetative + base.bud;
+    const timing = { ...base, life: F + (base.life - F) * MATURE_K, flowering: base.flowering * MATURE_K, bloom: base.bloom * MATURE_K, decline: base.decline * DECAY_K };
     timingCache.set(spec, (t = { timing, cycle: cycleDays(timing) }));
   }
   const info = { classId, needs, fit, timing: t.timing, cycle: t.cycle };
@@ -411,11 +416,11 @@ export const useGarden = create<GardenState>((set, get) => ({
   removeShape: (id) => set((s) => ({ shapes: s.shapes.filter((x) => x.id !== id) })),
   light: { mode: "soft", dark: LIGHT_DARK_DEFAULT, warm: LIGHT_WARM_DEFAULT, env: 1 },
   setLight: (patch) => set((s) => ({ light: { ...s.light, ...patch } })),
-  bloomOnly: true,
-  styleSun: true,
+  bloomOnly: false, // Styling shows = Always (owner, 2026-12-11: keep the designed colors, materials and patterns)
+  styleSun: false,
   stress: {},
   steady: {},
-  canDie: true,
+  canDie: false, // off by default (owner, 2026-12-11): conditions shape the plants first; only age ends them
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
   toggleMix: (spec, name, id) =>
@@ -493,21 +498,19 @@ export const useGarden = create<GardenState>((set, get) => ({
           const room = living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) ** 2 * SOW_CLOSEST ** 2);
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
           placed++;
-          // Not every seed comes up (the professor: sown straight in the ground, about a quarter do); wet ground helps.
+          // Nearly every seed comes up (sproutChance: 90 – 100 %, owner 2026-12-11).
           if ((exact ? twin.luck : Math.random()) >= sproutChance(s.env.water + sampleField(s.field.water, x, z))) continue;
           const kind = kindOf(pick.spec, pick.name, pick.id);
           const late = exact ? twin.late : Math.random();
           // mirrored twins face mirrored ways
           const rot = exact ? (ox === centres[0][0] ? twin.rot : 0.5 - twin.rot) * Math.PI * 2 : Math.random() * Math.PI * 2;
-          // Sown grown (owner, 2026-12-10: "after planting it grows out right away"): old enough to be in bloom
-          // today, and it grows in on screen over a few seconds (born). The stagger (Spread) now spreads them within
-          // their flowering, a dab as a whole and each seed (up to 4 % + 4 % of the life cycle), so a bed still
-          // opens unevenly but nothing is left as a bud.
+          // Sown as a seed (owner, 2026-12-11: Plant, then Grow): it grows when the player presses Grow. The stagger
+          // (Spread) gives some a head start of up to half their germination, a dab as a whole and each seed, so a
+          // bed comes up unevenly.
           const id = nextId++;
           const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id)); // its own pace
-          const grownAge = t.germinate + t.vegetative + t.bud;
           // size: 0.8 – 1.25 (was 0.9 – 1.1; individual variation, 2026-12-10)
-          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - grownAge - (dabAt + late) * cycle * 0.04, staggered: true, born: Date.now() };
+          const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - (dabAt + late) * 0.25 * t.germinate * Math.min(1, cycle / Math.max(1, kindInfo(pick.spec, s.env).cycle)), staggered: true };
           added.push(p);
           living.push(p);
         }
@@ -540,7 +543,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
           const cycle = kindInfo(pick.spec, s.env).cycle * spread;
           const p: GardenPlant = { id, kind: kindOf(pick.spec, pick.name, pick.id), x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.3,
-            sowDay: s.day - (t.germinate + t.vegetative + t.bud) - Math.random() * cycle * 0.05, staggered: true, born: Date.now() };
+            sowDay: s.day - Math.random() * 0.5 * t.germinate * Math.min(1, cycle / Math.max(1, kindInfo(pick.spec, s.env).cycle)), staggered: true }; // a seed (see above)
           added.push(p);
           living.push(p);
         }
@@ -716,14 +719,14 @@ export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): nu
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
-/** Its remains lie on the ground on `day` (care as the picture, layer 2): from its end until Clean takes them. */
+/** Its remains lie on the ground on `day` (care as the picture, layer 2): briefly, from its end, fading away. */
 export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   if (!s.kinds[p.kind]) return false;
   const end = endOf(s, p);
   return day >= end && day < end + ROT_DAYS && (p.cleared === undefined || day < p.cleared);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
-export const ROT_DAYS = 60;
+export const ROT_DAYS = 10; // was 60: no lasting remains (owner, 2026-12-11), dead plants fade away
 /** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
  *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */
 export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">): { from: number; to: number } | null {
@@ -800,9 +803,10 @@ export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
 // ── Care as the picture, layer 2 (2026-12-10): chance sprouting, crowding, thinning ──────────────────────────────
 /** Seeds closer than this × their spacing are refused (the same spot). */
 const SOW_CLOSEST = 0.35;
-/** Chance a seed comes up, from the water where it lands (global + painted): 40 % at 50, 10 % dry, 85 % soaked. */
+/** Chance a seed comes up, from the water where it lands (global + painted): 90 – 100 %, 95 % at 50 (owner,
+ *  2026-12-11; was 10 – 85 %). */
 export function sproutChance(water: number): number {
-  return Math.max(0.1, Math.min(0.85, 0.4 + ((water - 50) / 50) * 0.45));
+  return Math.max(0.9, Math.min(1, 0.95 + ((water - 50) / 50) * 0.05));
 }
 const CROWD_REACH = 1.5;
 /** How much a neighbour of another kind counts toward crowding (1 = as much as one of its own kind). */

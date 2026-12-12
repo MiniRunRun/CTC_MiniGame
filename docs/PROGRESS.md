@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-11 — Growth-cycle redesign, part 1 (defaults and speed fixes)
+- gardenStore: germination 90 – 100 % (sproutChance); Plants can die off and Styling shows Always by default;
+  sowing places seeds (a small head start for Spread) instead of grown plants; mature time × 1.6, decay × 0.35;
+  remains fade in 10 days (ROT_DAYS, was 60).
+- Brought back two speed fixes from earlier today: rounded water-taken / crowding selectors (2d486ba) and the
+  200-triangle budget for copied parts (30e8320, gardenParts only).
+- Type-check only; not tried in the browser. Still to do (owner's spec): Grow as one live growth cycle that pauses
+  at maturity (replace Let it grow's spans and keyframes), buttons Grow / Replay / Reset / Save image (no Keep),
+  remove the Time panel, timeline and Clean tool, Construct without Seedling only / Show grown / timeline, Save
+  opens the Garden with the new plant picked.
+
 ## 2026-12-11 — Garden reverted to cacf868 (before the afternoon session)
 - src/ and docs/GAME_DESIGN.md restored to cacf868; Rounds.tsx, Gallery.tsx and garden/gallery.ts gone again,
   GrowRun.tsx back. Uncommitted work on gentler survival and compressed big-plant timing dropped (never committed).
