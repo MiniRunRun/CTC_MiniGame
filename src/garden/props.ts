@@ -23,6 +23,17 @@ export const FRAME_TYPES: { id: PropType; label: string }[] = [
   { id: "tower", label: "Tower" },
   { id: "tube", label: "Draw" },
 ];
+/** Hold and drag to build a row (owner, 2026-12-12: "keep building while the button is held, e.g. pillars and
+ *  walls"): how far apart along the drag (m at size 1) and which way each piece faces. "along": its width follows the
+ *  drag, end to end (a wall, a trellis fence); "across": it spans the drag (arches make a tunnel); "dots": a piece
+ *  every so often (a colonnade). Other types are placed one per click. */
+export const ROW_BUILD: Partial<Record<PropType, { gap: number; face: "along" | "across" | "dots" }>> = {
+  wall: { gap: 1.2, face: "along" },
+  grid: { gap: 1.0, face: "along" },
+  arch: { gap: 0.6, face: "across" },
+  pillar: { gap: 0.9, face: "dots" },
+};
+
 /** Every type's name (the picked shape's title). */
 export const PROP_TYPES: { id: PropType; label: string }[] = [
   { id: "rock", label: "Rock" },

@@ -19,7 +19,7 @@ import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
-import { propMeshes } from "./props";
+import { propMeshes, ROW_BUILD } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { careBloom, careLook, careStep, hump, pulses } from "./care";
 import { sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
@@ -680,10 +680,16 @@ function Bed() {
   // Topiary: the shape being dragged (and where it was grabbed), or the closed outline being drawn
   const topiDrag = useRef<{ id: number; ox: number; oz: number } | null>(null);
   const topiLine = useRef<Pt[] | null>(null);
+  // Hold-and-drag row of walls / pillars / frames / arches: where the next piece starts, and how many so far
+  const row = useRef<{ x: number; z: number; placed: number } | null>(null);
   useEffect(() => {
     const up = () => {
       painting.current = null;
       topiDrag.current = null;
+      // a row that never got going (a click, no drag): one piece where clicked, turned at random as before
+      const rw = row.current;
+      row.current = null;
+      if (rw && rw.placed === 0) useGarden.getState().addProp(rw.x, 0, rw.z);
       const tl = topiLine.current;
       if (tl) {
         topiLine.current = null;
@@ -722,6 +728,24 @@ function Bed() {
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
     if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
+    const rw = row.current;
+    if (rw) {
+      const g = useGarden.getState(), how = ROW_BUILD[g.propType];
+      if (!how) return;
+      const L = how.gap * g.propSize;
+      let dx = e.point.x - rw.x, dz = e.point.z - rw.z, d = Math.hypot(dx, dz);
+      while (d >= L) {
+        dx /= d; dz /= d;
+        // a piece's width runs along its own x, which a turn of r points at (cos r, −sin r)
+        const along = Math.atan2(-dz, dx);
+        if (how.face === "dots") g.addProp(rw.x + dx * L, 0, rw.z + dz * L, along);
+        else g.addProp(rw.x + dx * L * 0.5, 0, rw.z + dz * L * 0.5, how.face === "along" ? along : along + Math.PI / 2);
+        rw.x += dx * L; rw.z += dz * L; rw.placed++;
+        dx = e.point.x - rw.x; dz = e.point.z - rw.z; d = Math.hypot(dx, dz);
+      }
+      if (ring.current) { ring.current.visible = true; ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z); }
+      return;
+    }
     const td = topiDrag.current;
     if (td) { useGarden.getState().updateTopiary(td.id, { x: e.point.x + td.ox, z: e.point.z + td.oz }); return; }
     const tl = topiLine.current;
@@ -774,6 +798,13 @@ function Bed() {
     e.stopPropagation();
     const g0 = useGarden.getState();
     if (brush.mode === "prop" && !g0.editing && g0.propType === "tube") { g0.drawAt(e.point.x, 0, e.point.z); return; }
+    // Wall, Pillar, Frame → Grid, Arch: holding builds a row along the drag (props.ts ROW_BUILD)
+    const rowType = brush.mode === "prop" && !g0.editing ? ROW_BUILD[g0.propType] : undefined;
+    if (rowType) {
+      if (rowType.face === "dots") g0.addProp(e.point.x, 0, e.point.z);
+      row.current = { x: e.point.x, z: e.point.z, placed: rowType.face === "dots" ? 1 : 0 };
+      return;
+    }
     if (brush.mode === "sow" && brush.how && brush.how !== "brush") {
       plan.current = { how: brush.how, pts: [[e.point.x, e.point.z]] };
       redrawPlan((n) => n + 1);

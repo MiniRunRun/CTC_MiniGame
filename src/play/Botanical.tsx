@@ -19,7 +19,7 @@ import { STARTERS } from "../lab/labStore";
 import { RecipeTile } from "./Construct";
 import { startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
-import { FRAME_TYPES, PROP_TYPES, SHAPE_PICKS, type ShapePick } from "../garden/props";
+import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
 import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
@@ -155,6 +155,7 @@ function PropPanel() {
           <p>{type === "tube"
             ? "Drag from the ground or a shape: up into the air, or along surfaces (Shift: surfaces only)."
             : pick === "rock" ? "Click the ground to set a rock; each is its own shape. A group is a main stone and two smaller ones."
+            : ROW_BUILD[type] ? `Click to place one, or hold and drag to build a row${type === "arch" ? " (a tunnel of arches)" : type === "pillar" ? " (a colonnade)" : ""}. Brush Plant over it to grow vines.`
             : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
           <p className="pl-note">{SHAPE_EFFECT[pick]}</p>
           {type === "tube" ? (

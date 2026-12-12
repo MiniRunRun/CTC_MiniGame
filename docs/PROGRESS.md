@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Hold and drag builds rows of shapes
+- Owner: "if you don't let go, keep building, e.g. pillars and walls". props.ts ROW_BUILD: Wall (every 1.2 m × size,
+  end to end along the drag), Frame → Grid (a trellis fence, 1 m), Arch (every 0.6 m, spanning the drag: a tunnel),
+  Pillar (every 0.9 m: a colonnade). GardenView Bed keeps the row's next start while the button is held; a click with
+  no drag still places one piece at a random turn. addProp takes an optional turn. Panel hint says so.
+- Checked in own tab with real drags (Top view): 4 walls end to end, 7 pillars, 6 arches facing across; a click gave
+  one wall; no errors.
+
 ## 2026-12-12 — Mound glitch fixed; stone and plaster materials
 - Owner (screenshot: hatched stripes on a mound under a rock): the mound was drawn twice at the same depth (its unlit
   shading + the transparent shadow-catching floor), which z-fought and showed shadow acne on slopes.

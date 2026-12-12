@@ -163,7 +163,8 @@ export interface GardenState {
   propType: PropType;
   propSize: number;
   vineOptions: VineOptions;
-  addProp: (x: number, y: number, z: number) => void;
+  /** `rot`: its turn (radians about Y); random if not given. */
+  addProp: (x: number, y: number, z: number, rot?: number) => void;
   /** Draw (Shape tool, 2026-12-10): the stroke being drawn (garden x, y, z of the surface under the pointer), the
    *  tube's radius and arch height; `endDraw` turns the stroke into a tube shape. */
   drawing: number[] | null;
@@ -363,11 +364,11 @@ export const useGarden = create<GardenState>((set, get) => ({
   propType: "rock",
   propSize: 1,
   vineOptions: VINE_DEFAULT,
-  addProp: (x, y, z) =>
+  addProp: (x, y, z, turn) =>
     set((s) => {
       // unique even when several are set in one millisecond (a group of three, quick clicks)
       y = Math.max(0, y - groundAt(x, z)); // a shape's height is above the ground under it (it rises with a mound)
-      const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3)), rot = Math.random() * Math.PI * 2;
+      const id = Math.max(Date.now() % 1e9, ...s.props.map((q) => q.id + 3)), rot = turn ?? Math.random() * Math.PI * 2;
       if (s.propType === "rock" && s.rockGroup) {
         // a group of three (2026-12-12; Japanese stone setting: a main stone and two smaller ones, never in a row or
         // evenly spaced): the main one where clicked, the others around it on an uneven triangle
