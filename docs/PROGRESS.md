@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 — Wild grass covers the whole bed
+- Owner: "铺满". Grass.tsx now puts a tuft every 10 cm on a jittered grid (80 × 80 × 8 blades ≈ 51 k, one draw
+  call), blades a little wider, tufts wider so neighbours meet. Paths still clear.
+- Checked in own tab: the bed is fully green, the wavy path a clean white strip; no console errors. Frame rate in a
+  throttled background tab: 4.7 fps without grass vs 4.3 with (about 10 % cost); foreground not measured.
+
 ## 2026-12-12 — Wild grass on the bed
 - Owner: "the default plane should have wild grass". New garden/Grass.tsx: 1400 low tufts (7 thin blades each,
   6 – 16 cm, mostly green with ~12 % dry tufts), one InstancedMesh, no raycast (brushes paint through). No grass on

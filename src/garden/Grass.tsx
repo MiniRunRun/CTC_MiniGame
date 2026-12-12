@@ -7,8 +7,12 @@ import * as THREE from "three";
 import { GROUND_HALF, useGarden } from "./gardenStore";
 import { sampleField } from "./envField";
 
-const TUFTS = 1400;
-const PER_TUFT = 7;
+// Covers the whole bed (owner, 2026-12-12: "铺满"): a tuft every GAP m on a jittered grid, each wide enough to meet
+// its neighbours. 80 × 80 tufts × 8 blades ≈ 51 k instances, one draw call.
+const GAP = 0.1;
+const SIDE = Math.round((GROUND_HALF * 2) / GAP);
+const TUFTS = SIDE * SIDE;
+const PER_TUFT = 8;
 const GREENS = ["#6f8f4e", "#7d9a55", "#5f7f45", "#8aa463", "#94a86a"].map((c) => new THREE.Color(c));
 const DRY = ["#b8ab78", "#a99c6a"].map((c) => new THREE.Color(c));
 
@@ -16,7 +20,7 @@ const DRY = ["#b8ab78", "#a99c6a"].map((c) => new THREE.Color(c));
 function bladeGeometry(): THREE.BufferGeometry {
   const seg = 4, pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg, w = 0.012 * (1 - t * 0.92), bend = t * t * 0.25;
+    const t = i / seg, w = 0.016 * (1 - t * 0.92), bend = t * t * 0.25;
     pos.push(-w, t, bend, w, t, bend);
     const c = 0.55 + 0.45 * t;
     col.push(c, c, c, c, c, c);
@@ -52,15 +56,15 @@ export default function Grass() {
   useLayoutEffect(() => {
     const o = new THREE.Object3D();
     let n = 0;
-    const H = GROUND_HALF - 0.05;
     for (let t = 0; t < TUFTS; t++) {
-      const cx = (rnd(t * 3 + 1) * 2 - 1) * H, cz = (rnd(t * 3 + 2) * 2 - 1) * H;
+      const gi = t % SIDE, gj = Math.floor(t / SIDE);
+      const cx = -GROUND_HALF + (gi + 0.15 + rnd(t * 3 + 1) * 0.7) * GAP, cz = -GROUND_HALF + (gj + 0.15 + rnd(t * 3 + 2) * 0.7) * GAP;
       if (path && sampleField(path, cx, cz) > 0.3) continue; // nothing grows on a path
-      const tall = 0.06 + rnd(t * 3 + 3) * 0.1; // a tuft 6 – 16 cm
+      const tall = 0.07 + rnd(t * 3 + 3) * 0.09; // a tuft 7 – 16 cm
       const dry = rnd(t * 7 + 5) < 0.12;
       for (let b = 0; b < PER_TUFT; b++) {
         const k = t * PER_TUFT + b;
-        const a = rnd(k * 5 + 1) * Math.PI * 2, r = rnd(k * 5 + 2) * 0.035;
+        const a = rnd(k * 5 + 1) * Math.PI * 2, r = rnd(k * 5 + 2) * 0.06;
         o.position.set(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r);
         // leaning outward from the tuft's middle, each its own way
         o.rotation.set(0, a + Math.PI / 2 + (rnd(k * 5 + 3) - 0.5) * 0.8, 0);
