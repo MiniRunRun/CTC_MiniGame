@@ -58,7 +58,8 @@ Vite + React + TypeScript + React Three Fiber. Needs Node.js 22+.
 ```bash
 npm install        # first time only
 npm run dev        # dev server at http://localhost:5173
-npm run build      # type-check + production build into dist/
+npm run build      # type-check + attachment check (about a minute) + production build into dist/
+npm run check:attached   # only the check that nothing on any plant hangs in the air
 ```
 
 The build warns that the JS bundle is over 500 kB. That is expected (three.js). Ignore unless it grows a lot.
@@ -89,6 +90,9 @@ These rules exist so the next agent can pick up without anyone explaining anythi
 5. **No hidden context:** never rely on chat history or agent memory. If the user told you something important (a preference, a requirement, a name), write it into the docs.
 6. **Comment code for humans:** short, plain comments that explain *why*, not just *what*. Each file in `src/` starts with a one-line comment saying what it does.
 9. **Check the build:** run `npm run build` before committing; it must pass.
+10. **Nothing hangs in the air (owner, 2026-12-13):** holds for every plant, also new forms. Build new forms on
+   `src/plant/joints.ts`. New families and presets are checked by themselves; a new drawn part only once it is in
+   `PART_MESHES` (`src/scene/parts.ts`). If the check fails, fix the cause, don't loosen the check.
 7. **Commit messages:** describe what changed and why in plain words. Commit docs together with the code they describe.
 8. **Don't break the live site:** before pushing to `main`, open the page locally and check it loads with no console errors.
 

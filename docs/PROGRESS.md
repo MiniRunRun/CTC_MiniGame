@@ -20,6 +20,7 @@ Template:
 - **Check (`npm run check:attached`, part of `npm run build`, so a failure also stops publishing; adds about a minute):** all families, presets, starters and 45 random flowers, in Construct and in the garden, on several days, in motion, cut to shape, and as vines. More: `node scripts/attach-check.mjs 150 7` (how many random flowers, seed); `VERBOSE=1` names each plant. 300 random flowers from two other seeds pass. Turning off the links or the joint discs on purpose made it fail.
 - **Looks different on purpose:** flower 5's petal layers are on one axis, and flower 6's separate stem pieces now have a stem between them.
 - Looked at in the garden: flowers 5, 6, 3, 9 and 16 random ones grown; 40 plants growing take 7.5 ms a frame (median); no console errors.
+- The rule is now in `AGENTS.md` §5 (rule 10), at the owner's OK.
 - **Limit:** the check covers parts listed in `PART_MESHES` and the settings it tries; a new drawn part must be added to that list to be checked.
 
 ## 2026-12-13 — Garden flowers no longer hang in the air: petals stuck mid-flight, stems squeezed flat
