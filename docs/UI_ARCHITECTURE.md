@@ -158,7 +158,7 @@ flowchart LR
 ### 4.5 所有画面共用
 - **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
-- **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 和编辑器也用它）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
+- **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 也用它；编辑器用 `loose`：每块保留自己的泡泡，只用小脖子相连，不围成一圈）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，只在本地开发时出现；正式网站上仍可用地址（#builder 等）打开。封面的参数在 #motion → Cover。
 
 ## 5. 花园工具

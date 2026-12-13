@@ -158,6 +158,7 @@
 .pl-app.gloss.haze .framed .ed-drawer-tab { z-index: 1; }
 .pl-app.gloss.haze .framed .ed-name:focus { text-decoration: underline; text-underline-offset: 4px; }
 .pl-app.haze .framed.ed { --panel-bot: calc(var(--m) * 2); }
+.pl-app.haze .framed .ed-sec.grow { flex: 0 1 auto; } /* its bubble ends where its sliders end */
 /* Construct: what stands at the edges is type on the frame; only what starts something keeps its pill */
 .pl-app.gloss.haze .framed :is(.pl-top .pl-pill.pl-pill, .pl-arrow.pl-arrow.pl-arrow), .pl-app.gloss.haze .framed + .pl-help.pl-help { background: none !important; box-shadow: none !important; }
 .pl-app.haze .framed .pl-title { position: absolute; left: 50%; translate: -50% 0; flex: none; min-width: 90px; padding: 0 24px; height: var(--block); display: grid; place-items: center; }

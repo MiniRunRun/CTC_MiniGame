@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — The editor keeps its bubbles
+- Owner: "don't take my bubbles away, it needn't be fully closed". In the flower editor every section has its own bubble again (tab and body), joined to the next by a short neck; no band round the screen (`<PanelFrame loose />`). Advanced ends where its sliders end. The garden and Construct keep the closed frame.
+- Checked at 1440×900 in Haze: drawer open and closed, Structure folded, menu pulled out; no console errors. Not checked: phone.
+
 ## 2026-12-13 — Construct and the editor in one frame too
 - The garden's frame (now `PanelFrame.tsx`) also holds Construct (title, Garden, arrows, the row of buttons, species picker) and the flower editor (tiles, Classification, name, both columns, menu, Save). It follows panels that slide or fold.
 - **Fixed**: in Haze and Gloss the editor's Save Your Preset and Construct's ◀ ▶ were out of the picture (Gloss's hover light set them to position: relative). Fixed in Haze; Gloss still has it.

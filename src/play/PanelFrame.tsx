@@ -1,15 +1,16 @@
 // Haze, the garden, Construct and the flower editor: every panel is part of one white frame around the view (owner, 2026-12-13: "all panels joined, forming a
 // frame"). A thin band runs along the screen's edges; each panel is a place where it gets thicker, with rounded corners
 // inside and out. The panels themselves draw no box. The outline is worked out from where the panels stand, only when one
-// of them changes (or says so while it moves: `reframe`).
+// of them changes (or says so while it moves: `reframe`). In the editor (`loose`) the sections keep their own shapes and
+// are only joined by necks, with no band round the screen (owner: "don't take my bubbles away, it needn't be closed").
 import { useEffect, useRef } from "react";
 
-const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
+const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12, NECK = 44, LONG = 90; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up; loose: a neck's width, and the farthest one reaches down
 const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-item, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
   // Construct
   + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-row-actions, .pl-templates, .pl-help"
   // the editor
-  + ", .ed-tile, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-panel > .ed-head, .ed-panel > .ed-sec, .ed-panel > .ed-body, .ed-nav .pl-pull-row, .ed-nav .pl-pull-item, .ed-ask, .ed-save";
+  + ", .ed-tile, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-panel > .ed-head, .ed-sec > .ed-tab, .ed-sec > .ed-fold, .ed-panel > .ed-body, .ed-nav .pl-pull-row, .ed-nav .pl-pull-item, .ed-ask, .ed-save";
 type Box = [x0: number, y0: number, x1: number, y1: number];
 type P = [number, number];
 
@@ -17,12 +18,12 @@ let repaint: (() => void) | null = null;
 /** A panel that moves by itself (the bar, the menu) calls this on each step. */
 export const reframe = () => repaint?.();
 
-/** The outlines of what the boxes leave free, as a path with rounded corners. */
-function holes(boxes: Box[], w: number, h: number) {
+/** The outlines of the boxes together, or of what they leave free, as a path with rounded corners. */
+function outline(boxes: Box[], w: number, h: number, free_: boolean) {
   const cuts = (a: number, b: number, end: number) => [...new Set([0, end, ...boxes.flatMap((q) => [q[a], q[b]])])].sort((m, n) => m - n);
   const xs = cuts(0, 2, w), ys = cuts(1, 3, h);
   const free = ys.slice(1).map((y1, j) => xs.slice(1).map((x1, i) => !boxes.some((q) => q[0] <= xs[i] && q[2] >= x1 && q[1] <= ys[j] && q[3] >= y1)));
-  const isFree = (i: number, j: number) => !!free[j]?.[i];
+  const isFree = (i: number, j: number) => free[j]?.[i] !== undefined && free[j][i] === free_;
   const next = new Map<string, P[]>(); // from a corner of the grid to the next one, the free side always on the right
   const edge = (a: P, b: P) => { const k = a.join(); next.set(k, [...(next.get(k) ?? []), b]); };
   for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
@@ -56,7 +57,27 @@ function holes(boxes: Box[], w: number, h: number) {
   return d;
 }
 
-export function PanelFrame() {
+/** Short necks between boxes that stand under or beside each other: each hangs from the one it shares most with. */
+function necks(boxes: Box[]): Box[] {
+  const out: Box[] = [];
+  for (const b of boxes) for (const across of [0, 1]) {
+    const [s0, g0, s1, g1] = across ? [1, 0, 3, 2] : [0, 1, 2, 3]; // along which side they share, and across which gap
+    let best: Box | null = null, most = 12;
+    for (const a of boxes) {
+      const gap = b[g0] - a[g1], share = Math.min(a[s1], b[s1]) - Math.max(a[s0], b[s0]);
+      if (a !== b && gap > 0 && gap < (across ? SLOT : LONG) && share > most + (best ? 1 : 0)
+        && !boxes.some((c) => c !== a && c !== b && c[g0] >= a[g1] - 1 && c[g1] <= b[g0] + 1 && Math.min(c[s1], b[s1]) - Math.max(c[s0], b[s0]) > 12)) { best = a; most = share; }
+    }
+    if (!best) continue;
+    const mid = (Math.max(best[s0], b[s0]) + Math.min(best[s1], b[s1])) / 2, half = Math.min(NECK, most - 8) / 2;
+    const n: Box = [0, 0, 0, 0];
+    n[s0] = Math.round(mid - half); n[s1] = Math.round(mid + half); n[g0] = best[g1]; n[g1] = b[g0];
+    out.push(n);
+  }
+  return out;
+}
+
+export function PanelFrame({ loose }: { loose?: boolean }) {
   const svg = useRef<SVGSVGElement>(null), path = useRef<SVGPathElement>(null);
   useEffect(() => {
     const stage = svg.current!.parentElement!, root = stage.closest(".pl-app")!;
@@ -69,11 +90,17 @@ export function PanelFrame() {
         const q = el.getBoundingClientRect();
         if (q.width < 2 || q.height < 2 || el.style.visibility === "hidden") continue;
         const b: Box = [q.left - s.left, q.top - s.top, q.right - s.left, q.bottom - s.top].map(Math.round) as Box;
+        if (loose) { boxes.push([Math.max(0, b[0]), Math.max(0, b[1]), Math.min(w, b[2]), Math.min(h, b[3])]); continue; }
         if (b[0] < NEAR) b[0] = 0;
         if (b[1] < NEAR) b[1] = 0;
         if (b[2] > w - NEAR) b[2] = w;
         if (b[3] > h - NEAR) b[3] = h;
         boxes.push(b);
+      }
+      if (loose) {
+        const d = outline([...boxes, ...necks(boxes)], w, h, false);
+        if (d !== last) path.current?.setAttribute("d", last = d);
+        return;
       }
       // edges almost in line with a farther one move out to it: no tiny steps
       for (const b of boxes) for (const q of boxes) {
@@ -90,7 +117,7 @@ export function PanelFrame() {
         if (y1 > y0 && b[0] > a[2] && b[0] - a[2] < SLOT) fill.push([a[2], y0, b[0], y1]);
       }
       const band: Box[] = [[0, 0, w, BAND], [0, h - BAND, w, h], [0, 0, BAND, h], [w - BAND, 0, w, h]];
-      const d = `M0 0H${w}V${h}H0Z${holes([...boxes, ...fill, ...band], w, h)}`;
+      const d = `M0 0H${w}V${h}H0Z${outline([...boxes, ...fill, ...band], w, h, true)}`;
       if (d !== last) path.current?.setAttribute("d", last = d);
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); paint(); }); };
@@ -114,6 +141,6 @@ export function PanelFrame() {
     return () => {
       for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.removeEventListener(t, moving);
       cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
-  }, []);
+  }, [loose]);
   return <svg ref={svg} className="pl-frame" aria-hidden><path ref={path} fillRule="evenodd" /></svg>;
 }

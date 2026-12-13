@@ -834,7 +834,7 @@ export function FlowerEditor() {
         <ViewBridge />
       </Canvas>
 
-      {haze && <PanelFrame />}
+      {haze && <PanelFrame loose />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
