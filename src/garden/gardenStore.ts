@@ -124,9 +124,23 @@ export interface GardenLight {
   env: number; // 0 – 2, Environment 环境光: × the room light from all around (1 = default)
 }
 
-/** Plant cap (owner, 2026-12-09: a square bed with a limit, to keep memory bounded; was no cap since 2026-12-08).
- * Counts plants standing now and seeds still to come up; sowing stops when the garden is full. */
-export const MAX_PLANTS = 300;
+/** Plant cap (owner, 2026-12-13: what didn't grow must not use it up, or the player is stuck half way). Only plants
+ *  that grew up and flower (fate "bloom") count: they are what the garden costs to draw (docs/DECISIONS.md). Seeds
+ *  waiting for Grow, seedlings that stayed small and withered plants take no place. */
+export const MAX_PLANTS = 200;
+/** Grown plants and seeds waiting for Grow together: a Grow can't make more than this. */
+const MAX_WITH_SEEDS = 300;
+/** How full the garden is on its day: plants grown, seeds waiting for Grow, and how many more seeds fit. */
+export function plantRoom(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): { grown: number; seeds: number; left: number } {
+  let grown = 0, seeds = 0;
+  for (const p of s.plants) {
+    if (p.fate && p.fate !== "bloom") continue;
+    if (!isAlive(s, p, s.day) && p.sowDay <= s.day) continue;
+    if (p.fate) grown++;
+    else seeds++;
+  }
+  return { grown, seeds, left: grown >= MAX_PLANTS ? 0 : Math.max(0, MAX_WITH_SEEDS - grown - seeds) };
+}
 
 /** Who a sown kind (= a species in the player garden) came from: its name and the player's flower id, if any. */
 export interface KindMeta {
@@ -581,7 +595,8 @@ export const useGarden = create<GardenState>((set, get) => ({
     set((s) => {
       // standing now, or sown with a delay and still to come up (see "Staggered start" below)
       const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
-      if (living.length >= MAX_PLANTS) return s;
+      let left = plantRoom(s).left;
+      if (!left) return s;
       let kinds = s.kinds;
       let kindMeta = s.kindMeta;
       // the kind a flower is sown as (the same settings = the same kind)
@@ -616,7 +631,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       for (const [ox, oz] of centres) {
         let placed = 0;
         for (let tries = 0; tries < b.density * 6 && placed < b.density; tries++) {
-          if (living.length >= MAX_PLANTS) break;
+          if (left <= 0) break;
           const pick = exact ? twin.pick : pool[Math.floor(Math.random() * pool.length)];
           const cycle = kindInfo(pick.spec, s.env).cycle * (b.spread ?? 1);
           const a = Math.random() * Math.PI * 2;
@@ -641,6 +656,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           const p = { id, kind, x, z, rot, scale: 0.8 + (exact ? twin.luck : Math.random()) * 0.45, sowDay: s.day - (dabAt + late) * 0.25 * t.germinate * Math.min(1, cycle / Math.max(1, kindInfo(pick.spec, s.env).cycle)), staggered: true };
           added.push(p);
           living.push(p);
+          left--;
         }
       }
       return added.length ? { kinds, kindMeta, plants: prune([...s.plants, ...added], kinds, s) } : { kinds, kindMeta };
@@ -649,6 +665,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     let placed = 0;
     set((s) => {
       const living = s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day);
+      let left = plantRoom(s).left;
       let kinds = s.kinds, kindMeta = s.kindMeta;
       const kindOf = (spec: PlantSpec, name: string, id?: string) => {
         let k = sameKind(kinds, spec);
@@ -662,7 +679,7 @@ export const useGarden = create<GardenState>((set, get) => ({
         // a mix: rows take turns (Rows); one row (Area): each plant at random
         const rowPick = rows.length > 1 ? pool[j % pool.length] : null;
         for (const [x, z] of row) {
-          if (living.length >= MAX_PLANTS) return;
+          if (left <= 0) return;
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
           if (onPath(s.field, x, z)) continue; // nothing is sown on a path
           const pick = rowPick ?? pool[Math.floor(Math.random() * pool.length)];
@@ -674,6 +691,7 @@ export const useGarden = create<GardenState>((set, get) => ({
             sowDay: s.day - Math.random() * 0.5 * t.germinate * Math.min(1, cycle / Math.max(1, kindInfo(pick.spec, s.env).cycle)), staggered: true }; // a seed (see above)
           added.push(p);
           living.push(p);
+          left--;
         }
       });
       placed = added.length;
@@ -1113,6 +1131,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
   });
   if (!ready.length) return plants;
   const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
+  let left = plantRoom({ ...s, plants, day }).left;
   const added: GardenPlant[] = [];
   for (const parent of ready) {
     const spec = s.kinds[parent.kind];
@@ -1122,7 +1141,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
     const drops = how.count[0] + Math.floor(Math.random() * (how.count[1] - how.count[0] + 1));
     const wind = windAt(s.env, s.field, parent.x, parent.z);
     const wa = (wind.windDir * Math.PI) / 180, blow = Math.min(1, wind.wind / 60);
-    for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
+    for (let i = 0; i < drops && left > 0; i++) {
       const r = gap * (how.reach[0] + Math.random() * (how.reach[1] - how.reach[0]));
       // carried downwind: the stronger the wind, the more of them land on its lee side, and further
       let a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
@@ -1141,6 +1160,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
         sowDay: end + 5 + Math.random() * 25, staggered: true, wild: true };
       added.push(p);
       living.push(p);
+      left--;
     }
   }
   const ids = new Set(ready.map((p) => p.id));

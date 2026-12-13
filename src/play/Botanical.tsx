@@ -10,7 +10,8 @@ import { isShrub, topiaryOf } from "../garden/topiary";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
-import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { useShallow } from "zustand/react/shallow";
+import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, plantRoom, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -521,8 +522,6 @@ function BrushPanel({ sow }: { sow: boolean }) {
   const water = useGarden((s) => s.env.water);
   const setBrush = useGarden((s) => s.setBrush);
   const mix = useGarden((s) => s.mix.length);
-  // the plant cap (gardenStore MAX_PLANTS) counts plants standing now and seeds still to come up, like sow does
-  const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
   const planning = sow && (brush.how ?? "brush") !== "brush"; // Area / Rows
   const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
   const dots = sow ? Array.from({ length: brush.density }, (_, i) => {
@@ -585,7 +584,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
           </div>
         )}
         {sow && <p className="pl-brush-count">{haze && !planning && canVine ? "Start on an object and it climbs it as a vine. " : ""}{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more plants to mix them. "}{planning ? "" : <>How far each seed gets depends on the sun, water, soil, wind and room where it lands.</>}</p>}
-        {sow && <p className={count >= MAX_PLANTS ? "pl-brush-count full" : "pl-brush-count"}>Plants {count} / {MAX_PLANTS}{count >= MAX_PLANTS ? " · Garden full" : ""}</p>}
+        {sow && <PlantCount />}
       </div>
     </div>
   );
@@ -813,14 +812,23 @@ function LightPanel() {
   );
 }
 
+/** How full the garden is (gardenStore plantRoom): the grown plants of their limit, and the seeds waiting for Grow. */
+function PlantCount() {
+  const { grown, seeds, left } = useGarden(useShallow(plantRoom));
+  return (
+    <p className={left ? "pl-brush-count" : "pl-brush-count full"}>
+      Plants {grown} / {MAX_PLANTS}{seeds > 0 && ` · ${seeds} ${seeds === 1 ? "seed" : "seeds"}`}{!left && (grown >= MAX_PLANTS ? " · Garden full" : " · Press Grow to go on")}
+    </p>
+  );
+}
+
 /** Haze: the panel with no tool in hand. */
 function InfoPanel() {
-  const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day) || p.sowDay > s.day).length);
   return (
     <div className="pl-float pl-tool-panel">
       <h2>Garden</h2>
       <p>Pick Care, Plant or Build, then a tool. Drag to look around.</p>
-      <p>Plants {count} / {MAX_PLANTS}</p>
+      <PlantCount />
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { CLASSES, CLASS_BY_ID, classify, type ClassId } from "../plant/taxonomy"
 import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { shapesOf, type ArchitectureMode, type PartName, type PartsSpec, type PlantSpec } from "../plant/spec";
 import { useShallow } from "zustand/react/shallow";
-import { isAlive, kindInfo, MAX_PLANTS, timelineEnd, useGarden, type BrushMode } from "./gardenStore";
+import { isAlive, kindInfo, plantRoom, timelineEnd, useGarden, type BrushMode } from "./gardenStore";
 
 function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
@@ -147,6 +147,7 @@ function BrushControls() {
   const brush = useGarden((s) => s.brush);
   const setBrush = useGarden((s) => s.setBrush);
   const count = useGarden((s) => s.plants.filter((p) => isAlive(s, p, s.day)).length);
+  const full = useGarden((s) => plantRoom(s).left === 0);
   return (
     <>
       <Choice label="Brush 画笔" value={brush.mode} options={MODES} onChange={(mode) => setBrush({ mode })} />
@@ -154,7 +155,7 @@ function BrushControls() {
       <Slider label="Seeds 每笔种子" value={brush.density} min={1} max={10} step={1} onChange={(density) => setBrush({ density })} />
       <p className="hint">
         Left drag on the ground to {brush.mode === "erase" ? "erase" : "sow"}, right drag to turn, wheel to zoom. 左键在地面上拖动播种/擦除，右键旋转，滚轮缩放。
-        Plants 植株 {count}{Number.isFinite(MAX_PLANTS) ? ` / ${MAX_PLANTS}` : ""}{count >= MAX_PLANTS ? " · Garden full" : ""}
+        Plants 植株 {count}{full ? " · Garden full" : ""}
       </p>
     </>
   );

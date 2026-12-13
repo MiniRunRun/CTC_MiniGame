@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-13 — Only grown plants count toward the limit (200)
+- "Plants 74 / 200" counts plants that grew up (`fate` "bloom"). Seeds waiting for Grow are shown beside it ("· 12 seeds"); seedlings that stayed small and withered plants take no place. `plantRoom` in gardenStore.ts; the owner's garden was 150 / 150 "full" with 76 of them stuck as seedlings.
+- Grown plants and waiting seeds together stop at 300 ("Press Grow to go on"), so one Grow can't overfill the garden.
+- Measured (1440×900 at 1.5×, own background tab, four frames per read-back, all 15 of the owner's flowers, no shape or look changed):
+
+| Garden | ms a frame | about |
+|---|---|---|
+| empty with grass | 6 – 7 | |
+| 150 seedlings | 16 | 60 fps |
+| 150 grown | 30 – 38 | 26 – 33 fps |
+| 200 grown | 40 | 25 fps |
+| 300 grown | 53 | 19 fps |
+
+- Where the time goes (150 grown): petals and leaves about half, half of that in the vertex shader; grass 4 ms; stems 5 ms (each stem is its own draw call, seedlings too); shadows about 0; half the resolution saves 12 ms. Earlier numbers (73 / 91 ms) had about 45 ms of the read-back itself in them.
+- Tried in the test page and not kept: no `discard` in the plant shaders (−5 ms, but the shaders must be compiled again when something withers: a stutter); cheaper normals (0 – 1.5 ms).
+- Checked: the count in all five cases, sowing stops at 200 grown and goes on with 200 seedlings. Not checked: foreground speed on the owner's screen.
+
 ## 2026-12-13 — Grow pressed in, bubbles without a rim
 - Haze: Grow (and the Gallery's Export) is pressed into the white frame: shade inside its top left edge, light at the lower right; deeper while held, shallow with paler type when nothing is left to grow.
 - Haze: the garden bar's bubbles have no thin line round them any more, only the soft glow; the picked dark one has no light rim (the white circle under it is smaller).

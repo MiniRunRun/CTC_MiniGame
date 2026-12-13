@@ -145,7 +145,7 @@ flowchart LR
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |
 | ← Construct | 回到我的花 | 左下 |
-| 植物数 | Plants 24 / 300，满了显示 Garden full。只在 Seeds 面板里 | 右下 |
+| 植物数 | Plants 24 / 200 · 12 seeds：只数长成的植物，种子另写，小苗和枯萎的不算；满了显示 Garden full，种子太多时显示 Press Grow to go on。只在 Seeds 面板里 | 右下 |
 
 **侧面板**
 
@@ -214,7 +214,7 @@ flowchart LR
 - [ ] Editor：离开前的保存询问
 - [ ] Editor：Classification 打开 / 收起、Undo 出现
 - [ ] Editor：手绘叶子、花瓣、花苞时的绘图板
-- [ ] Garden：空花园、满 300 株
+- [ ] Garden：空花园、满 200 株（长成的）
 - [ ] Garden：没选工具（没有面板）
 - [ ] Garden：抽屉打开 / 收起、正在混种
 - [ ] Garden：选中 0 株 / 1 株 / 多株
@@ -265,7 +265,7 @@ flowchart LR
 
 位置、分组、名字、外形都可以改。下面这些牵涉玩法，改之前先告诉我：
 - 时间只在 Grow 时走
-- 300 株上限
+- 200 株上限（只算长成的；加上待长的种子最多 300）
 - Grow 期间不能操作
 - 左键用工具、右键转视角
 - 选中部位时左右两边一起变

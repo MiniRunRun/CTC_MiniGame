@@ -338,7 +338,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
   time (× 1.6) and a shorter decay (× 0.35).
 - **Remains (2026-12-13):** a plant that withers in a Grow falls: its own leaves and stalk, dried and curled, stay on the
-  ground. They are not plants: they take no place in the 300, and plants can be sown over them. The **Clean**
+  ground. They are not plants: they take no place in the 200 (only grown plants count; seeds and seedlings don't), and plants can be sown over them. The **Clean**
   brush sweeps them up and never touches growing plants.
 - The garden doesn't grow while the player is away, or on its own.
 

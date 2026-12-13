@@ -16,10 +16,10 @@ Template:
 **Why:** the owner wants the letters written stroke by stroke; a font file only has outlines, no order or direction.
 **Alternatives considered:** thinning the letter shapes by program (no writing order, breaks at crossings); a wipe from left to right (not writing). A new title font needs its own points.
 
-## 2026-12-13 — Plant limit 300
-**Choice:** `MAX_PLANTS` 150 → 300.
-**Why:** the owner asked for more; plants farther away are drawn simpler and batched, so twice as many cost about a quarter more per frame.
-**Alternatives considered:** no limit (memory, saving and sharing grow without end).
+## 2026-12-13 — Plant limit: 200 grown plants; seeds and seedlings don't count
+**Choice:** `MAX_PLANTS` = 200 counts only plants that grew up. Seeds waiting for Grow are free up to 300 together with the grown ones. Replaces the limit of 300 that counted everything (same day).
+**Why:** the owner: what didn't grow must not use up the limit, or the player is stuck half way. Grown plants are what costs time: 200 run at about 25 fps, 300 at about 19 (table in PROGRESS.md).
+**Alternatives considered:** 300 grown (too slow); no limit; a limit by each flower's weight (fairer, but a number the player can't predict); simpler plants far away (rolled back before: zooming must not change plants); lower resolution in full gardens (blurred).
 
 ## 2026-12-13 — The flower editor keeps its sections' form, no frame
 **Choice:** the garden and Construct stand in one closed white frame; the editor keeps tab-on-body sections joined by curved necks.
