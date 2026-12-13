@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-13 — Nothing hangs in the air on any plant, and the build checks it
+- **Rules in one place (`src/plant/joints.ts`, new):** petal layers and sepals sit on joint discs round the flower's axis; a stem built as Pieces / Fused has a thin smooth core inside; pieces of one organ that don't meet are linked by thin rods, down to the organ's base; a piece that landed beside its part is put back on it; fused parts are never thinner than the melting grid.
+- **Safety net:** at the end of every layout, also of forms added later, an organ that touches no stem gets a stalk of its own (about 0.1 ms per plant and growth step, up to 0.4 ms for trees).
+- **Causes found on the way:** a spiral or bowed stem carried its top flower part of the way down, with a bare end above it (flower 5); tree leaves followed an approximation of the trunk; topiary cut a stem but kept its organs; a flat flower center built as Pieces was cut into up to 260 000 pieces (now at most 60 across).
+- **Check (`npm run check:attached`, part of `npm run build`, so a failure also stops publishing; adds about a minute):** all families, presets, starters and 45 random flowers, in Construct and in the garden, on several days, in motion, cut to shape, and as vines. More: `node scripts/attach-check.mjs 150 7` (how many random flowers, seed); `VERBOSE=1` names each plant. 300 random flowers from two other seeds pass. Turning off the links or the joint discs on purpose made it fail.
+- **Looks different on purpose:** flower 5's petal layers are on one axis, and flower 6's separate stem pieces now have a stem between them.
+- Looked at in the garden: flowers 5, 6, 3, 9 and 16 random ones grown; 40 plants growing take 7.5 ms a frame (median); no console errors.
+- **Limit:** the check covers parts listed in `PART_MESHES` and the settings it tries; a new drawn part must be added to that list to be checked.
+
 ## 2026-12-13 — Garden flowers no longer hang in the air: petals stuck mid-flight, stems squeezed flat
 - **Petals:** in Scatter death a flower's petals let go at its fade day, but the garden stops growth on its last picture, so they hung in the air for good (12 of 39 flowering plants in a test bed). In the garden (timing `hold`) petals now stay on the flower (growth.ts makeGrower). Builder and Construct play Scatter as before.
 - **Stem:** with Animation → Pattern the surface rises and falls by 0.6 % of the part's length. On a 1.95 m stem that is 1.2 cm, more than a branch's radius (0.8 cm), so branches were squeezed into flat twisted bands, their ends thinned to nothing and flowers looked cut off. The push is now at most a fifth of the stem's thinnest tube (naturalMotion.ts `thin`); the moving light stays.

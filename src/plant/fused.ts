@@ -186,8 +186,14 @@ function rigPetals(g: THREE.BufferGeometry, center: SdfPiece, petals: SdfPiece[]
 export function buildFusedFlower(petals: PetalSpec, b: BuildSpec, innerRadius: number, centerRadius: number): THREE.BufferGeometry {
   const L = petals.size;
   const k = b.blend * L * 0.35; // blend radius
+  // Stalks no thinner than a cell of the melting grid, or the grid misses them and the petals come off the center.
+  const span = 2 * (innerRadius + b.stalk + L) + k * 2 + (petals.stack ? Math.abs(petals.layerGap) * (petals.layers - 1) : 0);
+  const cell = span / Math.max(4, Math.round(b.detail) - 6);
+  const stalk = Math.max(b.stalkWidth, cell * 0.9);
   const pieces: SdfPiece[] = [ballPiece(new THREE.Vector3(), centerRadius, k)];
-  const r = new THREE.Vector3(L / 2, (L * b.thickness) / 2, (L * b.width) / 2);
+  // layers set apart: the axis they sit on
+  if (petals.stack && petals.layers > 1) pieces.push(stalkPiece(new THREE.Vector3(), new THREE.Vector3(0, petals.layerGap * (petals.layers - 1), 0), stalk, stalk, k));
+  const r = new THREE.Vector3(L / 2, (L * b.thickness) / 2, (L * b.width) / 2).clampScalar(cell * 0.75, Infinity);
   const local = new THREE.Vector3(L / 2, 0, 0); // ellipsoid center in petal space (petal grows along +X)
   const tips: THREE.Vector3[] = [];
   const own: SdfPiece[][] = []; // per petal: its ellipsoid and its stalk
@@ -199,7 +205,7 @@ export function buildFusedFlower(petals: PetalSpec, b: BuildSpec, innerRadius: n
     tips.push(c);
     const e = ellipsoidPiece(c, quat, r.clone().multiply(scl), k);
     // Stalk: from the center (at this layer's height) to the petal center.
-    const st = stalkPiece(new THREE.Vector3(0, p.height, 0), c, b.stalkWidth, b.stalkWidth * 0.6, k);
+    const st = stalkPiece(new THREE.Vector3(0, p.height, 0), c, stalk, Math.max(b.stalkWidth * 0.6, cell * 0.9), k);
     pieces.push(e, st);
     own.push([e, st]);
   }

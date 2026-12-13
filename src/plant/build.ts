@@ -19,7 +19,8 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { BuildSpec, Primitive } from "./spec";
-import { ellipsoidPiece, melt } from "./fused";
+import { ellipsoidPiece, melt, stalkPiece } from "./fused";
+import { linkPieces, settle, type Link } from "./joints";
 
 /** Which way the part's length runs: blades along +X, stems/buds/centers along +Y, fused flowers outward. */
 export type BuildAxis = "x" | "y" | "radial";
@@ -33,6 +34,9 @@ export interface BuildInput {
   /** Pieces only: one shared primitive drawn once per piece (InstancedBufferGeometry) instead of a merged copy per
    *  piece. Needs the material patch in scene/pieceInstances.ts. */
   instanced?: boolean;
+  /** An organ (leaf, petal, fruit, …): its pieces are linked to each other and to its base where they don't meet, so
+   *  none hangs in the air (plant/joints.ts). Not for the stem, which has a core instead. */
+  linked?: boolean;
 }
 
 /** Small deterministic random numbers, so the same settings always give the same pieces. */
@@ -53,6 +57,9 @@ interface Slot {
   c: THREE.Color; // sum of the part's colors there
   count: number;
   key: string; // grid cell "ix,iy,iz"
+  on: THREE.Vector3[]; // some of the sample points, evenly thinned (joints.ts settle)
+  every: number; // one of this many is kept
+  seen: number;
 }
 
 interface Piece {
@@ -98,7 +105,11 @@ function sampleSlots(source: THREE.BufferGeometry, cell: number, single: boolean
       else n.copy(e1).cross(e2);
       const key = single ? "0,0,0" : `${Math.floor(p.x / cell)},${Math.floor(p.y / cell)},${Math.floor(p.z / cell)}`;
       let s = slots.get(key);
-      if (!s) slots.set(key, (s = { p: new THREE.Vector3(), n: new THREE.Vector3(), c: new THREE.Color(0, 0, 0), count: 0, key }));
+      if (!s) slots.set(key, (s = { p: new THREE.Vector3(), n: new THREE.Vector3(), c: new THREE.Color(0, 0, 0), count: 0, key, on: [], every: 1, seen: 0 }));
+      if (s.seen++ % s.every === 0) {
+        s.on.push(p.clone());
+        if (s.on.length >= 32) { s.on = s.on.filter((_, q) => q % 2 === 0); s.every *= 2; }
+      }
       // Weight by area when there's one sample per triangle (single slot), so the center is the surface's center.
       const wgt = single ? area : 1;
       s.p.addScaledVector(p, wgt);
@@ -128,7 +139,11 @@ function surfaceQuaternion(normal: THREE.Vector3, center: THREE.Vector3, axis: B
 function placePieces(source: THREE.BufferGeometry, input: BuildInput, span: number): Piece[] {
   const { spec, axis } = input;
   const single = spec.count <= 1;
-  const cell = single ? span : span / spec.count;
+  // A flat part (a disc center 1 mm high and 10 cm wide) would be cut as fine as its height: 260 000 pieces. Never
+  // finer than 1/60 of its widest side (a part whose length is its widest side keeps its own count).
+  if (!source.boundingBox) source.computeBoundingBox();
+  const wide = Math.max(...source.boundingBox!.getSize(new THREE.Vector3()).toArray());
+  const cell = single ? span : Math.max(span / spec.count, wide / Math.max(60, spec.count));
   const slots = sampleSlots(source, cell, single, new THREE.Color(input.color));
   const rand = rng(777 + spec.count * 31);
   const tilt = spec.tilt * 0.7; // up to ~40° each way
@@ -152,6 +167,7 @@ function placePieces(source: THREE.BufferGeometry, input: BuildInput, span: numb
     const color = new THREE.Color(s.c.r / s.count, s.c.g / s.count, s.c.b / s.count);
     const start = rand() * 2;
     const dir = new THREE.Vector3(1, (rand() - 0.5) * 1.2, (rand() - 0.5) * 0.8).normalize();
+    settle({ center, quat, dims }, s.on, spec.mode === "pieces" && spec.primitive === "torus");
     return { center, quat, dims, color, start, dir };
   });
 }
@@ -221,16 +237,19 @@ function setCornerAttributes(g: THREE.BufferGeometry, col: Float32Array, al: Flo
   g.setAttribute("aPiece", new THREE.BufferAttribute(pc, 2));
 }
 
-function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THREE.Vector3) => number, lo: number, span: number): THREE.BufferGeometry {
+/** A link is a rod with three sides. */
+const LINK_VERTS = 6;
+
+function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THREE.Vector3) => number, lo: number, span: number, links: Link[]): THREE.BufferGeometry {
   const tPos = tpl.getAttribute("position"), tNrm = tpl.getAttribute("normal"), tIdx = tpl.index;
   const vPer = tPos.count, iPer = tIdx ? tIdx.count : vPer;
-  const total = pieces.length * vPer;
+  const solid = pieces.length * vPer, total = solid + links.length * LINK_VERTS;
   const outPos = new Float32Array(total * 3);
   const outNrm = new Float32Array(total * 3);
   const outCol = new Float32Array(total * 3);
   const outAl = new Float32Array(total);
   const outPc = new Float32Array(total * 2);
-  const outIdx = new Uint32Array(pieces.length * iPer);
+  const outIdx = new Uint32Array(pieces.length * iPer + links.length * 18);
   const local = new THREE.Vector3(), world = new THREE.Vector3(), n = new THREE.Vector3();
   const cr: Corner = { color: new THREE.Color(), along: 0, pieceStart: 0, across: 0 };
   const m = new THREE.Matrix4(), nm = new THREE.Matrix3();
@@ -251,6 +270,32 @@ function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THRE
       outPc[v * 2 + 1] = cr.across;
     }
     for (let k = 0; k < iPer; k++) outIdx[pi * iPer + k] = (tIdx ? tIdx.getX(k) : k) + pi * vPer;
+  });
+  // links: three-sided rods, colored like the piece they reach
+  const ends = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
+  links.forEach((l, li) => {
+    ends.subVectors(l.b, l.a).normalize();
+    side.set(0, 1, 0).cross(ends);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0).cross(ends);
+    side.normalize();
+    up.crossVectors(ends, side);
+    let near = pieces[0], d = Infinity;
+    for (const p of pieces) { const q = p.center.distanceToSquared(l.b); if (q < d) { d = q; near = p; } }
+    const v0 = solid + li * LINK_VERTS;
+    for (let k = 0; k < LINK_VERTS; k++) {
+      const a = ((k % 3) / 3) * Math.PI * 2, v = v0 + k;
+      n.copy(side).multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a));
+      n.toArray(outNrm, v * 3);
+      world.copy(k < 3 ? l.a : l.b).addScaledVector(n, l.r);
+      world.toArray(outPos, v * 3);
+      near.color.toArray(outCol, v * 3);
+      outAl[v] = THREE.MathUtils.clamp((along(world) - lo) / span, 0, 1);
+      outPc[v * 2] = near.start;
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = v0 + k, b = v0 + ((k + 1) % 3);
+      outIdx.set([a, b, a + 3, b, b + 3, a + 3], pieces.length * iPer + li * 18 + k * 6);
+    }
   });
   const out = new THREE.BufferGeometry();
   out.setAttribute("position", new THREE.BufferAttribute(outPos, 3));
@@ -313,10 +358,31 @@ function writePiecesInstanced(pieces: Piece[], tpl: THREE.BufferGeometry, axis: 
 // ---------------------------------------------------------------------------------------------------------------
 // Step 4b: fused — the pieces as ellipsoids, melted
 
-function fusePieces(pieces: Piece[], spec: BuildSpec, along: (p: THREE.Vector3) => number, lo: number, span: number): THREE.BufferGeometry {
+/** The size of a melting grid cell for these pieces (fused.ts melt), a little on the large side. */
+function meltCell(pieces: Piece[], links: Link[], k: number, detail: number): number {
+  const box = new THREE.Box3(), c = new THREE.Vector3();
+  for (const p of pieces) {
+    const r = Math.max(p.dims.x, p.dims.y, p.dims.z) / 2 + k;
+    box.expandByPoint(c.copy(p.center).addScalar(r)).expandByPoint(c.copy(p.center).addScalar(-r));
+  }
+  for (const l of links) box.expandByPoint(l.a).expandByPoint(l.b);
+  box.getSize(c);
+  return (Math.max(c.x, c.y, c.z) / Math.max(4, Math.round(detail) - 6));
+}
+
+function fusePieces(pieces: Piece[], spec: BuildSpec, along: (p: THREE.Vector3) => number, lo: number, span: number, linked: boolean): THREE.BufferGeometry {
   const avg = pieces.reduce((m, p) => m + (p.dims.x + p.dims.y + p.dims.z) / 3, 0) / Math.max(1, pieces.length);
   const k = spec.blend * avg * 0.8;
-  const g = melt(pieces.map((p) => ellipsoidPiece(p.center, p.quat, p.dims.clone().multiplyScalar(0.5), k)), k, spec.detail);
+  const halves = pieces.map((p) => p.dims.clone().multiplyScalar(0.5));
+  const links = linked ? linkPieces(pieces, span, false, 0) : [];
+  // Anything thinner than a cell of the melting grid slips between its points and breaks into islands: keep every
+  // piece and link wide enough to be seen by it.
+  const cell = linked ? meltCell(pieces, links, k, spec.detail) : 0;
+  if (linked) for (const h of halves) h.clampScalar(cell * 0.75, Infinity);
+  const g = melt([
+    ...pieces.map((p, i) => ellipsoidPiece(p.center, p.quat, halves[i], k)),
+    ...links.map((l) => stalkPiece(l.a, l.b, Math.max(l.r, cell * 0.9), Math.max(l.r, cell * 0.9), k)),
+  ], k, spec.detail);
   // Each surface point blends the color of nearby pieces (closer = stronger), so colors melt at the joins;
   // it belongs to the closest piece for the "piece" ramp.
   const P = g.getAttribute("position");
@@ -442,7 +508,7 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
   const along = alongFn(input.axis);
   const { lo, span } = alongRange(source, along);
   const pieces = placePieces(source, input, span);
-  if (input.spec.mode === "fused") return fusePieces(pieces, input.spec, along, lo, span);
+  if (input.spec.mode === "fused") return fusePieces(pieces, input.spec, along, lo, span, !!input.linked);
   // Garden triangle budget (owner, 2026-12-09, docs/INSTANCING_RESEARCH.md E): a round fruit built from count 14
   // spheres is ~1 000 spheres of ~670 triangles, 708 000 triangles a plant, most of the garden's GPU time. Past the
   // budget, step down to primitives with fewer segments; each piece is small, so they look the same in the garden.
@@ -466,5 +532,6 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
     pieces.push(...kept);
   }
   if (input.instanced) return writePiecesInstanced(pieces, tpl, input.axis, lo, span);
-  return writePieces(pieces, tpl, along, lo, span);
+  const links = input.linked ? linkPieces(pieces, span, input.spec.primitive === "torus") : [];
+  return writePieces(pieces, tpl, along, lo, span, links);
 }

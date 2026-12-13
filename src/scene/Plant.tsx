@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { applyCopyState, writeCopyState } from "./copyState";
 import { usePlant } from "../state/store";
 import { clipLayout, disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
+import { CORE, coreTubes, thinnestStem } from "../plant/joints";
 import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
@@ -308,6 +309,15 @@ function liveKey(geos: { geometry: THREE.BufferGeometry }[]) {
   return `live:${geos.length}:${geos.map((g) => `${g.geometry.hasAttribute("color")}${!!g.geometry.userData.pieceInstanced}`).join()}`;
 }
 
+/** A part's settings with Build = Smooth, for meshes that are always drawn smooth (cached). */
+const smoothParts = new WeakMap<object, object>();
+function smoothPart<T extends PlantSpec["parts"][keyof PlantSpec["parts"]]>(ps: T): T {
+  if (ps.build.mode === "smooth") return ps;
+  let out = smoothParts.get(ps) as T | undefined;
+  if (!out) smoothParts.set(ps, (out = { ...ps, build: { ...ps.build, mode: "smooth" } }));
+  return out;
+}
+
 /** One registry entry: source geometry → build → materials → instances. */
 function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId }: {
   def: PartMeshDef;
@@ -319,7 +329,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   leafPose: LeafPose;
   classId: ClassId;
 }) {
-  const ps = spec.parts[def.part];
+  const ps = def.smooth ? smoothPart(spec.parts[def.part]) : spec.parts[def.part];
   // Cubes used to need finer faces when each piece shows its own gradient (Color by Piece); that gradient is now
   // worked out per pixel (partColor.ts), so plain cubes are enough.
   const fine = false;
@@ -336,12 +346,12 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const shareable = !inputs.some((x) => x === layout || (x !== null && x === layout.rootGeometry));
   const build = (L: PlantLayout = layout) => {
     const src = def.source(spec, L);
-    const live = !!src.borrowed;
+    const live = !!src.borrowed || !!src.live;
     return src.pieces.map(({ geometry, color }) => {
       if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed, live };
       // A growing stem / roots are melted again every frame: keep that quick with a coarser grid.
       const build = live && L.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
-      const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine, instanced });
+      const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine, instanced, linked: !!def.place(spec).list });
       if (!src.borrowed) geometry.dispose();
       return { geometry: ensureAlong(out, def.axis), color, own: true, live };
     });
@@ -360,7 +370,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     };
   }, [shared, def.id]);
   // Stem drawn in the shader (garden, Smooth stems; scene/stemRings.ts): a shared template, the rings in a texture.
-  const ringStem = useContext(FastContext) !== null && def.id === "stem" && ps.build.mode === "smooth";
+  const ringStem = useContext(FastContext) !== null && (def.id === "stem" || def.id === "stemCore") && ps.build.mode === "smooth";
+  const tubesOf = (L: PlantLayout) => (def.id === "stemCore" ? coreTubes(L.stemTubes) : L.stemTubes);
   const ringKey = ringStem ? tubesKey(layout.stemTubes) : "";
   const tpl = useMemo(() => (ringStem ? templateFor(layout.stemTubes) : null), [ringStem, ringKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -370,7 +381,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   }, [tpl]);
   const rings = useMemo(() => (ringStem ? makeStemRings() : null), [ringStem]);
   useEffect(() => () => { if (rings) disposeStemRings(rings); }, [rings]);
-  useLayoutEffect(() => { if (rings) writeStemRings(rings, layout.stemTubes); }, [rings, layout]);
+  useLayoutEffect(() => { if (rings) writeStemRings(rings, tubesOf(layout)); }, [rings, layout]);
   const stemColor = spec.parts.stem.shape.color;
   const ringGeos = useMemo(() => (tpl ? [{ geometry: tpl.geometry, color: stemColor, own: false, live: true }] : null), [tpl, stemColor]);
   const geos = useMemo(
@@ -401,8 +412,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const fade = useContext(FadeContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
   const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
-  // The stem's thinnest tubes (plant/layout.ts): a tree's twig tips, otherwise branch ends and flower stalks.
-  const thin = def.id === "stem" ? spec.parts.stem.shape.thickness * (spec.architecture.mode === "tree" ? 0.03 : 0.2) : undefined;
+  // so a moving surface never squeezes the stem flat (naturalMotion.ts)
+  const thin = def.id === "stem" || def.id === "stemCore" ? thinnestStem(shapesOf(spec)) * (def.id === "stemCore" ? CORE : 1) : undefined;
   const buildMats = (pieces: { geometry: THREE.BufferGeometry; color: string }[]) =>
       pieces.map(({ geometry, color }) => {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
@@ -516,7 +527,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
       if (rings) {
         // stem in the shader: only the rings change, unless the tube sizes did (a new flower's pedicel, …)
         if (tubesKey(L.stemTubes) !== ringKey) return false;
-        writeStemRings(rings, L.stemTubes);
+        writeStemRings(rings, tubesOf(L));
       } else if (live) {
         const next = build(L);
         if (next.length !== cur.length || liveKey(next) !== liveKey(cur) || meshes.current.length < next.length) {
@@ -680,7 +691,7 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
       const wind = blowing ? { amount: windSpec, dir: THREE.MathUtils.degToRad(windDirSpec) } : { amount: 0, dir: 0 };
       return assemble(shapesOf(spec), layout, wind, { fusedFlower, habit, bud: budOpts, styled: byOrgan ? (seed, born) => styleRef.current?.styled(seed, born) ?? 1 : undefined });
     },
-    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, windSpec, windDirSpec, fusedFlower, habit, budOpts, byOrgan], // eslint-disable-line react-hooks/exhaustive-deps
+    [p.petals.shape, p.center.shape.size, p.sepals.shape.count, p.stem.shape.thickness, windSpec, windDirSpec, fusedFlower, habit, budOpts, byOrgan], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const day = driver ? driver.day : gr.day;
   const st = useRef<{ layoutOn?: typeof layoutOn; assembleOn?: typeof assembleOn; day?: number; layout?: PlantLayout; assembly?: Assembly; laidFor?: PlantLayout; stale: PlantLayout[] }>({ stale: [] });
@@ -752,7 +763,7 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
     // two passes: the styled copies in the designed parts, the plain ones in the plain look; stem and roots in one
     const [yes, no] = assembly.styled ? splitAssembly(assembly) : [assembly, null];
     const pass = (sp: PlantSpec, a: Assembly | null, styled: boolean) =>
-      PART_MESHES.filter((def) => (def.place(sp).list ? a !== null : organStyle.stem === styled)).map((def) => (
+      PART_MESHES.filter((def) => (def.on?.(sp) ?? true) && (def.place(sp).list ? a !== null : organStyle.stem === styled)).map((def) => (
         <PartMesh key={(styled ? "s-" : "p-") + def.id} def={def} spec={sp} layout={layout} assembly={a ?? assembly} plant={plant} habit={habit} leafPose={leafPose} classId={classId} />
       ));
     return (
@@ -767,7 +778,7 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
   return (
     <FastContext.Provider value={driver ? fast : null}>
       <group>
-        {PART_MESHES.map((def) => (
+        {PART_MESHES.filter((def) => def.on?.(whole) ?? true).map((def) => (
           <PartMesh key={def.id} def={def} spec={whole} layout={layout} assembly={assembly} plant={plant} habit={habit} leafPose={leafPose} classId={classId} />
         ))}
       </group>

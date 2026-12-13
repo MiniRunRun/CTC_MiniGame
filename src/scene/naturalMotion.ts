@@ -8,6 +8,7 @@
 // All of it reads the pattern clock (shaderPatch.ts patternTime): 0 = the still picture, exactly as before.
 import type * as THREE from "three";
 import { ALONG, NOISE, HASH } from "./glsl";
+import { ripplePush } from "../plant/joints";
 import { patchShader, patternTime } from "./shaderPatch";
 
 const VERT_HEAD = /* glsl */ `
@@ -90,13 +91,12 @@ if (uNmTime > 0.0) {
 `;
 
 /** Adds the Natural motion to a Natural material. `ramp` = the part's Color is a ramp (applyPartColor ran). `thin` = the
- *  part's thinnest radius, for tubes (stem): the push stays well inside it. Sized by the length alone it was wider than
- *  a tall plant's branches and squeezed them into flat, twisted bands. */
+ *  part's thinnest radius, for tubes (stem): the push stays well inside it (plant/joints.ts ripplePush). */
 export function applyNaturalMotion(material: THREE.Material, size: number, ramp: boolean, thin = Infinity) {
   const u = {
     uNmTime: patternTime(material),
     uNmSize: { value: Math.max(size, 0.01) },
-    uNmPush: { value: Math.min(Math.max(size, 0.01) * 0.006, thin * 0.2) },
+    uNmPush: { value: ripplePush(size, thin) },
     uNmRamp: { value: ramp ? 1 : 0 },
   };
   patchShader(material, "natural-motion", (shader) => {

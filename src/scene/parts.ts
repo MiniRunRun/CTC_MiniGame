@@ -30,6 +30,8 @@ import { buildBudGeometry } from "../plant/bud";
 import { buildFusedFlower } from "../plant/fused";
 import { buildFruitGeometry, buildHuskGeometry } from "../plant/fruit";
 import { cotyledonSize, seedSize } from "../plant/growth";
+import { coreTubes, receptacleRadius } from "../plant/joints";
+import { tubesGeometry } from "../plant/layout";
 
 /** A smooth geometry and the Form color it is built with (center types make several, one per color). */
 export interface SourcePiece {
@@ -43,6 +45,8 @@ export interface MeshSource {
   built?: boolean;
   /** The geometry belongs to someone else (the layout's stem tubes): never dispose it. */
   borrowed?: boolean;
+  /** Made from the layout's stem for this one mesh: changes every growing frame, and is the mesh's to dispose. */
+  live?: boolean;
 }
 
 /** Where the copies go and how the mesh moves, which can depend on the settings. */
@@ -73,6 +77,10 @@ export interface PartMeshDef {
   /** Settings the smooth geometry depends on (memo inputs; build and color driver are added by Plant.tsx). */
   inputs: (spec: PlantSpec, layout: PlantLayout) => unknown[];
   source: (spec: PlantSpec, layout: PlantLayout) => MeshSource;
+  /** Always drawn smooth, whatever the part's Build: what holds the rest together (plant/joints.ts). */
+  smooth?: boolean;
+  /** Only drawn when this says so (default always). */
+  on?: (spec: PlantSpec) => boolean;
   place: (spec: PlantSpec) => MeshPlacement;
 }
 
@@ -82,13 +90,7 @@ export function flowerFused(spec: PlantSpec): boolean {
   return b.mode === "fused" && b.flower;
 }
 
-/** Receptacle 花托 under each flower: as thick as the stem, but never much bigger than the flower (a thick tree
- *  trunk must not put huge knobs under tiny flowers). */
-function receptacleRadius(s: PlantSpec): number {
-  const p = s.parts.petals.shape;
-  const flower = (p.count > 0 ? p.size * 0.35 : s.parts.center.shape.size * 0.6) + 0.003;
-  return Math.min(s.parts.stem.shape.thickness * 0.9, flower);
-}
+const recOf = (s: PlantSpec) => receptacleRadius(shapesOf(s));
 
 export const PART_MESHES: PartMeshDef[] = [
   {
@@ -103,6 +105,34 @@ export const PART_MESHES: PartMeshDef[] = [
     place: (s) => ({ list: null, kind: "stem", size: s.parts.stem.shape.length }),
   },
   {
+    // the core inside a stem built as Pieces / Fused, so its organs always meet a stem (plant/joints.ts)
+    id: "stemCore",
+    part: "stem",
+    axis: "y",
+    roughness: 0.7,
+    halo: false,
+    follow: false,
+    smooth: true,
+    on: (s) => s.parts.stem.build.mode !== "smooth",
+    inputs: (s, layout) => [layout, s.parts.stem.shape.color],
+    source: (s, layout) => ({ pieces: [{ geometry: tubesGeometry(coreTubes(layout.stemTubes)), color: s.parts.stem.shape.color }], live: true }),
+    place: (s) => ({ list: null, kind: "stem", size: s.parts.stem.shape.length }),
+  },
+  {
+    // discs and axis that carry petals the receptacle doesn't reach (plant/joints.ts flowerJoints)
+    id: "joint",
+    part: "stem",
+    axis: "y",
+    roughness: 0.7,
+    halo: false,
+    follow: true,
+    onStem: true,
+    smooth: true,
+    inputs: (s) => [recOf(s), s.parts.stem.shape.color],
+    source: (s) => ({ pieces: [{ geometry: new THREE.SphereGeometry(recOf(s), 12, 6), color: s.parts.stem.shape.color }] }),
+    place: (s) => ({ list: "joints", kind: "blob", size: recOf(s) }),
+  },
+  {
     id: "receptacle",
     part: "stem",
     axis: "y",
@@ -110,11 +140,11 @@ export const PART_MESHES: PartMeshDef[] = [
     halo: true,
     follow: true,
     onStem: true,
-    inputs: (s) => [receptacleRadius(s), s.parts.stem.shape.color],
+    inputs: (s) => [recOf(s), s.parts.stem.shape.color],
     source: (s) => ({
-      pieces: [{ geometry: new THREE.SphereGeometry(receptacleRadius(s), 16, 10), color: s.parts.stem.shape.color }],
+      pieces: [{ geometry: new THREE.SphereGeometry(recOf(s), 16, 10), color: s.parts.stem.shape.color }],
     }),
-    place: (s) => ({ list: "receptacles", kind: "blob", size: receptacleRadius(s) }),
+    place: (s) => ({ list: "receptacles", kind: "blob", size: recOf(s) }),
   },
   {
     id: "leaf",

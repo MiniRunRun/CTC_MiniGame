@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Attachment is a rule with a check, not a fix per flower
+**Choice:** The rules that hold a plant together live in `src/plant/joints.ts`; the layout ends with a safety net (an organ off every stem gets a stalk); `npm run build` runs an attachment check on all families, presets and random flowers and fails when anything hangs in the air.
+**Why:** The owner wants this never to happen again on any plant, also on forms that come later. It had many separate causes, so fixing the flower that showed it would leave the rest.
+**Alternatives considered:** Fixing flowers one by one (the next form brings it back); forbidding the settings that cause it, e.g. Pieces on stems or a wide Layer gap (loses looks the owner uses); only the safety net (it can't see inside an organ: loose pieces, petals off their center).
+
 ## 2026-12-13 — The garden draws small plants larger; standing close is not crowding
 **Choice:** gardenSize(spec) scales a plant where the garden draws it (up to 3 ×; big foliage 1.25 ×). Spacing, shade, roots and crowding keep the design's metres. Crowding starts at 0.9 × the spacing instead of 1.5.
 **Why:** The owner found garden plants too small and too far apart. With the old crowding, planting closer gave fewer and smaller flowers: in a test stroke sunflowers went from 21 of 27 in flower to 12 of 60.

@@ -7,12 +7,15 @@ import type { PlantLayout, Placement } from "./layout";
 import { petalPlacements } from "./petal";
 import { ring, type RingPlacement } from "./blade";
 import { hash01 } from "./growth";
+import { flowerJoints, petalInner } from "./joints";
 import { DEFAULT_HABIT, type FlowerHabit } from "./habit";
 
 export interface Assembly {
   petals: THREE.Matrix4[];
   sepals: THREE.Matrix4[]; // under flowers and hugging buds
   receptacles: THREE.Matrix4[];
+  /** What carries petals the receptacle doesn't reach: a disc per layer and the axis between them (joints.ts). */
+  joints: THREE.Matrix4[];
   heads: THREE.Matrix4[]; // one per flower; used for every flower-center part
   buds: THREE.Matrix4[];
   leaves: THREE.Matrix4[];
@@ -58,7 +61,7 @@ export interface PetalWind {
   dir: number; // radians, plant space: (cos, 0, sin)
 }
 
-export type AnchoredList = "petals" | "sepals" | "receptacles" | "heads" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds";
+export type AnchoredList = "petals" | "sepals" | "receptacles" | "joints" | "heads" | "buds" | "leaves" | "fruits" | "cotyledons" | "seeds";
 
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -158,7 +161,7 @@ const copySeed = (seed: number, k: number) => 1 + Math.floor(hash01(seed, k) * 9
 export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: PetalWind = { amount: 0.3, dir: 0.7 }, opts: AssembleOptions = {}): Assembly {
   const fusedFlower = !!opts.fusedFlower;
   const habit = opts.habit ?? DEFAULT_HABIT;
-  const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
+  const lists = (): Record<AnchoredList, never[]> => ({ petals: [], sepals: [], receptacles: [], joints: [], heads: [], buds: [], leaves: [], fruits: [], cotyledons: [], seeds: [] });
   const anchors: Assembly["anchors"] = lists();
   const wither: Assembly["wither"] = lists();
   const unfold: Assembly["unfold"] = lists();
@@ -188,7 +191,12 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const flyFar = Math.max(spec.stem.length * 0.9, spec.petals.size * 10);
   const windDir = new THREE.Vector3(Math.cos(petalWind.dir), 0, Math.sin(petalWind.dir));
   const windAmt = THREE.MathUtils.clamp(petalWind.amount, 0, 1);
-  const inner = spec.center.size * 0.35;
+  const inner = petalInner(spec);
+  // Sepals sit just outside/below the petals, opening a bit further than the outer petal ring.
+  const sepalRing = (spread: number) => ring(spec.sepals.count, spread, inner * 0.7, { offset: 0.5, height: -0.002 });
+  const joints = flowerJoints(spec, spec.petals.count + spec.sepals.count > 0
+    ? [...petalPlacements(spec.petals, inner, 1), ...sepalRing(90)]
+    : [{ radius: inner, height: 0 }]); // a bare flower center
   const receptacle = new THREE.Matrix4().makeScale(1, 0.7, 1);
 
   // Flowers at the same openness share the same ring layout; cache it.
@@ -196,11 +204,10 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
   const ringsFor = (openness: number) => {
     let r = cache.get(openness);
     if (!r) {
-      // Sepals sit just outside/below the petals, opening a bit further than the outer petal ring.
       const sepalSpread = Math.min(150, 10 + (spec.petals.spread - 10) * openness + 25);
       r = {
         petals: petalPlacements(spec.petals, inner, openness).map(ringMatrix),
-        sepals: ring(spec.sepals.count, sepalSpread, inner * 0.7, { offset: 0.5, height: -0.002 }).map(ringMatrix),
+        sepals: sepalRing(sepalSpread).map(ringMatrix),
       };
       cache.set(openness, r);
     }
@@ -234,6 +241,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     const careStep = f.vigor !== undefined ? Math.max(1, Math.min(9, Math.round(f.vigor / 0.2))) : 0;
     add("heads", m, f.position, w, 1, c, Math.min(1, f.openness) * 0.999 + 2 * careStep, copySeed(f.seed ?? fi * 7919 + 13, 90));
     add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
+    for (const j of joints) add("joints", m.clone().multiply(j), f.position, w, 1, c);
     if (layout.growing) {
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,
       // and wilts on its own day — spreading outward and shrinking as it drops — so a flower never moves in unison.

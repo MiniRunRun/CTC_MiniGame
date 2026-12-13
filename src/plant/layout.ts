@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { packTint } from "../scene/tint";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { joinedTubes, offTubes, supportOrgans } from "./joints";
 import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
 import { nodeSpacing, stemProfile, stemWalk, upperNodes, type StemNode } from "./stemAxis";
@@ -75,11 +76,12 @@ class CurvePart extends THREE.Curve<THREE.Vector3> {
 /**
  * Topiary 造型修剪 (2026-12-12, garden/topiary.ts): the layout cut to a shape. `keep(point, stem)` says whether a point
  * (plant space) stays. Each stem piece is cut where it first leaves the shape (dropped if it starts outside); leaves,
- * flowers, buds and fruits outside it go. Only space changes: every kept organ is as it was.
+ * flowers, buds and fruits outside it go, and so does whatever stood on a piece that was cut away (a branch whose
+ * foot is gone, a flower whose stalk is gone), or it would hang in the air. Only space changes: every kept organ is as it was.
  */
 export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolean) => boolean, leafLength = 0): PlantLayout {
   const N = 24, p = new THREE.Vector3();
-  const tubes: StemTube[] = [];
+  const cut: StemTube[] = [];
   for (const t of l.stemTubes) {
     let last = -1;
     for (let i = 0; i <= N; i++) {
@@ -87,13 +89,16 @@ export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolea
       if (!keep(p, true)) break;
       last = i;
     }
-    if (last <= 0) continue;
-    if (last === N) { tubes.push(t); continue; }
+    if (last <= 0) { if (t === l.stemTubes[0]) break; continue; } // no main stem left: nothing to stand on
+    if (last === N) { cut.push(t); continue; }
     const end = last / N;
     const rad = t.radius;
-    tubes.push({ ...t, radius: rad && ((u: number) => rad(u * end)), curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
+    cut.push({ ...t, radius: rad && ((u: number) => rad(u * end)), curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
   }
-  const inside = (x: Placement) => keep(x.position, false);
+  const near = 0.0005;
+  const tubes = joinedTubes(cut, near);
+  const whole = tubes.length === l.stemTubes.length && tubes.every((t, i) => t === l.stemTubes[i]); // nothing was cut off
+  const inside = (x: Placement) => keep(x.position, false) && (whole || offTubes(x.position, tubes) <= near);
   // a leaf stays only if its middle is inside too (a blade runs along its own +x, blade.ts), so outlines come out
   // cleaner (its tip would strip big-leaved plants bare)
   const tip = new THREE.Vector3();
@@ -103,6 +108,15 @@ export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolea
     { flowers: l.flowers.filter(inside), buds: l.buds.filter(inside), leaves: l.leaves.filter(leafIn), fruits: l.fruits.filter(inside), cotyledons: l.cotyledons, seeds: l.seeds },
     l.rootGeometry, l.stemWither, l.dissolve, l.growing,
   );
+}
+
+/** Stem tubes as one mesh. */
+export function tubesGeometry(tubes: StemTube[]): THREE.BufferGeometry {
+  const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch, t.radius));
+  // no tubes (a vine whose shape was taken away): an empty stem, not a crash (2026-12-10)
+  const out = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
+  geos.forEach((t) => t.dispose());
+  return out;
 }
 
 /** A layout from its tubes and placements; the stem is built only when read (and freed by disposeLayout). */
@@ -118,10 +132,7 @@ export function makeLayout(
   const layout: PlantLayout = {
     get stemGeometry() {
       if (!built.stem) {
-        const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch, t.radius));
-        // no tubes (a vine whose shape was taken away): an empty stem, not a crash (2026-12-10)
-        built.stem = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
-        geos.forEach((t) => t.dispose());
+        built.stem = tubesGeometry(tubes);
       }
       return built.stem;
     },
@@ -208,7 +219,9 @@ function grownStem(stem: StemSpec, g: Grower, nodes: number[], seed: number): { 
   }
   const toArc = (f: number) => {
     const h = g.stemLength > 1e-6 ? g.stemAt(f) / g.stemLength : 1;
-    return Math.min(1, (under + above * h) / Math.max(total, 1e-6));
+    // `total` is the curve's real length: a spiral or bowed stem is longer than its height. With the height here its
+    // flower sat part of the way down (a spiral's by a quarter) and a bare end stuck out above it.
+    return Math.min(1, (under + Math.max(0, total - under) * h) / Math.max(total, 1e-6));
   };
   return { curve: new THREE.CatmullRomCurve3(out), toArc };
 }
@@ -336,6 +349,12 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const leaves: Placement[] = [];
   const fruits: Placement[] = [];
 
+  /** A stretch of the main stem itself (a curve drawn through a few of its points leaves a bent stem by centimeters,
+   *  and the leaves on it stood beside the trunk). */
+  const stretch = (a: number, b: number): Path => ({
+    getPointAt: (u: number, o?: THREE.Vector3) => main.getPointAt(a + (b - a) * u, o),
+    getTangentAt: (u: number, o?: THREE.Vector3) => main.getTangentAt(a + (b - a) * u, o),
+  });
   const pedicelRadius = stem.thickness * 0.3;
   /** Tree limbs (branches and twigs, tree mode only): leaves and fruits are spread over them. */
   const limbs: Path[] = [];
@@ -448,11 +467,11 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
         twigTips.push({ p: twig.getPointAt(1), d: twig.getTangentAt(1).normalize() });
       }
     }
-    limbs.push(new THREE.CatmullRomCurve3([0.75, 0.85, 0.92, 1].map((t) => main.getPointAt(t)))); // trunk top
+    limbs.push(stretch(0.75, 1)); // trunk top
     limbClock.push({ born: g ? g.bornAt(0.75) : 0, span: g ? g.bornAt(1) - g.bornAt(0.75) : 0 });
     if (g) {
       // A sapling carries leaves up its young trunk and sheds them once the limbs take over (self-pruning).
-      limbs.push(new THREE.CatmullRomCurve3([0.12, 0.35, 0.55, 0.75].map((t) => main.getPointAt(t))));
+      limbs.push(stretch(0.12, 0.75));
       limbClock.push({ born: g.bornAt(0.12), span: g.bornAt(0.75) - g.bornAt(0.12), shed: g.branch(0.6) });
     }
     const heads = [{ p: tip, d: tipDir }, ...twigTips];
@@ -635,6 +654,7 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   if (look && (look.tint || look.hue)) for (const list of [flowers, buds, leaves, fruits]) for (const pl of list) pl.tint = packTint((pl.tint ?? 0) + (look.tint ?? 0), look.hue ?? 0);
   const W = look?.wilt ?? 0;
     if (W > 0) for (const list of [flowers, buds, leaves, fruits]) for (const pl of list) pl.wither = Math.max(pl.wither ?? 0, W * 0.75);
+    for (const t of supportOrgans(tubes, [...flowers, ...buds, ...leaves, ...fruits], pedicelRadius)) tubes.push(t);
     return makeLayout(tubes, { flowers, buds, leaves, fruits, cotyledons, seeds }, rootGeometry, Math.max(g ? g.wither : 0, W * 0.5), g?.dissolve ?? 0, !!g);
   };
 
