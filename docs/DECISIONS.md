@@ -11,6 +11,21 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Slider values are uniforms; old materials are freed late
+**Choice:** No number may be written into shader text or its cache key, only on / off switches. In the editor (`PartInfo.tune`) all slider effects are compiled in from the start. Geometry and materials that were replaced are freed about a second later.
+**Why:** three.js deletes a program with its last material, and a new number in the text is a new program: each slider step compiled up to 44 programs and took seconds.
+**Alternatives considered:** Updating only when the slider is let go (the owner wants to see the change live); everything compiled in for garden plants too (slower drawing of many plants for nothing).
+
+## 2026-12-13 — Adjust and Try removed from the editor
+**Choice:** The tile shows the family and how the plant takes its place in words; its response is still saved with the flower. No sliders.
+**Why:** Owner: they do next to nothing visible.
+**Alternatives considered:** Stronger effects in Try (the garden itself already shows them).
+
+## 2026-12-13 — Trial fonts stay out of the repository
+**Choice:** The title's fonts are loaded from `public/fonts/`, ignored by git.
+**Why:** They are test fonts; pushing them would publish them. The chosen one needs a web license before the game is published.
+**Alternatives considered:** Committing them (not allowed for trial fonts, as far as their name tells; the folder has no license text).
+
 ## 2026-12-13 — Haze is an appearance on top of Gloss; Glass removed; no bounce
 **Choice:** Haze wears Gloss's classes, so layout and bubbles exist once; `haze.css` only changes surfaces and type. Everything is flat and solid with sharp edges, and type that is not picked is paler instead of blurred (this replaces the blurred type decided earlier the same day). The Glass look is gone. Nothing in the UI overshoots or squashes (`motion.ts` `NO_BOUNCE`).
 **Why:** Owner's requests, after comparing: Haze should move and sit exactly like Gloss.

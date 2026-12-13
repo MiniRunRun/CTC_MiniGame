@@ -6,14 +6,14 @@
 //   oval, right           Plant   Seeds · Grass · Vines, as three round bubbles
 //   lower screen, left    Care    Sun · Water · Feed · Wind · Thin
 //   fin, top right        Clean   tidying up: the Clean tool itself, then Topiary · Select · Clear all
-//   orb, bottom left      the plant in hand; opens Your plants
+//   orb, bottom left      the plant in hand; opens Your plants: a row of bubbles under the console that scrolls
 // The outlines (consoleShape.ts) are drawn at 370 × 400 and the body is cut to them with clip-path; the screens and the
 // oval are lighter pieces on it.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useGarden } from "../garden/gardenStore";
 import { usePlay } from "./playStore";
 import { BODY, FIN, LINE, OVAL, SCREEN } from "./consoleShape";
-import { Spread } from "./Spread";
+import { Chain, Spread } from "./Spread";
 import { plantKey, usePlantThumbs } from "./Thumbs";
 
 export interface ConsoleTool { id: string; label: string; hint: string; disabled?: string }
@@ -21,13 +21,21 @@ export type ConsolePlace = "build" | "plant" | "care" | "clean";
 /** Where a group stands on the console, and its name there. `first`: the name is a tool itself. */
 export interface ConsoleGroup { place: ConsolePlace; title: string; first?: string; tools: ConsoleTool[]; extra?: React.ReactNode }
 
-export function Console({ groups, open, onOpen, tool, onTool, plantsOpen, onPlants }: {
-  groups: ConsoleGroup[]; open: ConsolePlace | null; onOpen: (g: ConsoleGroup | null) => void; tool: string | null; onTool: (id: string) => void; plantsOpen: boolean; onPlants: () => void;
+export function Console({ groups, open, onOpen, tool, onTool, plantsOpen, onPlants, onPick }: {
+  groups: ConsoleGroup[]; open: ConsolePlace | null; onOpen: (g: ConsoleGroup | null) => void; tool: string | null; onTool: (id: string) => void; plantsOpen: boolean; onPlants: () => void; onPick: () => void;
 }) {
   const seedId = useGarden((s) => s.seedId), seedName = useGarden((s) => s.seedName);
-  const flower = usePlay((s) => s.flowers.find((f) => f.id === seedId) ?? s.flowers[0]);
-  const held = useMemo(() => (flower ? [{ key: plantKey(flower), spec: flower.spec }] : []), [flower]);
-  const { thumb, baker } = usePlantThumbs(held);
+  const flowers = usePlay((s) => s.flowers);
+  const flower = flowers.find((f) => f.id === seedId) ?? flowers[0];
+  const items = useMemo(() => flowers.map((f) => ({ key: plantKey(f), spec: f.spec })), [flowers]);
+  const { thumb, baker } = usePlantThumbs(items);
+  // something in hand on arrival: the first flower
+  useEffect(() => {
+    if (!useGarden.getState().seedId && flowers[0]) useGarden.getState().setSeed(flowers[0].spec, flowers[0].name, flowers[0].id);
+  }, [flowers]);
+  const mix = useGarden((s) => s.mix);
+  // the row of plants ends before the Grow button; the rest scrolls
+  const width = Math.max(200, window.innerWidth * 0.42 - 70);
   const url = flower && thumb(plantKey(flower));
   return (
     <div className={plantsOpen ? "pl-console up" : "pl-console"}>
@@ -48,6 +56,25 @@ export function Console({ groups, open, onOpen, tool, onTool, plantsOpen, onPlan
           </Spread>
         </section>
       ))}
+      <Chain open={plantsOpen} width={width}
+        first={<span className="pl-bead"><button type="button" title="New flower" onClick={() => usePlay.getState().go("construct")}>+</button></span>}>
+        {flowers.map((f) => {
+          const pic = thumb(plantKey(f));
+          const on = seedId === f.id ? "on" : mix.some((m) => m.id === f.id) ? "on mixed" : "";
+          return (
+            <span key={f.id} className={`pl-bead ${on}`}>
+              <button type="button" aria-label={f.name} title={`${f.name} (Shift-click to mix)`}
+                onClick={(e) => {
+                  // Shift: add to / take from the mix sown with the flower in hand (Cottage planting)
+                  if (e.shiftKey && useGarden.getState().seedId) useGarden.getState().toggleMix(f.spec, f.name, f.id);
+                  else useGarden.getState().setSeed(f.spec, f.name, f.id);
+                  onPick();
+                }}>{pic && <img src={pic} alt="" />}</button>
+              <button type="button" className="edit" title={`Edit ${f.name}`} onClick={() => usePlay.getState().edit(f.id)}>✎</button>
+            </span>
+          );
+        })}
+      </Chain>
       <button type="button" className={plantsOpen ? "pl-con-orb on" : "pl-con-orb"} aria-expanded={plantsOpen} aria-label="Your plants" title={seedName ? `Your plants (${seedName})` : "Your plants"} onClick={onPlants}>
         {url ? <img src={url} alt="" /> : <i />}
       </button>

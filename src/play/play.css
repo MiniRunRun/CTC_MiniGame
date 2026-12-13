@@ -231,14 +231,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-axes.active .ax-label { opacity: 1; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
-/* environment response (Construct DataTile, plant/response.ts): words + Adjust, sliders in a panel under the tiles */
+/* environment response (Construct DataTile, plant/response.ts): a few words */
 .ed-data { gap: 8px; }
 .ed-resp-words { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-soft); }
-.ed-resp-btn { height: 26px; border: 0; border-radius: var(--r); background: var(--ed-on); font: inherit; font-size: 12px; font-weight: 500; color: var(--ink); cursor: pointer; }
-.ed-resp-btn.on { background: var(--ink); color: #fff; }
-.ed-resp { position: absolute; left: 0; top: calc(100% + var(--m)); width: 296px; box-sizing: border-box; padding: var(--m) 14px 14px;
-  border-radius: var(--r); background: var(--ed-bg); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); z-index: 5; }
-.ed-resp p { margin: 0 0 var(--m); font-size: 12px; color: var(--ink-soft); }
 .ed-need { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: var(--m); }
 .ed-need i { font-style: normal; font-size: 12px; color: var(--ink-soft); }
 .ed-need > span { height: 6px; border-radius: var(--r); background: var(--ed-on); overflow: hidden; }
@@ -269,16 +264,15 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.left { left: var(--m); width: var(--col-l); }
 .ed-panel.right { right: var(--m); width: var(--col-r); } /* as wide as the nav above it */
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
-.ed-rand { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; width: 107px; height: 30px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: var(--fs); font-weight: 500; }
-/* the Form Randomizer's three strengths sit in one row where the single button was */
-/* Randomizer locks: "Keep" chips above each Randomizer (Construct.tsx LockRow) */
-.ed-locks { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px 0 18px; font-size: 11px; color: var(--ink-soft); }
+.ed-rand { flex: 1; min-width: 0; height: 46px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: 18px !important; font-weight: 500; }
+/* Randomizer locks: "Keep" chips under each Randomizer (Construct.tsx LockRow) */
+.ed-locks { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 10px 0 0; font-size: 11px; color: var(--ink-soft); }
 .ed-locks button { height: 22px; padding: 0 8px; border: 0; border-radius: 11px; background: var(--ed-on); font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease-in-out; }
 .ed-locks button.on { background: var(--ink); color: #fff; }
-.ed-resp-btns { display: flex; gap: 4px; }
-.ed-resp-btns .ed-resp-btn { flex: 1; }
-.ed-rand-row { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1; display: flex; gap: 6px; }
-.ed-rand-row .ed-rand { position: static; translate: none; width: 86px; }
+/* both Randomizers stand first in their panel, in large buttons (owner, 2026-12-13) */
+.ed-rand-row { display: flex; gap: 8px; }
+.ed-style-rand { flex: none; padding: calc(var(--m) * 1.5) var(--m) 0; }
+.ed-style-rand h4 { margin: 0 0 8px; font-size: var(--fs); font-weight: 500; }
 .ed-sec { position: relative; display: flex; flex-direction: column; margin-top: var(--m); min-height: 0; flex: none; }
 .ed-sec.grow { flex: 1; }
 /* the neck joining a section (or the Styling body) to the block above */
@@ -300,7 +294,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-recipes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--m); }
 .ed-recipes .pl-recipe { width: 100%; }
 .ed-recipes .pl-recipe span { display: none; }
-.ed-recipes .pl-recipe img, .ed-recipes .pl-recipe i { border-radius: var(--r); }
+.pl-recipe :is(img, i) { border-radius: 50% !important; } /* material balls */
 
 /* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
 .ed-adv { gap: calc(var(--m) * 2); }
@@ -749,6 +743,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.left > .ed-sec:nth-of-type(1) { --i: 1; }
 .ed-panel.left > .ed-sec:nth-of-type(2) { --i: 2; }
 .ed-panel.left > .ed-sec:nth-of-type(3) { --i: 3; }
+.ed-panel.left > .ed-sec:nth-of-type(4) { --i: 4; }
 .ed-panel.left > :is(.ed-head, .ed-sec) {
   --t: var(--m-enter, 0.55s); --step: calc(var(--t) * 0.75); --at: calc(var(--i) * var(--step));
   animation: ed-morph var(--t) var(--at) backwards;
@@ -964,9 +959,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Your plants pulled up: the tool list makes room for it */
 .pl-screen.garden:has(.pl-plants.open) .pl-tools:not(.right) { --low: calc(var(--above-bar) + var(--block) * 2 + var(--m) * 4 + 80px); margin-block: auto 0; }
 /* Haze: garden tools (Console.tsx, 2026-12-13): a free-form console, left; the Your plants strip rises under it */
-.pl-console { --up: 0px; position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--up)); width: 370px; height: 400px; pointer-events: none;
+.pl-console { --up: 0px; position: absolute; z-index: 3; left: calc(var(--m) + 30px); bottom: calc(var(--above-bar) + var(--up)); width: 370px; height: 400px; pointer-events: none;
   transition: bottom var(--m-spring) var(--m-ease), opacity 0.6s ease-in-out; }
-.pl-console.up { --up: calc(106px + var(--m)); }
+.pl-console.up { --up: calc(78px + var(--m)); }
 @media (max-height: 880px) { .pl-console { zoom: 0.88; } }
 @media (max-height: 760px) { .pl-console { zoom: 0.74; } }
 .pl-console > * { position: absolute; }
@@ -985,12 +980,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* a group's tools: round bubbles that come out of its side of the console and stand along its edge, outside it */
 .pl-app .pl-con-tools button { position: absolute !important; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px !important; line-height: 1; white-space: nowrap; }
 .pl-app .pl-con-tools button:disabled { color: var(--ink-off) !important; cursor: default; }
-.pl-con-group.build .pl-con-tools button:nth-child(1) { left: -2px; top: 26px; --dx: 33px; --dy: 30px; }
-.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 49px; top: -16px; --dx: 22px; --dy: 38px; }
-.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 110px; top: -40px; --dx: 10px; --dy: 43px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 365px; top: 102px; --dx: -39px; --dy: 21px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 379px; top: 167px; --dx: -44px; --dy: -2px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(3) { left: 360px; top: 229px; --dx: -38px; --dy: -23px; }
+.pl-con-group.build .pl-con-tools button:nth-child(1) { left: -33px; top: 71px; --dx: 39px; --dy: 21px; }
+.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 5px; top: 19px; --dx: 31px; --dy: 31px; }
+.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 57px; top: -20px; --dx: 21px; --dy: 39px; }
+.pl-con-group.build .pl-con-tools button:nth-child(4) { left: 117px; top: -41px; --dx: 8px; --dy: 43px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 376px; top: 135px; --dx: -43px; --dy: 9px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 374px; top: 199px; --dx: -42px; --dy: -13px; }
 .pl-con-group.care .pl-con-tools button:nth-child(1) { left: 130px; top: 337px; --dx: -16px; --dy: -41px; }
 .pl-con-group.care .pl-con-tools button:nth-child(2) { left: 191px; top: 321px; --dx: -10px; --dy: -43px; }
 .pl-con-group.care .pl-con-tools button:nth-child(3) { left: 253px; top: 304px; --dx: -14px; --dy: -42px; }
@@ -1005,6 +1000,33 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-con-group.clean .pl-con-necks { fill: var(--con-fin, var(--picked)); }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
+/* Your plants: a string of bubbles out of the orb (Spread.tsx Chain): the picture in a lighter disc */
+.pl-chain-scroll { position: absolute; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+.pl-chain-scroll::-webkit-scrollbar { display: none; }
+.pl-chain-scroll.more { mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); } /* more to the right */
+.pl-chain-scroll .pl-con-necks { left: 0; top: 0; }
+.pl-chain-row { position: absolute; left: 0; height: 66px; }
+.pl-chain-head { position: absolute; width: 66px; height: 66px; }
+.pl-chain-head.bare button { color: transparent; }
+.pl-bead { position: absolute; width: 66px; height: 66px; border-radius: 50%; background: var(--con, var(--surface)); }
+.pl-bead > button:first-child { position: absolute; inset: 6px; padding: 0; border-radius: 50%; overflow: hidden; background: #edf1f8; font-size: 24px !important; line-height: 1; }
+.pl-bead.on { background: var(--ink); }
+.pl-bead.on.mixed { background: var(--con-fin, var(--picked)); }
+.pl-bead img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.25s ease-out; }
+.pl-bead.bare img { opacity: 0; }
+.pl-bead > .edit { position: absolute; right: -2px; top: -2px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--con-fin, var(--picked)); opacity: 0; transition: opacity 0.2s ease-in-out; }
+.pl-bead:hover > .edit, .pl-bead > .edit:focus-visible { opacity: 1; }
+/* Haze: the tool panel's free-form body (ToolShell.tsx). The outline's line is the band, its inside the lighter screen */
+.pl-shell { position: relative; display: flex; flex-direction: column; width: 344px; box-sizing: border-box; padding: 26px 34px 30px 36px; margin: 0 9px 49px 0;
+  animation: shell-in 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes shell-in { from { clip-path: circle(0 at calc(100% - 38px) calc(100% + 6px)); } to { clip-path: circle(800px at calc(100% - 38px) calc(100% + 6px)); } }
+.pl-shell-body { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.pl-shell-body path { fill: #edf1f8; stroke: var(--con); pointer-events: auto; transition: d 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+.pl-shell-body circle { fill: var(--con); }
+.pl-shell-in { position: relative; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; animation: ed-morph-content 0.3s ease-out 0.3s both; }
+.pl-app.gloss.haze .pl-shell-in > * { position: static; flex: none; width: auto; max-height: none; padding: 0; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.pl-shell-close { position: absolute; right: 18px; bottom: -26px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #edf1f8; color: var(--ink); font-size: 20px !important; line-height: 1; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .pl-shell, .pl-shell-in { animation: none; } }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }
 .pl-con-orb { left: 16px; top: 320px; width: 70px; height: 70px; padding: 0; border-radius: 50%; overflow: hidden; background: #fff; transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
 .pl-console button:active:not(:disabled) { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }

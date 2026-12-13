@@ -6,14 +6,31 @@ import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PlantView } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
-import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
+import { DEFAULT_SPEC, LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { shownSpec, useReveal } from "./reveal";
 import type { Recipe } from "../lab/labStore";
-import STARTERS from "./starters.json";
+import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
+import type { PlantMotion } from "../scene/animation";
+import { ensureAlong } from "../plant/build";
 
 const cache = new Map<string, string>(); // key → data URL
 const SIZE = 168; // px, 2× the 84 px tile
 const FRAMES = 12; // let materials and textures settle before the snapshot
+
+/** True while something is being dragged (a slider, the plant): the pictures wait, so they never make it stutter. */
+function useBusy() {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const down = () => { clearTimeout(timer); setBusy(true); };
+    const up = () => { clearTimeout(timer); timer = window.setTimeout(() => setBusy(false), 600); };
+    addEventListener("pointerdown", down, true);
+    addEventListener("pointerup", up, true);
+    addEventListener("pointercancel", up, true);
+    return () => { clearTimeout(timer); removeEventListener("pointerdown", down, true); removeEventListener("pointerup", up, true); removeEventListener("pointercancel", up, true); };
+  }, []);
+  return busy;
+}
 
 /** Points the camera at the plant's bounds: a 3/4 view from slightly above. */
 function fitCamera(camera: THREE.Camera, obj: THREE.Object3D, margin = 1.1) {
@@ -29,27 +46,15 @@ function fitCamera(camera: THREE.Camera, obj: THREE.Object3D, margin = 1.1) {
   cam.lookAt(center);
 }
 
-/** Looks down into the flower from close by, so its petals fill the picture: the surface is what it is about. */
-function closeUp(camera: THREE.Camera, obj: THREE.Object3D) {
-  const box = new THREE.Box3().setFromObject(obj);
-  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  const cam = camera as THREE.PerspectiveCamera;
-  const top = new THREE.Vector3(center.x, box.max.y - Math.max(size.x, size.z) * 0.16, center.z);
-  const dist = ((Math.max(size.x, size.z) * 0.5) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * 0.74;
-  cam.position.copy(top).addScaledVector(new THREE.Vector3(0.3, 0.8, 0.52).normalize(), dist);
-  cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
-  cam.lookAt(top);
-}
-
 /** Renders the plant, fits the camera to its bounds, waits for materials to settle, then hands back the picture. */
-function Shot({ spec, close, onShot }: { spec: PlantSpec; close: boolean; onShot: (url: string) => void }) {
+function Shot({ spec, onShot }: { spec: PlantSpec; onShot: (url: string) => void }) {
   const { camera, gl } = useThree();
   const group = useRef<THREE.Group>(null);
   const n = useRef(0);
   useFrame(() => {
     n.current += 1;
-    if (n.current === 3 && group.current) close ? closeUp(camera, group.current) : fitCamera(camera, group.current);
-    if (n.current === FRAMES) onShot(close ? gl.domElement.toDataURL("image/jpeg", 0.9) : gl.domElement.toDataURL("image/png"));
+    if (n.current === 3 && group.current) fitCamera(camera, group.current);
+    if (n.current === FRAMES) onShot(gl.domElement.toDataURL("image/png"));
   });
   return <group ref={group}><PlantView spec={spec} /></group>;
 }
@@ -57,23 +62,22 @@ function Shot({ spec, close, onShot }: { spec: PlantSpec; close: boolean; onShot
 /** The key of one of the player's flowers: it changes when the flower is edited, so its picture is made again. */
 export const plantKey = (f: { id: string; spec: PlantSpec }) => `${f.id}:${JSON.stringify(f.spec).length}`;
 
-/** Thumbnails for `items` (keyed by `key`), filled in one by one. `close`: pictures of a surface (the Looks tiles),
- *  each a flower seen from close by on its own background, instead of the whole plant on nothing. */
-export function usePlantThumbs(items: { key: string; spec: PlantSpec; background?: string }[], close = false) {
+/** Thumbnails for `items` (keyed by `key`), filled in one by one. */
+export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
   const [, bump] = useState(0);
+  const busy = useBusy();
   // Seedling only (reveal.ts): the pictures show the seedling; a key of their own, so switching keeps both sets
-  const seedling = useReveal((s) => s.seedling) && !close;
+  const seedling = useReveal((s) => s.seedling);
   const k = (key: string) => (seedling ? key + ":seedling" : key);
   const todo = items.filter((it) => !cache.has(k(it.key)));
   const first = todo[0];
-  const next = first && { key: k(first.key), spec: shownSpec(first.spec, seedling), background: first.background ?? "#aeb7c8" };
+  const next = first && { key: k(first.key), spec: shownSpec(first.spec, seedling) };
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
   const baker = next ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
-      <Canvas key="baker" gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
-        {close && <color attach="background" args={[next.background]} />}
+      <Canvas key="baker" frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
-        <Shot key={next.key} spec={next.spec} close={close} onShot={(url) => { cache.set(next.key, url); bump((v) => v + 1); }} />
+        <Shot key={next.key} spec={next.spec} onShot={(url) => { cache.set(next.key, url); bump((v) => v + 1); }} />
       </Canvas>
     </div>,
     document.body,
@@ -81,30 +85,51 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec; background
   return { thumb: (key: string) => cache.get(k(key)), baker };
 }
 
-/** The flower every Look is shown on: one wide double bloom, nothing else in the way. */
-const MODEL = (STARTERS as { name: string; spec: PlantSpec }[])[0].spec;
-function onModel(r: Recipe): PlantSpec {
-  const dress = (p: PlantSpec["parts"][keyof PlantSpec["parts"]]) => ({ ...p, color: r.a.color, material: { ...r.a.material, simple: undefined }, mix: r.mix });
-  const p = MODEL.parts;
-  return {
-    ...MODEL,
-    architecture: { ...MODEL.architecture, mode: "single" },
-    parts: {
-      ...p,
-      stem: { ...p.stem, shape: { ...p.stem.shape, length: 0.12, lean: 0 } },
-      leaves: { ...p.leaves, shape: { ...p.leaves.shape, count: 0 } },
-      sepals: { ...p.sepals, shape: { ...p.sepals.shape, budCount: 0 } },
-      petals: dress(p.petals), center: dress(p.center),
-    } as PlantSpec["parts"],
-    growth: { ...MODEL.growth, on: false },
-  };
+/** Pictures of Looks: a ball of each one's real material (owner, 2026-12-13: "material balls will do, no need to render the
+ *  plant"). The same pipeline as a flower part; one small canvas for all of them, a few frames each. */
+const BALL = ensureAlong(new THREE.SphereGeometry(0.09, 48, 32), "y");
+BALL.computeBoundingSphere();
+const STILL: PlantMotion = { stemSway: 0, stemGlitch: 0, stemGlitchBlock: 0.4, stemSpeed: 0.5, stemLength: 1, whole: { glitch: 0, glitchBlock: 0.4, speed: 0.5 } };
+const buffer = new THREE.Vector2();
+function BallShot({ look, onShot }: { look: Recipe; onShot: (url: string) => void }) {
+  const gl = useThree((s) => s.gl);
+  const n = useRef(0);
+  const mats = useMemo(() => buildPartMaterials(
+    look.a.material,
+    { color: "#e98bb0", roughness: 0.55, paint: look.a.color, size: 0.18, bounds: BALL.boundingSphere!, haloGeometry: BALL },
+    { spec: { ...DEFAULT_SPEC.parts.petals.animation, type: "none" }, part: "petals", kind: "blob", size: 0.18, plant: STILL, follow: false },
+    look.mix,
+  ), [look]);
+  useEffect(() => () => mats.disposables.forEach((d) => d.dispose()), [mats]);
+  useFrame((state) => {
+    state.gl.getDrawingBufferSize(buffer);
+    tickMaterials([mats], 0, buffer);
+    if (++n.current === 5) onShot(gl.domElement.toDataURL("image/jpeg", 0.92));
+  });
+  return (
+    <group rotation={[0.35, -0.5, 0]}>
+      <mesh geometry={BALL} material={mats.material} />
+      {mats.mix && <mesh geometry={BALL} material={mats.mix} renderOrder={1} />}
+      {mats.halo && <mesh geometry={BALL} material={mats.halo} renderOrder={2} />}
+    </group>
+  );
 }
-/** Pictures of Looks (owner, 2026-12-13: "real pictures of the effect"): each Look worn by the same flower, rendered
- *  with its real material the first time it is needed. */
 export function useLookPictures(recipes: Recipe[]) {
-  const items = useMemo(() => recipes.map((r) => ({ key: `look:${r.name}:${JSON.stringify([r.a, r.mix])}`, spec: onModel(r), background: r.background })), [recipes]);
-  const { thumb, baker } = usePlantThumbs(items, true);
-  return { pictures: items.map((it) => thumb(it.key)), baker };
+  const [, bump] = useState(0);
+  const busy = useBusy();
+  const keys = useMemo(() => recipes.map((r) => `ball:${r.name}:${JSON.stringify([r.a, r.mix])}`), [recipes]);
+  const i = keys.findIndex((k) => !cache.has(k));
+  const baker = i >= 0 ? createPortal(
+    <div className="ed-thumb-baker" aria-hidden>
+      <Canvas frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ position: [0, 0, 0.62], fov: 17.2 }}>
+        <color attach="background" args={["#c3cde2"]} />
+        <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
+        <BallShot key={keys[i]} look={recipes[i]} onShot={(url) => { cache.set(keys[i], url); bump((v) => v + 1); }} />
+      </Canvas>
+    </div>,
+    document.body,
+  ) : null;
+  return { pictures: keys.map((k) => cache.get(k)), baker };
 }
 
 /** Hovering a Classification tile (owner, 2026-12-09: "the flower itself slowly turns"): a live view of the plant laid

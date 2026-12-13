@@ -61,6 +61,9 @@ export interface PartInfo {
   /** In the garden (2026-12-10, lag): Glass without three's transmission pass (a second render of the whole scene
    *  every frame while any glass is on screen); see-through and glossy instead. */
   lite?: boolean;
+  /** The editor (2026-12-13): the sliders' effects are all in the program from the start, at 0, so touching one for the
+   *  first time doesn't stop the picture for seconds while new programs compile. */
+  tune?: boolean;
   /** Tubes (the stem): its thinnest radius, so a moving surface never squeezes it flat (naturalMotion.ts). */
   thin?: number;
 }
@@ -280,47 +283,49 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // Color parameters: saturation and contrast of the part's (patterned) color before lighting; Light map re-colors
   // the lit result by its brightness through shadow → main → second color
   const sat = m.saturation ?? 1, con = m.contrast ?? 1, lmap = m.lightMap ?? 0;
-  if (sat !== 1 || con !== 1)
-    patchShader(material, `colorAdj-${sat.toFixed(2)}-${con.toFixed(2)}`, (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
+  // Numbers are uniforms, never written into the shader text: a value in the text (and the key) is a new program, so a
+  // slider compiled one per part on every step (5 s for Saturation; 2026-12-13).
+  const glow = m.glow ?? 0;
+  // not "opaque" to three.js, whose program would change when Edge fade makes the part see-through; at alpha 1 it looks the same
+  if (o.tune && material.blending === THREE.NormalBlending) material.blending = THREE.CustomBlending;
+  if (o.tune || sat !== 1 || con !== 1)
+    patchShader(material, "colorAdj", (shader) => {
+      shader.uniforms.uCaSat = { value: sat };
+      shader.uniforms.uCaCon = { value: con };
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uCaSat;\nuniform float uCaCon;").replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
   { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    diffuseColor.rgb = max(mix(vec3(l), diffuseColor.rgb, ${sat.toFixed(3)}), 0.0);
-    diffuseColor.rgb = clamp((diffuseColor.rgb - 0.5) * ${con.toFixed(3)} + 0.5, 0.0, 1.0); }`,
+    diffuseColor.rgb = max(mix(vec3(l), diffuseColor.rgb, uCaSat), 0.0);
+    diffuseColor.rgb = clamp((diffuseColor.rgb - 0.5) * uCaCon + 0.5, 0.0, 1.0); }`,
       );
     });
-  if (lmap > 0) {
+  if (o.tune || lmap > 0) {
     const main = new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#ffffff");
     const second = new THREE.Color(o.paint.by !== "part" && o.paint.ramp.length > 1 ? o.paint.ramp[o.paint.ramp.length - 1] : "#ffffff");
     if (o.paint.by === "part") second.lerp(main, 0.25);
     const shadow = main.clone().multiplyScalar(0.18);
     const heat = m.mapColors === "heat";
-    const v = (c: THREE.Color) => `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`;
-    patchShader(material, `lightMap-${lmap.toFixed(2)}-${heat ? "heat" : main.getHexString() + "-" + second.getHexString()}`, (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
+    patchShader(material, "lightMap", (shader) => {
+      Object.assign(shader.uniforms, { uLmHeat: { value: heat }, uLmAmt: { value: lmap }, uLmLow: { value: shadow }, uLmMid: { value: main }, uLmTop: { value: second } });
+      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform bool uLmHeat;\nuniform float uLmAmt;\nuniform vec3 uLmLow;\nuniform vec3 uLmMid;\nuniform vec3 uLmTop;").replace(
         "#include <opaque_fragment>",
         `{ float l = clamp(dot(outgoingLight, vec3(0.299, 0.587, 0.114)) * 1.4, 0.0, 1.0);
-    ${heat
-      ? `vec3 g = l < 0.33 ? mix(vec3(0.01, 0.0, 0.12), vec3(0.8, 0.02, 0.05), l * 3.0) : l < 0.66 ? mix(vec3(0.8, 0.02, 0.05), vec3(1.0, 0.75, 0.0), l * 3.0 - 1.0) : mix(vec3(1.0, 0.75, 0.0), vec3(1.0), l * 3.0 - 2.0);`
-      : `vec3 g = l < 0.5 ? mix(${v(shadow)}, ${v(main)}, l * 2.0) : mix(${v(main)}, ${v(second)}, l * 2.0 - 1.0);`}
-    outgoingLight = mix(outgoingLight, g, ${lmap.toFixed(3)}); }
+    vec3 g = uLmHeat ? (l < 0.33 ? mix(vec3(0.01, 0.0, 0.12), vec3(0.8, 0.02, 0.05), l * 3.0) : l < 0.66 ? mix(vec3(0.8, 0.02, 0.05), vec3(1.0, 0.75, 0.0), l * 3.0 - 1.0) : mix(vec3(1.0, 0.75, 0.0), vec3(1.0), l * 3.0 - 2.0))
+      : l < 0.5 ? mix(uLmLow, uLmMid, l * 2.0) : mix(uLmMid, uLmTop, l * 2.0 - 1.0);
+    outgoingLight = mix(outgoingLight, g, uLmAmt); }
   #include <opaque_fragment>`,
       );
     });
   }
   // Edge: fade, outline and grain toward / along the part's edges (edge.ts)
-  applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, glitch: m.glitchFx ?? 0, across: !!o.doubleSide && !!o.across,
+  applyEdge(material, { fade: m.edgeFade ?? 0, outline: m.outline ?? 0, grain: m.grain ?? 0, glitch: m.glitchFx ?? 0, across: !!o.doubleSide && !!o.across, tune: o.tune,
     ink: new THREE.Color(o.color ?? o.paint.ramp[0] ?? "#000000").multiplyScalar(0.03) }); // linear (0.03 reads as a dark ink)
   // Glow: the part's own (final, patterned) color added as light, so it shines in its colors and its pattern
-  const glow = m.glow ?? 0;
-  if (glow > 0)
-    patchShader(material, `glow-${glow.toFixed(2)}`, (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ${(glow * 1.6).toFixed(3)};`,
-      );
-    });
+  if (o.tune || glow > 0) patchShader(material, "glow", (shader) => {
+    shader.uniforms.uCaGlow = { value: glow * 1.6 };
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uCaGlow;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uCaGlow;");
+  });
   // Thin blades can use the leaf look (leafLook.ts), which replaces the flat Translucency term with light through
   // the leaf's (vein) thickness. Needs the blade's (across, along) coordinates.
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;

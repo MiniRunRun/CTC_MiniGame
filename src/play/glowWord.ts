@@ -7,7 +7,6 @@ import * as THREE from "three";
 
 const CAP = 130; // height of a capital on the field, px
 const PAD = 1.35; // field around the word, × a capital's height
-const FONT = '"ABC Favorit", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 /** Squared distance to the nearest marked cell along one row or column (Felzenszwalb & Huttenlocher). */
 function pass(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Float64Array) {
@@ -28,14 +27,14 @@ function distances(grid: Float64Array, w: number, h: number) {
 
 /** The word's distance field, in capitals' heights (inside negative); `w`, `h` its size and `word` the word's width, in
  *  the same unit. */
-export function wordField(text: string) {
+export function wordField(text: string, font: string) {
   const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!;
-  g.font = `500 1000px ${FONT}`;
+  g.font = `500 1000px ${font}`;
   const px = (CAP / g.measureText("H").actualBoundingBoxAscent) * 1000;
-  g.font = `500 ${px}px ${FONT}`;
+  g.font = `500 ${px}px ${font}`;
   const m = g.measureText(text), pad = Math.round(CAP * PAD), wide = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
   const w = (c.width = wide + pad * 2), h = (c.height = CAP + pad * 2);
-  g.font = `500 ${px}px ${FONT}`;
+  g.font = `500 ${px}px ${font}`;
   g.fillText(text, pad + m.actualBoundingBoxLeft, pad + CAP);
   const a = g.getImageData(0, 0, w, h).data;
   const out = new Float64Array(w * h), inn = new Float64Array(w * h);

@@ -82,8 +82,6 @@ flowchart LR
 |---|---|
 | 视角块 | 拖动转视角 |
 | 植物信息 | 科名、喜好（如 Sun-loving）、两个按钮 |
-| ↳ Adjust | 6 个滑杆：Best sun、Sun range、Best water、Water range、Wind bend、Sun tracking，加 Auto |
-| ↳ Try | 在阳光、水、风里试看，不保存：5 个滑杆加 Reset |
 | Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
 | 名字 | 输入框 Name your Flower |
 | 导航 | ← Back、Garden、Tips |
@@ -122,7 +120,7 @@ flowchart LR
 | Drawing | 画风：Tone steps、Screen、Outline、Wobble，8 个起点。**作用于所有植物，不只这一朵** |
 | Advanced | 只在选中部位时有：全部材质、花纹、第二材质和混合 |
 | Keep | 随机时保留：Color、Material |
-| Randomizer | 随机外观 |
+| Randomizer（最上面） | 现场随机生成材质，不从 Looks 里抽：Mix parts（各部位不同）、Whole plant（整株同一种）、选中的部位。Keep：Color、Material |
 
 **下方**：Save Your Preset（保存，然后直接进花园，花已拿在手上）。
 
@@ -139,7 +137,7 @@ flowchart LR
 | Shapes / Hidden | 显示或隐藏摆的形状。有形状时才出现 | 左上 |
 | 工具栏 | 4 组：Plant、Build、Care、Arrange，一次打开一组，见第 5 节。再点一次工具就放下 | 左 |
 | Clear all | 在 Arrange 里。清空花园。变成 Sure?，3 秒内再点才执行 | 左 |
-| Your plants | 抽屉：我的花。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 左下 |
+| Your plants | Haze：从圆球粘连拉出的一行泡泡，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 左下 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |
@@ -167,7 +165,7 @@ flowchart LR
 | 工具 | 在地上怎么用 | 面板设置 | 结果 |
 |---|---|---|---|
 | **Plant · Seeds** | 拖 = 撒种。Area：画一圈填满。Rows：拖出一行行 | Brush / Area / Rows、Size、Seeds、Spread、Grid、Mirror；Area 和 Rows 用 Spacing | 种下手上的花。Brush 种的是种子，要 Grow；Area 和 Rows 直接种下长好的植物 |
-| **Plant · Grass** | 拖 = 刷草，刷在旧草上就替换 | Density、Height、Size、颜色、Color all、Clear grass | 地被 |
+| **Build · Grass** | 拖 = 刷草，刷在旧草上就替换 | Density、Height、Size、颜色、Color all、Clear grass | 地被 |
 | **Plant · Vines** | 从物件上开始拖，藤沿着它长。没有物件时是灰的 | Plant / Edit vines、Branches、Branch length、Wildness、Leaves、Flowers；选中后 Regrow、换花、Delete | 藤蔓 |
 | **Path** | 拖 = 画路 | Draw / Erase、Width、Clear paths | 路上不长东西，路上原有的植物被清掉 |
 | **Thin** | 拖 = 拔掉最弱的苗 | Size | 剩下的长得更大 |
@@ -247,8 +245,8 @@ flowchart LR
 
 | 组 | 玩家在想 | 包含 |
 |---|---|---|
-| **Plant** | 种什么 | Seeds、Grass、Vines |
-| **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Objects（Draw、Rock、Wall、Pillar、Arch、Frame） |
+| **Plant** | 种什么 | Seeds、Vines |
+| **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Grass、Objects（Draw、Rock、Wall、Pillar、Arch、Frame） |
 | **Care** | 让它长好 | Sun、Water、Feed、Wind、Thin |
 | **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
 

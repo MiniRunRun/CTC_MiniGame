@@ -144,8 +144,8 @@ function Trail({ onMove }: { onMove: () => void }) {
 }
 
 /** The word: lit inside and out, its aura bending away into the haze (glowWord.ts). */
-function Word() {
-  const { field, mat } = useMemo(() => { const field = wordField("Phytopia"); return { field, mat: glowMaterial(field) }; }, []);
+function Word({ font }: { font: string }) {
+  const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
   useEffect(() => () => { mat.dispose(); field.texture.dispose(); }, [mat, field]);
   useFrame(({ clock }) => { mat.uniforms.uT.value = still() ? 0 : clock.elapsedTime; });
   const { camera, size } = useThree();
@@ -201,18 +201,18 @@ function Grain() {
   return <mesh material={mat} renderOrder={999} frustumCulled={false}><planeGeometry /></mesh>;
 }
 
-export function Title2() {
+export function Title2({ font }: { font: string }) {
   const [moved, setMoved] = useState(false);
   const onMove = useMemo(() => () => setMoved(true), []);
   return (
-    <button type="button" className="pl-title-screen two" onClick={() => usePlay.getState().go("construct")}>
+    <button type="button" className="pl-title-screen two" style={{ fontFamily: font }} onClick={() => usePlay.getState().go("construct")}>
       <h1>Phytopia</h1>
       <Canvas frameloop="never" camera={{ fov: FOV, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 1.5]} aria-hidden>
         <Beat />
         <PageBackground kind="title" drift />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <Frame sheet={STAGE} fill={FILL} />
-        <Word />
+        <Word font={font} />
         <Trail onMove={onMove} />
         <Grain />
       </Canvas>

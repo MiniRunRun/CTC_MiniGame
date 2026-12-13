@@ -33,11 +33,8 @@ const AXES = [
   { name: "Z", v: new THREE.Vector3(0, 1, 0) },
 ];
 const W = 131, H = 135, CX = W / 2, CY = H / 2, R = 42;
-const shade = (depth: number) => { // depth −1 (far) … 1 (near) → light … dark grey
-  const t = (depth + 1) / 2;
-  const c = Math.round(236 - t * 66);
-  return `rgb(${c},${c},${c})`;
-};
+// depth −1 (far) … 1 (near): light → dark grey, or the look's own two colors (Haze: the blues of its background)
+const shade = (depth: number) => `color-mix(in srgb, var(--ax-near, #aaaaaa) ${Math.round((depth + 1) * 50)}%, var(--ax-far, #ececec))`;
 
 export function AxisTile() {
   const [q, setQ] = useState(() => new THREE.Quaternion());

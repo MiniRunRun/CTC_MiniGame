@@ -246,6 +246,26 @@ function randomTexture(l: LabLayer): LabLayer {
   };
 }
 
+/** A texture made up on the spot (Construct's Styling Randomizer; owner, 2026-12-13: "really random, like the Texture Lab,
+ *  not one of the presets"): the Lab's Random for a style, pattern, layer B and mask, with fresh palettes and a fresh
+ *  surface. It starts from the part's untouched default, so nothing of the look before is left in it. */
+export function randomLook(part: PartName): LabLayer & { mix: MixSpec } {
+  const base = DEFAULT_SPEC.parts[part];
+  const layer = (l: LabLayer): LabLayer => {
+    const t = randomTexture(l), ramp = randomRamp(2 + Math.floor(Math.random() * 3)), by = t.color.by === "part" ? "along" : t.color.by;
+    const shiny = Math.random();
+    return {
+      color: { ...t.color, by, ramp },
+      material: {
+        ...t.material, gloss: rnd(0.05, 0.95), metal: shiny < 0.2 ? rnd(0.4, 1) : 0, iridescence: shiny > 0.7 ? rnd(0.3, 1) : 0, sheen: rnd(0, 0.6),
+        pattern: { ...t.material.pattern, color: pick(ramp) },
+      },
+    };
+  };
+  const b = layer({ color: base.mix.color, material: base.mix.material });
+  return { ...layer({ color: base.color, material: base.material }), mix: { ...base.mix, ...randomMask(), on: Math.random() < 0.6, color: b.color, material: b.material } };
+}
+
 const firstRecipes = loadRecipes();
 // Recipes saved before the auto-push existed: send them once if the file is still empty.
 if (import.meta.env.DEV && firstRecipes.length && (PUSHED_RECIPES as unknown[]).length === 0) saveRecipes(firstRecipes);

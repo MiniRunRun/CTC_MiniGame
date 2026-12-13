@@ -17,7 +17,6 @@ import { PageBackground } from "./haze";
 import { usePlay, type Flower } from "./playStore";
 
 const WORD = "PHYTOPIA";
-const FONT = '"ABC Favorit", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
 const CAP = 0.62; // height of the letters in the scene, m (the plants keep their real size beside it)
 const TRACK = -0.012; // letter spacing, × the letters' height
 const PX = 560; // height of the letters on the sheet, px
@@ -29,10 +28,10 @@ interface Glyph { ch: string; x: number; y: number; w: number; h: number } // in
 interface Sheet { texture: THREE.CanvasTexture; w: number; h: number; weight: number; glyphs: Glyph[]; wordW: number; wordH: number }
 
 /** The word set on one line, or on two when the window is tall: the sheet's picture and every letter's ink box. */
-export function setType(rows: string[], leading = 1.14): Sheet {
+export function setType(rows: string[], family: string, leading = 1.14): Sheet {
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("2d")!;
-  const font = (px: number) => `500 ${px}px ${FONT}`;
+  const font = (px: number) => `500 ${px}px ${family}`;
   g.font = font(1000);
   const size = (PX / g.measureText("H").actualBoundingBoxAscent) * 1000; // font size that gives capitals PX high
   g.font = font(size);
@@ -236,7 +235,7 @@ function Counter({ progress }: { progress: Progress }) {
   return <>Day {String(n).padStart(2, "0")}:{VINE_DAYS}</>;
 }
 
-export function Title() {
+export function Title({ font }: { font: string }) {
   const [tall, setTall] = useState(() => innerWidth < innerHeight);
   useEffect(() => {
     const on = () => setTall(innerWidth < innerHeight);
@@ -245,7 +244,7 @@ export function Title() {
   }, []);
   // picked once per visit: the plants, and which letters each one climbs (dealt out in turn, so neighbours differ)
   const picked = useMemo<Flower[]>(() => shuffled(usePlay.getState().flowers).slice(0, PLANTS), []);
-  const sheet = useMemo(() => setType(tall ? ["PHYTO", "PIA"] : [WORD]), [tall]);
+  const sheet = useMemo(() => setType(tall ? ["PHYTO", "PIA"] : [WORD], font), [tall, font]);
   useEffect(() => () => sheet.texture.dispose(), [sheet]);
   const specs = useMemo(() => {
     const from = Math.floor(Math.random() * 3);
@@ -253,7 +252,7 @@ export function Title() {
   }, [picked, sheet]);
   const progress = useRef(0);
   return (
-    <button type="button" className="pl-title-screen" onClick={() => usePlay.getState().go("construct")}>
+    <button type="button" className="pl-title-screen" style={{ fontFamily: font }} onClick={() => usePlay.getState().go("construct")}>
       <h1>Phytopia</h1>
       <Canvas key={tall ? "tall" : "wide"} camera={{ fov: 24, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 2]} aria-hidden>
         <PageBackground kind="title" drift />

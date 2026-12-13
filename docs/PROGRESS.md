@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — Sliders without lag, random textures, plants on one string, title fonts
+- **Slider lag fixed.** Cause: every step freed the old material before the new one was drawn, so the graphics card compiled the same programs again, and Saturation, Light map, Glow, Edge and Drawing wrote their numbers into the program itself. Now freed one second later, numbers are uniforms, the editor has all slider effects in the program from the start, and small pictures wait while something is dragged. One step in the test tab: 1.6 – 5.5 s → 12 – 30 ms. Still 0.1 – 0.25 s once, the first time Edge fade, Grain, Tone steps or Wobble is touched.
+- **Editor:** both Randomizers are first in their panel, in large buttons. Styling: Mix parts (another texture on every part), Whole plant (one texture), and the picked part. Textures are made up on the spot like in the Texture Lab (`labStore.ts` `randomLook`), never a preset. Looks are shown as material balls. Adjust and Try removed.
+- **Garden (Haze):** Your plants come out of the orb as one row of joined bubbles; the rest scrolls (wheel, trackpad, swipe), "+" stays under the orb. The tool panel has a free-form body (`play/ToolShell.tsx`), × puts the tool down. Grass moved to Build. Axis dots in the background's blues.
+- **Haze** got the title's effect on all type and surfaces: slate ink, white rim, blue-grey aura.
+- **Title fonts** (`play/titleFont.ts`): the owner's Plain Form folder has ten families and no word on which one, so a button beside 1 / 2 goes through 13 of them. They are trial fonts: `public/fonts/` is ignored by git, and without the files the title falls back to the old grotesk.
+- Checked at 1440 × 900 in a background tab. Not seen: animation speed, phone layout, Title 1 with the new fonts.
+
 ## 2026-12-13 — Haze: hover as in Gloss, bubbles joined to the console, Draw first in Objects
 - The soft light that follows the pointer is back on Haze's buttons, with the same size, strength and timing as Gloss, also on the garden console's names and bubbles. The darker blue on hover is gone. Leaning and the sliding pill were already shared. At rest the buttons stay flat, and the hover shadow of Gloss is left out (the owner wants no shadows in Haze).
 - **Tool bubbles stick to the console** (`play/Spread.tsx`), like Construct's blocks: each is born as a drop at the edge, pulls a neck out and stays joined by it; the label comes in last; closing plays it backwards. Places were computed from the console's outline, so every neck is the same length. Bubbles have the color of the piece they come from.

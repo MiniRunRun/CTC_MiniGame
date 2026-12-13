@@ -24,7 +24,6 @@ const t0 = performance.now();
 
 export function applyDrawing(material: THREE.Material, d: DrawingSpec) {
   if (!drawingOn(d)) return;
-  const f = (x: number) => x.toFixed(3);
   const snap = d.screen === "pixels" || d.wobble > 0;
   const prev = material.onBeforeRender;
   material.onBeforeRender = function (renderer, ...rest) {
@@ -32,43 +31,45 @@ export function applyDrawing(material: THREE.Material, d: DrawingSpec) {
     TIME.value = (performance.now() - t0) / 1000;
     prev.call(this, renderer, ...rest);
   };
-  patchShader(material, `draw-${d.steps}-${d.screen}-${f(d.size)}-${f(d.outline)}-${f(d.wobble)}`, (shader) => {
+  patchShader(material, `draw-${d.steps > 0 ? 1 : 0}-${d.screen}-${d.outline > 0 ? 1 : 0}-${d.wobble > 0 ? 1 : 0}`, (shader) => {
+    // the numbers are uniforms: in the text each slider step would be a new program (partMaterial.ts)
+    Object.assign(shader.uniforms, { uDrSteps: { value: d.steps }, uDrSize: { value: d.size }, uDrLine: { value: d.outline }, uDrWob: { value: d.wobble } });
     shader.uniforms.uDrRes = RES;
     shader.uniforms.uDrTime = TIME;
     if (snap) {
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform vec2 uDrRes;\nuniform float uDrTime;")
+        .replace("#include <common>", "#include <common>\nuniform vec2 uDrRes;\nuniform float uDrTime;\nuniform float uDrSize;\nuniform float uDrWob;")
         .replace("#include <project_vertex>", `#include <project_vertex>
   {
-    vec2 drG = ${d.screen === "pixels" ? `uDrRes / ${f(Math.max(2, d.size))}` : "vec2(214.0, 120.0)"} * 0.5;
+    vec2 drG = ${d.screen === "pixels" ? "uDrRes / max(2.0, uDrSize)" : "vec2(214.0, 120.0)"} * 0.5;
     gl_Position.xy = floor(gl_Position.xy / gl_Position.w * drG + 0.5) / drG * gl_Position.w;
     ${d.wobble > 0 ? `float drF = floor(uDrTime * 15.0);
     vec2 drJ = vec2(fract(sin(dot(position.xy + drF, vec2(12.9898, 78.233))) * 43758.5453), fract(sin(dot(position.yz + drF, vec2(39.346, 11.135))) * 43758.5453)) - 0.5;
-    gl_Position.xy += drJ * ${f(d.wobble * 2.0)} / drG * gl_Position.w;` : ""}
+    gl_Position.xy += drJ * (uDrWob * 2.0) / drG * gl_Position.w;` : ""}
   }`);
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec2 uDrRes;\nuniform float uDrTime;")
+      .replace("#include <common>", "#include <common>\nuniform vec2 uDrRes;\nuniform float uDrTime;\nuniform float uDrSteps;\nuniform float uDrSize;\nuniform float uDrLine;")
       .replace("#include <opaque_fragment>", `{
     vec3 drC = outgoingLight;
     float drL = max(dot(drC, vec3(0.299, 0.587, 0.114)), 1e-4);
     vec3 drHue = clamp(drC / drL * 0.85, 0.0, 1.0); // the color at full brightness
-    ${d.steps > 0 ? `{ float q = floor(drL * ${f(d.steps)} + 0.5) / ${f(d.steps)}; drC = drHue * max(q, 0.08); drL = max(q, 0.08); }` : ""}
+    ${d.steps > 0 ? `{ float q = floor(drL * uDrSteps + 0.5) / uDrSteps; drC = drHue * max(q, 0.08); drL = max(q, 0.08); }` : ""}
     ${d.screen === "dots" ? `{
-      vec2 g = gl_FragCoord.xy / ${f(Math.max(2, d.size))};
+      vec2 g = gl_FragCoord.xy / max(2.0, uDrSize);
       g = mat2(0.7071, -0.7071, 0.7071, 0.7071) * g;
       float r = sqrt(clamp(1.0 - drL, 0.0, 1.0)) * 0.62;
       float dotv = 1.0 - smoothstep(r - 0.06, r + 0.06, length(fract(g) - 0.5));
       drC = mix(drHue, drHue * 0.025, dotv); // linear: dark ink after sRGB
     }` : ""}
     ${d.screen === "grain" ? `{
-      vec2 p = floor(mod(gl_FragCoord.xy / ${f(Math.max(1, d.size / 4))}, 4.0));
+      vec2 p = floor(mod(gl_FragCoord.xy / max(1.0, uDrSize / 4.0), 4.0));
       float b = mod(p.x * 2.0 + p.y * 3.0 + mod(p.x * p.y, 2.0) * 2.0, 4.0) / 4.0 + mod(p.y, 2.0) * 0.125; // ordered threshold
       drC = mix(drHue * 0.025, drHue, step(b + 0.0625, drL));
     }` : ""}
     ${d.outline > 0 ? `{
       float e = abs(dot(normalize(normal), normalize(vViewPosition)));
-      drC = mix(drC, drHue * 0.015, 1.0 - smoothstep(${f(d.outline * 0.25)}, ${f(d.outline * 0.25 + 0.06)}, e));
+      drC = mix(drC, drHue * 0.015, 1.0 - smoothstep(uDrLine * 0.25, uDrLine * 0.25 + 0.06, e));
     }` : ""}
     outgoingLight = drC;
   }

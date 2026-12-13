@@ -72,9 +72,14 @@ export interface PlantDriver {
 type FastUpdate = (layout: PlantLayout, assembly: Assembly) => boolean;
 const FastContext = createContext<Set<{ current: FastUpdate }> | null>(null);
 
-/** Free GPU memory for geometries/materials we no longer show. */
+/** Free GPU memory for geometries/materials we no longer show. A second late: three.js deletes a shader program when its
+ *  last material goes, so freeing the old material before the new one has been drawn compiled the same program again on
+ *  every step of a slider (1.6 s for Height, 5 s for Saturation; 2026-12-13). */
 function useDisposeOnChange(items: { dispose: () => void }[]) {
-  useEffect(() => () => items.forEach((x) => x.dispose()), [items]);
+  useEffect(() => () => {
+    // counted from the second frame, so a slow one can't be overtaken
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => items.forEach((x) => x.dispose()), 500)));
+  }, [items]);
 }
 
 /** Per-copy data of one list (assemble.ts), as Instances and the batches take it. */
@@ -424,7 +429,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         const bounds = geometry.userData.stemRings ? tubeBounds(layout.stemTubes) : geometry.boundingSphere!;
         const pm = buildPartMaterials(
           ps.material,
-          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher, thin },
+          { tune: pickable, vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher, thin },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,
