@@ -149,7 +149,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .ctl { gap: 6px 10px; }
 .pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: var(--fs); font-weight: 500; text-transform: none; letter-spacing: var(--m-kern, 0); }
 .pl-app .ctl-value { color: var(--ink-3); font-size: var(--fs); min-width: 52px; }
-.pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 400; }
+.pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 500; }
 
 /* Slider (the design's Advanced sliders): a 10 px #d9d9d9 track, a thin black line for the knob */
 .pl-app .ctl input[type="range"] { -webkit-appearance: none; appearance: none; height: 10px; margin: 4px 0; background: var(--picked); border-radius: var(--r); cursor: pointer; }
@@ -392,7 +392,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-tab { width: 62%; height: 36px; }
 .ed-tab { color: var(--ink-soft); }
 .ed-grid { gap: 6px 10px; padding: 3px; }
-.ed-grid button, .ed .ed-adv .choice button { color: var(--ink-off); font-weight: 600; border-radius: var(--r); transition: color var(--m-fade), background-color var(--m-fade); }
+.ed-grid button, .ed .ed-adv .choice button { color: var(--ink-off); font-weight: 500; border-radius: var(--r); transition: color var(--m-fade), background-color var(--m-fade); }
 .ed-grid button:hover, .ed .ed-adv .choice button:hover { color: var(--ink-soft); background: none; }
 .ed-grid button.on, .ed .ed-adv .choice button.on { color: var(--ink-soft); background: var(--ed-on); }
 /* One inner edge for every panel body (owner, 2026-12-09): the small gap around the Parts buttons (8 px, left, right
@@ -933,7 +933,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-grow button:hover { background: var(--picked); }
 .pl-grow-spans { display: flex; gap: 2px; }
 .pl-grow-spans button.on { background: var(--picked); }
-.pl-grow .pl-grow-go { background: #000; color: #fff; font-weight: 600; }
+.pl-grow .pl-grow-go { background: #000; color: #fff; font-weight: 500; }
 .pl-grow .pl-grow-go:hover { background: #222; }
 .pl-grow .pl-grow-go:disabled { opacity: 0.35; cursor: default; }
 .pl-grow-note { padding: 0 10px; font-variant-numeric: tabular-nums; }

@@ -9,6 +9,7 @@ import "./motion";
 import { usePlay } from "./playStore";
 import { TitleScreen } from "./TitleScreen";
 import { ConstructRow, FlowerEditor } from "./Construct";
+import { useHoverGlow } from "./hoverGlow";
 import { Gallery } from "./Gallery";
 import { Botanical } from "./Botanical";
 
@@ -181,6 +182,7 @@ export default function PlayApp() {
   const root = useRef<HTMLDivElement>(null);
   useGlassPointer();
   useHoverPill();
+  useHoverGlow();
   useEnglishOnly(root);
   const look = useLook();
   const laid = screen === "garden" && look === "haze"; // has these in its menu

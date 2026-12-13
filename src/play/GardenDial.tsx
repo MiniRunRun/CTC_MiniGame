@@ -54,14 +54,16 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
 
 /** Where on each circle the dot starts (degrees, clockwise from the right). */
 const START = [-52, 90, 200];
-/** The smallest and biggest radius of each circle. The outer one has almost the whole tile to move in, and the ones inside
- *  it get smaller and bigger with it (owner, 2026-12-13: "more room to move"). */
+/** The smallest and biggest radius of each circle, by how many there are. The outer one gets the most room, and each moves
+ *  alone: pulling one never changes another (owner, 2026-12-13). */
+const ROOM = [
+  [{ min: 16, max: 98 }],
+  [{ min: 52, max: 98 }, { min: 14, max: 45 }],
+  [{ min: 58, max: 98 }, { min: 33, max: 51 }, { min: 11, max: 27 }],
+];
 function circles(amounts: (Amount | undefined)[]) {
-  const n = amounts.filter(Boolean).length, t = (i: number) => (amounts[i] ? part(amounts[i]!) : 0.5);
-  const outer = { min: n > 2 ? 54 : n > 1 ? 42 : 16, max: 98 }, r0 = outer.min + (outer.max - outer.min) * t(0);
-  const middle = { min: r0 * (n > 2 ? 0.46 : 0.25), max: r0 * 0.82 }, r1 = middle.min + (middle.max - middle.min) * t(1);
-  const inner = { min: r1 * 0.35, max: r1 * 0.78 };
-  return [{ ...outer, r: r0 }, { ...middle, r: r1 }, { ...inner, r: inner.min + (inner.max - inner.min) * t(2) }];
+  const room = ROOM[Math.max(0, amounts.filter(Boolean).length - 1)];
+  return START.map((_, i) => { const r = room[i] ?? room[room.length - 1]; return { ...r, r: r.min + (r.max - r.min) * (amounts[i] ? part(amounts[i]!) : 0.5) }; });
 }
 const EASY = 1.25; // the mouse goes this much farther than the dot, so a small circle can still be set finely
 const part = (x: Amount) => Math.min(1, Math.max(0, (x.value - x.min) / (x.max - x.min)));

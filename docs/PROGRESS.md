@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — Glow under the mouse; dark picked bubble; whole-garden pictures; one type weight
+- **Hover (Haze)**: the part of a button's word near the mouse turns white and melts into the blue-grey haze, like the title; the rest stays ink (`hoverGlow.ts`: the word laid over itself, shown through a round soft mask at the mouse). The light spot, the leaning and the sliding pill are unchanged. Also in #motion.
+- **Picked tool bubble** is dark again (no hollow), with a soft glow round it; still a rounded rectangle.
+- **Brush dial**: pulling one circle moves only that circle (`ROOM` in `GardenDial.tsx`).
+- **Type is medium (500) everywhere in Haze**; the white word on a dark bubble lost its light, which made it look bold.
+- **Saved pictures show the whole garden** (`garden/picture.tsx`): what the window cut off was cut in the picture. It now draws the same view on a bigger sheet until nothing touches its edges, and steps back if the camera is very close; longer side 4096 px at most. Takes about 1 – 2 s. Pictures saved before stay as they are.
+- Checked at 1440×900: garden, hover on PLANT, Brush, Area, dial, two pictures (normal view and very close), no console errors. Not checked: phone, #motion, hover in the editor.
+
 ## 2026-12-13 — CARE · PLANT · BUILD no longer pressed in
 - The owner took the hollow off these three again; the open one is only darker type, as before. The tool bubbles and everything else that is picked stay pressed in.
 

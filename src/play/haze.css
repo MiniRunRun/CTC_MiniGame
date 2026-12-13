@@ -17,6 +17,8 @@
   background: #e9edf5; letter-spacing: calc(-0.03em + var(--m-kern, 0em));
 }
 .pl-app.haze :is(button, input, output, h2, h3, h4, h5) { letter-spacing: inherit; }
+/* one weight for all type: medium (owner, 2026-12-13) */
+.pl-app.haze, .pl-app.haze :not(hover-word) { font-weight: 500 !important; font-synthesis: none; }
 /* film grain over everything, the type included */
 .pl-app.haze::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E"); }
@@ -56,6 +58,12 @@
 .pl-app.haze :is(.pl-con-name, .pl-con-tools button):hover:not(:disabled)::after { opacity: 1; }
 .pl-app.haze .pl-con-tools button.asking:hover::after { opacity: 0.3 !important; } /* white type on red stays readable */
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: 0 0 2px rgba(120, 138, 180, 0.4), 0 0 16px 4px rgba(146, 163, 200, 0.7) !important; }
+
+/* the part of the word under the mouse glows like the title (hoverGlow.ts) */
+hover-glow { position: absolute; inset: -16px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity min(var(--m-fade), 0.5s) ease-in-out;
+  -webkit-mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 15%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.25) 75%, transparent); mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 15%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.25) 75%, transparent); }
+hover-glow.show { opacity: 1; }
+hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 0 1.5px rgba(104, 124, 170, 0.95), 0 0 4px rgba(120, 140, 186, 0.9), 0 0 9px rgba(146, 163, 200, 0.95), 0 0 15px rgba(146, 163, 200, 0.8); }
 
 /* ── Panels ── */
 .pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body, .pl-strip .pl-plants-body, .pl-dial2) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
@@ -126,8 +134,8 @@
    (owner, 2026-12-13) */
 .pl-app.haze :is(.pl-bar, .pl-pull-row) { filter: drop-shadow(0 0 0.8px rgba(120, 138, 180, 0.5)) drop-shadow(0 0 3.5px rgba(146, 163, 200, 0.5)); }
 .pl-app.gloss.haze .pl-pull .pl-pull-row .ed-menu.ed-menu { border-radius: var(--r); box-shadow: none !important; }
-/* white type on slate: the rim would blur it */
-.pl-app.haze :is(.pl-con-tools .asking, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
+/* white type on slate: no light round it, it made the type look bolder than medium (owner, 2026-12-13) */
+.pl-app.haze :is(.pl-con-tools :is(.on, .asking), .ss-start button:hover) { text-shadow: none; }
 
 /* ── The garden's frame (PanelFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
 .pl-app.haze .pl-frame { filter: var(--glow-f); }
@@ -140,13 +148,13 @@
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
 /* ── Pressed in ── (owner, 2026-12-13: Grow first, then "everything that has been clicked gets this") what is picked lies in
    the white, light from the top left. --in: a picked thing; --in-deep: held down; --in-off: nothing left to do. The dark
-   fills are gone. The tool bubbles keep white round the hollow. CARE · PLANT · BUILD are not
-   pressed (owner, same day): the open one is only darker. */
+   fills are gone. Not pressed (owner, same day): CARE · PLANT · BUILD, where the open one is
+   only darker, and the tool bubbles, where the picked one is dark with a little glow. */
 .pl-app.haze { --in-bg: #eef1f7;
   --in: inset 3px 4px 8px rgba(96, 114, 156, 0.5), inset 1px 1px 2px rgba(69, 78, 96, 0.28), inset -3px -3px 6px #fff, 1px 1.5px 1px #fff;
   --in-deep: inset 4px 6px 12px rgba(96, 114, 156, 0.62), inset 1px 2px 3px rgba(69, 78, 96, 0.35), inset -2px -2px 5px #fff, 1px 1.5px 1px #fff;
   --in-off: inset 2px 2px 5px rgba(96, 114, 156, 0.32), inset 1px 1px 1px rgba(69, 78, 96, 0.14), inset -2px -2px 5px #fff, 1px 1px 1px #fff; }
-.pl-app.gloss.haze.haze.haze :is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button,
+.pl-app.gloss.haze.haze.haze :is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button,
   .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on,
 .pl-app.gloss.haze.haze.haze .pl-plant.on > button:first-child, .pl-app.gloss.haze.haze.haze .pl-shot.on .pic, .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go {
   background: var(--in-bg) !important; color: var(--ink) !important; box-shadow: var(--in) !important; outline-color: transparent; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade), color var(--m-fade); }
@@ -155,8 +163,9 @@
 .pl-app.gloss.haze.haze.haze :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-grow-go, .ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .pl-view button, .pl-shape button, .pl-brush-opts button, .ss-chips button):active:not(:disabled) {
   background: #dfe5f1 !important; box-shadow: var(--in-deep) !important; }
 .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: var(--ink-off) !important; background: #f5f7fb !important; box-shadow: var(--in-off) !important; }
-.pl-app.gloss.haze.haze.haze  .pl-con-tools button:is(.on, .asking) { border: 4px solid transparent; background-clip: padding-box !important; }
-.pl-app.gloss.haze.haze.haze .pl-con-tools button.asking { background-color: #b3261e !important; color: #fff !important; box-shadow: inset 3px 4px 8px rgba(70, 0, 0, 0.5) !important; }
+.pl-app.gloss.haze.haze.haze .pl-con-tools button.on { background: var(--ink) !important; color: #fff !important; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade), color var(--m-fade);
+  box-shadow: 0 0 3px rgba(84, 102, 146, 0.55), 0 0 12px 2px rgba(120, 140, 190, 0.6) !important; }
+.pl-app.gloss.haze.haze.haze .pl-con-tools button.asking { background-color: #b3261e !important; color: #fff !important; box-shadow: 0 0 12px 2px rgba(179, 38, 30, 0.35) !important; }
 /* Construct stands in the same frame (owner, 2026-12-13). The editor doesn't: its sections keep their own shapes, tab on
    body, joined by the curved necks (owner: "I want to keep this form"). */
 .pl-app.gloss.haze .framed .pl-templates { background: none !important; box-shadow: none !important; }

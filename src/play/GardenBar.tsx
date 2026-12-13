@@ -82,7 +82,8 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
           b.style.zIndex = `${n - Math.abs(k - root)}`;
           b.classList.toggle("bare", t < 0.85); // no label yet
           if (!grown) return;
-          d += box(xs[k], y, size); // drawn with its joints: one outline
+          const q = b.matches(".on, .asking") ? 2 * grown : 0; // under a dark bubble: smaller, or it shows as a light rim
+          d += box(xs[k], y, { ...size, w: size.w - q, h: size.h - q }); // drawn with its joints: one outline
           if (k === root) d += neck(xs[k], y, size, ease(t));
           else { const inner = k < root ? k + 1 : k - 1; d += bridge(xs[inner], sized(grownAt(at(inner))), xs[k], size, y); }
         });

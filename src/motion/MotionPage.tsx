@@ -8,6 +8,7 @@ import { Slider, Choice } from "../ui/controls";
 import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
 import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
+import { useHoverGlow } from "../play/hoverGlow";
 import { lookClass, saveLook, useLook, type Look } from "../play/look";
 import { GardenBar } from "../play/GardenBar";
 import CoverPanel, { CoverStage } from "./CoverPanel";
@@ -127,6 +128,7 @@ export default function MotionPage() {
   const [what, setWhat] = useState<"buttons" | "cover">("buttons");
   const look = useLook();
   useGlassPointer();
+  useHoverGlow();
   // SAVED is in the deps: when motion.json changes (a save, or an edit by hand), its module re-applies the file
   // values, so put the page's own values back on top.
   useEffect(() => { applyMotion(m, document.documentElement, Number(slow)); }, [m, slow, SAVED]); // eslint-disable-line react-hooks/exhaustive-deps
