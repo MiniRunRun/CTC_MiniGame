@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden stems of a kind drawn together
+- New `src/scene/stemBatch.ts` (and `plantRow.ts`, shared with gardenBatch.ts): plants of a kind whose stems have the same tubes hand them to the garden batcher; each plant's rings, wither, dissolve and color bounds travel in two small textures. Stems built as Pieces / Fused still draw themselves.
+- Draw calls: the owner's garden (150 plants, one kind) 342 → 46; 45 plants of 15 kinds 624 → 583 (few stems alike).
+- **Speed: only about 5 % in a garden of one kind, nothing in a mixed one.** The graphics chip is the limit, not the number of draws; the 5 ms measured before was the stems' own vertices.
+- Fixed on the way: see-through stems in the far half of the bed were drawn before the ground's shadows and looked pale, and changed as the camera turned. Now all stems come after the ground (`STEM_ORDER`).
+- Same picture before and after (pixels compared, clock stopped, plants in the near half): own garden 0.05 %, 15 kinds grown 0.05 %, young 0.02 %, wilting 0.01 %, vines 0.02 %. A real Grow with plants dying: no errors.
+- **What is really slow (20 plants of one flower, at 60 % of life, ms over the 14 ms of the empty garden):** flower 5 +48, 8 +63, 3 +34, Brassicaceae 14 +42; the others +4 – 11. Flower 5 has 365 petals a plant, 576 triangles each, in two layers. With a quarter of the triangles per petal (tried, not kept: the owner's rule is not to reduce petal detail) 20 plants take 33 ms instead of 56 and look the same.
+- The table in the entry below was measured with plants 60 days old, partly before full bloom: full gardens of the heavy flowers are slower than it says.
+
 ## 2026-12-13 — Only grown plants count toward the limit (200)
 - "Plants 74 / 200" counts plants that grew up (`fate` "bloom"). Seeds waiting for Grow are shown beside it ("· 12 seeds"); seedlings that stayed small and withered plants take no place. `plantRoom` in gardenStore.ts; the owner's garden was 150 / 150 "full" with 76 of them stuck as seedlings.
 - Grown plants and waiting seeds together stop at 300 ("Press Grow to go on"), so one Grow can't overfill the garden.

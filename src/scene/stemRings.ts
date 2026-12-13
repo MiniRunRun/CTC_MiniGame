@@ -172,7 +172,7 @@ float stRow;
 void stSetup() {
   stRow = position.x;
   int row = int(position.x + 0.5);
-  ivec2 at = ivec2((row % ${PER_ROW}) * 3, row / ${PER_ROW});
+  ivec2 at = ivec2((row % ${PER_ROW}) * 3, row / ${PER_ROW} + ST_LINE);
   vec4 c = texelFetch(uStRings, at, 0);
   vec3 n = texelFetch(uStRings, at + ivec2(1, 0), 0).xyz;
   vec3 b = texelFetch(uStRings, at + ivec2(2, 0), 0).xyz;
@@ -187,13 +187,14 @@ void stSetup() {
 `;
 const DECL = /attribute\s+float\s+(?:aAlong|aAcross)\s*;/g;
 
-function patchOne(material: THREE.Material, rings: StemRings) {
+function patchOne(material: THREE.Material, rings: StemRings, batched: boolean) {
   if (material.userData.stemRings) return;
   material.userData.stemRings = true;
-  patchShader(material, "stem-rings", (shader) => {
+  patchShader(material, batched ? "stem-rings-b" : "stem-rings", (shader) => {
     shader.uniforms.uStRings = rings.uStRings;
     shader.uniforms.uStRange = rings.uStRange;
-    shader.vertexShader = HEAD + shader.vertexShader.replace(DECL, "").replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n  stSetup();`);
+    // in a garden batch (stemBatch.ts) the plants' rings lie one under another: start at this plant's line
+    shader.vertexShader = `#define ST_LINE ${batched ? "sbRow" : "0"}\n` + HEAD + shader.vertexShader.replace(DECL, "").replace(/void\s+main\s*\(\s*\)\s*\{/, (m) => `${m}\n  stSetup();`);
   });
 }
 
@@ -201,7 +202,7 @@ function patchOne(material: THREE.Material, rings: StemRings) {
  * Draws a stem material from a template + ring texture. Call after every other patch. Also makes the shadow
  * material if the part has none (three's own would draw the template's raw positions).
  */
-export function applyStemRings(pm: { material: THREE.Material; mix: THREE.Material | null; halo: THREE.Material | null; disposables: { dispose: () => void }[] }, rings: StemRings) {
+export function applyStemRings(pm: { material: THREE.Material; mix: THREE.Material | null; halo: THREE.Material | null; disposables: { dispose: () => void }[] }, rings: StemRings, batched = false) {
   if (!pm.material.userData.dsDepth) {
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: pm.material.side });
     pm.material.userData.dsDepth = depth;
@@ -209,7 +210,7 @@ export function applyStemRings(pm: { material: THREE.Material; mix: THREE.Materi
   }
   for (const m of [pm.material, pm.mix, pm.halo]) {
     if (!m) continue;
-    patchOne(m, rings);
-    if (m.userData.dsDepth) patchOne(m.userData.dsDepth, rings);
+    patchOne(m, rings, batched);
+    if (m.userData.dsDepth) patchOne(m.userData.dsDepth, rings, batched);
   }
 }

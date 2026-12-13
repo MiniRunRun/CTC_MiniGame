@@ -22,7 +22,8 @@ import { applyPieceInstancing } from "./pieceInstances";
 import { applyGardenSat } from "./batchPatch";
 import { applyFade, FadeContext } from "./fade";
 import { vineLayout } from "../plant/vineLayout";
-import { applyStemRings, disposeStemRings, makeStemRings, releaseTemplate, retainTemplate, templateFor, tubeBounds, tubesKey, writeStemRings } from "./stemRings";
+import type { StemSlice } from "./stemBatch";
+import { applyStemRings, disposeStemRings, makeStemRings, releaseTemplate, retainTemplate, templateFor, tubeBounds, tubesKey, writeStemRings, type StemRings } from "./stemRings";
 import { BatchContext, type BatchSlice } from "./gardenBatch";
 import { applyFusedRig, disposeFusedRig, makeFusedRig, updateFusedRig } from "./fusedRig";
 import { setWither } from "./wither";
@@ -190,6 +191,38 @@ function BatchedInstances({ geometry, material, matrices, anchors, wither, unfol
     slice.current.dissolve = dissolve;
   }, [clock, dissolve]);
   useEffect(() => () => { if (slice.current) { batcher.remove(slice.current); slices?.delete(slice.current); } }, [batcher, slices]);
+  return <group ref={marker} />;
+}
+
+/** See-through stems after the ground and its shadows, which would else be drawn over them. */
+const STEM_ORDER = 0.5;
+/** A garden stem handed to the garden's batches (stemBatch.ts): its layers as slices, and a marker for where it stands. */
+function BatchedStem({ template, mats, rings, layout, dsTop, clock, slices }: {
+  template: THREE.BufferGeometry;
+  mats: PartMaterials;
+  rings: StemRings;
+  layout: PlantLayout;
+  dsTop: number;
+  clock: { rate: number; offset: number };
+  slices: Set<StemSlice>;
+}) {
+  const batcher = useContext(BatchContext)!;
+  const fade = useContext(FadeContext);
+  const marker = useRef<THREE.Group>(null);
+  // colors and masks measured on the stem keep the size it had when it got this look, as its own materials did
+  const bounds = useMemo(() => tubeBounds(layout.stemTubes), [mats]); // eslint-disable-line react-hooks/exhaustive-deps
+  const own = useRef<StemSlice[]>([]);
+  useLayoutEffect(() => {
+    const layers = [mats.material, mats.mix].filter((m): m is THREE.Material => !!m);
+    for (const s of own.current.splice(layers.length)) { batcher.removeStem(s); slices.delete(s); }
+    layers.forEach((material, i) => {
+      const s = (own.current[i] ??= {} as StemSlice);
+      Object.assign(s, { template, material, castShadow: i === 0, renderOrder: i || STEM_ORDER, marker: marker.current!, rings, clock, fade, bounds, dissolve: layout.dissolve, dsTop, wither: layout.stemWither });
+      batcher.setStem(s);
+      slices.add(s);
+    });
+  }, [batcher, template, mats, rings, layout, dsTop, clock, fade, bounds, slices]);
+  useEffect(() => () => { for (const s of own.current) { batcher.removeStem(s); slices.delete(s); } own.current = []; }, [batcher, slices]);
   return <group ref={marker} />;
 }
 
@@ -418,6 +451,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const batcher = useContext(BatchContext);
   const fade = useContext(FadeContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
+  // Garden stems of a kind are drawn together too (stemBatch.ts): one material per kind and list of tube sizes.
+  const stemBatched = !!batcher && ringStem;
   const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
   // so a moving surface never squeezes the stem flat (naturalMotion.ts)
   const thin = def.id === "stem" || def.id === "stemCore" ? thinnestStem(shapesOf(spec)) * (def.id === "stemCore" ? CORE : 1) : undefined;
@@ -442,10 +477,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         // the flower center grows with the flower, each filament swaying on its own (centerGrow.ts)
         if (geometry.hasAttribute("aRoot")) applyCenterGrowAll(pm, geometry.hasAttribute("aTip"));
         if (geometry.userData.tipLook) for (const m of [pm.material, pm.mix]) if (m) applyTipLook(m, geometry.userData.tipLook);
-        if (geometry.userData.stemRings && rings) applyStemRings(pm, rings);
+        if (geometry.userData.stemRings && rings) applyStemRings(pm, rings, stemBatched);
         if (batcher) for (const m of [pm.material, pm.mix]) if (m) applyGardenSat(m); // the garden's Sun: saturation
         // the plant's look cross-fade (fade.ts): meshes it draws itself (batched copies read it from the batch)
-        if (batcher && fade && !batched) for (const m of [pm.material, pm.mix, pm.halo, pm.material.userData.dsDepth as THREE.Material | undefined]) if (m) applyFade(m, fade);
+        if (batcher && fade && !batched && !stemBatched) for (const m of [pm.material, pm.mix, pm.halo, pm.material.userData.dsDepth as THREE.Material | undefined]) if (m) applyFade(m, fade);
         if (rig && geometry.hasAttribute("aOrgan"))
           for (const m of [pm.material, pm.mix, pm.halo]) {
             if (!m) continue;
@@ -457,9 +492,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         if (list) applyCopyState([pm.material, pm.mix, pm.halo]);
         return pm;
       });
+  const sharedOf = batched ? shared : stemBatched ? tpl : null; // what the plants that share the materials share
   const sharedM = useMemo(
-    () => (batched ? sharedMats(def.id, [shared, ps.material, ps.color, ps.mix, a, def.onStem, kind, size, animSize, plantKey, list, growing, poseHalf], () => buildMats(shared!.pieces)) : null),
-    [batched, shared, ps.material, ps.color, ps.mix, a, def, kind, size, animSize, plantKey, list, growing, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (sharedOf ? sharedMats(def.id, [sharedOf, ps.material, ps.color, ps.mix, a, def.onStem, kind, size, animSize, plantKey, list, growing, poseHalf, stemBatched && thin, stemBatched && stemColor], () => buildMats(stemBatched ? ringGeos! : shared!.pieces)) : null),
+    [sharedOf, stemBatched, thin, stemColor, ps.material, ps.color, ps.mix, a, def, kind, size, animSize, plantKey, list, growing, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useEffect(() => {
     if (!sharedM) return;
@@ -480,7 +516,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   // Animation clocks (see animation.ts), pattern / mask flow, screen size: partMaterial.ts tickMaterials.
   const clock = useContext(PlantClockContext);
   useFrame((state) => {
-    if (batched) return; // the garden ticks shared materials once (gardenBatch.ts)
+    if (sharedM) return; // the garden ticks shared materials once (gardenBatch.ts)
     state.gl.getDrawingBufferSize(bufferSize);
     tickMaterials(mats, state.clock.elapsedTime * clock.rate + clock.offset, bufferSize);
   });
@@ -516,6 +552,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const mixes = useRef<(THREE.Mesh | null)[]>([]);
   const slices = useMemo(() => new Set<BatchSlice>(), []);
+  const stemSlices = useMemo(() => new Set<StemSlice>(), []);
   const copyUpdates = useMemo(() => new Set<{ current: CopyUpdate }>(), []);
   const drawn = useRef(geos);
   useLayoutEffect(() => {
@@ -535,6 +572,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         // stem in the shader: only the rings change, unless the tube sizes did (a new flower's pedicel, …)
         if (tubesKey(L.stemTubes) !== ringKey) return false;
         writeStemRings(rings, tubesOf(L));
+        for (const s of stemSlices) {
+          Object.assign(s, { wither: L.stemWither, dissolve: L.dissolve, dsTop: dissolveTop(L, stemLen) });
+          batcher!.setStem(s);
+        }
       } else if (live) {
         const next = build(L);
         if (next.length !== cur.length || liveKey(next) !== liveKey(cur) || meshes.current.length < next.length) {
@@ -584,6 +625,12 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
       }
     : {};
 
+  if (stemBatched && rings)
+    return (
+      <group name={def.id}>
+        <BatchedStem template={geos[0].geometry} mats={mats[0]} rings={rings} layout={layout} dsTop={dissolveTop(layout, stemLen)} clock={clock} slices={stemSlices} />
+      </group>
+    );
   if (!list)
     return (
       <group name={def.id} {...events} {...tag}>

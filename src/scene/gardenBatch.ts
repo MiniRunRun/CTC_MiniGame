@@ -10,6 +10,8 @@ import * as THREE from "three";
 import { writeCopyState } from "./copyState";
 import { tickMaterials, type PartMaterials } from "./partMaterial";
 import { applyGardenBatch } from "./batchPatch";
+import { PLANT_ROW, writePlantRow } from "./plantRow";
+import { applyStemBatch, StemBatch, type StemSlice } from "./stemBatch";
 
 export interface BatchSlice {
   /** The shared part geometry (not a plant's wrapper of it). */
@@ -38,18 +40,8 @@ const PER_COPY = [
   ["iCp", 4],
   ["iSl", 1],
 ] as const;
-/** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, look fade). */
-const ROW = 5;
-
 /** The garden's shared clock (seconds): one for every batcher, since a material's patch keeps the first it gets. */
 const GARDEN_TIME = { value: 0 };
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-
-/** Drawn at all: the marker and every parent visible. */
-function shown(o: THREE.Object3D | null): boolean {
-  for (; o; o = o.parent) if (!o.visible) return false;
-  return true;
-}
 
 class Batch {
   mesh: THREE.InstancedMesh | null = null;
@@ -98,7 +90,7 @@ class Batch {
       let r = Math.max(16, this.rows);
       while (r < this.slices.size) r *= 2;
       this.plants?.dispose();
-      const tex = new THREE.DataTexture(new Float32Array(ROW * r * 4), ROW, r, THREE.RGBAFormat, THREE.FloatType);
+      const tex = new THREE.DataTexture(new Float32Array(PLANT_ROW * r * 4), PLANT_ROW, r, THREE.RGBAFormat, THREE.FloatType);
       tex.minFilter = tex.magFilter = THREE.NearestFilter;
       this.plants = tex;
       this.rows = r;
@@ -143,14 +135,7 @@ class Batch {
     const data = this.plants!.image.data as Float32Array;
     let r = 0;
     for (const s of this.slices) {
-      s.marker.updateWorldMatrix(true, false);
-      const e = (shown(s.marker) ? s.marker.matrixWorld : ZERO).elements;
-      const o = r * ROW * 4;
-      for (let c = 0; c < 16; c++) data[o + c] = e[c];
-      data[o + 16] = s.clock.rate;
-      data[o + 17] = s.clock.offset;
-      data[o + 18] = s.dissolve;
-      data[o + 19] = s.fade?.value ?? 0;
+      writePlantRow(data, r * PLANT_ROW * 4, s);
       r++;
     }
     this.plants!.needsUpdate = true;
@@ -190,6 +175,8 @@ export class GardenBatcher {
   private batches = new Map<string, Batch>();
   private of = new Map<BatchSlice, Batch>();
   private materials = new Set<THREE.Material>();
+  private stems = new Map<string, StemBatch>();
+  private stemOf = new Map<StemSlice, StemBatch>();
 
   /** Adds or updates a slice (call again after changing it). */
   set(slice: BatchSlice) {
@@ -226,18 +213,47 @@ export class GardenBatcher {
     }
   }
 
+  /** Adds or updates a plant's stem (stemBatch.ts); call again when its rings or materials changed. */
+  setStem(slice: StemSlice) {
+    const key = `${slice.template.uuid}|${slice.material.uuid}`;
+    let b = this.stems.get(key);
+    if (!b) {
+      applyStemBatch(slice.material);
+      applyGardenBatch(slice.material, this.time);
+      b = new StemBatch(this.group, slice.template, slice.material);
+      this.stems.set(key, b);
+    }
+    if (this.stemOf.get(slice) !== b) this.removeStem(slice);
+    b.slices.add(slice);
+    b.dirty = true;
+    this.stemOf.set(slice, b);
+  }
+
+  removeStem(slice: StemSlice) {
+    const b = this.stemOf.get(slice);
+    if (!b) return;
+    this.stemOf.delete(slice);
+    b.slices.delete(slice);
+    b.dirty = true;
+    if (b.slices.size) return;
+    b.dispose();
+    this.stems.delete(`${b.template.uuid}|${b.material.uuid}`);
+  }
+
   /** Every frame: the shared clock, the materials' clock constants (ticked at time 1), then the batches. */
   update(elapsed: number, bufferSize: THREE.Vector2) {
     this.time.value = elapsed;
     const list: PartMaterials[] = [];
     for (const b of this.batches.values()) list.push({ material: b.material, halo: null, mix: null, disposables: [] });
+    for (const b of this.stems.values()) list.push({ material: b.material, halo: null, mix: null, disposables: [] });
     tickMaterials(list, 1, bufferSize);
     for (const b of this.batches.values()) b.update();
+    for (const b of this.stems.values()) b.update();
   }
 
   /** Draw calls this frame would issue for the batches (debugging). */
   get count() {
-    return this.batches.size;
+    return this.batches.size + this.stems.size;
   }
 }
 
