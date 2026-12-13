@@ -134,7 +134,7 @@
 .pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .pl-guide button.on, .pl-grow-go, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
 .pl-app.haze .pl-grow .pl-grow-go { background: var(--ink); color: #fff; box-shadow: 0 0 2.5px 1px var(--rim), 0 0 12px 2px var(--aura); }
 
-/* ── The garden's frame (GardenFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
+/* ── The garden's frame (PanelFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
 .pl-app.haze .pl-frame { filter: var(--glow-f); }
 .pl-app.gloss.haze .pl-screen.laid :is(.pl-axes, .pl-strip .pl-plants-body, .pl-dial2, .pl-grow, .pl-dock > *, .pl-tip) { background: none; box-shadow: none; }
 .pl-app.haze .pl-screen.laid :is(.pl-bar, .pl-pull-row) { filter: none; }
@@ -145,3 +145,23 @@
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
 /* nothing left to grow: the background's blue instead of a faded grey (owner, 2026-12-13) */
 .pl-app.haze .pl-grow .pl-grow-go:disabled { opacity: 1; background: #a9b8db; }
+/* Construct and the editor stand in the same frame (owner, 2026-12-13) */
+.pl-app.gloss.haze .framed :is(.ed-tile, .ed-drawer-body, .ed-drawer-tab, .ed-panel :is(.ed-head, .ed-tab, .ed-body), .pl-templates, .ed-ask) { background: none !important; box-shadow: none !important; }
+.pl-app.gloss.haze .framed :is(.ed-drawer-tab, .ed-tab)::before, .pl-app.gloss.haze .framed :is(.ed-drawer-tab, .ed-tab)::after { display: none !important; }
+.pl-app.gloss.haze .framed .ed-panel :is(.ed-head, .ed-sec, .ed-body)::after, .pl-app.gloss.haze .framed .ed-panel .ed-body::before { display: none !important; }
+.pl-app.gloss.haze .framed :is(.ed-panel, .ed-drawer, .pl-pull-row) { filter: none; }
+.pl-app.gloss.haze .framed .ed-name.ed-name.ed-name { background: none; box-shadow: none !important; }
+/* Gloss's hover light makes every button position: relative, which threw these out of the picture */
+.pl-app.gloss.haze .framed :is(.ed-save, .pl-arrow) { position: absolute; }
+.pl-app.gloss.haze .pl-help { position: fixed; }
+.pl-app.gloss.haze .framed .ed-save { z-index: 3; bottom: calc(var(--m) + 10px); }
+.pl-app.gloss.haze .framed .ed-drawer-tab { z-index: 1; }
+.pl-app.gloss.haze .framed .ed-name:focus { text-decoration: underline; text-underline-offset: 4px; }
+.pl-app.haze .framed.ed { --panel-bot: calc(var(--m) * 2); }
+/* Construct: what stands at the edges is type on the frame; only what starts something keeps its pill */
+.pl-app.gloss.haze .framed :is(.pl-top .pl-pill.pl-pill, .pl-arrow.pl-arrow.pl-arrow), .pl-app.gloss.haze .framed + .pl-help.pl-help { background: none !important; box-shadow: none !important; }
+.pl-app.haze .framed .pl-title { position: absolute; left: 50%; translate: -50% 0; flex: none; min-width: 90px; padding: 0 24px; height: var(--block); display: grid; place-items: center; }
+.pl-app.haze .framed .pl-top { justify-content: space-between; }
+.pl-app.haze .framed .pl-row-actions { left: 50%; right: auto; translate: -50% 0; width: max-content; padding: 10px 14px; z-index: 3; bottom: var(--m); }
+.pl-app.haze .framed .pl-arrow { z-index: 3; }
+.pl-app.haze .framed .pl-templates { z-index: 3; bottom: calc(var(--m) * 2 + var(--block) + 20px); }

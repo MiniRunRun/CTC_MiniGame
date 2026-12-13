@@ -5,7 +5,7 @@
 // pulled out of it to both sides, each joined to the one before (owner, same day). Closing plays it backwards. The open piece gets as wide as
 // its bubbles need. All of it runs on one clock per piece, outside React: only while something moves.
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { reframe } from "./GardenFrame";
+import { reframe } from "./PanelFrame";
 
 export interface BarTool { id: string; label: string; hint: string }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }

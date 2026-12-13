@@ -4,7 +4,7 @@
 // One after the other (owner, same day): an entry slides out from under the one before it at that one's length, then
 // stretches to its own, then its word comes in, and only then the next one starts. One clock outside React, running only while something moves.
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { reframe } from "./GardenFrame";
+import { reframe } from "./PanelFrame";
 import menuLine from "./figma/menu-line.svg";
 
 const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker

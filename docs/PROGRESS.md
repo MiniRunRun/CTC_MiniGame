@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Construct and the editor in one frame too
+- The garden's frame (now `PanelFrame.tsx`) also holds Construct (title, Garden, arrows, the row of buttons, species picker) and the flower editor (tiles, Classification, name, both columns, menu, Save). It follows panels that slide or fold.
+- **Fixed**: in Haze and Gloss the editor's Save Your Preset and Construct's ◀ ▶ were out of the picture (Gloss's hover light set them to position: relative). Fixed in Haze; Gloss still has it.
+- Checked at 1440×900: Construct, species picker, editor with the drawer open and closed, a folded section, menu, the question before leaving. Not checked: phone.
+
 ## 2026-12-13 — Type sizes in the garden, Grow's resting color
 - "Brush" is as big as Top / Front / Side. The bar's bubbles have 16 px words (were 13) and are 72 px wide. Grow with nothing left to grow is the background's blue instead of grey; ready to grow it is dark as before.
 

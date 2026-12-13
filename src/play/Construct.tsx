@@ -6,6 +6,8 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
+import { PanelFrame } from "./PanelFrame";
+import { useLook } from "./look";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -128,6 +130,7 @@ function LookAt({ y }: { y: number }) {
 // ─── Row ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function ConstructRow() {
+  const haze = useLook() === "haze";
   const flowers = usePlay((s) => s.flowers);
   const current = usePlay((s) => s.current);
   const { setCurrent, edit, newFlower, go, removeFlower } = usePlay.getState();
@@ -199,7 +202,8 @@ export function ConstructRow() {
     st.drag = false;
   };
   return (
-    <div className="pl-screen">
+    <div className={haze ? "pl-screen framed" : "pl-screen"}>
+      {haze && <PanelFrame />}
       <div className="pl-top">
         <span className="pl-pill on">Construct</span>
         <span className="pl-title">{mid ? mid.name : "No flowers yet"}</span>
@@ -811,12 +815,13 @@ export function FlowerEditor() {
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
+  const haze = useLook() === "haze";
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
   const [moreLooks, setMoreLooks] = useState(false);
   const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
   return (
-    <div className="pl-screen ed">
+    <div className={haze ? "pl-screen ed framed" : "pl-screen ed"}>
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <PageBackground kind="edit" />
         <StudioLights />
@@ -829,6 +834,7 @@ export function FlowerEditor() {
         <ViewBridge />
       </Canvas>
 
+      {haze && <PanelFrame />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />

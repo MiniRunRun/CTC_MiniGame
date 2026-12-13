@@ -1,11 +1,15 @@
-// Haze garden: every panel is part of one white frame around the view (owner, 2026-12-13: "all panels joined, forming a
+// Haze, the garden, Construct and the flower editor: every panel is part of one white frame around the view (owner, 2026-12-13: "all panels joined, forming a
 // frame"). A thin band runs along the screen's edges; each panel is a place where it gets thicker, with rounded corners
 // inside and out. The panels themselves draw no box. The outline is worked out from where the panels stand, only when one
 // of them changes (or says so while it moves: `reframe`).
 import { useEffect, useRef } from "react";
 
-const BAND = 14, NEAR = 40, SLOT = 38, R = 20; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners
-const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-item, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip";
+const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
+const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-item, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
+  // Construct
+  + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-row-actions, .pl-templates, .pl-help"
+  // the editor
+  + ", .ed-tile, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-panel > .ed-head, .ed-panel > .ed-sec, .ed-panel > .ed-body, .ed-nav .pl-pull-row, .ed-nav .pl-pull-item, .ed-ask, .ed-save";
 type Box = [x0: number, y0: number, x1: number, y1: number];
 type P = [number, number];
 
@@ -52,16 +56,16 @@ function holes(boxes: Box[], w: number, h: number) {
   return d;
 }
 
-export function GardenFrame() {
+export function PanelFrame() {
   const svg = useRef<SVGSVGElement>(null), path = useRef<SVGPathElement>(null);
   useEffect(() => {
-    const stage = svg.current!.parentElement!;
+    const stage = svg.current!.parentElement!, root = stage.closest(".pl-app")!;
     let frame = 0, last = "";
     const sizes = new ResizeObserver(() => later());
     const paint = () => {
       const s = stage.getBoundingClientRect(), w = s.width, h = s.height;
       const boxes: Box[] = [];
-      for (const el of stage.querySelectorAll<HTMLElement>(PANELS)) {
+      for (const el of root.querySelectorAll<HTMLElement>(PANELS)) {
         const q = el.getBoundingClientRect();
         if (q.width < 2 || q.height < 2 || el.style.visibility === "hidden") continue;
         const b: Box = [q.left - s.left, q.top - s.top, q.right - s.left, q.bottom - s.top].map(Math.round) as Box;
@@ -70,6 +74,13 @@ export function GardenFrame() {
         if (b[2] > w - NEAR) b[2] = w;
         if (b[3] > h - NEAR) b[3] = h;
         boxes.push(b);
+      }
+      // edges almost in line with a farther one move out to it: no tiny steps
+      for (const b of boxes) for (const q of boxes) {
+        if (b[0] > q[0] && b[0] - q[0] < SNAP) b[0] = q[0];
+        if (b[1] > q[1] && b[1] - q[1] < SNAP) b[1] = q[1];
+        if (b[2] < q[2] && q[2] - b[2] < SNAP) b[2] = q[2];
+        if (b[3] < q[3] && q[3] - b[3] < SNAP) b[3] = q[3];
       }
       // close the narrow slots between two panels beside or over each other
       const fill: Box[] = [];
@@ -83,13 +94,26 @@ export function GardenFrame() {
       if (d !== last) path.current?.setAttribute("d", last = d);
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); paint(); }); };
-    const watch = () => { for (const el of stage.querySelectorAll(PANELS)) sizes.observe(el); };
+    const watch = () => { for (const el of root.querySelectorAll(PANELS)) sizes.observe(el); };
     const changes = new MutationObserver(later);
-    changes.observe(stage, { childList: true, subtree: true });
+    changes.observe(root, { childList: true, subtree: true });
+    // panels that slide or unfold with CSS: follow them until they stand
+    let until = 0, following = 0;
+    const follow = () => { paint(); following = performance.now() < until ? requestAnimationFrame(follow) : 0; };
+    const moving = (e: Event) => {
+      const name = (e as TransitionEvent).propertyName, el = e.target as Element;
+      if (name && !/^(translate|transform|height|width|top|bottom|grid-template-rows)$/.test(name)) return;
+      if (name === "transform" || !(el.matches(PANELS) || el.querySelector(PANELS) || el.closest(".ed-panel"))) return;
+      until = performance.now() + 900;
+      if (!following) following = requestAnimationFrame(follow);
+    };
+    for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.addEventListener(t, moving);
     sizes.observe(stage);
     repaint = paint;
     later();
-    return () => { cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
+    return () => {
+      for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.removeEventListener(t, moving);
+      cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
   }, []);
   return <svg ref={svg} className="pl-frame" aria-hidden><path ref={path} fillRule="evenodd" /></svg>;
 }
