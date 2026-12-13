@@ -652,6 +652,13 @@ function Clock() {
  * The floor is invisible except for the shadows on it (ShadowMaterial), so the garden stands on white. */
 /** Scene light strength: the old default Sun 65, kept when the Sun slider stopped lighting the scene. */
 const SCENE_SUN = 0.65;
+/** The bed's top colour: a cool grey white (was #ffffff, 2026-12-12). */
+const BED_TOP = "#eef1f5";
+/** Soft light in the garden (2026-12-12, contrast for pale flowers): the environment a little lower, the sky light's
+ *  ground colour a little darker so the undersides and backs of petals shade, the drawn shadows a little lighter. */
+const GARDEN_ENV = 0.85;
+const HEMI_GROUND = "#d3d8e0"; // was #e6e6e6
+const SHADOW_K = 0.75;
 
 /** Draw (Shape tool): one mode on surfaces and in the air (owner, 2026-12-10). A stroke starts on the ground or a
  *  shape; then the pen sits on a see-through sheet facing the camera at the start's depth, unless a surface (a shape,
@@ -707,9 +714,10 @@ const BED_DEPTH = -0.12;
 function BedSlab() {
   const H = GROUND_HALF;
   const mats = useMemo(() => {
-    // not tone mapped: the top is pure white, as the old white world was
+    // not tone mapped. The top was pure white; a slightly cool grey white (owner, 2026-12-12: "pale and white petals
+    // vanish on the white bed") lets white and pale pink flowers read against it
     const side = new THREE.MeshBasicMaterial({ color: "#dfe5ed", toneMapped: false });
-    const top = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
+    const top = new THREE.MeshBasicMaterial({ color: BED_TOP, toneMapped: false });
     return [side, side, top, side, side, side]; // box faces: +x −x +y −y +z −z
   }, []);
   const shadow = useMemo(() => {
@@ -736,6 +744,49 @@ function BedSlab() {
       </mesh>
     </>
   );
+}
+
+/** Contact shading (owner, 2026-12-12: "a little more contrast where plants meet the ground"): a soft dark spot at
+ *  each shown plant's foot, bigger for a taller plant. One instanced mesh for all, placed from the click-picking
+ *  registry (PICK) every frame, so it costs one draw call. */
+const CONTACT_MAX = 256;
+function contactTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(40, 52, 72, 1)");
+  g.addColorStop(0.45, "rgba(40, 52, 72, 0.45)");
+  g.addColorStop(1, "rgba(40, 52, 72, 0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+function ContactShading() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const { geo, mat } = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false });
+    return { geo, mat };
+  }, []);
+  useEffect(() => () => { geo.dispose(); mat.map?.dispose(); mat.dispose(); }, [geo, mat]);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    let i = 0;
+    for (const e of PICK.values()) {
+      if (i >= CONTACT_MAX) break;
+      const h = e.h();
+      if (h < 0.06) continue; // a seed or a sprout just up: nothing to shade
+      const r = 0.1 + 0.22 * Math.min(1, h);
+      m.makeScale(r * 2, 1, r * 2).setPosition(e.x, e.y + 0.004, e.z);
+      mesh.setMatrixAt(i++, m);
+    }
+    mesh.count = i;
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[geo, mat, CONTACT_MAX]} frustumCulled={false} renderOrder={-1} raycast={() => null} />;
 }
 
 /** Mounds made visible (phase 3): shaded white relief, drawn only where the ground is raised. */
@@ -987,10 +1038,11 @@ function Bed() {
   return (
     <>
       <BedSlab />
+      <ContactShading />
       <MoundSurface geo={groundGeo} />
       {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
       <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; if (useGarden.getState().hover !== null) useGarden.setState({ hover: null }); }}>
-        <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
+        <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : SHADOW_K)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
       {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
@@ -1111,8 +1163,8 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (
         <>
-          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />
-          <hemisphereLight args={[night > 0.5 ? "#8ea2d8" : "#ffffff", "#e6e6e6", (0.35 + 0.4 * sun) * (1 - 0.8 * night)]} />
+          <SoftEnvironment intensity={ENV_SOFT * GARDEN_ENV * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />
+          <hemisphereLight args={[night > 0.5 ? "#8ea2d8" : "#ffffff", HEMI_GROUND, (0.35 + 0.4 * sun) * (1 - 0.8 * night)]} />
           <directionalLight
             position={keyPos}
             color={keyColor}

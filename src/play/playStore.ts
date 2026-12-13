@@ -98,6 +98,16 @@ interface PlayState extends Saved {
   seeTip: (key: string) => void;
 }
 
+/** The flower being edited differs from its saved copy (spec as saving would store it, or the name typed). Leaving
+ *  asks to save only then (owner, 2026-12-12: "I only opened Stem and it still asked"). */
+export function editingDirty(name: string): boolean {
+  const { editing, flowers } = usePlay.getState();
+  const f = flowers.find((x) => x.id === editing);
+  if (!f) return false;
+  if (name.trim() && name.trim() !== f.name) return true;
+  return JSON.stringify(clean(usePlant.getState().spec)) !== JSON.stringify(f.spec);
+}
+
 const saved = load();
 
 export const usePlay = create<PlayState>((set, get) => {

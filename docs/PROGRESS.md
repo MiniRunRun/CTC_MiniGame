@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-12 — P2: save prompt only after edits, grouped tool rail, more contrast on the white bed
+
+- **Construct save prompt** (`play/playStore.ts` `editingDirty`, `play/Construct.tsx`): leaving the editor asks to save
+  only if the name or the flower changed. Checked: opening each of the 12 flowers and entering Stem is not dirty;
+  changing stem length or the name is.
+- **Tool rail** (`play/Botanical.tsx` `RAIL`, `MoreMenu`; `play/play.css`): three labelled groups, two buttons wide —
+  Plant (Seeds, Grass, Path, Shape), Tend (Sun, Water, Feed, Wind), Arrange (Select, Thin, Topiary). Clear all moved
+  into a More menu (still asks "Sure?"). The rail sits in the gap between the view tiles and Your plants (at
+  1280×800: 298–607 px, no overlap). Checked: Seeds / Grass open the Plant panel on their own tab, toggling off and
+  switching tools work, no console errors.
+- **White bed contrast** (`garden/GardenView.tsx`, soft light only; Cinema unchanged; no new post effects): bed top
+  #ffffff → #eef1f5 (cool grey white); environment ×0.85; hemisphere ground colour #e6e6e6 → #d3d8e0 so petal
+  undersides and backs shade; drawn shadow opacity ×0.75; new `ContactShading`: one instanced mesh of soft dark spots
+  at the feet of shown plants (size from plant height, 0.16 opacity, one draw call, positions from the PICK registry).
+  Before/after screenshots of the same Front view were sent to the owner for approval.
+
 ## 2026-12-12 — P1: Select by click, plant states instead of days, buds that stay shut, three buttons after Grow
 
 - **Select:** a click picks the one plant whose foot-to-top line passes nearest the pointer on screen (28 px), so

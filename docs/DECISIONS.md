@@ -11,6 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Tool groups; save only when changed; a cool grey bed for pale flowers
+
+- The garden tools are grouped Plant / Tend / Arrange (owner's P2 list); Clear all is destructive and rare, so it sits
+  in a More menu instead of the rail.
+- Construct asks to save only when the spec or name differs from the saved flower (compared after `clean`), so
+  browsing flowers never prompts.
+- White and pale flowers vanished on the pure white bed. Fixed by small changes to existing light and colours, not a
+  post effect (keeps the clean white art direction and the frame budget): a cool grey white top, a little less
+  environment, a darker sky-light ground colour, lighter drawn shadows, and soft contact spots at plant feet.
+  Pending the owner's approval of the before/after screenshots; all values are constants at the top of the light
+  section in `GardenView.tsx` (`BED_TOP`, `GARDEN_ENV`, `HEMI_GROUND`, `SHADOW_K`).
+
 ## 2026-12-12 — Select by click; plant info in states; a "leaves only" tier; stems stay unmerged
 
 **Choice:**

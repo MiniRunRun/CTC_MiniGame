@@ -7,7 +7,7 @@
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { isShrub, topiaryOf } from "../garden/topiary";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
 import { useShallow } from "zustand/react/shallow";
@@ -471,6 +471,22 @@ function ClearAllButton() {
     </button>
   );
 }
+/** The left rail (owner, 2026-12-12): [label, tool, Plant tab]. Vines stay in the Plant panel's tabs. */
+const RAIL: { label: string; items: [string, Tool, PlantTab?][] }[] = [
+  { label: "Plant", items: [["Seeds", "plant", "seeds"], ["Grass", "plant", "grass"], ["Path", "path"], ["Shape", "prop"]] },
+  { label: "Tend", items: [["Sun", "sun"], ["Water", "water"], ["Feed", "nutr"], ["Wind", "wind"]] },
+  { label: "Arrange", items: [["Select", "select"], ["Thin", "thin"], ["Topiary", "topiary"]] },
+];
+/** More ⋯: rarely used, easy to regret actions (Clear all), out of the way of the tools. */
+function MoreMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="pl-more">
+      <button type="button" className={open ? "on" : ""} aria-expanded={open} onClick={() => setOpen(!open)}>More</button>
+      {open && <div className="pl-more-list"><ClearAllButton /></div>}
+    </div>
+  );
+}
 const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", topiary: "topiary", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
@@ -848,6 +864,7 @@ export function Botanical() {
   const [tool, setTool] = useState<Tool | null>("plant");
   // Plant panel: Seeds, Grass or (once there are shapes or vines) Vines
   const [plantTabOn, setPlantTab] = useState<PlantTab>("seeds");
+  const nextTab = useRef<PlantTab | null>(null); // the Plant tab a rail button asked for (Seeds / Grass)
   const plantTab = useGarden((s) => (plantTabOn === "vines" && !(s.props.length > 0 || s.vines.length > 0) ? "seeds" : plantTabOn));
   const vineTab = plantTab === "vines";
   const [plantsOpen, setPlantsOpen] = useState(false);
@@ -864,7 +881,8 @@ export function Botanical() {
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
     useGarden.setState({ editing: false, selProp: null, selVine: null });
-    setPlantTab("seeds");
+    setPlantTab(nextTab.current ?? "seeds");
+    nextTab.current = null;
     if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [
@@ -885,13 +903,23 @@ export function Botanical() {
         </GardenView>
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
+        {/* Tools by what the player means to do (owner, 2026-12-12): Plant, Tend, Arrange; Clear all in More. */}
         <nav className="pl-tools">
-          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop"] as const).map((t) => (
-            <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
-              {{ path: "Path", plant: "Plant", thin: "Thin", topiary: "Topiary", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
-            </button>
+          {RAIL.map((g) => (
+            <div key={g.label} className="pl-tool-group" role="group" aria-label={g.label}>
+              <span className="pl-tool-label">{g.label}</span>
+              {g.items.map(([label, t, tab]) => {
+                const on = tool === t && (!tab || (tab === "grass") === (plantTab === "grass"));
+                const pick = () => {
+                  if (on) { setTool(null); return; }
+                  if (tab) { if (tool === "plant") setPlantTab(tab); else nextTab.current = tab; }
+                  setTool(t);
+                };
+                return <button key={label} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={pick}>{label}</button>;
+              })}
+            </div>
           ))}
-          <ClearAllButton />
+          <MoreMenu />
         </nav>
         <nav className="pl-tools right">
           {sides.map((s) => (

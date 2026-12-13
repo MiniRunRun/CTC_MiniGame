@@ -233,6 +233,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand. **At night the garden really goes dark.**
    - **Growth runs in real time**; the player drags the timeline to skip ahead. The garden is saved, and the days away are added on return.
    - After editing a species in the garden, the player chooses: **overwrite the flower it came from**, or **save it as a new flower** in Construct.
+   - Construct asks to save only when the flower or its name actually changed (2026-12-12).
    - Built as a skeleton (2026-12-08, `src/play/`): the public page (no URL hash) is the player site; the owner tools moved to `#builder`, `#lab` and `#digital`. What is still missing: `GARDEN_UX.md` §8.7.
    - **Intro:** no text page.
      - The title sits over a live 3D garden.
@@ -295,6 +296,10 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
 - **Intervene** between cycles with the garden tools (Thin, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
+- **Tool rail (2026-12-12):** three groups — **Plant** (Seeds, Grass, Path, Shape), **Tend** (Sun, Water, Feed, Wind),
+  **Arrange** (Select, Thin, Topiary). Clear all is under **More**.
+- **The bed (2026-12-12):** a cool grey white, not pure white, with soft contact shade at each plant's foot, so white
+  and pale flowers stay readable.
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
