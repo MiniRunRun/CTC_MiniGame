@@ -2,7 +2,7 @@
 // 2 = one small word in the haze, and plants that grow where the mouse passes. A small 1 / 2 on the title itself switches, until the owner picks one;
 // ?title=1 or ?title=2 opens one for a visit.
 import { useState } from "react";
-import { TITLE_FONTS, useTitleFont } from "./titleFont";
+import { useTitleFont } from "./titleFont";
 import { Title } from "./Title";
 import { Title2 } from "./Title2";
 
@@ -16,13 +16,12 @@ const start = () => {
 export function TitleScreen() {
   const [which, setWhich] = useState(start);
   const pick = (n: number) => { setWhich(n); try { localStorage.setItem(KEY, String(n)); } catch { /* storage blocked */ } };
-  const { font, at, next } = useTitleFont();
+  const font = useTitleFont();
   return (
     <>
-      {font && (which === 1 ? <Title key={font} font={font} /> : <Title2 key={font} font={font} />)}
+      {font && (which === 1 ? <Title font={font} /> : <Title2 font={font} />)}
       <div className="pl-title-pick" role="group" aria-label="Title version">
         {[1, 2].map((n) => <button key={n} type="button" className={which === n ? "on" : ""} aria-pressed={which === n} onClick={() => pick(n)}>{n}</button>)}
-        <button type="button" className="font" title="Next font" onClick={next}>{TITLE_FONTS[at][0]} {at + 1}/{TITLE_FONTS.length}</button>
       </div>
     </>
   );

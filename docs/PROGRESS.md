@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — Fonts decided: Petit Frère Wide and Focal
+- The owner picked **Petit Frère Wide** (Medium) for the title. The font button on the title and the other trial fonts in `public/fonts/` are gone.
+- Body text is **Focal** (Medium) instead of ABC Arizona Text. Also a trial font, kept out of git. Both need a web license before publishing.
+
 ## 2026-12-13 — Gallery, pictures without background, Arizona Text
 - **Save image** now puts the picture into a new **Gallery** screen instead of downloading it (`garden/picture.tsx`): a PNG with a transparent background, without sky, bed and shadows, cut to its edges; what is under the ground stays hidden. The button shows whenever plants stand in the garden, not only right after a Grow.
 - **Gallery** (`play/Gallery.tsx`, "Gallery →" in the garden): filter All / Starred / by flower, click pictures to pick them, Clear, Delete (asks once more), Export: one as a PNG, several as a ZIP (`play/zip.ts`). Nothing picked = all shown. Pictures are kept in this browser only (IndexedDB, `galleryStore.ts`).

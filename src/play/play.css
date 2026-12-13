@@ -1,6 +1,6 @@
-/* Body text (owner, 2026-12-13): ABC Arizona Text, a trial font: the copy installed on this computer, or public/fonts/,
-   which git ignores (see titleFont.ts). Without either, the grotesk that was there before. */
-@font-face { font-family: "Arizona Text"; font-weight: 400 700; font-display: swap; src: local("ABCArizonaTextTrial-Medium"), url("/fonts/ABCArizonaTextTrial-Medium.otf") format("opentype"); }
+/* Body text (owner, 2026-12-13): Focal, a trial font, in public/fonts/, which git ignores (see titleFont.ts). Without it,
+   the grotesk that was there before. */
+@font-face { font-family: "Focal Trial"; font-weight: 400 700; font-display: swap; src: url("/fonts/Focal-Medium-Trial.otf") format("opentype"); }
 /* Player site (src/play/) look, after the owner's sketches (GARDEN_UX.md §8):
    since 2026-12-08 the flat look of the owner's Figma (NewlyFormed 482:160): white page, #f6f6f6 shapes,
    #d9d9d9 for what is picked, black medium labels, no shadows. The shared builder controls (sliders, option buttons, colors, folds) are
@@ -26,7 +26,7 @@
   --fs: 14px;
   --block: 40px;
   position: fixed; inset: 0; background: #fff; color: var(--ink);
-  font-family: "Arizona Text", "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
+  font-family: "Focal Trial", "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
   -webkit-font-smoothing: antialiased; line-height: 1.25; letter-spacing: 0.02em;
 }
 .pl-app :is(button, input, select, textarea) { font-family: inherit; }
