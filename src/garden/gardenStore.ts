@@ -53,14 +53,15 @@ export interface GardenPlant {
    *  its growing quality moves by a step (careQuality). Organs read the quality of the day they began to form. */
   qh?: number[];
   /** One growth cycle (2026-12-11): what becomes of it, decided when Grow starts it (startGrowth), and the age at
-   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one;
+   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one; "leafy" grows
+   *  leaves and buds that stay shut;
    *  "bloom" flowers and sets fruit, and holds there. */
   fate?: Fate;
   endAge?: number;
   /** Its care quality when Grow started it (0 – 1, with its own luck): sets its fate, size and Styling tier. */
   cq?: number;
 }
-export type Fate = "dud" | "die" | "seedling" | "bloom";
+export type Fate = "dud" | "die" | "seedling" | "leafy" | "bloom";
 
 export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
@@ -146,6 +147,8 @@ export interface GardenState {
   kindMeta: Record<string, KindMeta>;
   /** Player garden: the plants picked with the Select tool (painted over with its brush). */
   selected: number[];
+  /** Select tool: the plant a click would pick now (highlighted under the pointer), or null. */
+  hover: number | null;
   plants: GardenPlant[];
   day: number;
   playing: boolean;
@@ -356,6 +359,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   kinds: {},
   kindMeta: {},
   selected: [],
+  hover: null,
   plants: [],
   day: 0,
   hideShapes: false,
@@ -806,7 +810,12 @@ function stepGarden(days: number) {
 /** Care quality tiers (owner, 2026-12-11): below DUD it never comes up, below DIE it withers as a seedling, below
  *  STUNT it stays a seedling; above, it flowers: plain up to GOOD, partly styled up to GREAT, as designed above. An
  *  untended plant in a spot that suits it is about 0.3: on the edge between seedling and a plain flower. */
-const DUD = 0.1, DIE = 0.18, STUNT = 0.3;
+const DUD = 0.1, DIE = 0.18, STUNT = 0.24;
+/** Below this a plant grows its stem and leaves and sets buds that never open (owner, 2026-12-12: "only stems and
+ *  leaves, buds that can't open: it makes a real bloom worth more"). The tiers, from the bottom: never comes up /
+ *  withers (very poor), seedling or leaves with shut buds (poor), plain natural flowers (average, below GOOD), part
+ *  of the design (good, below GREAT), the whole design (excellent). */
+const LEAFY = 0.32;
 export const GOOD = 0.48, GREAT = 0.72;
 /** Age at which a plant of `fate` stops (for "die": where its decline begins). */
 export function fateEnd(t: GrowthTiming, fate: Fate): number {
@@ -814,6 +823,8 @@ export function fateEnd(t: GrowthTiming, fate: Fate): number {
   if (fate === "dud") return E * 0.9;
   if (fate === "die") return E + V * 0.15;
   if (fate === "seedling") return E + V * 0.22;
+  // the first buds swollen but still shut (the first flower would open at E + V)
+  if (fate === "leafy") return F - Math.min(1.5, t.bud * 0.2);
   return F + t.flowering + t.open + 1; // every flower open, the first fruits set
 }
 /** A sown plant shows as its own little sprout until Grow (owner, 2026-12-12: "each flower's own sprout first", in place
@@ -835,7 +846,7 @@ export function startGrowth(): void {
     // its care quality (comfort × tending, careQuality) with a little luck of its own, ±0.08
     const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
     const f = Math.max(0, Math.min(1, careQuality(s, p) + u));
-    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
+    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : f < LEAFY ? "leafy" : "bloom";
     const t = timingOf(s, p), sprout = sproutAge(t);
     // a sprout that doesn't make it withers away during the run (its life ends now, then its decline)
     if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f };
@@ -1162,6 +1173,26 @@ export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
 export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
+
+/** The conditions where the plant stands, in words (plant info, owner 2026-12-12: "show states, not days"):
+ *  light, water, soil, space, each one word, against what this kind needs. */
+export function conditionsOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { light: string; water: string; soil: string; space: string } | null {
+  const kind = s.kinds[p.kind];
+  if (!kind) return null;
+  const needs = needsInfo(kind).needs;
+  const shaped = isShrub(kind) && !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
+  const sun = s.env.sun + sunAt(s.field, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, rootsOf(kind)) + (shapeFx.any ? sampleField(shapeFx.water, p.x, p.z) : 0) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0);
+  const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, rootsOf(kind));
+  const crowd = shaped ? 0 : crowdMap(s).get(p.id) ?? 0;
+  const [slo, , shi] = needs.sun, [wlo, , whi] = needs.water;
+  return {
+    light: sun < slo ? (sun < slo - 25 ? "Too dark" : "Shaded") : sun > shi ? "Harsh" : rangeFit(needs.sun, sun) >= 0.9 ? "Optimal" : "Good",
+    water: water < wlo ? (water < wlo - 15 ? "Dry" : "A little dry") : water > whi ? "Too wet" : "Balanced",
+    soil: nutr >= 70 ? "Rich" : nutr >= 40 ? "Fair" : nutr >= 25 ? "Thin" : "Poor",
+    space: crowd >= 0.8 ? "Crowded" : crowd >= 0.4 ? "Close" : "Open",
+  };
+}
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
 export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {

@@ -289,6 +289,32 @@ function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
   return `${w},${d.toFixed(3)}`;
 }
 
+// Select by click (owner, 2026-12-12: "a click picked 2, then 13 plants"): every shown plant registers where it
+// stands and how tall it is now, and a click picks the one whose line from foot to top passes nearest the pointer on
+// screen (so it works the same at any zoom); dragging still paints a selection with the brush.
+const PICK = new Map<number, { x: number; y: number; z: number; h: () => number }>();
+const PICK_PX = 28; // farthest a click may be from a plant's line, in CSS pixels
+const pa = new THREE.Vector3(), pb = new THREE.Vector3();
+/** The plant whose foot-to-top line passes nearest (clientX, clientY), within PICK_PX; or null. */
+function plantAtScreen(cx: number, cy: number, camera: THREE.Camera, el: HTMLElement): number | null {
+  const r = el.getBoundingClientRect();
+  const px = (v: THREE.Vector3) => [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+  let best: number | null = null, bestD = PICK_PX;
+  for (const [id, e] of PICK) {
+    pa.set(e.x, e.y, e.z).project(camera);
+    pb.set(e.x, e.y + Math.max(0.05, e.h()), e.z).project(camera);
+    if (pa.z > 1 || pb.z > 1) continue; // behind the camera
+    const [ax, ay] = px(pa), [bx, by] = px(pb);
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L > 0 ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / L)) : 0;
+    const d = Math.hypot(cx - ax - t * dx, cy - ay - t * dy);
+    // nearer the camera wins a tie (the plant in front)
+    const score = d + pa.z * 0.5;
+    if (score < bestD) { bestD = score; best = id; }
+  }
+  return best;
+}
+
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const gy = useGroundAt(p.x, p.z); // standing on the ground, over a mound too (phase 3)
   const ready = useBuildTurn();
@@ -452,11 +478,20 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Select tool (player garden): the brush paints the selection; a picked plant glows the brush's fluorescent green
   // from its foot (owner, 2026-12-09), fading in and out.
   const picked = useGarden((s) => s.selected.includes(p.id));
+  // the plant a click would pick: a fainter glow ahead of the click
+  const hovered = useGarden((s) => s.hover === p.id);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
+  // where it stands and how tall it is now (plant space top × its scale), for picking by click
+  const pickH = useRef<() => number>(() => 0.3);
+  pickH.current = () => (fades[String(styled)].top ?? 0.3) * p.scale * fitDown;
+  useEffect(() => {
+    PICK.set(p.id, { x: p.x, y: gy, z: p.z, h: () => pickH.current() });
+    return () => { PICK.delete(p.id); };
+  }, [p.id, p.x, p.z, gy]);
   useFrame((_, dt) => {
     const m = halo.current;
     if (!m) return;
-    const to = picked ? GLOW_OPACITY : 0;
+    const to = picked ? GLOW_OPACITY : hovered ? GLOW_OPACITY * 0.45 : 0;
     m.opacity += (to - m.opacity) * Math.min(1, dt * 8);
     m.visible = m.opacity > 0.005;
   });
@@ -727,6 +762,12 @@ function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
 
 function Bed() {
   const brush = useGarden((s) => s.brush);
+  const getThree = useThree((s) => s.get);
+  // Select: a press waiting to become a click (pick one plant) or a drag (paint a selection)
+  const selPress = useRef<{ x: number; y: number; shift: boolean; point: THREE.Vector3 } | null>(null);
+  useEffect(() => {
+    if (brush.mode !== "select" && useGarden.getState().hover !== null) useGarden.setState({ hover: null });
+  }, [brush.mode]);
   const groundGeo = useGroundGeometry();
   // the floor catches shadows on flat ground only: a mound is its own lit, shadowed surface (terrain.ts heightMask)
   const floorMat = useMemo(() => heightMask(new THREE.ShadowMaterial({ transparent: true }), "flat"), []);
@@ -746,8 +787,18 @@ function Bed() {
   // Wall being drawn along the drag (ground points)
   const wallLine = useRef<Pt[] | null>(null);
   useEffect(() => {
-    const up = () => {
+    const up = (e: PointerEvent) => {
       painting.current = null;
+      // Select: a click (no drag) picks the plant nearest the pointer; Shift-click adds or removes it
+      const sp = selPress.current;
+      if (sp) {
+        selPress.current = null;
+        const { camera, gl } = getThree();
+        const id = plantAtScreen(e.clientX, e.clientY, camera, gl.domElement);
+        const g = useGarden.getState();
+        if (sp.shift) { if (id !== null) g.select(g.selected.includes(id) ? g.selected.filter((x) => x !== id) : [...g.selected, id]); }
+        else g.select(id === null ? [] : [id]);
+      }
       topiDrag.current = null;
       // a wall drawn along the drag: one curved wall; a click with hardly any drag: one straight wall as before
       const wl = wallLine.current;
@@ -782,7 +833,7 @@ function Bed() {
     };
     window.addEventListener("pointerup", up);
     return () => window.removeEventListener("pointerup", up);
-  }, []);
+  }, [getThree]);
   const dab = (pt: THREE.Vector3) => {
     const g = useGarden.getState();
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
@@ -845,6 +896,22 @@ function Bed() {
       // Area / Rows draw an outline instead of dabbing a brush
       ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush") && brush.mode !== "topiary";
     }
+    // Select: hovering lights the plant a click would pick; a press that moves more than a few pixels is a drag,
+    // which paints a selection from where it started (a new one, or added to with Shift)
+    if (brush.mode === "select") {
+      const sp = selPress.current, ne = e.nativeEvent;
+      if (sp && Math.hypot(ne.clientX - sp.x, ne.clientY - sp.y) > 6) {
+        selPress.current = null;
+        if (!sp.shift) useGarden.getState().select([]);
+        useGarden.setState({ hover: null });
+        painting.current = sp.point;
+        dab(sp.point);
+      } else if (!sp && !painting.current) {
+        const { camera, gl } = getThree();
+        const id = plantAtScreen(ne.clientX, ne.clientY, camera, gl.domElement);
+        if (useGarden.getState().hover !== id) useGarden.setState({ hover: id });
+      }
+    }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
     if (last && brush.mode === "wind") {
@@ -906,8 +973,11 @@ function Bed() {
       topiDrag.current = { id, ox: 0, oz: 0 };
       return;
     }
-    // a new selecting stroke starts a new selection; with Shift it adds to the current one
-    if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
+    // Select: wait to see whether it is a click or a drag (move / up above)
+    if (brush.mode === "select") {
+      selPress.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, shift: e.shiftKey, point: e.point.clone() };
+      return;
+    }
     painting.current = e.point.clone();
     dab(e.point);
   };
@@ -919,7 +989,7 @@ function Bed() {
       <BedSlab />
       <MoundSurface geo={groundGeo} />
       {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
-      <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
+      <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; if (useGarden.getState().hover !== null) useGarden.setState({ hover: null }); }}>
         <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}

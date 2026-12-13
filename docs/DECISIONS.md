@@ -11,6 +11,24 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Select by click; plant info in states; a "leaves only" tier; stems stay unmerged
+
+**Choice:**
+- In Select, a click picks the one plant nearest the pointer on screen; a drag paints a selection; Shift adds or
+  removes.
+- Plant info shows the stage, the conditions in words and a reason, with no day counts.
+- Care adds a tier between seedling and flower: stem, leaves and buds that never open.
+- After Grow the buttons are Replay, Edit Garden and Save Image.
+- Stems are not batched.
+
+**Why:**
+- Owner's playtest: clicks picked 2 or 13 plants, days still showed, and Reset read as "delete".
+- Stems: their whole cost measured 0.4 ms of a 21 ms frame.
+
+**Alternatives considered:**
+- Raycasting the plants (batched copies are moved in the shader, so the hits would be wrong).
+- Merging stems into per-template batches with a shared ring atlas (a lot of new shader work for ≤ 0.4 ms).
+
 ## 2026-12-12 — A Grow adds no plants; dead plants stay dead; per-copy data packed
 
 **Choice:**

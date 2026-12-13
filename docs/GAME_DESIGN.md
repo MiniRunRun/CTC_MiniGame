@@ -322,11 +322,17 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so
   the same seed differs from bed to bed. No transformation, fade or reskin.
-- **Care tiers (2026-12-11):** one care quality (comfort × tending) sets each plant's fate, size and Styling: very
-  poor → never comes up or withers to dry grass; poor → stays a seedling; ordinary → plain flowers; good → partly
-  styled (some petals); excellent → as designed, taller and with more, bigger flowers.
-- After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
-  **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
+- **Care tiers (2026-12-11, buds tier 2026-12-12):** one care quality (comfort × tending) sets each plant's fate,
+  size and Styling: very poor → never comes up or withers to dry grass; poor → stays a seedling, or grows stem and
+  leaves with buds that never open; ordinary → plain flowers; good → partly styled (some petals); excellent → as
+  designed, taller and with more, bigger flowers.
+- After a cycle (2026-12-12): **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
+  **Edit Garden** (back to sowing and care: the garden as before that Grow) and **Save Image** (PNG). **Grow** shows
+  only while there is something to grow. The result is kept by default (no Keep).
+- **Select (2026-12-12):** a click picks the one plant nearest the pointer on screen (its line from foot to top), at
+  any zoom; hovering lights the plant a click would pick; dragging paints a selection with the brush; Shift-click
+  adds or removes one. One plant's info shows its stage (e.g. Blooming, Leaves only, buds shut), Light / Water /
+  Soil / Space in words, and one line on why it turned out so. No days or life length.
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
   time (× 1.6) and a shorter decay (× 0.35); dead plants fade away within 10 days. No lasting remains and no Clean tool.

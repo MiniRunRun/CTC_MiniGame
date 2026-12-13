@@ -7,7 +7,7 @@
 // Grow; plants already done stay as they are.
 // Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
 // curve and the state it reaches is recorded, so Replay shows the same growth again without growing it twice.
-// Reset puts the garden back as it was before that Grow.
+// Edit Garden (was Reset) puts the garden back as it was before that Grow, to sow and tend again.
 import { useEffect, useSyncExternalStore } from "react";
 import { growthLeft, startGrowth, toStart, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
@@ -139,11 +139,12 @@ export function GrowBar({ onStart }: { onStart: () => void }) {
         </>
       ) : (
         <>
-          <button type="button" className="pl-grow-go" disabled={!has} onClick={grow}
-            title={has ? "Grow the garden once: every seed starts together and grows as far as its conditions allow" : "The garden has finished growing. Sow more seeds to grow them"}>▶ Grow</button>
-          {r && <button type="button" onClick={replay} title="Play the last growth again">Replay</button>}
-          {r && <button type="button" onClick={reset} title="Put the garden back as it was before the last Grow">Reset</button>}
-          {r && <button type="button" onClick={saveImage}>Save image</button>}
+          {/* after a Grow (owner, 2026-12-12): Replay, Edit Garden, Save Image; Grow only while there is something to grow */}
+          {has && <button type="button" className="pl-grow-go" onClick={grow}
+            title="Grow the garden once: every seed starts together and grows as far as its conditions allow">▶ Grow</button>}
+          {r && <button type="button" onClick={replay} title="Play the last growth again, the same way">Replay</button>}
+          {r && <button type="button" onClick={reset} title="Back to sowing and care: the garden as it was before this Grow, ready to change and grow again">Edit Garden</button>}
+          {r && <button type="button" onClick={saveImage} title="Save the garden as you see it now">Save Image</button>}
         </>
       )}
     </div>

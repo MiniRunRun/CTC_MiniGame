@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-12 — P1: Select by click, plant states instead of days, buds that stay shut, three buttons after Grow
+
+- **Select:** a click picks the one plant whose foot-to-top line passes nearest the pointer on screen (28 px), so
+  zoom doesn't matter; hover lights it first; a drag (more than 6 px) paints a selection as before; Shift-click adds
+  or removes one (GardenView `PICK`, `plantAtScreen`; store `hover`). Checked in a dense bed: a click picked exactly
+  the plant aimed at, Shift-click made 2, a drag a new 4.
+- **Plant info:** no Day / Life / Roots numbers. It shows the family, the stage (Sprout, Leafing out, In bud,
+  Blooming, Leaves only, buds shut, Stayed a seedling, Never came up, Withered), Light / Water / Soil / Space in
+  words (`gardenStore conditionsOf`), and one line on why (e.g. "The seed never came up: too wet.").
+- **Care tiers:** a new fate `leafy` between seedling and bloom (care 0.24–0.32): stem and leaves, first buds
+  swollen but never opening. Seedling now below 0.24 (was 0.3). One Grow of the test garden: 28 bloom, 3 leafy,
+  36 seedling, 22 die, 19 dud.
+- **After Grow:** Replay · Edit Garden · Save Image; Grow is hidden when there is nothing to grow. Edit Garden is the
+  old Reset (the garden as before that Grow).
+- **Stems:** not merged. Measured first: hiding all 104 stem meshes (89 draw calls) changes the full-garden frame
+  by 0.4 ms (21.1 → 20.7), so merging them can't gain more than that.
+- **Not done:** the P2 items; the default flower contrast on the white bed (P2 #8).
+
 ## 2026-12-12 — P0 fixes: shader attribute overflow, plants returning after Grow, daily Grow stutter
 
 - **"Too many attributes (aPiece)":** parts drawn as copies outside the batches (growing plants, Construct) used up

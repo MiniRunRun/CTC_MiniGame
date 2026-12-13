@@ -141,7 +141,7 @@ coming up.
 
 ## Not done (follow-ups)
 
-- Merge the 194 stems into batches (one draw call each today).
+- Stems: measured 2026-12-12, hiding all 104 stem meshes (89 calls) saves 0.4 ms of 21.1; not worth batching now.
 
 - Normal-map baking for fine wrinkles and veins: blades are already 200 or fewer triangles a copy in the garden, and
   the near-detail blades (1.55M triangles in 26 batches) are the next target.
