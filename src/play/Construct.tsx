@@ -4,7 +4,6 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
-import { AdaptiveDpr } from "../scene/AdaptiveDpr";
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -26,7 +25,7 @@ import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
-import { editingDirty, usePlay } from "./playStore";
+import { usePlay } from "./playStore";
 import { Tip } from "./Tip";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TileSpin, usePlantThumbs } from "./Thumbs";
@@ -209,7 +208,6 @@ export function ConstructRow() {
       <div className="pl-stage" onWheel={onWheel}>
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <color attach="background" args={["#ffffff"]} />
-          <AdaptiveDpr max={2} />
           <StudioLights />
           <RowDriver view={view} />
           {[...drawn].map((i) => {
@@ -518,13 +516,12 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
  *  the click then silently did nothing. Now leaving asks in the page itself (.ed-ask under the pill): Save (saves
  *  this flower, then goes), Don't save, Cancel. The pill's buttons are words, not faint icons. */
 type Leave = "construct" | "garden";
-function EditorNav({ save, dirty }: { save: () => void; dirty: () => boolean }) {
+function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Leave | null>(null);
   const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
   const tips = () => { setAsk(null); usePlay.setState({ seen: {} }); };
-  // nothing changed: leave without asking
-  const leave = (to: Leave) => { setOpen(false); if (dirty()) setAsk(to); else { setAsk(null); go(to); } };
+  const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className="ed-nav">
       <div className="ed-navpill">
@@ -870,7 +867,6 @@ export function FlowerEditor() {
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <color attach="background" args={["#ffffff"]} />
-        <AdaptiveDpr max={2} />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <EditorPlant />
@@ -885,7 +881,7 @@ export function FlowerEditor() {
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
-      <EditorNav save={() => usePlay.getState().saveEditing(name)} dirty={() => editingDirty(name)} />
+      <EditorNav save={() => usePlay.getState().saveEditing(name)} />
 
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>
