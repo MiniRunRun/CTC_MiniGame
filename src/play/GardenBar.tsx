@@ -77,7 +77,8 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
           b.style.zIndex = `${n - Math.abs(k - root)}`;
           b.classList.toggle("bare", t < 0.85); // no label yet
           if (!grown) return;
-          d += `M${f(xs[k] - r, y)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`; // drawn with its joints: one outline
+          const q = b.matches(".on, .asking") ? Math.max(0, r - 2) : r; // under a dark bubble: smaller, or it shows as a light rim
+          d += `M${f(xs[k] - q, y)}a${q} ${q} 0 1 1 ${2 * q} 0a${q} ${q} 0 1 1 ${-2 * q} 0Z`; // drawn with its joints: one outline
           if (k === root) d += neck(xs[k], y, r, ease(t));
           else { const inner = k < root ? k + 1 : k - 1; d += bridge(xs[inner], R * grownAt(at(inner)), xs[k], r, y); }
         });

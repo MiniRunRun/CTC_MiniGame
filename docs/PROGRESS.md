@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Grow pressed in, bubbles without a rim
+- Haze: Grow (and the Gallery's Export) is pressed into the white frame: shade inside its top left edge, light at the lower right; deeper while held, shallow with paler type when nothing is left to grow.
+- Haze: the garden bar's bubbles have no thin line round them any more, only the soft glow; the picked dark one has no light rim (the white circle under it is smaller).
+- Checked at 1440×900, also enlarged 2.5×. Not checked: phone.
+
 ## 2026-12-13 — Written cover, type sliders, big plants in the frame, 300 plants
 - **Cover**: all letters come at about the same time (a little offset), each written along its strokes; nothing is bent any more. The strokes are in `letterStrokes.ts` (Michaux, and any sans for where that font is missing). The fog comes with the pen. Enter time 3.6 s, offset 0.025, in #motion → Cover.
 - **#motion → Buttons**: new sliders on top: Size, Leading, Kerning for all type; button padding at the sides and above / below (the garden's round bubbles follow). Saved to `motion.json`; until then the defaults in `motion.ts` keep the look as it was.
