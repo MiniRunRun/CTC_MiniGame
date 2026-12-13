@@ -19,6 +19,7 @@ Template:
 - **Garden (Haze):** Your plants come out of the orb as one row of joined bubbles; the rest scrolls (wheel, trackpad, swipe), "+" stays under the orb. The tool panel has a free-form body (`play/ToolShell.tsx`), × puts the tool down. Grass moved to Build. Axis dots in the background's blues.
 - **Haze** got the title's effect on all type and surfaces: slate ink, white rim, blue-grey aura.
 - **Title fonts** (`play/titleFont.ts`): the owner's Plain Form folder has ten families and no word on which one, so a button beside 1 / 2 goes through 13 of them. They are trial fonts: `public/fonts/` is ignored by git, and without the files the title falls back to the old grotesk.
+- Tried and taken back the same day: the UI in black ink with horizontal scan lines, after a picture the owner sent. The owner asked for the look before it, so Haze stays with the title's effect.
 - Checked at 1440 × 900 in a background tab. Not seen: animation speed, phone layout, Title 1 with the new fonts.
 
 ## 2026-12-13 — Haze: hover as in Gloss, bubbles joined to the console, Draw first in Objects

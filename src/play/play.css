@@ -1003,7 +1003,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Your plants: a string of bubbles out of the orb (Spread.tsx Chain): the picture in a lighter disc */
 .pl-chain-scroll { position: absolute; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
 .pl-chain-scroll::-webkit-scrollbar { display: none; }
-.pl-chain-scroll.more { mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); } /* more to the right */
+.pl-chain-scroll.fades { mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); } /* more to the right */
 .pl-chain-scroll .pl-con-necks { left: 0; top: 0; }
 .pl-chain-row { position: absolute; left: 0; height: 66px; }
 .pl-chain-head { position: absolute; width: 66px; height: 66px; }

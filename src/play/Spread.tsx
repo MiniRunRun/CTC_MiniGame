@@ -127,7 +127,7 @@ export function Chain({ open, width, first, children }: { open: boolean; width: 
       px = x; pr = R * grown;
     });
     path.current?.setAttribute("d", d);
-    sc.classList.toggle("more", left + sc.clientWidth < sc.scrollWidth - 4);
+    sc.classList.toggle("fades", left + sc.clientWidth < sc.scrollWidth - 4);
   };
   const { there, box } = useBubbles(open, CHAIN_STEP, draw);
   if (!there) return null;
