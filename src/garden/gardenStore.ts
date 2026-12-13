@@ -62,7 +62,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -245,6 +245,8 @@ export interface GardenState {
    *  every one comes up (not seeds): the shape drawn is what you get. */
   plantPoints: (rows: [number, number][][]) => number;
   erase: (cx: number, cz: number) => void;
+  /** Clean 清扫: take away the remains of these plants (Litter.tsx remainsUnder); living plants are never touched. */
+  sweep: (ids: number[]) => void;
   /** Thin 疏苗: pull the most crowded plant under the brush (care as the picture, layer 2). */
   thin: (cx: number, cz: number) => void;
   /** Prune 修剪: cut back the plants under the brush that are budding or past it; they regrow and flower again. */
@@ -690,6 +692,12 @@ export const useGarden = create<GardenState>((set, get) => ({
       const vines = s.vines.some(near) ? s.vines.filter((v) => !near(v)) : s.vines;
       if (!cleaned && plants.length === s.plants.length && vines === s.vines) return s;
       return { plants, vines, selVine: vines.some((v) => v.id === s.selVine) ? s.selVine : null };
+    }),
+  sweep: (ids) =>
+    set((s) => {
+      const under = new Set(ids);
+      if (!s.plants.some((p) => under.has(p.id) && isLitter(s, p, s.day))) return s;
+      return { plants: s.plants.map((p) => (under.has(p.id) && isLitter(s, p, s.day) ? { ...p, cleared: s.day } : p)) };
     }),
   thin: (cx, cz) =>
     set((s) => {

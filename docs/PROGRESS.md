@@ -13,12 +13,17 @@ Template:
 
 ---
 
+## 2026-12-13 — Clean sweeps up remains; the tool list fits low screens
+- **Clean** is back in the player's tools (owner: "Yes, add Clean"), after Thin: drag over withered plants to sweep them away. It takes only remains, never growing plants; a plant's remains go together when the brush touches any piece of them. Its own brush mode `clean` (`sweep` in `gardenStore.ts`, `remainsUnder` in `Litter.tsx`); the owner's Erase in `GardenPanel.tsx` is unchanged.
+- **Tool list:** on a 1280 × 800 window it was too tall: Plant lay hidden under the view buttons, and with Clean added Clear all would have been hidden too. Its rows now get lower so it always fits between its neighbours.
+- Checked in the garden: one drag took 3 of 16 withered plants, all 9 growing ones stayed; no console errors.
+
 ## 2026-12-13 — Withered plants leave their remains on the ground
 - What withers during Grow (poor conditions) no longer stands there dry: it dries, dissolves, and its own leaves, seed leaves and stalk drop to the ground round its foot and stay there, also after later Grows and in the saved garden. It is no plant any more: it takes no place in the 150, and new plants can be sown over it. Reset brings it back as before that Grow.
 - **Shapes (`src/garden/remains.ts`, new):** each kind's own leaf / petal outline, dried: margins rolled in, tip curled, face crinkled (3 curls of each); stalks shrivelled, kinked where they broke, torn at the ends. Veins, blotches, browned margins, small holes and a soft shade on the ground come from the material (`Litter.tsx`, rewritten; the old flat boxes are gone and had never been visible in the player's garden, as time stands still there).
 - Seedlings pulled with Thin lie on the ground the same way and fade at the next Grow, as the Thin panel already said.
 - Checked in the garden with the real Grow button (25 plants, dry and dark on one side: 8 withered, 17 count as plants), falling half way, on a mound, saved and restored, sown over, erased; no console errors. 150 withered plants: 17 draw calls, 740 000 triangles with shadows.
-- **Limits:** at most 1 600 pieces are drawn (the newest first). The player has no tool that removes single remains (Clean was taken out on 2026-12-11; its code still works): only Clear all and Reset do.
+- **Limits:** at most 1 600 pieces are drawn (the newest first). Single remains are removed with Clean (entry above).
 
 ## 2026-12-13 — Nothing hangs in the air on any plant, and the build checks it
 - **Rules in one place (`src/plant/joints.ts`, new):** petal layers and sepals sit on joint discs round the flower's axis; a stem built as Pieces / Fused has a thin smooth core inside; pieces of one organ that don't meet are linked by thin rods, down to the organ's base; a piece that landed beside its part is put back on it; fused parts are never thinner than the melting grid.

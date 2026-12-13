@@ -25,7 +25,7 @@ import { careBloom, careLook, careStep, hump, pulses } from "./care";
 import { groundAt, sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
 import { CinemaLights, ENV_SOFT, SoftEnvironment } from "../scene/SceneLights";
 import type { PlantSpec } from "../plant/spec";
-import Litter from "./Litter";
+import Litter, { remainsUnder } from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
 import { buildSkirt, heightMask, moundMaterials, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
@@ -727,6 +727,7 @@ function Bed() {
     const g = useGarden.getState();
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
     else if (g.brush.mode === "erase") g.erase(pt.x, pt.z);
+    else if (g.brush.mode === "clean") g.sweep(remainsUnder(pt.x, pt.z, g.brush.radius));
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass" || g.brush.mode === "pebble" || g.brush.mode === "mound") g.paintEnv(pt.x, pt.z);

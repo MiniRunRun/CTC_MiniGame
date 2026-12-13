@@ -232,7 +232,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
      - The player picks a species already planted and changes its color or materials.
      - Every plant of that species in the garden updates. It is not a whole-garden change.
      - The Select inspector can also change just the selected plants.
-   - **Clean** = the erase brush.
+   - **Clean** = sweeps up the remains of withered plants (since 2026-12-13; not growing plants).
    - **No limit** on how many flowers a player constructs or how many plants the garden holds. This needs performance work (`GARDEN_UX.md` §8.5).
    - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand. **At night the garden really goes dark.**
    - **Growth runs in real time**; the player drags the timeline to skip ahead. The garden is saved, and the days away are added on return.
@@ -299,7 +299,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
-- **Intervene** between cycles with the garden tools (Thin, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
+- **Intervene** between cycles with the garden tools (Thin, Clean, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
@@ -334,10 +334,10 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
-  time (× 1.6) and a shorter decay (× 0.35); no Clean tool.
+  time (× 1.6) and a shorter decay (× 0.35).
 - **Remains (2026-12-13):** a plant that withers in a Grow falls: its own leaves and stalk, dried and curled, stay on the
-  ground. They are not plants: they take no place in the 150, and plants can be sown over them. Clear all and Reset
-  remove them.
+  ground. They are not plants: they take no place in the 150, and plants can be sown over them. The **Clean**
+  brush sweeps them up and never touches growing plants.
 - The garden doesn't grow while the player is away, or on its own.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)

@@ -241,6 +241,16 @@ class Remains {
     this.shade!.instanceMatrix.needsUpdate = true;
   }
 
+  /** Plants with a piece lying within `r` of (x, z): its leaves can lie well away from its foot. */
+  under(x: number, z: number, r: number): number[] {
+    const ids: number[] = [];
+    for (const [id, { pieces }] of this.made) {
+      const hit = pieces.some((q) => [0, 0.5, 1].some((t) => Math.hypot(q.x + Math.cos(q.yaw) * q.size * t - x, q.z - Math.sin(q.yaw) * q.size * t - z) <= r));
+      if (hit) ids.push(id);
+    }
+    return ids;
+  }
+
   /** Room for `count` pieces of the shapes in use; made again only when one is missing. */
   private fit(count: number, used: Set<THREE.BufferGeometry>) {
     this.group.visible = count > 0;
@@ -272,9 +282,16 @@ class Remains {
   dispose() { this.mesh?.dispose(); this.shade?.dispose(); this.mat.dispose(); this.disc.dispose(); this.shadeMat.dispose(); }
 }
 
+let shown: Remains | null = null;
+/** Plants whose remains lie under the Clean brush. */
+export const remainsUnder = (x: number, z: number, r: number): number[] => shown?.under(x, z, r) ?? [];
+
 export default function Litter() {
   const remains = useMemo(() => new Remains(), []);
-  useLayoutEffect(() => () => remains.dispose(), [remains]);
+  useLayoutEffect(() => {
+    shown = remains;
+    return () => { if (shown === remains) shown = null; remains.dispose(); };
+  }, [remains]);
   const groundKey = useGroundKey(); // they lie on a mound too
   const last = useRef<unknown[]>([]);
   useFrame(() => {

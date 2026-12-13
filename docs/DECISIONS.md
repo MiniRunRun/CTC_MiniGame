@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Clean takes remains only
+**Choice:** The player's Clean brush is back (it was taken out on 2026-12-11), but it sweeps up only what withered plants left; it can't remove a growing plant.
+**Why:** Remains now stay for good, so the player needs a way to tidy a spot; the owner agreed to bring Clean back. Remains lie between and under living plants, so a brush that also erased plants would cost flowers with every sweep.
+**Alternatives considered:** The old erase brush as it was (takes growing plants too); only Clear all (empties the whole garden).
+
 ## 2026-12-13 — Remains stay on the ground and are not plants
 **Choice:** A plant that withers in a Grow ends for good; its remains are drawn from its record (`isLitter`), stay until cleared, and don't count toward the 150. They are the plant's own leaves and stalks, dried on the CPU once per kind, all in one BatchedMesh. Replaces "No lasting remains" (2026-12-11) and the dry plants held standing.
 **Why:** The owner asked for withered plants to be left lying on the ground, without taking a plant's place, and not as perfunctory shapes.

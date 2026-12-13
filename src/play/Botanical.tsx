@@ -10,7 +10,7 @@ import { isShrub, topiaryOf } from "../garden/topiary";
 import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
-import { gardenPalette, growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -471,7 +471,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", topiary: "topiary", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "clean", thin: "thin", topiary: "topiary", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -632,6 +632,19 @@ function ThinPanel() {
       <h2>Thin</h2>
       <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers. Pulled ones wither on the ground and fade away.</p>
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+    </div>
+  );
+}
+
+/** Clean 清扫 (owner, 2026-12-13): sweep up what withered plants left on the ground (garden/Litter.tsx). */
+function CleanPanel() {
+  const radius = useGarden((s) => s.brush.radius);
+  const left = useGarden((s) => s.plants.filter((p) => isLitter(s, p, s.day)).length);
+  return (
+    <div className="pl-float pl-tool-panel">
+      <h2>Clean</h2>
+      <p>{left ? "Drag over withered plants to sweep them away. Growing plants stay." : "Nothing to sweep up. Plants that wither while the garden grows are left on the ground."}</p>
+      <Slider label="Size" value={radius} min={0.2} max={2} step={0.05} onChange={(r) => useGarden.getState().setBrush({ radius: r })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );
 }
@@ -853,7 +866,7 @@ export function Botanical() {
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
         <nav className="pl-tools">
-          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop"] as const).map((t) => (
+          {(["plant", "path", "thin", "clean", "topiary", "select", "sun", "water", "nutr", "wind", "prop"] as const).map((t) => (
             <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
               {{ path: "Path", plant: "Plant", thin: "Thin", topiary: "Topiary", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
             </button>
@@ -881,6 +894,7 @@ export function Botanical() {
           {tool === "plant" && plantTab === "grass" && <GrassPanel />}
           {tool === "plant" && plantTab === "seeds" && <BrushPanel sow />}
           {tool === "thin" && <ThinPanel />}
+          {tool === "clean" && <CleanPanel />}
           {tool === "topiary" && <TopiaryPanel />}
           {tool === "shape" && <ShapePanel />}
           {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
