@@ -13,10 +13,10 @@ Template:
 
 ---
 
-## 2026-12-13 — Haze drifts on every screen, title word twice as big, gradient buttons
+## 2026-12-13 — Haze drifts on every screen, title word twice as big
 - The haze behind Construct, the editor, the garden and the Gallery drifts slowly like on the title (`haze.tsx` `useHaze`; one shared clock, 15 pictures a second, about 3 ms each on the CPU). It stands still with "reduce motion".
 - The word on title 2 is twice as wide (64 % of the window; 92 % on a tall one), and its field is finer so it stays sharp.
-- **Buttons** are shaded like the owner's Figma frame (NewlyFormed 697:6153): white at the edges, pooling into blue at the bottom, small corners. First built in the design's own deeper blue; the owner wanted only the way of shading, so the colors are Haze's own (`--btn` in `haze.css`).
+- Tried and taken back: buttons with the gradient of the owner's Figma frame (NewlyFormed 697:6153), first in its own blue, then in Haze's colors. Buttons are as before.
 - Checked at 1440 × 900 in a background tab on all five screens. Not checked: phone layout, frame rate with the drift in a full garden.
 
 ## 2026-12-13 — Fonts decided: Michaux Light and Focal

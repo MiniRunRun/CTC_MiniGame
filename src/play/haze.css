@@ -144,20 +144,5 @@
 .pl-app.haze :is(.pl-con-orb, .pl-shell-close, .pl-bead > button:first-child) { box-shadow: 0 0 3px 1px #fff; }
 .pl-app.haze .pl-con-name.on { box-shadow: inset 0 0 5px 1px rgba(255, 255, 255, 0.75), 0 0 2.5px 1px var(--rim); }
 /* white type on slate: the rim would blur it */
-.pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
-.pl-app.haze .pl-grow .pl-grow-go { border-radius: 7px; }
-
-/* ── Buttons ── (Figma NewlyFormed 697:6153; owner, 2026-12-13)
-   The design's way of shading, in the colors Haze had (owner: "only the gradient, keep the color scheme"), so its darkest
-   part is --bubble-2. The design's own layers in one stretchable picture: a pale base with a white light along its inside edge, and three
-   blurred blue-grey blocks, each lower and smaller than the one before, burned into each other (Figma "linear burn" =
-   here "difference" with the opposite color). So a button is white at its edges and pools into blue at the bottom.
-   Everything that can be pressed or is picked wears it; the console's bubbles keep their round shape. */
-.pl-app.gloss.haze { --btn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='434' height='232' viewBox='0 0 434 232' preserveAspectRatio='none'%3E%3Cstyle%3Eg rect{fill:%2316130b;mix-blend-mode:difference}%3C/style%3E%3Cfilter id='a' x='-1' y='-1' width='3' height='3' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='9.3'/%3E%3C/filter%3E%3Cfilter id='b' x='-1' y='-1' width='3' height='3' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='23.75'/%3E%3C/filter%3E%3Cfilter id='c' x='-1' y='-1' width='3' height='3' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='28.7'/%3E%3C/filter%3E%3Cfilter id='d' x='-1' y='-1' width='3' height='3' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='8.95'/%3E%3C/filter%3E%3Crect width='434' height='232' fill='%23fff'/%3E%3Crect x='7' y='7.5' width='420' height='217.5' rx='20' fill='%23f2f3f6' filter='url(%23a)'/%3E%3Cg%3E%3Crect x='29.64' y='32' width='374.8' height='200' rx='27' filter='url(%23b)'/%3E%3Crect x='29.64' y='84.5' width='374.8' height='147.5' rx='27' filter='url(%23c)'/%3E%3Crect x='48.9' y='127.5' width='336.3' height='104.5' rx='27' filter='url(%23d)'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow .pl-grow-go, .pl-guide button.on,
-  .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on, .pl-con-name.on, .pl-con-tools button.on.on,
-  .pl-shape button.on, .ss-chips button.on, .ed-locks button.on, .pl-brush-opts button.on, .pl-grow-spans button.on, .pl-view button.on, .pl-chip.on, .pl-title-pick button.on) {
-  background: var(--btn) !important; color: var(--ink) !important; text-shadow: none; box-shadow: none !important; border: 0; border-radius: 7px; }
-.pl-app.gloss.haze .pl-con-tools button.on.on { border-radius: 50%; }
-.pl-app.gloss.haze .hover-pill { background: var(--btn); box-shadow: none; border-radius: 7px; opacity: 0.6; }
-.pl-app.haze .pl-grow button:not(.pl-grow-go):hover { background: none; }
+.pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .pl-guide button.on, .pl-grow-go, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
+.pl-app.haze .pl-grow .pl-grow-go { background: var(--ink); color: #fff; box-shadow: 0 0 2.5px 1px var(--rim), 0 0 12px 2px var(--aura); }
