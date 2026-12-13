@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — P0 – P2 undone with the garden rollback
+
+**Choice:** Garden and player UI return to 30cdaae; only the Construct plant work stays. This replaces the part of the entry below that kept P0 – P2.
+**Why:** The owner asked for it twice while looking for a flicker. The flicker turned out to be a petal shader bug, fixed separately, so any of these features can come back from 3c71249, 0bf4497 and 4ddc67b if wanted.
+**Alternatives considered:** Keeping P0 – P2 once the real cause was known (the owner's request was explicit; the undo is one commit and easy to reverse).
+
 ## 2026-12-12 — No level of detail in the garden; one mesh per part at every distance
 
 **Choice:** The garden draws each part with the same mesh at every distance. Level of detail and the performance audit's render changes are rolled back; the gameplay and UI changes made after them stay.

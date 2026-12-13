@@ -234,7 +234,6 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand. **At night the garden really goes dark.**
    - **Growth runs in real time**; the player drags the timeline to skip ahead. The garden is saved, and the days away are added on return.
    - After editing a species in the garden, the player chooses: **overwrite the flower it came from**, or **save it as a new flower** in Construct.
-   - Construct asks to save only when the flower or its name actually changed (2026-12-12).
    - Built as a skeleton (2026-12-08, `src/play/`): the public page (no URL hash) is the player site; the owner tools moved to `#builder`, `#lab` and `#digital`. What is still missing: `GARDEN_UX.md` §8.7.
    - **Intro:** no text page.
      - The title sits over a live 3D garden.
@@ -297,10 +296,6 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
 - **Intervene** between cycles with the garden tools (Thin, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
-- **Tool rail (2026-12-12):** three groups — **Plant** (Seeds, Grass, Path, Shape), **Tend** (Sun, Water, Feed, Wind),
-  **Arrange** (Select, Thin, Topiary). Clear all is under **More**.
-- **The bed (2026-12-12):** a cool grey white, not pure white, so white
-  and pale flowers stay readable.
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
@@ -328,17 +323,11 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   fruit comes out styled, partly styled (some petals) or plain by how well the plant was growing when it began to
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so
   the same seed differs from bed to bed. No transformation, fade or reskin.
-- **Care tiers (2026-12-11, buds tier 2026-12-12):** one care quality (comfort × tending) sets each plant's fate,
-  size and Styling: very poor → never comes up or withers to dry grass; poor → stays a seedling, or grows stem and
-  leaves with buds that never open; ordinary → plain flowers; good → partly styled (some petals); excellent → as
-  designed, taller and with more, bigger flowers.
-- After a cycle (2026-12-12): **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
-  **Edit Garden** (back to sowing and care: the garden as before that Grow) and **Save Image** (PNG). **Grow** shows
-  only while there is something to grow. The result is kept by default (no Keep).
-- **Select (2026-12-12):** a click picks the one plant nearest the pointer on screen (its line from foot to top), at
-  any zoom; hovering lights the plant a click would pick; dragging paints a selection with the brush; Shift-click
-  adds or removes one. One plant's info shows its stage (e.g. Blooming, Leaves only, buds shut), Light / Water /
-  Soil / Space in words, and one line on why it turned out so. No days or life length.
+- **Care tiers (2026-12-11):** one care quality (comfort × tending) sets each plant's fate, size and Styling: very
+  poor → never comes up or withers to dry grass; poor → stays a seedling; ordinary → plain flowers; good → partly
+  styled (some petals); excellent → as designed, taller and with more, bigger flowers.
+- After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
+  **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
   time (× 1.6) and a shorter decay (× 0.35); dead plants fade away within 10 days. No lasting remains and no Clean tool.
@@ -429,7 +418,7 @@ Plants affect each other.
 | --- | --- | --- |
 | Competition | for water, nutrients and space | **built** (crowding, shading, soil used at their foot; water shared where roots overlap, `waterTakenMap`, 2026-12-10: each grown neighbour takes up to 6 of a plant's water, 30 at most; thinning gives it back) |
 | Shading | tall plants shade others | **done** (`shadeMap`): a plant's shadow falls away from the garden's Sun direction, about as long as it is tall; a shorter plant in it loses up to 55 sun and grows sparse; the Sun brush shows the shadows in grey |
-| Reproduction | mature plants make seed | **removed** 2026-12-12 (owner: a Grow adds no plants; the player's planting is the composition) |
+| Reproduction | mature plants make seed | **built** (self-sowing, `selfSow`) |
 | Seed dispersal | seeds spread and form new communities | **built** (3 × spacing, by chance) |
 | Decomposition | dead plants break down and feed the soil | **done**: litter darkens, flattens and shrinks away over 60 days (`ROT_DAYS`), feeding the soil as it goes; Clean takes it away before it can |
 

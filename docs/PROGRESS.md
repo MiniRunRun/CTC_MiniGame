@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Garden and player UI back to before today's changes (P0 – P2 undone)
+
+- The owner asked to go back to how it was, except the Construct work. Garden, tool rail, Grow bar, plant info and the Construct save prompt are as of 30cdaae, before level of detail, the performance audit and P0 – P2.
+- Kept: petals, leaves, stems (phase A), flower centers, buds, and the packed shader attributes the centers need.
+- Back with it, as before: self-sowing (mature plants add seedlings, so the plant count grows by itself), Grow always visible but greyed, Reset instead of Edit Garden, the pure white bed, the save question on every leave.
+- Checked: types clean, garden loads with no console errors; a garden with all 10 flowers showed no flicker in 150 still and 120 turning frames.
+- Known, older than today: a thin Fused stem (flower 9) breaks into crumbs in the garden because Fused parts are melted on a coarse grid there (`gardenParts.ts` GARDEN_DETAIL). Garden Glass is drawn as plain see-through (since 2026-12-10).
+
 ## 2026-12-12 — Fixed the flashing in Construct (Glass flowers turning black or see-through)
 
 - The flashing the owner kept seeing was in Construct, not from the garden changes: flower 1 (Glass) lost its stem, leaves and center for single frames, about one frame in five.

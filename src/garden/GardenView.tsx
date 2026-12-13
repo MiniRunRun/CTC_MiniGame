@@ -14,7 +14,6 @@ import { OrbitControls } from "@react-three/drei";
 import { PlantClockContext, PlantView, type OrganStyle, type PlantClip, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import { GARDEN_SAT } from "../scene/batchPatch";
-import { PERF } from "../scene/perfFlags";
 import PhotoPost from "../scene/PhotoPost";
 import Motes from "./Motes";
 import Shapes from "./ShapeView";
@@ -38,7 +37,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant, type GardenState } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -102,53 +101,6 @@ function useBuildTurn() {
     return () => { const i = BUILD_QUEUE.indexOf(go); if (i >= 0) BUILD_QUEUE.splice(i, 1); };
   }, []);
   return ready;
-}
-
-// 6. Conditions in turns (P0, 2026-12-12): the conditions a plant reads from the garden (useStaggered) change for
-//    many plants in the same store update (every whole day in Grow the neighbour maps move on), and each change lays
-//    its plant out again. Rather than all in that frame, a changed plant waits in LOOK_QUEUE and the plants take
-//    turns, a couple at a time with flushSync, until LOOK_BUDGET ms are spent in the frame (all at once while catchUp).
-const LOOK_QUEUE: (() => void)[] = [];
-const LOOK_BUDGET = 4; // ms per frame
-function LookQueue() {
-  useFrame(() => {
-    if (!LOOK_QUEUE.length) return;
-    const t0 = performance.now();
-    const budget = catchUp.on || !PERF.staggerLooks ? Infinity : LOOK_BUDGET;
-    while (LOOK_QUEUE.length && performance.now() - t0 < budget) {
-      const jobs = LOOK_QUEUE.splice(0, 2);
-      flushSync(() => { for (const j of jobs) j(); });
-    }
-  });
-  return null;
-}
-/** A value read from the garden store that, when it changes, takes its turn (LOOK_QUEUE) before the component sees it.
- *  `read` may close over props; it is read again when the turn comes, so the newest value is the one shown. */
-function useStaggered<T extends string | number | boolean>(read: (s: GardenState) => T): T {
-  const readRef = useRef(read);
-  readRef.current = read;
-  const [value, setValue] = useState(() => read(useGarden.getState()));
-  const shown = useRef(value);
-  useEffect(() => {
-    let job: (() => void) | null = null;
-    const check = (s: GardenState) => {
-      if (job || readRef.current(s) === shown.current) return;
-      job = () => {
-        job = null;
-        const v = readRef.current(useGarden.getState());
-        shown.current = v;
-        setValue(v);
-      };
-      LOOK_QUEUE.push(job);
-    };
-    check(useGarden.getState()); // changed between the first render and now
-    const off = useGarden.subscribe(check);
-    return () => {
-      off();
-      if (job) { const i = LOOK_QUEUE.indexOf(job); if (i >= 0) LOOK_QUEUE.splice(i, 1); }
-    };
-  }, []);
-  return value;
 }
 
 // 4. Shaders ahead of time (owner, 2026-12-09, "yes, pre-compile"): the first time a flower kind appeared, its
@@ -288,32 +240,6 @@ function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
   return `${w},${d.toFixed(3)}`;
 }
 
-// Select by click (owner, 2026-12-12: "a click picked 2, then 13 plants"): every shown plant registers where it
-// stands and how tall it is now, and a click picks the one whose line from foot to top passes nearest the pointer on
-// screen (so it works the same at any zoom); dragging still paints a selection with the brush.
-const PICK = new Map<number, { x: number; y: number; z: number; h: () => number }>();
-const PICK_PX = 28; // farthest a click may be from a plant's line, in CSS pixels
-const pa = new THREE.Vector3(), pb = new THREE.Vector3();
-/** The plant whose foot-to-top line passes nearest (clientX, clientY), within PICK_PX; or null. */
-function plantAtScreen(cx: number, cy: number, camera: THREE.Camera, el: HTMLElement): number | null {
-  const r = el.getBoundingClientRect();
-  const px = (v: THREE.Vector3) => [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
-  let best: number | null = null, bestD = PICK_PX;
-  for (const [id, e] of PICK) {
-    pa.set(e.x, e.y, e.z).project(camera);
-    pb.set(e.x, e.y + Math.max(0.05, e.h()), e.z).project(camera);
-    if (pa.z > 1 || pb.z > 1) continue; // behind the camera
-    const [ax, ay] = px(pa), [bx, by] = px(pb);
-    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
-    const t = L > 0 ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / L)) : 0;
-    const d = Math.hypot(cx - ax - t * dx, cy - ay - t * dy);
-    // nearer the camera wins a tie (the plant in front)
-    const score = d + pa.z * 0.5;
-    if (score < bestD) { bestD = score; best = id; }
-  }
-  return best;
-}
-
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const gy = useGroundAt(p.x, p.z); // standing on the ground, over a mound too (phase 3)
   const ready = useBuildTurn();
@@ -344,34 +270,27 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
-  // The conditions where it stands, in steps (rounded, so small moves don't redraw it), read through useStaggered:
-  // when they change for many plants at once (the neighbour maps are worked out again every whole day as plants grow,
-  // ~1 frame of 100+ ms in Grow, docs/PERF_AUDIT.md round 3) the plants take turns over the next frames.
-  //   sun      painted sun, less in taller neighbours' shade (gardenStore shadeMap)
-  //   water    painted water, less where neighbours' roots share it (waterTakenMap, Resource Competition); whole
-  //            numbers: the share moves a little every day as neighbours grow (2026-12-11, lag)
-  //   crowd    hemmed in by neighbours (crowdMap, layer 2), steps of 0.1
-  //   nutr     nutrients at its foot, steps of 5
-  //   steady   regular watering: a steady plant blooms nearer its best (gardenStore steady), steps of 0.1
-  //   stress   wilting (stressStep): below WILT_FROM it doesn't change the look; above, steps of 0.1 (each step lays
-  //            the whole plant out again: 2026-12-10, lag)
-  // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf).
-  const conditions = useStaggered((s) => {
-    const inShape = isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z);
-    const sun = Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
-    const water = Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0));
-    const crowd = inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10;
-    const nutr = 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5;
-    const steady = Math.round((s.steady[p.id] ?? 0) * 10) / 10;
-    const v = s.stress[p.id] ?? 0, stress = v < WILT_FROM ? 0 : Math.round(v * 10) / 10;
-    return `${sun}|${water}|${crowd}|${nutr}|${steady}|${stress}`;
-  });
-  const [localSun, localWater, crowd, nutr, steady, stress] = useMemo(() => conditions.split("|").map(Number), [conditions]);
+  const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
+  const localSun = useGarden((s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
+  // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
+  // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
+  // every plant every quarter day (2026-12-11, lag)
+  const localWater = useGarden((s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
+  // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
+  const crowd = useGarden((s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
+  // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
+  const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
+  // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
+  const steady = useGarden((s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
   // Care (care.ts, 2026-12-11): the Sun, Water and Wind it was brushed with, in steps of 0.1
   const careKey = JSON.stringify(careStep(p.care) ?? null);
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
   const look = useMemo(() => bloomLook(variedLook(careLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), care, p.rot), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care]);
+  // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
+  // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
+  // (each step lays the whole plant out again: 2026-12-10, lag)
+  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   // Care quality at Grow (gardenStore careVigor): smaller and sparser with little care, taller and lusher with a lot
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
@@ -473,20 +392,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Select tool (player garden): the brush paints the selection; a picked plant glows the brush's fluorescent green
   // from its foot (owner, 2026-12-09), fading in and out.
   const picked = useGarden((s) => s.selected.includes(p.id));
-  // the plant a click would pick: a fainter glow ahead of the click
-  const hovered = useGarden((s) => s.hover === p.id);
   const halo = useRef<THREE.MeshBasicMaterial>(null);
-  // where it stands and how tall it is now (plant space top × its scale), for picking by click
-  const pickH = useRef<() => number>(() => 0.3);
-  pickH.current = () => (fades[String(styled)].top ?? 0.3) * p.scale * fitDown;
-  useEffect(() => {
-    PICK.set(p.id, { x: p.x, y: gy, z: p.z, h: () => pickH.current() });
-    return () => { PICK.delete(p.id); };
-  }, [p.id, p.x, p.z, gy]);
   useFrame((_, dt) => {
     const m = halo.current;
     if (!m) return;
-    const to = picked ? GLOW_OPACITY : hovered ? GLOW_OPACITY * 0.45 : 0;
+    const to = picked ? GLOW_OPACITY : 0;
     m.opacity += (to - m.opacity) * Math.min(1, dt * 8);
     m.visible = m.opacity > 0.005;
   });
@@ -627,7 +537,6 @@ function Plants() {
     <BatchContext.Provider value={batcher}>
       <BuildQueue />
       <GrowthScheduler />
-      <LookQueue />
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}
@@ -647,13 +556,6 @@ function Clock() {
  * The floor is invisible except for the shadows on it (ShadowMaterial), so the garden stands on white. */
 /** Scene light strength: the old default Sun 65, kept when the Sun slider stopped lighting the scene. */
 const SCENE_SUN = 0.65;
-/** The bed's top colour: a cool grey white (was #ffffff, 2026-12-12). */
-const BED_TOP = "#eef1f5";
-/** Soft light in the garden (2026-12-12, contrast for pale flowers): the environment a little lower, the sky light's
- *  ground colour a little darker so the undersides and backs of petals shade, the drawn shadows a little lighter. */
-const GARDEN_ENV = 0.85;
-const HEMI_GROUND = "#d3d8e0"; // was #e6e6e6
-const SHADOW_K = 0.75;
 
 /** Draw (Shape tool): one mode on surfaces and in the air (owner, 2026-12-10). A stroke starts on the ground or a
  *  shape; then the pen sits on a see-through sheet facing the camera at the start's depth, unless a surface (a shape,
@@ -709,10 +611,9 @@ const BED_DEPTH = -0.12;
 function BedSlab() {
   const H = GROUND_HALF;
   const mats = useMemo(() => {
-    // not tone mapped. The top was pure white; a slightly cool grey white (owner, 2026-12-12: "pale and white petals
-    // vanish on the white bed") lets white and pale pink flowers read against it
+    // not tone mapped: the top is pure white, as the old white world was
     const side = new THREE.MeshBasicMaterial({ color: "#dfe5ed", toneMapped: false });
-    const top = new THREE.MeshBasicMaterial({ color: BED_TOP, toneMapped: false });
+    const top = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
     return [side, side, top, side, side, side]; // box faces: +x −x +y −y +z −z
   }, []);
   const shadow = useMemo(() => {
@@ -765,12 +666,6 @@ function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
 
 function Bed() {
   const brush = useGarden((s) => s.brush);
-  const getThree = useThree((s) => s.get);
-  // Select: a press waiting to become a click (pick one plant) or a drag (paint a selection)
-  const selPress = useRef<{ x: number; y: number; shift: boolean; point: THREE.Vector3 } | null>(null);
-  useEffect(() => {
-    if (brush.mode !== "select" && useGarden.getState().hover !== null) useGarden.setState({ hover: null });
-  }, [brush.mode]);
   const groundGeo = useGroundGeometry();
   // the floor catches shadows on flat ground only: a mound is its own lit, shadowed surface (terrain.ts heightMask)
   const floorMat = useMemo(() => heightMask(new THREE.ShadowMaterial({ transparent: true }), "flat"), []);
@@ -790,18 +685,8 @@ function Bed() {
   // Wall being drawn along the drag (ground points)
   const wallLine = useRef<Pt[] | null>(null);
   useEffect(() => {
-    const up = (e: PointerEvent) => {
+    const up = () => {
       painting.current = null;
-      // Select: a click (no drag) picks the plant nearest the pointer; Shift-click adds or removes it
-      const sp = selPress.current;
-      if (sp) {
-        selPress.current = null;
-        const { camera, gl } = getThree();
-        const id = plantAtScreen(e.clientX, e.clientY, camera, gl.domElement);
-        const g = useGarden.getState();
-        if (sp.shift) { if (id !== null) g.select(g.selected.includes(id) ? g.selected.filter((x) => x !== id) : [...g.selected, id]); }
-        else g.select(id === null ? [] : [id]);
-      }
       topiDrag.current = null;
       // a wall drawn along the drag: one curved wall; a click with hardly any drag: one straight wall as before
       const wl = wallLine.current;
@@ -836,7 +721,7 @@ function Bed() {
     };
     window.addEventListener("pointerup", up);
     return () => window.removeEventListener("pointerup", up);
-  }, [getThree]);
+  }, []);
   const dab = (pt: THREE.Vector3) => {
     const g = useGarden.getState();
     if (g.brush.mode === "sow") g.sow(pt.x, pt.z);
@@ -899,22 +784,6 @@ function Bed() {
       // Area / Rows draw an outline instead of dabbing a brush
       ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush") && brush.mode !== "topiary";
     }
-    // Select: hovering lights the plant a click would pick; a press that moves more than a few pixels is a drag,
-    // which paints a selection from where it started (a new one, or added to with Shift)
-    if (brush.mode === "select") {
-      const sp = selPress.current, ne = e.nativeEvent;
-      if (sp && Math.hypot(ne.clientX - sp.x, ne.clientY - sp.y) > 6) {
-        selPress.current = null;
-        if (!sp.shift) useGarden.getState().select([]);
-        useGarden.setState({ hover: null });
-        painting.current = sp.point;
-        dab(sp.point);
-      } else if (!sp && !painting.current) {
-        const { camera, gl } = getThree();
-        const id = plantAtScreen(ne.clientX, ne.clientY, camera, gl.domElement);
-        if (useGarden.getState().hover !== id) useGarden.setState({ hover: id });
-      }
-    }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
     if (last && brush.mode === "wind") {
@@ -976,11 +845,8 @@ function Bed() {
       topiDrag.current = { id, ox: 0, oz: 0 };
       return;
     }
-    // Select: wait to see whether it is a click or a drag (move / up above)
-    if (brush.mode === "select") {
-      selPress.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, shift: e.shiftKey, point: e.point.clone() };
-      return;
-    }
+    // a new selecting stroke starts a new selection; with Shift it adds to the current one
+    if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();
     dab(e.point);
   };
@@ -992,8 +858,8 @@ function Bed() {
       <BedSlab />
       <MoundSurface geo={groundGeo} />
       {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
-      <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; if (useGarden.getState().hover !== null) useGarden.setState({ hover: null }); }}>
-        <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : SHADOW_K)} />
+      <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; }}>
+        <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
       {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
@@ -1113,8 +979,8 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (
         <>
-          <SoftEnvironment intensity={ENV_SOFT * GARDEN_ENV * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />
-          <hemisphereLight args={[night > 0.5 ? "#8ea2d8" : "#ffffff", HEMI_GROUND, (0.35 + 0.4 * sun) * (1 - 0.8 * night)]} />
+          <SoftEnvironment intensity={ENV_SOFT * (0.5 + 0.5 * sun) * light.env * (1 - 0.85 * night)} />
+          <hemisphereLight args={[night > 0.5 ? "#8ea2d8" : "#ffffff", "#e6e6e6", (0.35 + 0.4 * sun) * (1 - 0.8 * night)]} />
           <directionalLight
             position={keyPos}
             color={keyColor}
