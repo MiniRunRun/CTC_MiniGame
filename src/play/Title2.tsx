@@ -205,7 +205,7 @@ export function Title2({ font }: { font: string }) {
   const [moved, setMoved] = useState(false);
   const onMove = useMemo(() => () => setMoved(true), []);
   return (
-    <button type="button" className="pl-title-screen two" style={{ fontFamily: font }} onClick={() => usePlay.getState().go("construct")}>
+    <button type="button" className="pl-title-screen two" onClick={() => usePlay.getState().go("construct")}>
       <h1>Phytopia</h1>
       <Canvas frameloop="never" camera={{ fov: FOV, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 1.5]} aria-hidden>
         <Beat />

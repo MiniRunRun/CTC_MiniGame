@@ -1,17 +1,18 @@
-// The title's typeface: Petit Frère Wide (Plain Form), picked by the owner from the foundry's test fonts (2026-12-13).
+// The title's typeface: Michaux Light (Plain Form), picked by the owner from the foundry's test fonts (2026-12-13). Only
+// the word itself; the small type on the title is body text (play.css).
 // It is a TRIAL font: the file is in public/fonts/, which git ignores, and must not be published without a license.
 // Where it is missing, the title has the grotesk it had before.
 import { useEffect, useState } from "react";
 
 const FALLBACK = '"ABC Favorit", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
-const FILE = "PetitFrereWideTest-Medium";
+const FILE = "MichauxTest-Light";
 
 /** The font family to set the title in; empty until its file is there (the word is drawn once, so it has to wait). */
 export function useTitleFont() {
   const [font, setFont] = useState("");
   useEffect(() => {
     let on = true;
-    new FontFace(FILE, `url(/fonts/${FILE}.woff2)`).load().then(
+    new FontFace(FILE, `url(/fonts/${FILE}.otf)`).load().then(
       (face) => { document.fonts.add(face); if (on) setFont(`"${FILE}", ${FALLBACK}`); },
       () => { if (on) setFont(FALLBACK); },
     );

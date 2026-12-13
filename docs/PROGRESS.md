@@ -13,8 +13,8 @@ Template:
 
 ---
 
-## 2026-12-13 — Fonts decided: Petit Frère Wide and Focal
-- The owner picked **Petit Frère Wide** (Medium) for the title. The font button on the title and the other trial fonts in `public/fonts/` are gone.
+## 2026-12-13 — Fonts decided: Michaux Light and Focal
+- The word on the title is **Michaux Light** (the owner first picked Petit Frère Wide, then this); the small type there is body text. The font button on the title and the other trial fonts in `public/fonts/` are gone.
 - Body text is **Focal** (Medium) instead of ABC Arizona Text. Also a trial font, kept out of git. Both need a web license before publishing.
 
 ## 2026-12-13 — Gallery, pictures without background, Arizona Text

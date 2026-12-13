@@ -25,7 +25,7 @@
 .pl-app.haze .pl-screen:has(> .pl-top) { grid-template-rows: 1fr; }
 
 /* ── Title ── (the same in every look) */
-.pl-title-screen { overflow: hidden; display: block; background: #f4f6fb; font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.pl-title-screen { overflow: hidden; display: block; background: #f4f6fb; }
 .pl-title-screen h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .pl-title-screen > div { position: absolute !important; inset: 0; }
 .pl-title-screen .pl-t { position: absolute; z-index: 2; pointer-events: none; text-align: left; letter-spacing: -0.03em; line-height: 1.12; color: #24141a; text-shadow: 0 0 6px rgba(36, 20, 26, 0.34); font-variant-numeric: tabular-nums; font-weight: 500; }

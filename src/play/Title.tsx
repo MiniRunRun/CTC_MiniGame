@@ -252,7 +252,7 @@ export function Title({ font }: { font: string }) {
   }, [picked, sheet]);
   const progress = useRef(0);
   return (
-    <button type="button" className="pl-title-screen" style={{ fontFamily: font }} onClick={() => usePlay.getState().go("construct")}>
+    <button type="button" className="pl-title-screen" onClick={() => usePlay.getState().go("construct")}>
       <h1>Phytopia</h1>
       <Canvas key={tall ? "tall" : "wide"} camera={{ fov: 24, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 2]} aria-hidden>
         <PageBackground kind="title" drift />
