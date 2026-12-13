@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Styling Randomizer: new colors with the material kept
+- Bug (owner): Keep → Material, then randomize: the new color was not visible. Only the part's Color layer changed; the colors inside the pattern, layer B and styles such as Glitch, Aura, Heat stayed on top.
+- `plant/recolor.ts`: with Material kept, every one of those colors comes from the new palette; style, texture, shine, mask and Color Distribution stay. Light stays light and dark stays dark, but near-black and near-white are pulled in, so zebra and dots take color too. Heat has fixed palettes: it gets another one.
+- The other way round, Keep → Color: the new material arrives in the part's own colors. Both kept: nothing happens.
+- Checked: 240 random parts, material unchanged in all, palette changed in all; before / after pictures of the styles and textures; no console errors.
+
 ## 2026-12-13 — Real pressed-in relief, printed words, wind over plants, living Plants page, own cursor
 - **Picked = a real hollow** (`relief.ts`), after the owner's RELIEF tool: shape → height → normals → three soft lamps. No painted shadows. It fills the whole button (no rim left round it). **Its word is printed into the paper**, light grey, as soft as the hollow (the same Softness), not floating; CARE · PLANT · BUILD · CLEAR get the word only. Picked buttons no longer lean, and the sliding pill doesn't lie under them (hollow and word came apart there).
 - **#motion → Pressed in**: Depth, Wall, Softness, Light, Light from, Sheen, Word depth (`RELIEF_DEFAULT` in `motion.ts`; Save writes them to `motion.json`).

@@ -25,6 +25,7 @@ import { RenderSwitch } from "./RenderSwitch";
 import SimpleStyle from "./SimpleStyle";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
+import { recolor, recolorLayer, recolorMaterial } from "../plant/recolor";
 import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
@@ -319,16 +320,32 @@ export function LookTiles({ recipes, className, onPick }: { recipes: Recipe[]; c
 /** keepStyle: the Styling Randomizer, which leaves the locked layers alone (a picked recipe sets everything). */
 function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
   const parts = target === "whole" ? PART_SECTIONS.map((s) => s.part) : [target];
-  const setPart = usePlant.getState().setPart;
+  const { setPart, spec } = usePlant.getState();
   const lock = keepStyle ? useLocks.getState().style : [];
+  const keepColor = lock.includes("color"), keepMaterial = lock.includes("material");
+  if (keepColor && keepMaterial) return;
   for (const part of parts) {
-    if (!lock.includes("color")) setPart(part, "color", r.a.color);
-    if (!lock.includes("material")) {
-      setPart(part, "material", { ...r.a.material, simple: undefined }); // a Look starts the simple choices afresh
-      setPart(part, "mix", r.mix);
+    const { color, material, mix, shape } = spec.parts[part];
+    if (keepMaterial) {
+      // Only the colors change, but all of them: also those of the pattern, of layer B and of the style itself
+      const ramp = r.a.color.ramp, rampB = r.mix.color.ramp;
+      setPart(part, "color", recolorLayer(color, ramp));
+      if (color.by === "part") setPart(part, "shape", recolor(colorsOf(shape), ramp) as never); // Solid = the Form colors
+      setPart(part, "material", recolorMaterial(material, ramp));
+      setPart(part, "mix", { color: recolorLayer(mix.color, rampB), material: recolorMaterial(mix.material, rampB) });
+      continue;
     }
+    if (!keepColor) setPart(part, "color", r.a.color);
+    // Color kept: the new material comes in the part's own colors
+    const own = color.by === "part" ? Object.values(colorsOf(shape)) : color.ramp;
+    const a = keepColor && own.length ? recolorMaterial(r.a.material, own) : r.a.material;
+    const m = keepColor && own.length ? { ...r.mix, color: recolorLayer(r.mix.color, own), material: recolorMaterial(r.mix.material, own) } : r.mix;
+    setPart(part, "material", { ...a, simple: undefined }); // a Look starts the simple choices afresh
+    setPart(part, "mix", m);
   }
 }
+/** A part's Form colors (what "Solid" shows). */
+const colorsOf = (shape: object) => Object.fromEntries(Object.entries(shape).filter(([, v]) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v))) as Record<string, string>;
 
 
 // ─── Editor (Figma "NewlyFormed" 482:160) ─────────────────────────────────────────────────────────────────
