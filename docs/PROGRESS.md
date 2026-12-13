@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden restoration branch
+**Done:** Restored player and garden code to 986e02d. Retained the five form systems from cf41ba4 including the center tip attribute guard. Verified the production build, finite geometry across 21 families and 12 bud forms, grass painting, sowing and a growth cycle in an isolated store.
+**Not finished / known issues:** Browser visual checks pending. Earlier performance numbers and post-baseline behavior below describe main. The old selection, Grow, grass painting and rendering tradeoffs apply here.
+**Next:** Compare this branch with main before deployment.
+
+---
+
 ## 2026-12-12 — Stem redesign, phase A: nodes, internodes, a living taper
 
 - New `src/plant/stemAxis.ts`. The main stem is a chain of nodes now. Leaves sit on nodes spaced like a real shoot (short internodes at the base, ±12 % each), branches and buds come out of nodes, and a few bare nodes go on to the top.
