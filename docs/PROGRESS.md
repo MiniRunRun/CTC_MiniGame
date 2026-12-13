@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Withered plants leave their remains on the ground
+- What withers during Grow (poor conditions) no longer stands there dry: it dries, dissolves, and its own leaves, seed leaves and stalk drop to the ground round its foot and stay there, also after later Grows and in the saved garden. It is no plant any more: it takes no place in the 150, and new plants can be sown over it. Reset brings it back as before that Grow.
+- **Shapes (`src/garden/remains.ts`, new):** each kind's own leaf / petal outline, dried: margins rolled in, tip curled, face crinkled (3 curls of each); stalks shrivelled, kinked where they broke, torn at the ends. Veins, blotches, browned margins, small holes and a soft shade on the ground come from the material (`Litter.tsx`, rewritten; the old flat boxes are gone and had never been visible in the player's garden, as time stands still there).
+- Seedlings pulled with Thin lie on the ground the same way and fade at the next Grow, as the Thin panel already said.
+- Checked in the garden with the real Grow button (25 plants, dry and dark on one side: 8 withered, 17 count as plants), falling half way, on a mound, saved and restored, sown over, erased; no console errors. 150 withered plants: 17 draw calls, 740 000 triangles with shadows.
+- **Limits:** at most 1 600 pieces are drawn (the newest first). The player has no tool that removes single remains (Clean was taken out on 2026-12-11; its code still works): only Clear all and Reset do.
+
 ## 2026-12-13 — Nothing hangs in the air on any plant, and the build checks it
 - **Rules in one place (`src/plant/joints.ts`, new):** petal layers and sepals sit on joint discs round the flower's axis; a stem built as Pieces / Fused has a thin smooth core inside; pieces of one organ that don't meet are linked by thin rods, down to the organ's base; a piece that landed beside its part is put back on it; fused parts are never thinner than the melting grid.
 - **Safety net:** at the end of every layout, also of forms added later, an organ that touches no stem gets a stalk of its own (about 0.1 ms per plant and growth step, up to 0.4 ms for trees).

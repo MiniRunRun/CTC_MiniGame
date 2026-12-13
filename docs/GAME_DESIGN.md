@@ -287,8 +287,8 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
 - **Conditions:** only by brush (Sun, Water, Feed, Wind); no Global panel. Overall sun, water and wind stay at the defaults (50, as designed).
 - **One growth cycle (2026-12-11, replaces the cycles below):** Grow starts every seed at once; each grows as far as
-  the conditions where it stands allow — never comes up, withers as a seedling (and stays as dry grass in the
-  picture), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
+  the conditions where it stands allow — never comes up, withers as a seedling (and leaves its remains on the
+  ground, see Remains), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
 - **Topiary (2026-12-12):** shrubs only (branched / tree forms): shape them into a sphere, cube, cone, arch or any drawn closed outline (letters,
   figures); move, resize and turn shapes. Set before Grow, plants grow to fill the shape; after, they are cut to it.
@@ -328,13 +328,16 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   form (comfort × tending with Sun, Water, Feed). Grown organs keep their look; each plant keeps its own history, so
   the same seed differs from bed to bed. No transformation, fade or reskin.
 - **Care tiers (2026-12-11):** one care quality (comfort × tending) sets each plant's fate, size and Styling: very
-  poor → never comes up or withers to dry grass; poor → stays a seedling; ordinary → plain flowers; good → partly
+  poor → never comes up or withers and falls; poor → stays a seedling; ordinary → plain flowers; good → partly
   styled (some petals); excellent → as designed, taller and with more, bigger flowers.
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
   **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
-  time (× 1.6) and a shorter decay (× 0.35); dead plants fade away within 10 days. No lasting remains and no Clean tool.
+  time (× 1.6) and a shorter decay (× 0.35); no Clean tool.
+- **Remains (2026-12-13):** a plant that withers in a Grow falls: its own leaves and stalk, dried and curled, stay on the
+  ground. They are not plants: they take no place in the 150, and plants can be sown over them. Clear all and Reset
+  remove them.
 - The garden doesn't grow while the player is away, or on its own.
 
 ## Digital Garden — Ecosystem System / 生态系统 (owner's design, 2026-12-10)

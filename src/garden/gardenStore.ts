@@ -679,9 +679,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       let cleaned = false;
       if (plants.some((p) => under(p) && isLitter(s, p, s.day))) {
         cleaned = true;
-        // on the quarter day, as Litter.tsx draws by quarter days (else it would show until the next quarter)
-        const at = Math.floor(s.day * 4) / 4;
-        plants = plants.map((p) => (under(p) && isLitter(s, p, s.day) ? { ...p, cleared: at } : p));
+        plants = plants.map((p) => (under(p) && isLitter(s, p, s.day) ? { ...p, cleared: s.day } : p));
       }
       // vines too: one whose stroke passes under the brush (seen from above) goes
       const near = (v: GardenVine) => {
@@ -846,31 +844,36 @@ export function startGrowth(): void {
   });
   if (changed) useGarden.setState({ plants });
 }
-/** Days from today until every started plant is at its final state (a withering one: faded away). */
+/** Its conditions were too poor: it withers during Grow and leaves its remains on the ground. */
+const withers = (p: GardenPlant) => p.fate === "die" || p.fate === "dud";
+/** Days from today until every started plant is at its final state (a withering one: fallen). */
 export function growthLeft(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): number {
   let left = 0;
   for (const p of s.plants) {
     if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) continue;
-    const end = p.sowDay + p.endAge + (p.fate === "die" ? timingOf(s, p).decline * DRY_HOLD : 0);
+    // a withering one until it has fallen and its remains lie still (Litter.tsx)
+    const end = withers(p) ? endOf(s, p) : p.sowDay + p.endAge;
     left = Math.max(left, end - s.day);
   }
   return left;
 }
-/** A withered plant stays in the picture as dry grass (owner, 2026-12-11): held this far into its decline, dried out
- *  but still standing (growth.ts: it dries by 45 % of the decline, then would dissolve). */
-const DRY_HOLD = 0.42;
-/** Plants past their final state stay there (sowDay moves on, as Prune and thirst do); a withering one begins its
- *  decline at endAge and is held dry and standing (DRY_HOLD). */
+/** Plants past their final state stay there (sowDay moves on, as Prune and thirst do). A withering one isn't held: it
+ *  begins its decline at endAge, dries, falls and lies on the ground (isLitter); from then on it is no plant any more,
+ *  so it takes no place in the garden (owner, 2026-12-13; until then it stood there dry for good). */
 function holdFinal(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env">, day: number): GardenPlant[] {
   let out = plants;
   plants.forEach((p, i) => {
     if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) return;
     const age = day - p.sowDay;
-    const stop = p.fate === "die" ? p.endAge + timingOf(s, p).decline * DRY_HOLD : p.endAge;
-    const cut = p.fate === "die" && p.cut === undefined && age > p.endAge;
-    if (age <= stop && !cut) return;
+    if (age <= p.endAge) return;
+    if (withers(p)) {
+      if (p.cut !== undefined) return;
+      if (out === plants) out = plants.slice();
+      out[i] = { ...p, cut: p.endAge };
+      return;
+    }
     if (out === plants) out = plants.slice();
-    out[i] = { ...p, ...(cut ? { cut: p.endAge } : {}), ...(age > stop ? { sowDay: day - stop } : {}) };
+    out[i] = { ...p, sowDay: day - p.endAge };
   });
   return out;
 }
@@ -905,14 +908,15 @@ export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): nu
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
-/** Its remains lie on the ground on `day` (care as the picture, layer 2): briefly, from its end, fading away. */
+/** Its remains lie on the ground on `day`: what withered in a Grow stays until erased (owner, 2026-12-13); where the
+ *  days run on (Digital Garden) it rots away in ROT_DAYS. */
 export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   if (!s.kinds[p.kind]) return false;
   const end = endOf(s, p);
-  return day >= end && day < end + ROT_DAYS && (p.cleared === undefined || day < p.cleared);
+  return day >= end && ((withers(p) && p.pulled === undefined) || day < end + ROT_DAYS) && (p.cleared === undefined || day < p.cleared);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
-export const ROT_DAYS = 10; // was 60: no lasting remains (owner, 2026-12-11), dead plants fade away
+export const ROT_DAYS = 10; // was 60 (owner, 2026-12-11)
 /** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
  *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */
 export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">): { from: number; to: number } | null {
@@ -1150,6 +1154,7 @@ export function soilStep(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "
       changed = true;
     } else if (isLitter(s, p, day)) {
       const end = endOf(s, p);
+      if (day >= end + ROT_DAYS) continue; // it has given back what it had
       const size = Math.min(1, Math.max(0.08, (end - p.sowDay) / (t.germinate + t.vegetative)));
       paintField(s.field.nutr, p.x, p.z, reach, (RETURN_TOTAL * size * days) / ROT_DAYS);
       changed = true;

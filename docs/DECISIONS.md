@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Remains stay on the ground and are not plants
+**Choice:** A plant that withers in a Grow ends for good; its remains are drawn from its record (`isLitter`), stay until cleared, and don't count toward the 150. They are the plant's own leaves and stalks, dried on the CPU once per kind, all in one BatchedMesh. Replaces "No lasting remains" (2026-12-11) and the dry plants held standing.
+**Why:** The owner asked for withered plants to be left lying on the ground, without taking a plant's place, and not as perfunctory shapes.
+**Alternatives considered:** Keeping the living plant renderer for them (a full plant's cost for each dead one); ready-made leaf models (the same leaf under every flower); letting them rot over the days (days only pass during Grow, so they would be gone by the next one).
+
 ## 2026-12-13 — Attachment is a rule with a check, not a fix per flower
 **Choice:** The rules that hold a plant together live in `src/plant/joints.ts`; the layout ends with a safety net (an organ off every stem gets a stalk); `npm run build` runs an attachment check on all families, presets and random flowers and fails when anything hangs in the air.
 **Why:** The owner wants this never to happen again on any plant, also on forms that come later. It had many separate causes, so fixing the flower that showed it would leave the rest.

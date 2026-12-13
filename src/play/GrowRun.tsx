@@ -1,7 +1,7 @@
 // Grow 生长 (owner, 2026-12-11): one growth cycle for the whole garden. Pressing Grow starts every seed at once
 // (gardenStore startGrowth: each gets its fate from the conditions where it stands); the garden then grows, played
 // live once, until every plant has reached its final state (growthLeft) — a seed that never came up, a seedling that
-// withered and faded, one that stayed small, or a plant in flower and fruit, which holds there — and stops on that
+// withered and left its remains on the ground (Litter.tsx), one that stayed small, or a plant in flower and fruit, which holds there — and stops on that
 // picture. No days, no repeated flowering, no seeding itself, no ageing. Seeds sown after that start at the next
 // Grow; plants already done stay as they are.
 // Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
