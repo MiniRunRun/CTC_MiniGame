@@ -9,9 +9,12 @@ export interface Shot {
   /** Names of the flowers that stood in the garden. */
   flowers: string[];
   star: boolean;
-  blob: Blob;
+  /** None: a garden kept without a picture, because another one was opened over it. */
+  blob?: Blob;
   w: number;
   h: number;
+  /** The garden itself (gardenSave.ts packGarden, as JSON), to go back to; not in pictures saved before 2026-12-13. */
+  garden?: string;
 }
 
 const STORE = "pictures";

@@ -11,8 +11,18 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — A picture keeps its garden; opening one never loses the one that stands
+**Choice:** the Gallery stores the whole garden (the same data as the garden's own save, about 0.1 – 0.2 MB) beside each picture. Opening one first keeps the garden that stands, unless the Gallery has it already.
+**Why:** the owner wants players to go back to gardens they planted; there is only one garden at a time, so opening must not delete anything.
+**Alternatives considered:** asking "replace?" (one more question, and a wrong yes loses the garden); several gardens side by side (a new screen).
+
+## 2026-12-13 — The Plants page shows this browser's plants until there is a server
+**Choice:** Gallery → Plants lists the plants in this browser's Construct row, packed by outline, not in a grid.
+**Why:** the site is static (GitHub Pages); plants of other people need a server and some way to keep bad content out. The owner's reference is flowers laid side by side.
+**Alternatives considered:** a grid with numbers (built first, owner: no grid); made-up plants by "other people" (not honest).
+
 ## 2026-12-13 — What is picked is pressed into the white, everywhere
-**Choice:** one look for "picked" in Haze: a hollow with light from the top left, the same as Grow. No other dark fills. Exceptions (owner, same day): CARE · PLANT · BUILD, where the open one is only darker type, and the tool bubbles, where the picked one is dark with a soft glow. Tool bubbles are rounded rectangles.
+**Choice:** one look for "picked" in Haze: a soft hollow with light from the top left, the same as Grow, its depth by the button's size; also the tool bubbles. Exception (owner): CARE · PLANT · BUILD · CLEAR, where the open one is only darker type.
 **Why:** the owner's wish: one material, one way to show a choice.
 **Alternatives considered:** the dark slate bubble (stronger contrast, but a second language beside the pressed Grow button).
 

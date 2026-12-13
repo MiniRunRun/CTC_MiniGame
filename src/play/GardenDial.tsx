@@ -36,7 +36,7 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
       : [size(0.2, 3.5), (b.sign ?? 1) > 0 ? a("Height", b.moundHeight ?? 0.4, 0.05, 1.2, 0.05, m, (moundHeight) => g.setBrush({ moundHeight })) : undefined];
     case "sun": case "water": case "nutr": return [size(0.1, 3), strength()];
     case "wind": return [size(0.1, 3), (b.sign ?? 1) > 0 ? strength() : undefined];
-    case "thin": case "clean": case "select": return [size(0.1, 3)];
+    case "thin": case "clean": case "erase": case "select": return [size(0.1, 3)];
     case "objects":
       if (editing) return prop ? [
         a(prop.type === "tube" ? "Scale" : "Size", prop.size, 0.3, 2.5, 0.05, prop.type === "tube" ? pc : m, (size) => g.updateProp(prop.id, { size })),

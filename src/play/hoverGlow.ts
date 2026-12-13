@@ -51,32 +51,53 @@ function lay(el: HTMLElement) {
 
 export function useHoverGlow() {
   useEffect(() => {
-    let on: { el: HTMLElement; glow: HTMLElement; text: string } | null = null;
-    const off = () => {
+    let on: { el: HTMLElement; glow: HTMLElement; text: string; wide: number; high: number } | null = null;
+    let mx = 0, my = 0, frame = 0;
+    const off = (now = false) => {
       if (!on) return;
       const { glow } = on;
       on = null;
       glow.classList.remove("show");
-      window.setTimeout(() => glow.remove(), 1500); // after it has faded
+      if (now) glow.remove();
+      else window.setTimeout(() => glow.remove(), 1500); // after it has faded
+    };
+    const start = (el: HTMLElement, still: boolean) => {
+      el.querySelectorAll("hover-glow").forEach((g) => g.remove());
+      const glow = lay(el);
+      if (!glow) return;
+      on = { el, glow, text: says(el), wide: el.offsetWidth, high: el.offsetHeight };
+      aim();
+      if (still) glow.style.transition = "none";
+      else void glow.offsetWidth;
+      glow.classList.add("show");
+    };
+    const aim = () => {
+      const { el, glow } = on!, r = el.getBoundingClientRect();
+      glow.style.setProperty("--x", `${(((mx - r.left) / r.width) * el.offsetWidth - el.clientLeft + ROOM).toFixed(1)}px`);
+      glow.style.setProperty("--y", `${(((my - r.top) / r.height) * el.offsetHeight - el.clientTop + ROOM).toFixed(1)}px`);
+    };
+    // A click can make the button wider, move it or change its word (CARE · PLANT · BUILD): the glow stays on the word
+    const follow = () => {
+      frame = 0;
+      if (!on) return;
+      const { el, glow, text, wide, high } = on;
+      const r = el.getBoundingClientRect(), inside = mx >= r.left - 2 && mx <= r.right + 2 && my >= r.top - 2 && my <= r.bottom + 2;
+      const same = glow.isConnected && el.offsetWidth === wide && el.offsetHeight === high && says(el) === text;
+      if (!el.isConnected || !inside || el.matches(".asking, .bare")) off(!same);
+      else if (!same) { off(true); start(el, true); } else aim();
+      if (on) frame = requestAnimationFrame(follow);
     };
     const move = (e: PointerEvent) => {
+      mx = e.clientX; my = e.clientY;
       const el = (e.target as Element | null)?.closest?.(".pl-app.haze :is(button, a):not(.pl-title-screen)") as HTMLElement | null;
       if (!el || e.pointerType === "touch" || (el as HTMLButtonElement).disabled || el.matches(".asking, .bare")) return off();
-      const text = says(el);
-      if (on && (on.el !== el || !on.glow.isConnected || on.text !== text)) off();
-      if (!on) {
-        el.querySelectorAll("hover-glow").forEach((g) => g.remove());
-        const glow = lay(el);
-        if (!glow) return;
-        on = { el, glow, text };
-      }
-      const r = el.getBoundingClientRect();
-      on.glow.style.setProperty("--x", `${(((e.clientX - r.left) / r.width) * el.offsetWidth - el.clientLeft + ROOM).toFixed(1)}px`);
-      on.glow.style.setProperty("--y", `${(((e.clientY - r.top) / r.height) * el.offsetHeight - el.clientTop + ROOM).toFixed(1)}px`);
-      if (!on.glow.classList.contains("show")) { void on.glow.offsetWidth; on.glow.classList.add("show"); }
+      if (on && on.el !== el) off();
+      if (!on) start(el, false);
+      if (on && !frame) frame = requestAnimationFrame(follow);
     };
+    const leave = () => off();
     document.addEventListener("pointermove", move, { passive: true });
-    document.documentElement.addEventListener("pointerleave", off);
-    return () => { document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", off); off(); };
+    document.documentElement.addEventListener("pointerleave", leave);
+    return () => { document.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); cancelAnimationFrame(frame); off(true); };
   }, []);
 }

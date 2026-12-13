@@ -10,6 +10,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
+import { packGarden } from "./gardenSave";
 import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 
@@ -69,14 +70,17 @@ function play(r: Run) {
   requestAnimationFrame(step);
 }
 
-/** The garden as it stands, without background, into the Gallery (Gallery.tsx). */
+/** Another garden is opened: the last Grow is not its own. */
+export function forgetRun() { if (run) run.phase = "done"; run = null; changed(); }
+
+/** The garden as it stands, without background, into the Gallery (Gallery.tsx), with the garden itself to go back to. */
 async function saveImage(): Promise<"Saved" | "Nothing to save" | "Couldn't save"> {
   try {
     const pic = await takePicture();
     if (!pic) return "Nothing to save";
     const g = useGarden.getState();
     const flowers = [...new Set(g.plants.map((p) => g.kindMeta[p.kind]?.name).filter((n): n is string => !!n))];
-    await useGallery.getState().add({ ...pic, flowers });
+    await useGallery.getState().add({ ...pic, flowers, garden: JSON.stringify(packGarden()) });
     return "Saved";
   } catch { return "Couldn't save"; } // no room left, or storage blocked (private window)
 }
@@ -87,7 +91,7 @@ export function SaveButton() {
     setNote(await saveImage());
     setTimeout(() => setNote(""), 1800);
   };
-  return <button type="button" disabled={!!note} title="Into the Gallery, without background" onClick={() => void save()}>{note || "Save image"}</button>;
+  return <button type="button" disabled={!!note} title="Picture and garden into the Gallery" onClick={() => void save()}>{note || "Save image"}</button>;
 }
 
 /** `save`: Save image stands here too (in Haze it is in the menu). */

@@ -140,7 +140,7 @@ flowchart LR
 | Your plants | Haze：上方一条，一直在，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 上中 / 左下 |
 | Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Topiary Select）。点开后工具以圆泡泡冒出 | 下中 |
 | Haze 圆盘 | 点往外拉变大。外圈 = 大小，中圈 = Spread / Strength / Density 等，内圈 = Seeds | 左下 |
-| Haze Menu（三条杠，`PullMenu.tsx`） | 点开后从按钮里横向拉出，上方没空位时往下拉：Construct、Gallery、Save image、Clear all、Tips；开发时多外观切换和 Lab 链接 | 右上 |
+| Haze Menu（三条杠，`PullMenu.tsx`） | 点开后从按钮里横向拉出，上方没空位时往下拉：Construct、Gallery、Save image、Tips；开发时多外观切换和 Lab 链接 | 右上 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |
@@ -200,7 +200,9 @@ flowchart LR
 
 - **Reset**：回到上一次 Grow 之前的样子。
 - **Save image**：园子里有植物就能存。透明背景 PNG（不含天空、地面、阴影、界面），进 Gallery。
-- **Gallery**（花园右上角 Gallery →）：筛选 All / Starred / 按花；点图挑选；Clear、Delete、Export（一张 = PNG，多张 = ZIP；没挑 = 当前显示的全部）。图只存在这个浏览器里。
+- **Gallery**（花园右上角 Gallery →）：筛选 All / Starred / 按花；点图挑选；Clear、Delete、Export（一张 = PNG，多张 = ZIP；没挑 = 当前显示的全部）。图和花园只存在这个浏览器里。图上的 **Open garden** 回到那座花园（现在的花园会先自动存进 Gallery；2026-12-13 以前存的图没有花园）。
+- **Gallery → Plants**：所有做过的植物，按轮廓自然排开，旁边小编号；悬停 = 合拢再开花，名字跟着鼠标；点 = 进 Construct。暂时只有这个浏览器里的植物。
+- **CLEAR**（底部栏）：Brush、Plants、Grass、Ground、Objects、All；点一下变 Sure?，3 秒内再点才执行。
 - 按 Grow 会放下工具、关掉侧面板和抽屉。
 
 **每颗种子的四种结局**（由它所在位置的条件决定）：没发芽 · 长成苗后枯萎，残骸留在地上 · 一直是小苗 · 开花结果。

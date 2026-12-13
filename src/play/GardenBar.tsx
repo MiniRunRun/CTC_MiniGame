@@ -1,4 +1,4 @@
-// The garden's tools in Haze (owner, 2026-12-13): one bar at the foot of the screen, CARE · PLANT · BUILD, its three
+// The garden's tools in Haze (owner, 2026-12-13): one bar at the foot of the screen, CARE · PLANT · BUILD · CLEAR, its
 // pieces joined by small necks. The open one's tools come out of its upper edge as the bubbles of the free-form
 // console before it (owner: "take over how the bubbles came out there"): each is born as a small drop, pulls a liquid neck
 // out behind it and stays joined by it; its label comes in last. Only the middle one is joined to the bar; the others are
@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { reframe } from "./PanelFrame";
 import { barSizes, onMotion } from "./motion";
 
-export interface BarTool { id: string; label: string; hint: string }
+export interface BarTool { id: string; label: string; hint: string; off?: boolean }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
@@ -49,8 +49,9 @@ const link = (a: number) => {
   return `M${a - 1} ${m - s - c}Q${a} ${m - s} ${a + c} ${m - s}H${b - c}Q${b} ${m - s} ${b + 1} ${m - s - c}V${m + s + c}Q${b} ${m + s} ${b - c} ${m + s}H${a + c}Q${a} ${m + s} ${a - 1} ${m + s + c}Z`;
 };
 
-export function GardenBar({ groups, open, onOpen, active, onTool }: {
-  groups: BarGroup[]; open: string | null; onOpen: (id: string | null) => void; active: string | null; onTool: (id: string) => void;
+/** `asking`: the tool that waits for a second press (Clear). */
+export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
+  groups: BarGroup[]; open: string | null; onOpen: (id: string | null) => void; active: string | null; asking?: string | null; onTool: (id: string) => void;
 }) {
   const path = useRef<SVGPathElement>(null), names = useRef<(HTMLButtonElement | null)[]>([]), boxes = useRef<(HTMLDivElement | null)[]>([]);
   const span = useRef<HTMLElement>(null); // how wide the bar is now, for the frame it is part of
@@ -82,8 +83,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
           b.style.zIndex = `${n - Math.abs(k - root)}`;
           b.classList.toggle("bare", t < 0.85); // no label yet
           if (!grown) return;
-          const q = b.matches(".on, .asking") ? 2 * grown : 0; // under a dark bubble: smaller, or it shows as a light rim
-          d += box(xs[k], y, { ...size, w: size.w - q, h: size.h - q }); // drawn with its joints: one outline
+          d += box(xs[k], y, size); // drawn with its joints: one outline
           if (k === root) d += neck(xs[k], y, size, ease(t));
           else { const inner = k < root ? k + 1 : k - 1; d += bridge(xs[inner], sized(grownAt(at(inner))), xs[k], size, y); }
         });
@@ -124,7 +124,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
       {groups.map((g, i) => (
         <div key={g.id} className="pl-con-tools" ref={(el) => { boxes.current[i] = el; }} inert={open !== g.id}>
           {g.tools.map((t) => (
-            <button key={t.id} type="button" className={active === t.id ? "on" : ""} aria-pressed={active === t.id} title={t.hint} onClick={() => onTool(t.id)}>{t.label}</button>
+            <button key={t.id} type="button" className={asking === t.id ? "asking" : active === t.id ? "on" : ""} aria-pressed={active === t.id} disabled={t.off} title={t.hint} onClick={() => onTool(t.id)}>{asking === t.id ? "Sure?" : t.label}</button>
           ))}
         </div>
       ))}

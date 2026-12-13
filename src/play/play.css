@@ -857,6 +857,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    editor UI) and the name bubble following the pointer. */
 .ed-tile-spin { position: fixed; z-index: 60; pointer-events: none; opacity: 0; }
 .ed-tile-spin.ready { opacity: 1; }
+.ed-tile-spin * { pointer-events: none !important; } /* the canvas took the mouse from the tile under it */
 .ed-drawer .ed-class-row button.live img.ready { visibility: hidden; } /* the live view replaces the picture: an instant, seamless swap (same framing, same angle) */
 /* the name bubble: a pill like the others (flat here; Gloss below), following the pointer a little below-right
    of it, inside the zoomed .ed-ui */
@@ -993,6 +994,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
 .pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(20px * var(--m-type, 1)) !important; line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
 .pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: var(--m-bubble, 86px); height: var(--m-bubble-h, 56px); padding: 0; margin: 0; border-radius: var(--m-bubble-r, 16px); background: var(--con, var(--surface)); font-size: calc(16px * var(--m-type, 1)) !important; line-height: 1; white-space: nowrap; }
+.pl-app .pl-con-tools button:disabled { opacity: 0.45; cursor: default; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }
@@ -1002,7 +1004,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-screen.laid .pl-brush-rows { align-content: start; }
 .pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-strip) { opacity: 0.3; }
 .pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-strip) * { pointer-events: none; }
-@media (max-width: 1240px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; } }
+@media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; } }
 @media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .pl-con-tools button { animation: none !important; } }
 /* Guide bubbles (Guide.tsx): one short step at a time, with a tail toward what it is about */
@@ -1044,7 +1046,29 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pl-shot.on .pic { background: var(--picked); outline: 2px solid var(--ink); outline-offset: -2px; }
 .pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: calc(18px * var(--m-type, 1)) !important; line-height: 1; cursor: pointer; }
+.pl-shot .pic > span { font-size: calc(13px * var(--m-type, 1)); }
+.pl-app .pl-shot .pl-pill.open { position: absolute !important; left: 50%; bottom: 12px; translate: -50% 0; height: 34px; opacity: 0; transition: opacity var(--m-fade) ease-out; white-space: nowrap; }
+.pl-shot:is(:hover, :focus-within) .pl-pill.open { opacity: 1; }
+@media (hover: none) { .pl-shot .pl-pill.open { opacity: 1; } }
 .pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }
+
+.pl-gal-page { flex: none; }
+.pl-app .pl-screen.gallery:has(.pl-index) { background: #f5f6fa; }
+.pl-gal-top > .pl-pill { margin-left: auto; }
+/* Plants (PlantGallery.tsx): whole plants laid side by side on one sheet, each with a small number; the mouse is handled by
+   the sheet, which knows their outlines */
+.pl-index { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 22px 40px; }
+.pl-sheet { position: relative; min-height: 100%; }
+.pl-sheet.over { cursor: pointer; }
+.pl-app .pl-sheet button { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
+.pl-sheet img { display: block; width: 100%; height: 100%; animation: pl-sheet-in 1.2s ease-in-out; }
+.pl-sheet img.away { opacity: 0; }
+.pl-app .pl-sheet span { position: absolute; pointer-events: none; font-size: calc(10px * var(--m-type, 1)) !important; line-height: 14px; font-variant-numeric: tabular-nums; }
+.ed-tile-spin.bloom { z-index: 69; }
+.pl-app .pl-sheet-name { position: fixed; left: 0; top: 0; z-index: 70; max-width: 150px; pointer-events: none; font-size: calc(15px * var(--m-type, 1)); line-height: 1.15; opacity: 0; transition: opacity 0.25s ease-in-out; }
+.pl-sheet-name.show { opacity: 1; }
+@keyframes pl-sheet-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-sheet img { animation: none; } }
 
 /* ── The menu that is pulled out of its button (PullMenu.tsx, 2026-12-13) ── */
 .pl-pull { position: relative; }

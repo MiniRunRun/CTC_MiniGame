@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery: everyone's plants, and back to a saved garden; CLEAR in the bar; softer hollow
+- **Gallery → Plants** (`PlantGallery.tsx`): all plants that were made, whole, on one sheet without a grid. Each is laid where its own outline leaves room (`Sheet`, measured from its picture), with a small number at its foot. Under the mouse it closes to a bud and blooms again (`PlantBloom` in `Thumbs.tsx`, real growth with a driver, from the same camera as its picture) and its name follows the mouse. Click = Construct. **"Everyone" is only this browser for now**: the site has no server. `useMade` is the one place to add other people's.
+- **Gallery → Gardens**: every picture saved from now on keeps its garden with it. "Open garden" on the picture goes back to it. The garden that stands then is kept in the Gallery first (a tile with its date), unless it is there already. Pictures saved before have no garden, so no button.
+- **CLEAR in the bar**, next to CARE · PLANT · BUILD: Brush (rub out plants and vines), Plants, Grass, Ground (paths, mounds, pebbles, sun, water, feed, wind), Objects, All. Each asks "Sure?" and waits 3 s. What is empty is faded. "Clear all" left the menu.
+- **Picked is pressed in again, also the tool bubbles**, as soft as in the owner's RELIEF tool: several wide, faint shadows on the wall, almost no tint on the floor, no hard line; the depth goes with the button's size (`--d` in `haze.css`).
+- **Hover glow stays on its word** when a click moves or widens the button (`hoverGlow.ts` follows every frame).
+- Checked at 1440×900: Plants page with 15 plants, hover on two, Clear Grass / Plants, Grow → Save image, garden A → B → A without loss or doubles; Plants page at 390×844 (first five plants); no console errors. Not checked: Clear Ground / Objects / All and Clear's brush by hand, #motion page.
+
 ## 2026-12-13 — Glow under the mouse; dark picked bubble; whole-garden pictures; one type weight
 - **Hover (Haze)**: the part of a button's word near the mouse turns white and melts into the blue-grey haze, like the title; the rest stays ink (`hoverGlow.ts`: the word laid over itself, shown through a round soft mask at the mouse). The light spot, the leaning and the sliding pill are unchanged. Also in #motion.
 - **Picked tool bubble** is dark again (no hollow), with a soft glow round it; still a rounded rectangle.

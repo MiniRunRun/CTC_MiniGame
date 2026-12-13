@@ -57,7 +57,7 @@ function Clock() {
 
 /** The garden's tools in four groups by what the player wants (owner, 2026-12-13, docs/UI_ARCHITECTURE.md §8.2): what to
  *  plant, what the place is like, keeping it well, tidying up. One group is open at a time. */
-type Tool = "seeds" | "grass" | "vines" | "path" | "ground" | "objects" | "sun" | "water" | "nutr" | "wind" | "thin" | "select" | "topiary" | "clean";
+type Tool = "seeds" | "grass" | "vines" | "path" | "ground" | "objects" | "sun" | "water" | "nutr" | "wind" | "thin" | "select" | "topiary" | "clean" | "erase";
 type Group = "Plant" | "Build" | "Care" | "Arrange";
 const GROUPS: [Group, [Tool, string][]][] = [
   ["Plant", [["seeds", "Seeds"], ["vines", "Vines"]]],
@@ -65,19 +65,42 @@ const GROUPS: [Group, [Tool, string][]][] = [
   ["Care", [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"]]],
   ["Arrange", [["select", "Select"], ["topiary", "Topiary"], ["clean", "Clean"]]],
 ];
-/** Haze's bar (GardenBar.tsx; owner's layout sketch, 2026-12-13): Care · Plant · Build. Plant's Brush, Area and Row are the
+/** Haze's bar (GardenBar.tsx; owner's layout sketch, 2026-12-13): Care · Plant · Build, and Clear: all of it or a part. Plant's Brush, Area and Row are the
  *  three ways of the one seeds tool. No Vines: a Brush stroke that starts on an object is a vine by itself. */
-type Place = "care" | "plant" | "build";
+type Place = "care" | "plant" | "build" | "clear";
 const BAR: { id: Place; title: string; tools: [string, string][] }[] = [
   { id: "care", title: "Care", tools: [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"], ["clean", "Clean"]] },
   { id: "plant", title: "Plant", tools: [["brush", "Brush"], ["area", "Area"], ["rows", "Row"]] },
   { id: "build", title: "Build", tools: [["path", "Path"], ["ground", "Ground"], ["grass", "Grass"], ["objects", "Objects"], ["topiary", "Topiary"], ["select", "Select"]] },
+  { id: "clear", title: "Clear", tools: [["erase", "Brush"], ["c-plants", "Plants"], ["c-grass", "Grass"], ["c-ground", "Ground"], ["c-objects", "Objects"], ["c-all", "All"]] },
 ];
+/** What Clear takes away at once (the Brush there clears where it is dragged); each asks "Sure?" first. */
+type ClearWhat = "c-plants" | "c-grass" | "c-ground" | "c-objects" | "c-all";
+const CLEAR_HINT: Record<ClearWhat, string> = {
+  "c-plants": "Every plant and vine", "c-grass": "All the grass", "c-ground": "Paths, mounds, pebbles, and the sun, water, food and wind in the ground",
+  "c-objects": "Every object and topiary, with the vines on them", "c-all": "Everything in the garden",
+};
+const GROUND = ["path", "height", "pebble", "sun", "water", "nutr", "chan", "wind"] as const;
+function clearGarden(what: ClearWhat) {
+  const g = useGarden.getState();
+  if (what === "c-all") return useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], topiaries: [], selTopiary: null, selProp: null, selVine: null, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+  if (what === "c-plants") useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], vines: [], selVine: null });
+  if (what === "c-grass") g.clearField("grass");
+  if (what === "c-ground") GROUND.forEach((f) => g.clearField(f));
+  if (what === "c-objects") useGarden.setState({ props: [], topiaries: [], selTopiary: null, selProp: null, selVine: null, vines: g.vines.filter((v) => v.host === undefined) });
+}
+/** Whether there is anything of it to clear, as a string of the ones that have nothing (one value for the store hook). */
+const nothingOf = (s: ReturnType<typeof useGarden.getState>) => {
+  const f = s.field, some = (a: Float32Array) => a.some((v) => Math.abs(v) > 0.01);
+  const plants = s.plants.length + s.vines.length + s.shapes.length > 0, grass = some(f.grass), objects = s.props.length + s.topiaries.length > 0;
+  const ground = [f.path, f.height, f.pebble, f.sun, f.water, f.nutr, f.chan, f.windX, f.windZ].some(some);
+  return [!plants && "c-plants", !grass && "c-grass", !ground && "c-ground", !objects && "c-objects", !(plants || grass || ground || objects) && "c-all", !plants && "erase"].filter(Boolean) as string[];
+};
 const HOW: Record<string, string> = { brush: "Drag to sow", area: "Draw round a patch", rows: "Drag a rectangle" };
 /** How each tool is used, when the pointer rests on it. */
 const HINT: Record<Tool, string> = {
   seeds: "Drag to sow", grass: "Drag to paint", vines: "Drag on an object", path: "Drag to draw", ground: "Drag to shape", objects: "Click to place",
-  sun: "Drag over plants", water: "Drag over plants", nutr: "Drag over plants", wind: "Drag its way", thin: "Drag over seedlings", select: "Drag over plants", topiary: "Click to place", clean: "Drag over remains",
+  sun: "Drag over plants", water: "Drag over plants", nutr: "Drag over plants", wind: "Drag its way", thin: "Drag over seedlings", select: "Drag over plants", topiary: "Click to place", clean: "Drag over remains", erase: "Drag over plants and vines to take them away",
 };
 /** Tools whose panel is tall: the dock may grow higher. */
 const TALL: Tool[] = ["seeds", "grass", "vines", "ground", "objects", "topiary", "sun", "water", "nutr", "wind"];
@@ -454,8 +477,7 @@ function ClearAllButton() {
   }, [asking]);
   const click = () => {
     if (!asking) { setAsking(true); return; }
-    const g = useGarden.getState();
-    useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], topiaries: [], selTopiary: null, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+    clearGarden("c-all");
     setAsking(false);
   };
   return (
@@ -465,7 +487,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vines: "sow", path: "path", ground: "mound", objects: "prop", sun: "sun", water: "water", nutr: "nutr", wind: "wind", thin: "thin", select: "select", topiary: "topiary", clean: "clean" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vines: "sow", path: "path", ground: "mound", objects: "prop", sun: "sun", water: "water", nutr: "nutr", wind: "wind", thin: "thin", select: "select", topiary: "topiary", clean: "clean", erase: "erase" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
@@ -827,7 +849,18 @@ function InfoPanel() {
   return (
     <div className="pl-float pl-tool-panel">
       <h2>Garden</h2>
-      <p>Pick Care, Plant or Build, then a tool. Drag to look around.</p>
+      <p>Pick Care, Plant, Build or Clear, then a tool. Drag to look around.</p>
+      <PlantCount />
+    </div>
+  );
+}
+
+/** Haze: Clear's Brush. */
+function ErasePanel() {
+  return (
+    <div className="pl-float pl-tool-panel">
+      <h2>Clear</h2>
+      <p>Drag over plants and vines to take them away. Or clear one kind of thing at once: Plants, Grass, Ground, Objects, All.</p>
       <PlantCount />
     </div>
   );
@@ -843,7 +876,6 @@ function GardenMenu() {
         <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
         <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
         {stands && <SaveButton />}
-        <ClearAllButton />
         <button type="button" title="Show tips again" onClick={() => { setOpen(false); usePlay.setState({ seen: {} }); }}>Tips</button>
       </PullMenu>
     </div>
@@ -893,7 +925,20 @@ export function Botanical() {
   const { tex } = useHaze("garden", haze);
   const sky = haze ? tex : undefined;
   const how = useGarden((s) => s.brush.how ?? "brush");
+  // Clear: the first press asks, the second within 3 s does it
+  const [sure, setSure] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sure) return;
+    const t = window.setTimeout(() => setSure(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [sure]);
+  const nothing = useGarden(useShallow((s) => (place === "clear" ? nothingOf(s) : [])));
   const pickBar = (id: string) => {
+    if (id in CLEAR_HINT) {
+      if (sure === id) clearGarden(id as ClearWhat);
+      return setSure(sure === id ? null : id);
+    }
+    setSure(null);
     if (id in HOW) {
       if (tool === "seeds" && how === id) return setTool(null);
       useGarden.getState().setBrush({ how: id as "brush" | "area" | "rows" });
@@ -909,6 +954,7 @@ export function Botanical() {
         {tool === "seeds" && <BrushPanel sow />}
         {tool === "thin" && <ThinPanel />}
         {tool === "clean" && <CleanPanel />}
+        {tool === "erase" && <ErasePanel />}
         {tool === "topiary" && <TopiaryPanel />}
         {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}
         {tool === "wind" && <WindBrushPanel />}
@@ -931,8 +977,8 @@ export function Botanical() {
             <GardenMenu />
             <GardenDial tool={tool} />
             {/* opening a group only shows its tools; closing it puts the tool down */}
-            <GardenBar open={place} onOpen={(id) => { setPlace(id as Place | null); if (!id) setTool(null); }} active={tool === "seeds" ? how : tool} onTool={pickBar}
-              groups={BAR.map((g) => ({ id: g.id, title: g.title, tools: g.tools.map(([id, label]) => ({ id, label, hint: HOW[id] ?? HINT[id as Tool] })) }))} />
+            <GardenBar open={place} onOpen={(id) => { setPlace(id as Place | null); setSure(null); if (!id || id === "clear" || tool === "erase") setTool(null); }} asking={sure} active={tool === "seeds" ? how : tool} onTool={pickBar}
+              groups={BAR.map((g) => ({ id: g.id, title: g.title, tools: g.tools.map(([id, label]) => ({ id, label, hint: HOW[id] ?? CLEAR_HINT[id as ClearWhat] ?? HINT[id as Tool], off: nothing.includes(id) })) }))} />
           </>
         ) : (<>
           <Clock />
