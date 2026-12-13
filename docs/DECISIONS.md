@@ -5,16 +5,21 @@ Why the project is built the way it is. Newest first. Add one entry per real cho
 Template:
 
 ```
-## 2026-12-13 — Owner's controls stay off the published site; Haze garden has one bar, one dial, one panel
-**Choice:** the look switch and lab links render only when `import.meta.env.DEV`; the site is always Haze. The garden's tools are one bar (Care, Plant, Build), amounts are on one dial, everything else in one panel.
-**Why:** the owner asked for both (sketch, 2026-12-13): players shouldn't see owner tools, and settings were scattered.
-**Alternatives considered:** a hidden key to show the owner's controls on the site (the labs' addresses `#builder`, `#lab`, `#digital`, `#motion` still open there, so not needed); keeping the free-form console (its bubbles were kept, its shape not).
-
 ## YYYY-MM-DD — decision
 **Choice:** what was picked
 **Why:** reason
 **Alternatives considered:** ...
 ```
+
+## 2026-12-13 — The flower editor keeps its sections' form, no frame
+**Choice:** the garden and Construct stand in one closed white frame; the editor keeps tab-on-body sections joined by curved necks.
+**Why:** the owner saw both a closed frame and joined boxes in the editor and asked to keep the original form.
+**Alternatives considered:** the closed frame (one white area, the sections disappear); an outline around joined boxes (straight necks, not the owner's shape).
+
+## 2026-12-13 — Owner's controls stay off the published site; Haze garden has one bar, one dial, one panel
+**Choice:** the look switch and lab links render only when `import.meta.env.DEV`; the site is always Haze. The garden's tools are one bar (Care, Plant, Build), amounts are on one dial, everything else in one panel.
+**Why:** the owner asked for both (sketch, 2026-12-13): players shouldn't see owner tools, and settings were scattered.
+**Alternatives considered:** a hidden key to show the owner's controls on the site (the labs' addresses `#builder`, `#lab`, `#digital`, `#motion` still open there, so not needed); keeping the free-form console (its bubbles were kept, its shape not).
 
 ## 2026-12-13 — One cover: the word in the haze
 **Choice:** the second title only; the first is deleted.

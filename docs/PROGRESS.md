@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — The editor's sections keep their original form
+- Owner (with a picture of the left column): "I want to keep this form". The flower editor no longer uses `PanelFrame`: tabs stand on their bodies, the curved necks join them, Advanced runs to the bottom, as before the frame. The frame (`PanelFrame`) is for the garden and Construct only; its `loose` mode is gone.
+- **Fixed** in Gloss too: Save Your Preset, Construct's ◀ ▶ and the "?" button are back in the picture (`haze.css`, position with !important).
+- Checked at 1440×900: Construct and editor in Haze and Gloss, Structure folded, garden in Haze. Not checked: phone.
+
 ## 2026-12-13 — The editor keeps its bubbles
 - Owner: "don't take my bubbles away, it needn't be fully closed". In the flower editor every section has its own bubble again (tab and body), joined to the next by a short neck; no band round the screen (`<PanelFrame loose />`). Advanced ends where its sliders end. The garden and Construct keep the closed frame.
 - Checked at 1440×900 in Haze: drawer open and closed, Structure folded, menu pulled out; no console errors. Not checked: phone.

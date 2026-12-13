@@ -145,21 +145,14 @@
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
 /* nothing left to grow: the background's blue instead of a faded grey (owner, 2026-12-13) */
 .pl-app.haze .pl-grow .pl-grow-go:disabled { opacity: 1; background: #a9b8db; }
-/* Construct and the editor stand in the same frame (owner, 2026-12-13) */
-.pl-app.gloss.haze .framed :is(.ed-tile, .ed-drawer-body, .ed-drawer-tab, .ed-panel :is(.ed-head, .ed-tab, .ed-body), .pl-templates, .ed-ask) { background: none !important; box-shadow: none !important; }
-.pl-app.gloss.haze .framed :is(.ed-drawer-tab, .ed-tab)::before, .pl-app.gloss.haze .framed :is(.ed-drawer-tab, .ed-tab)::after { display: none !important; }
-.pl-app.gloss.haze .framed .ed-panel :is(.ed-head, .ed-sec, .ed-body)::after, .pl-app.gloss.haze .framed .ed-panel .ed-body::before { display: none !important; }
-.pl-app.gloss.haze .framed :is(.ed-panel, .ed-drawer, .pl-pull-row) { filter: none; }
-.pl-app.gloss.haze .framed .ed-name.ed-name.ed-name { background: none; box-shadow: none !important; }
+/* Construct stands in the same frame (owner, 2026-12-13). The editor doesn't: its sections keep their own shapes, tab on
+   body, joined by the curved necks (owner: "I want to keep this form"). */
+.pl-app.gloss.haze .framed .pl-templates { background: none !important; box-shadow: none !important; }
 /* Gloss's hover light makes every button position: relative, which threw these out of the picture */
-.pl-app.gloss.haze .framed :is(.ed-save, .pl-arrow) { position: absolute; }
-.pl-app.gloss.haze .pl-help { position: fixed; }
-.pl-app.gloss.haze .framed .ed-save { z-index: 3; bottom: calc(var(--m) + 10px); }
-.pl-app.gloss.haze .framed .ed-drawer-tab { z-index: 1; }
-.pl-app.gloss.haze .framed .ed-name:focus { text-decoration: underline; text-underline-offset: 4px; }
-.pl-app.haze .framed.ed { --panel-bot: calc(var(--m) * 2); }
-.pl-app.haze .framed .ed-sec.grow { flex: 0 1 auto; } /* its bubble ends where its sliders end */
-/* Construct: what stands at the edges is type on the frame; only what starts something keeps its pill */
+.pl-app.gloss :is(.ed-save, .pl-arrow) { position: absolute !important; }
+.pl-app.gloss .pl-help { position: fixed !important; } /* Gloss too */
+.pl-app.haze .ed { --panel-bot: calc(var(--m) * 2); }
+/* what stands at Construct's edges is type on the frame; only what starts something keeps its pill */
 .pl-app.gloss.haze .framed :is(.pl-top .pl-pill.pl-pill, .pl-arrow.pl-arrow.pl-arrow), .pl-app.gloss.haze .framed + .pl-help.pl-help { background: none !important; box-shadow: none !important; }
 .pl-app.haze .framed .pl-title { position: absolute; left: 50%; translate: -50% 0; flex: none; min-width: 90px; padding: 0 24px; height: var(--block); display: grid; place-items: center; }
 .pl-app.haze .framed .pl-top { justify-content: space-between; }

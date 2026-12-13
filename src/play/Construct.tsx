@@ -815,13 +815,12 @@ export function FlowerEditor() {
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
-  const haze = useLook() === "haze";
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
   const [moreLooks, setMoreLooks] = useState(false);
   const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
   return (
-    <div className={haze ? "pl-screen ed framed" : "pl-screen ed"}>
+    <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <PageBackground kind="edit" />
         <StudioLights />
@@ -834,7 +833,6 @@ export function FlowerEditor() {
         <ViewBridge />
       </Canvas>
 
-      {haze && <PanelFrame loose />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
