@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Restore the garden independently of plant form
+**Choice:** On restore/garden-five-forms use 986e02d for gameplay, tools and rendering policy. Keep leaf and petal relief, flower centers, buds and nodal stems plus their controls. Keep the center tip attribute guard for WebGL compatibility.
+**Why:** The owner wants the preceding interaction model with all five form changes. Screen-size mesh swaps and adaptive DPR are excluded. Grass paints ground cover immediately as in the baseline.
+**Alternatives considered:** Reverting the whole tree would also discard the five forms. Main remains available for performance comparisons.
+
 ## 2026-12-12 — Stems are built from nodes (phase A)
 
 **Choice:** The main stem is a chain of nodes from the plant's seed: organs sit on nodes, the stem turns a little at each (a damped random walk) and swells there; radius comes from a profile function on the tube, not a straight r0 → r1.
