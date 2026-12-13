@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Flower frames bigger, their edge narrow and firm
+- Owner: flower and strip keep their size, the frame gets bigger, less blur, less soft. Frames 86 → 92 px in the same 96 px strip, flower still 60 px. `RELIEF_DEFAULT`: Wall 0.5, Softness 0.4; on large hollows the slope is about 8 px wide (was 15).
+
 ## 2026-12-13 — Hollows a little crisper, roomier flower frames, paler printed words
 - `RELIEF_DEFAULT`: Wall 0.7 → 0.55, Softness 1 → 0.75 (the printed word follows). Large hollows no longer get a wall wider than a button's.
 - Garden's flower strip (Haze): frames 66 → 86 px, strip 82 → 96 px; the flower stands on the floor, clear of the walls; round corners, so no creases. Printed word `#949bb0`.

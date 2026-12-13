@@ -176,10 +176,10 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
   text-shadow: calc(0.9px * var(--p)) calc(1.1px * var(--p)) calc(1.7px * var(--s)) rgba(246, 248, 252, 0.4), 0 0 calc(1.3px * var(--s)) rgba(128, 138, 164, 0.6), calc(-0.5px * var(--p)) calc(-0.6px * var(--p)) calc(2.4px * var(--s)) rgba(128, 142, 178, 0.4), calc(1.3px * var(--p)) calc(1.6px * var(--p)) calc(2.2px * var(--s)) rgba(255, 255, 255, 0.95); }
 /* the flowers along the top: a roomier frame, the flower stands on the hollow's floor, clear of its walls (owner, 2026-12-13) */
 .pl-app.haze .pl-screen.laid { --strip: 96px; }
-.pl-app.haze .pl-strip .pl-plants-body { padding: 5px 8px; }
-.pl-app.haze .pl-strip .ed-class-row { height: 86px; }
-.pl-app.haze .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 86px; height: 86px; }
-.pl-app.gloss.haze .pl-strip .pl-plant > button:first-child { padding: 13px; border-radius: 24px; } /* rounder than the wall is wide: no creases in its corners */
+.pl-app.haze .pl-strip .pl-plants-body { padding: 2px 8px; }
+.pl-app.haze .pl-strip .ed-class-row { height: 92px; }
+.pl-app.haze .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 92px; height: 92px; }
+.pl-app.gloss.haze .pl-strip .pl-plant > button:first-child { padding: 16px; border-radius: 20px; } /* rounder than the wall is wide: no creases in its corners */
 .pl-app.haze .pl-strip .pl-plant img { object-fit: contain; }
 .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: var(--ink-off) !important; }
 .pl-app.gloss.haze .hover-group:has(> .on:hover) > .hover-pill { opacity: 0; } /* nor does the sliding pill lie under it */
