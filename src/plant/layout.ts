@@ -6,6 +6,7 @@ import { packTint } from "../scene/tint";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
+import { nodeSpacing, stemProfile, stemWalk, upperNodes, type StemNode } from "./stemAxis";
 import { hash01, sowDepth, type Grower } from "./growth";
 import { bigCrown } from "./taxonomy";
 
@@ -53,8 +54,10 @@ export interface StemTube {
   segments: number;
   radial: number;
   pinch: number;
+  /** Radius along it (0 – 1) in place of the straight r0 → r1: the main stem's nodes and taper (plant/stemAxis.ts). */
+  radius?: (u: number) => number;
 }
-export const tube = (curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number, segments = 64, radial = 10, pinch = 0): StemTube => ({ curve, r0, r1, segments, radial, pinch });
+export const tube = (curve: THREE.Curve<THREE.Vector3>, r0: number, r1: number, segments = 64, radial = 10, pinch = 0, radius?: (u: number) => number): StemTube => ({ curve, r0, r1, segments, radial, pinch, radius });
 
 /** Built stems, per layout (so freeing a layout never builds its stem just to free it). */
 const BUILT = new WeakMap<PlantLayout, { stem: THREE.BufferGeometry | null }>();
@@ -87,7 +90,8 @@ export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolea
     if (last <= 0) continue;
     if (last === N) { tubes.push(t); continue; }
     const end = last / N;
-    tubes.push({ ...t, curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
+    const rad = t.radius;
+    tubes.push({ ...t, radius: rad && ((u: number) => rad(u * end)), curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
   }
   const inside = (x: Placement) => keep(x.position, false);
   // a leaf stays only if its middle is inside too (a blade runs along its own +x, blade.ts), so outlines come out
@@ -114,7 +118,7 @@ export function makeLayout(
   const layout: PlantLayout = {
     get stemGeometry() {
       if (!built.stem) {
-        const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch));
+        const geos = tubes.map((t) => taperedTube(t.curve, t.r0, t.r1, t.segments, t.radial, t.pinch, t.radius));
         // no tubes (a vine whose shape was taken away): an empty stem, not a crash (2026-12-10)
         built.stem = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
         geos.forEach((t) => t.dispose());
@@ -161,14 +165,16 @@ type Path = Pick<THREE.Curve<THREE.Vector3>, "getPointAt" | "getTangentAt">;
  * ground at its grown length, the top bent over in a hook until it straightens after emergence. `toArc` turns a
  * final stem fraction into a fraction of this curve, so leaves and branches stay at their own node as it grows.
  */
-function grownStem(stem: StemSpec, g: Grower): { curve: THREE.CatmullRomCurve3; toArc: (f: number) => number } {
+function grownStem(stem: StemSpec, g: Grower, nodes: number[], seed: number): { curve: THREE.CatmullRomCurve3; toArc: (f: number) => number } {
   const L = stem.length, depth = sowDepth(L);
   const under = Math.max(1e-4, depth * g.underground);
   const above = g.underground >= 1 ? L * g.stemLength : 0;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(0, -depth + (under * i) / 6, 0));
   if (above > 1e-4) {
-    const grown = stemCurve({ ...stem, length: above, lean: Math.min(85, stem.lean + g.droop * 50) });
+    // each node keeps its own turn as the stem grows: the walk is laid on where each node is today
+    const now = nodes.map((f) => Math.min(1, g.stemAt(f) / Math.max(1e-6, g.stemLength)));
+    const grown = stemCurve({ ...stem, length: above, lean: Math.min(85, stem.lean + g.droop * 50) }, stemWalk(stem.shape, now, seed));
     for (let i = 1; i <= 30; i++) pts.push(grown.getPointAt(i / 30));
   }
   // Circumnutation (茎尖回旋): the young top of a growing stem circles slowly (Darwin; Bastien & Meroz 2016), more the
@@ -267,7 +273,28 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   const spec = look ? shapedBy(spec0, look) : spec0;
   const { stem, architecture: arch } = spec;
   const L = stem.length;
-  const raw = g ? grownStem(stem, g) : { curve: stemCurve(stem), toArc: (f: number) => f };
+  const leafSpec = spec.leaves;
+  // Nodes 节 (2026-12-12, plant/stemAxis.ts): leaves sit on nodes spaced like a real shoot's (short internodes at the
+  // base), branches and buds come out of nodes too, and a few bare nodes go on up to the top. The stem turns a
+  // little at each node and swells a little there.
+  const seed = look?.seed ?? 7;
+  const big = bigCrown(spec);
+  const leafy = !big && leafSpec.count > 0 && arch.mode !== "tree" && leafSpec.arrangement !== "rosette" && leafSpec.arrangement !== "crown";
+  const perNode = leafSpec.arrangement === "alternate" ? 1 : leafSpec.arrangement === "opposite" ? 2 : 3;
+  const leafNodeCount = Math.ceil(leafSpec.count / perNode);
+  const leafT = leafy ? nodeSpacing(leafNodeCount, 0.08, arch.mode === "spike" ? 0.4 : 0.6, seed) : [];
+  const branchT = arch.mode === "branched" ? Array.from({ length: Math.round(stem.branches) }, (_, i) => 0.45 + 0.4 * ((i + 0.5) / Math.round(stem.branches))) : [];
+  const budT = arch.mode === "single" || arch.mode === "branched" ? Array.from({ length: spec.sepals.budCount }, (_, j) => 0.75 - 0.07 * j) : [];
+  const stemNodes: StemNode[] = [
+    ...leafT.map((at) => ({ at, swell: 0.6 })),
+    ...branchT.map((at) => ({ at, swell: 1 })),
+    ...budT.map((at) => ({ at, swell: 0.45 })),
+  ];
+  const lastLeaf = leafT.length ? leafT[leafT.length - 1] : 0.05;
+  const step = leafT.length > 1 ? leafT[leafT.length - 1] - leafT[leafT.length - 2] : 0.1;
+  for (const at of upperNodes(lastLeaf, step, seed)) stemNodes.push({ at, swell: 0.3 });
+  const walkNodes = [...new Set(stemNodes.map((n) => n.at))].sort((a, b) => a - b);
+  const raw = g ? grownStem(stem, g, walkNodes, seed) : { curve: stemCurve(stem, stemWalk(stem.shape, walkNodes, seed)), toArc: (f: number) => f };
   const main: Path = g
     ? {
         getPointAt: (f: number, o?: THREE.Vector3) => raw.curve.getPointAt(raw.toArc(f), o),
@@ -278,9 +305,10 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   // A growing stem ends in a pointed tip (the shoot apex), not a cut tube; it fills out as the stem finishes.
   const pinch = g ? THREE.MathUtils.clamp((1 - g.stemLength) * 4, 0, 1) : 0;
   // Crown plants (palms, bananas) have a near-columnar trunk / pseudostem: it tapers far less than a flower stem.
-  const big = bigCrown(spec);
   const topR = big ? stem.thickness * 0.72 : stemRadius(stem, 1);
-  const tubes: StemTube[] = [tube(raw.curve, stemRadius(stem, 0) * thick, topR * thick, 64, big ? 12 : 10, pinch)];
+  // its radius: tapering fuller than a straight line, a collar at the soil, swelling at the nodes and under the flower
+  const profile = stemProfile(stemRadius(stem, 0) * thick, topR * thick, stemNodes.map((n) => ({ at: raw.toArc(n.at), swell: n.swell })), arch.mode !== "none" && pinch === 0);
+  const tubes: StemTube[] = [tube(raw.curve, stemRadius(stem, 0) * thick, topR * thick, 64, big ? 12 : 10, pinch, profile)];
   // Per-organ variation while growing (no two organs alike, VegetationGeneratorThreeJS / Codrops "Still"): each organ
   // gets a stable seed → a few days earlier or later, ±10% size, a slight brightness shift. The finished plant
   // (no grower) stays exactly as designed.
@@ -331,7 +359,7 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     for (let j = 0; j < count; j++) {
       const b = budAt(count > 1 ? j / (count - 1) : 0);
       if (b.size <= 0) continue;
-      const t = 0.75 - 0.07 * j;
+      const t = budT[j] ?? 0.75 - 0.07 * j;
       const p = main.getPointAt(t);
       const d = sideDirection(main.getTangentAt(t).normalize(), j * GOLDEN_ANGLE + 1, 40 * DEG);
       const end = pedicel(p, d, stalk * Math.max(0.3, b.size));
@@ -350,7 +378,7 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     if (fl0.size > 0) flowers.push({ position: tip, quaternion: pointing(tipDir), scale: fl0.size, openness: fl0.open, petals: fl0.petals, blow: fl0.blow, wither: fl0.wither, tint: fl0.tint, seed: fl0.seed, born: fl0.born });
     const n = Math.round(stem.branches);
     for (let i = 0; i < n; i++) {
-      const t = 0.45 + 0.4 * ((i + 0.5) / n);
+      const t = branchT[i];
       const gb = g ? g.branch(t) : 1;
       if (gb < 0.02) continue;
       const p = main.getPointAt(t);
@@ -574,7 +602,6 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
     }
   }
 
-  const leafSpec = spec.leaves;
   /** A leaf born on `born` (day): its size, its angle unfolding from the stem, drooping as the plant dies. */
   const leafAt = (born: number, seed: number) => {
     if (!g || !tm) return { size: 1, angle: leafSpec.angle, wither: 0, unfold: 1, tint: 0, seed: 0, born: 0 };
@@ -684,16 +711,13 @@ export function layoutPlant(spec0: PlantShapes, g?: Grower, look?: PlantLook): P
   }
   // Leaves on the lower main stem. alternate = 1 per node (turning 180°), opposite = 2 (pairs turn 90°),
   // whorled = 3 per node (turning 60°). Upper leaves are a bit smaller.
-  const perNode = leafSpec.arrangement === "alternate" ? 1 : leafSpec.arrangement === "opposite" ? 2 : 3;
   const nodeTurn = leafSpec.arrangement === "alternate" ? Math.PI : leafSpec.arrangement === "opposite" ? Math.PI / 2 : Math.PI / 3;
-  const nodes = Math.ceil(leafSpec.count / perNode);
-  const tLow = 0.08;
-  const tHigh = arch.mode === "spike" ? 0.4 : 0.6;
+  const nodes = leafNodeCount;
   let placed = 0;
   // Growing: the first true leaves of a seedling are small; the plant's leaves get bigger node by node (heteroblasty).
   const firstLeaves = (u: number) => (g ? 0.55 + 0.45 * THREE.MathUtils.smoothstep(u, 0, 0.4) : 1);
   for (let k = 0; k < nodes; k++) {
-    const t = nodes === 1 ? (tLow + tHigh) / 2 : tLow + (tHigh - tLow) * (k / (nodes - 1));
+    const t = leafT[k];
     const p = main.getPointAt(t);
     const tangent = main.getTangentAt(t).normalize();
     const lf = leafAt(g ? g.bornAt(t) : 0, 1000 + k); // a leaf is born with its node

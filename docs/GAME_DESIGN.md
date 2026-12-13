@@ -66,6 +66,7 @@ stalk above the frond bases.
 ### Extra controls added beyond the user's list (milestone 2)
 
 These were not in the user's list. They were added because the 3D needs them; remove if the user objects.
+- Stem structure (2026-12-12): every stem is a chain of nodes and internodes from the plant's own seed. Leaves, branches and buds sit on nodes, the stem turns a little at each node and swells there, and it tapers fuller than a straight line. No control for it.
 - Stem: **Bend 弯曲度** (how strong the curve/spiral is), **Lean 倾斜 + Direction 生长方向** (tilt and its compass
   direction; together they are "growth direction"), **Color**.
 - Petals: **Size 大小**, **Color** (fades lighter toward the base). Layers is a 1–4 slider (1 = single, 2+ = multi).

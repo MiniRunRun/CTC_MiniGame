@@ -96,7 +96,7 @@ export function tubeBounds(tubes: StemTube[]): THREE.Sphere {
   for (const t of tubes)
     for (let i = 0; i <= t.segments; i += Math.max(1, t.segments >> 3)) {
       t.curve.getPointAt(i / t.segments, p);
-      const r = Math.max(t.r0, t.r1);
+      const r = Math.max(t.r0, t.r1) * (t.radius ? 1.3 : 1); // nodes and the collar swell a little
       box.expandByPoint(p.clone().addScalar(r));
       box.expandByPoint(p.clone().addScalar(-r));
     }
@@ -137,7 +137,7 @@ export function writeStemRings(r: StemRings, tubes: StemTube[]) {
     for (let i = 0; i <= t.segments; i++, row++) {
       const u = i / t.segments;
       t.curve.getPointAt(u, P);
-      let rad = THREE.MathUtils.lerp(t.r0, t.r1, u);
+      let rad = t.radius ? t.radius(u) : THREE.MathUtils.lerp(t.r0, t.r1, u);
       // pointed tip (plant/stem.ts taperedTube)
       if (t.pinch > 0) rad *= 1 - t.pinch * 0.85 * THREE.MathUtils.smoothstep(u, 0.88, 1);
       const N = frames.normals[i], B = frames.binormals[i];

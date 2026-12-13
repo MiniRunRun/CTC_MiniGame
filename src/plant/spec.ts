@@ -871,6 +871,7 @@ export interface PlantLook {
   wilt?: number; // 0 – 1 (garden stress, 2026-12-10): leaves, flowers and stem dry toward brown by this much
   tint?: number; // brightness of the whole plant (added to each part's own; individual variation, 2026-12-10)
   hue?: number; // −1 cool … 1 warm, the whole plant
+  seed?: number; // its own stem nodes and turns (plant/stemAxis.ts); missing = the designed plant's own
 }
 
 /** What layout / assemble need: every part's shape plus the architecture. */

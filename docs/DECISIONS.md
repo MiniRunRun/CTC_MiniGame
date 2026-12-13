@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Stems are built from nodes (phase A)
+
+**Choice:** The main stem is a chain of nodes from the plant's seed: organs sit on nodes, the stem turns a little at each (a damped random walk) and swells there; radius comes from a profile function on the tube, not a straight r0 → r1.
+**Why:** The owner wants stems that grow like real plants: varied internodes, smooth turns, non-linear taper, swelling at joints, no sine waves or mechanical spirals. A profile function keeps the garden's ring shader and its template keys as they are (still 64 rings × 10 sides), so batching and draw calls don't change.
+**Alternatives considered:** A separate tube per internode (joins would show, more geometry); noise along the whole stem (no nodes, reads as random wobble); a new Shape control for this phase (the forms come in phase B).
+
 ## 2026-12-12 — Tool groups; save only when changed; a cool grey bed for pale flowers
 
 - The garden tools are grouped Plant / Tend / Arrange (owner's P2 list); Clear all is destructive and rare, so it sits

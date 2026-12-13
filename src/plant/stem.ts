@@ -8,7 +8,7 @@ const CURVE_POINTS = 40;
 const TIP_TAPER = 0.55; // main stem tip radius = base radius × (1 − TIP_TAPER)
 
 /** Main stem center-line, base at the origin, growing up +Y. */
-export function stemCurve(spec: StemSpec): THREE.CatmullRomCurve3 {
+export function stemCurve(spec: StemSpec, walk?: (t: number) => [number, number]): THREE.CatmullRomCurve3 {
   const { length: L, bend, shape } = spec;
   const lean = spec.lean * DEG;
   const az = spec.leanDirection * DEG;
@@ -38,6 +38,12 @@ export function stemCurve(spec: StemSpec): THREE.CatmullRomCurve3 {
       x += r * Math.sin(a);
       z += r * (1 - Math.cos(a));
     }
+    // its turns at the nodes (plant/stemAxis.ts stemWalk), as a fraction of its length
+    if (walk) {
+      const [wx, wz] = walk(t);
+      x += wx * L;
+      z += wz * L;
+    }
     pts.push(new THREE.Vector3(x, y, z));
   }
   return new THREE.CatmullRomCurve3(pts);
@@ -57,6 +63,8 @@ export function taperedTube(
   radial = 10,
   /** 0 – 1: how much the last part closes to a point (a growing shoot tip, Growing State). */
   tipPinch = 0,
+  /** Radius along it (0 – 1), in place of the straight r0 → r1 (plant/stemAxis.ts stemProfile). */
+  radius?: (u: number) => number,
 ): THREE.BufferGeometry {
   const geometry = new THREE.TubeGeometry(curve, segments, 1, radial, false);
   // TubeGeometry has one radius. Rescale each ring around its center-line point to taper it.
@@ -67,7 +75,7 @@ export function taperedTube(
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     curve.getPointAt(t, center);
-    let r = THREE.MathUtils.lerp(r0, r1, t);
+    let r = radius ? radius(t) : THREE.MathUtils.lerp(r0, r1, t);
     // Pointed tip: the last ~12% narrows to 15% (smooth, so the tip reads as a bud, not a cone).
     if (tipPinch > 0) r *= 1 - tipPinch * 0.85 * THREE.MathUtils.smoothstep(t, 0.88, 1);
     for (let j = 0; j < ringSize; j++) {

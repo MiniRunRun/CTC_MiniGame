@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-12 — Stem redesign, phase A: nodes, internodes, a living taper
+
+- New `src/plant/stemAxis.ts`. The main stem is a chain of nodes now. Leaves sit on nodes spaced like a real shoot (short internodes at the base, ±12 % each), branches and buds come out of nodes, and a few bare nodes go on to the top.
+- The stem turns a little at each node (7° straight, 8° curved, 4° spiral, half of it pulled back each node, like gravitropism), on top of the designed lean, bow and spiral. Each kink is softened over a third of the internode.
+- Radius: a fuller taper than the old straight line (power 0.7), a collar at the soil, swelling at each node (more where a branch comes out) and just under the flower. Carried by an optional `radius` on `StemTube`, used by `taperedTube`, the garden's ring shader (`stemRings.ts`) and topiary clipping.
+- Each plant is its own: `Genes.seed` → `PlantLook.seed`. Construct uses seed 7. A growing stem keeps each node's turn as it lengthens.
+- No new controls; care and bloom are unchanged. Checked by rendering the old stem next to four seeds of the new one (straight and curved), and with a sow + Grow in a background tab: no console errors.
+- Next: phase B (eight stem forms, pedicels bending under the flower, branch flare), C (petioles), D (fibre normals, displacement, LOD).
+
 ## 2026-12-12 — P2: save prompt only after edits, grouped tool rail, more contrast on the white bed
 
 - **Construct save prompt** (`play/playStore.ts` `editingDirty`, `play/Construct.tsx`): leaving the editor asks to save

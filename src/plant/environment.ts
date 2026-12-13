@@ -204,6 +204,8 @@ export interface Genes {
   /** How well it blooms (2026-12-10: "not every plant reaches its most beautiful"), 0 – 1: most near 1, about a
    *  quarter clearly short of it, one in twenty poor (few, small, half-open, faded flowers). */
   bloom: number;
+  /** Its own stem (2026-12-12, plant/stemAxis.ts): where its nodes fall and how it turns at each. */
+  seed: number;
 }
 const unit = (id: number, k: number) => {
   // a small integer hash → 0 … 1
@@ -231,6 +233,7 @@ export function genesOf(id: number): Genes {
     tint: 0.16 * spread(id, 12),
     hue: spread(id, 13),
     bloom: unit(id, 14) ** 0.4,
+    seed: Math.floor(unit(id, 15) * 997),
   };
 }
 export function variedLook(look: PlantLook, g: Genes): PlantLook {
@@ -243,6 +246,7 @@ export function variedLook(look: PlantLook, g: Genes): PlantLook {
     thick: look.thick * g.thick, leafDroop: look.leafDroop + g.droop, open: look.open * g.open,
     lean: Math.hypot(lx, lz), leanDir: (Math.atan2(lz, lx) * 180) / Math.PI,
     tint: (look.tint ?? 0) + g.tint, hue: (look.hue ?? 0) + g.hue,
+    seed: g.seed,
   };
 }
 /** Short of its best bloom (genes.bloom): smaller, fewer, less open flowers, a little faded. 1 = its best. */
