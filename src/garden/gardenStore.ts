@@ -20,8 +20,8 @@ import { echoOf, type ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
-import { rootsOf } from "../plant/roots";
-import { addCare, pulse, type Care } from "./care";
+import { rootsOf, spreadOf } from "../plant/roots";
+import { addCare, careSeed, pulse, type Care } from "./care";
 
 export interface GardenPlant {
   id: number;
@@ -53,15 +53,14 @@ export interface GardenPlant {
    *  its growing quality moves by a step (careQuality). Organs read the quality of the day they began to form. */
   qh?: number[];
   /** One growth cycle (2026-12-11): what becomes of it, decided when Grow starts it (startGrowth), and the age at
-   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one; "leafy" grows
-   *  leaves and buds that stay shut;
+   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one;
    *  "bloom" flowers and sets fruit, and holds there. */
   fate?: Fate;
   endAge?: number;
   /** Its care quality when Grow started it (0 – 1, with its own luck): sets its fate, size and Styling tier. */
   cq?: number;
 }
-export type Fate = "dud" | "die" | "seedling" | "leafy" | "bloom";
+export type Fate = "dud" | "die" | "seedling" | "bloom";
 
 export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
@@ -147,8 +146,6 @@ export interface GardenState {
   kindMeta: Record<string, KindMeta>;
   /** Player garden: the plants picked with the Select tool (painted over with its brush). */
   selected: number[];
-  /** Select tool: the plant a click would pick now (highlighted under the pointer), or null. */
-  hover: number | null;
   plants: GardenPlant[];
   day: number;
   playing: boolean;
@@ -359,7 +356,6 @@ export const useGarden = create<GardenState>((set, get) => ({
   kinds: {},
   kindMeta: {},
   selected: [],
-  hover: null,
   plants: [],
   day: 0,
   hideShapes: false,
@@ -790,7 +786,7 @@ function stepGarden(days: number) {
       const spread = spreadWater(s.field.water, s.field.chan, dryDays, false);
       if (spread) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
-      // no self-sowing (owner, 2026-12-12): the player's planting is the composition; a Grow adds no plants
+      plants = selfSow(plants, s, day); // also every quarter day
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
@@ -810,12 +806,7 @@ function stepGarden(days: number) {
 /** Care quality tiers (owner, 2026-12-11): below DUD it never comes up, below DIE it withers as a seedling, below
  *  STUNT it stays a seedling; above, it flowers: plain up to GOOD, partly styled up to GREAT, as designed above. An
  *  untended plant in a spot that suits it is about 0.3: on the edge between seedling and a plain flower. */
-const DUD = 0.1, DIE = 0.18, STUNT = 0.24;
-/** Below this a plant grows its stem and leaves and sets buds that never open (owner, 2026-12-12: "only stems and
- *  leaves, buds that can't open: it makes a real bloom worth more"). The tiers, from the bottom: never comes up /
- *  withers (very poor), seedling or leaves with shut buds (poor), plain natural flowers (average, below GOOD), part
- *  of the design (good, below GREAT), the whole design (excellent). */
-const LEAFY = 0.32;
+const DUD = 0.1, DIE = 0.18, STUNT = 0.3;
 export const GOOD = 0.48, GREAT = 0.72;
 /** Age at which a plant of `fate` stops (for "die": where its decline begins). */
 export function fateEnd(t: GrowthTiming, fate: Fate): number {
@@ -823,30 +814,22 @@ export function fateEnd(t: GrowthTiming, fate: Fate): number {
   if (fate === "dud") return E * 0.9;
   if (fate === "die") return E + V * 0.15;
   if (fate === "seedling") return E + V * 0.22;
-  // the first buds swollen but still shut (the first flower would open at E + V)
-  if (fate === "leafy") return F - Math.min(1.5, t.bud * 0.2);
   return F + t.flowering + t.open + 1; // every flower open, the first fruits set
 }
 /** A sown plant shows as its own little sprout until Grow (owner, 2026-12-12: "each flower's own sprout first", in place
  *  of the soil-and-seed marks): up, its seed leaves open and its first true leaves out. Grow carries on from there. */
 export const sproutAge = (t: GrowthTiming) => t.germinate + t.vegetative * 0.14;
 /** Start every plant Grow hasn't started yet: all from today (on from its sprout), each with its fate. */
-/** A plant the next Grow starts: no fate yet, a known kind, and standing now or still to come up. A plant that died
- *  before (an old save's earlier seasons, the self-sown) stays gone: starting it brought it back from the dead, ~90 at
- *  once in the owner's playtest (2026-12-12: 63 plants → 152 after one Grow, past the 150 cap). */
-export function toStart(s: Pick<GardenState, "kinds" | "env" | "day" | "field">, p: GardenPlant): boolean {
-  return !p.fate && !!s.kinds[p.kind] && (p.sowDay > s.day || isAlive(s, p, s.day));
-}
 export function startGrowth(): void {
   const s = useGarden.getState();
   let changed = false;
   const plants = s.plants.map((p) => {
-    if (!toStart(s, p)) return p;
+    if (p.fate || !s.kinds[p.kind]) return p;
     changed = true;
     // its care quality (comfort × tending, careQuality) with a little luck of its own, ±0.08
     const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
     const f = Math.max(0, Math.min(1, careQuality(s, p) + u));
-    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : f < LEAFY ? "leafy" : "bloom";
+    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
     const t = timingOf(s, p), sprout = sproutAge(t);
     // a sprout that doesn't make it withers away during the run (its life ends now, then its decline)
     if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f };
@@ -1072,9 +1055,58 @@ export function waterTakenMap(s: Pick<GardenState, "plants" | "kinds" | "env" | 
   return map;
 }
 
-// ── Self-sowing 自播: removed (owner, 2026-12-12). A Grow adds no plants: the player's planting and spacing are the
-// composition, and the conditions only decide how far each sown plant gets. (Was: a plant that set seed dropped 3–6
-// seeds around it when it died.)
+// ── Self-sowing 自播 (care as the picture, layer 2, 2026-12-10) ──────────────────────────────────────────────────
+// A plant that flowered and set seed drops 3–6 seeds around it when it dies; each comes up by the same chance as a
+// sown seed (sproutChance, the water there), 5–30 days later. Left alone, a patch fills in and goes wild; Clean over
+// it before they come up sweeps the seed away (erase takes plants still to come). Only played time sows (not timeline
+// jumps), only plants that died in the last SOW_WINDOW days (so older gardens don't all sow at once), and only while
+// the garden has room (MAX_PLANTS, the same spacing as sowing).
+const SOW_WINDOW = 30;
+
+function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number): GardenPlant[] {
+  const ready = plants.filter((p) => {
+    if (p.sowed || p.fate || !s.kinds[p.kind]) return false; // one growth cycle: no seeding itself
+    const end = endOf(s, p);
+    if (end > day || end < day - SOW_WINDOW) return false;
+    const t = kindInfo(s.kinds[p.kind], s.env).timing;
+    return end - p.sowDay >= t.germinate + t.vegetative + t.flowering * 0.5; // it flowered and set seed
+  });
+  if (!ready.length) return plants;
+  const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
+  const added: GardenPlant[] = [];
+  for (const parent of ready) {
+    const spec = s.kinds[parent.kind];
+    const gap = spacingOf(spec), end = endOf(s, parent);
+    // how it spreads comes from its form (plant/roots.ts): wind-blown seed, dropped seed, offsets, spores
+    const how = spreadOf(spec);
+    const drops = how.count[0] + Math.floor(Math.random() * (how.count[1] - how.count[0] + 1));
+    const wind = windAt(s.env, s.field, parent.x, parent.z);
+    const wa = (wind.windDir * Math.PI) / 180, blow = Math.min(1, wind.wind / 60);
+    for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
+      const r = gap * (how.reach[0] + Math.random() * (how.reach[1] - how.reach[0]));
+      // carried downwind: the stronger the wind, the more of them land on its lee side, and further
+      let a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
+      let far = how.downwind ? 1 + 0.6 * blow : 1;
+      // Wind care (care.ts): a plant combed by the wind throws its seed further, that way
+      const carried = careSeed(parent.care);
+      if (carried && Math.random() < 0.5 + 0.4 * carried.far) { far *= 1 + carried.far; a = carried.dir + (Math.random() - 0.5) * 0.9; }
+      const x = parent.x + Math.cos(a) * r * far, z = parent.z + Math.sin(a) * r * far;
+      if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
+      // offsets grow in a clump, closer than seed would
+      const closest = how.mode === "offsets" ? SOW_CLOSEST * 0.6 : SOW_CLOSEST;
+      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * closest) ** 2)) continue;
+      const wet = s.env.water + waterAt(s.field, x, z);
+      if (how.wet && wet < 55) continue; // spores need wet ground
+      if (Math.random() >= Math.min(1, sproutChance(wet) * how.sprout)) continue;
+      const p: GardenPlant = { id: nextId++, kind: parent.kind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.25,
+        sowDay: end + 5 + Math.random() * 25, staggered: true, wild: true };
+      added.push(p);
+      living.push(p);
+    }
+  }
+  const ids = new Set(ready.map((p) => p.id));
+  return [...plants.map((p) => (ids.has(p.id) ? { ...p, sowed: true } : p)), ...added];
+}
 
 // ── Nutrients 养分 (Ecosystem design §3 / §5, 2026-12-10) ──────────────────────────────────────────────────────────
 // Every standing plant draws nutrients from the soil around its foot (more when grown); litter rotting away gives
@@ -1173,26 +1205,6 @@ export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
 export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
-
-/** The conditions where the plant stands, in words (plant info, owner 2026-12-12: "show states, not days"):
- *  light, water, soil, space, each one word, against what this kind needs. */
-export function conditionsOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { light: string; water: string; soil: string; space: string } | null {
-  const kind = s.kinds[p.kind];
-  if (!kind) return null;
-  const needs = needsInfo(kind).needs;
-  const shaped = isShrub(kind) && !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
-  const sun = s.env.sun + sunAt(s.field, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, rootsOf(kind)) + (shapeFx.any ? sampleField(shapeFx.water, p.x, p.z) : 0) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0);
-  const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, rootsOf(kind));
-  const crowd = shaped ? 0 : crowdMap(s).get(p.id) ?? 0;
-  const [slo, , shi] = needs.sun, [wlo, , whi] = needs.water;
-  return {
-    light: sun < slo ? (sun < slo - 25 ? "Too dark" : "Shaded") : sun > shi ? "Harsh" : rangeFit(needs.sun, sun) >= 0.9 ? "Optimal" : "Good",
-    water: water < wlo ? (water < wlo - 15 ? "Dry" : "A little dry") : water > whi ? "Too wet" : "Balanced",
-    soil: nutr >= 70 ? "Rich" : nutr >= 40 ? "Fair" : nutr >= 25 ? "Thin" : "Poor",
-    space: crowd >= 0.8 ? "Crowded" : crowd >= 0.4 ? "Close" : "Open",
-  };
-}
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
 export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
