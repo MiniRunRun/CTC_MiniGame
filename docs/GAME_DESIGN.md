@@ -58,7 +58,7 @@ starting plants after the owner's presets: **Palm**, **Banana**, **Bird of Parad
 (Arecaceae, Musaceae, Strelitziaceae, Cycadaceae, Cyatheaceae, Asparagaceae) with that family's life timing
 (a banana flowers in ~9 months; palms, cycads and tree ferns take years), needs, roots and way of spreading
 (banana and bird of paradise sucker beside themselves, tree ferns spread spores). In the garden they get room for
-their crown: spacing up to 2 m and roots up to 1.8 m, by leaf length.
+their crown: spacing up to 1.6 m (since 2026-12-13) and roots up to 1.8 m, by leaf length.
 (2026-12-11) A third leaf shape, **Fern** (a tree-fern frond, twice cut and lacy), is the Tree Fern's. A grown palm
 or tree fern wears a **skirt** of 3–6 dead brown fronds hanging under its crown. The cycad's cone stands on a short
 stalk above the frond bases.
@@ -250,7 +250,8 @@ shadow under it, on a blue-to-white sky, so the player sees where they can plant
 to see all of it.
 - **Seeds 种子:** a preset per plant family, plus the owner's saved presets.
 - **Advanced 高级设置:** fine-tune the seed's shape; these values decide which family the plant is classified as.
-- **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab. Sown plants
+- **Brush 画笔:** pick a range (brush size) and paint on the soil to sow (or erase); seeds per dab
+  (6 in 0.5 m to start with). Plants stand up to 3 × larger than in Construct, small ones most (2026-12-13). Sown plants
   grow in at once, from seed to flowering in about 4 s (2026-12-10); Spread staggers when each one opens.
   - *Formal planting* (2026-12-10): Seeds = 1 puts the seed exactly under the pointer; Grid (Free / 0.5 m / 1 m)
     snaps it, with grid lines on the ground; Mirror sows the same again across the centre line.

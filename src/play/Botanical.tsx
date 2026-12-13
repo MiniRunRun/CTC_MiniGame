@@ -521,7 +521,7 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () =>
 /** Brush panel (bottom right, owner 2026-12-09, after a paint app's brush box): a preview of the brush (its circle to
  *  scale, the seeds of one dab as dots) beside Size and Seeds, each with its value and a reset. Shown while a brush
  *  tool (Plant, Clean) is picked; Clean has no seeds, so that row is greyed out. */
-const BRUSH_DEFAULT = { radius: 0.6, density: 3, spread: 1 };
+const BRUSH_DEFAULT = { radius: 0.5, density: 6, spread: 1 };
 const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);

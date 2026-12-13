@@ -5,7 +5,7 @@
 // Drawn as one InstancedMesh of flat boxes for the whole garden, rebuilt when the plants or the (quarter) day change.
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
-import { endOf, isLitter, kindInfo, ROT_DAYS, useGarden, type GardenPlant } from "./gardenStore";
+import { endOf, gardenSize, isLitter, kindInfo, ROT_DAYS, useGarden, type GardenPlant } from "./gardenStore";
 import type { PlantSpec } from "../plant/spec";
 import { groundAt } from "./envField";
 import { useGroundKey } from "./terrain";
@@ -35,7 +35,7 @@ function piecesOf(p: GardenPlant, kind: PlantSpec, env: Parameters<typeof kindIn
   // rotting (Ecosystem design §8 Decomposition): darker and flatter, then smaller, then gone into the soil
   const rot = Math.max(0, Math.min(1, (day - end) / ROT_DAYS));
   const shrink = 1 - Math.max(0, (rot - 0.4) / 0.6) ** 1.5;
-  const k = settle * settle * (3 - 2 * settle) * p.scale * shrink; // slow in, slow out
+  const k = settle * settle * (3 - 2 * settle) * p.scale * gardenSize(kind) * shrink; // slow in, slow out
   if (k <= 0.01) return;
   rotNow = rot;
   const h = (i: number) => hash(p.id, i);

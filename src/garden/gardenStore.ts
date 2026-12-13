@@ -310,9 +310,22 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
 
 /** Room each plant needs around it: taller plants spread wider. */
 // Big crown plants (palms, bananas; 2026-12-10) need room for their crown: up to 2 m, by leaf length. Others unchanged.
+// Closer together since 2026-12-13 (owner: "too small, plant them closer"): 0.28 × the height (was 0.35), crowns 0.7 ×
+// the leaf (was 0.9).
 export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
-  ? Math.min(2, Math.max(0.5, spec.parts.stem.shape.length * 0.35, spec.parts.leaves.shape.size * 0.9))
-  : Math.min(1.2, Math.max(0.16, spec.parts.stem.shape.length * 0.35));
+  ? Math.min(1.6, Math.max(0.4, spec.parts.stem.shape.length * 0.28, spec.parts.leaves.shape.size * 0.7))
+  : Math.min(1, Math.max(0.14, spec.parts.stem.shape.length * 0.28));
+
+/**
+ * How much larger a plant stands in the garden than in Construct (2026-12-13): most flowers are 0.3 – 0.6 m, which is
+ * tiny on an 8 m bed. Small plants grow most (up to 3 ×), palms and other big foliage at most 1.25 ×; among the rest
+ * a taller design is always still the taller plant. Drawing only: spacing, shade, roots and crowding keep the design's metres, so
+ * larger plants fill the bed without hemming each other in.
+ */
+export function gardenSize(spec: PlantSpec): number {
+  const h = Math.max(0.1, spec.parts.stem.shape.length, spec.parts.leaves.shape.count > 0 ? spec.parts.leaves.shape.size : 0);
+  return Math.max(1, Math.min(bigCrown(spec) ? 1.25 : 3, 2.4 * Math.pow(0.6 / h, 0.6)));
+}
 
 let nextId = 1;
 let lastSeed: PlantSpec | null = null;
@@ -363,7 +376,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   speed: 10,
   afterJump: "stay",
   env: ENV_DEFAULT,
-  brush: { mode: "sow", radius: 0.6, density: 3, spread: 1 },
+  brush: { mode: "sow", radius: 0.5, density: 6, spread: 1 },
   shapes: [],
   draft: [],
   props: [],
@@ -593,15 +606,12 @@ export const useGarden = create<GardenState>((set, get) => ({
         for (let tries = 0; tries < b.density * 6 && placed < b.density; tries++) {
           if (living.length >= MAX_PLANTS) break;
           const pick = exact ? twin.pick : pool[Math.floor(Math.random() * pool.length)];
-          const gap = spacingOf(pick.spec);
           const cycle = kindInfo(pick.spec, s.env).cycle * (b.spread ?? 1);
           const a = Math.random() * Math.PI * 2;
           const r = exact ? 0 : b.radius * Math.sqrt(Math.random());
           const x = ox + Math.cos(a) * r;
           const z = oz + Math.sin(a) * r;
-          // Seeds may land close (care as the picture, 2026-12-10: crowded plants grow weak, so thinning matters); only
-          // the same spot is refused (35 % of the spacing; was 80 %, which kept every plant apart).
-          const room = living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) ** 2 * SOW_CLOSEST ** 2);
+          const room = hasRoom(living, kinds, pick.spec, x, z); // close is fine, on top of another is not
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2 || !room) { if (exact) break; continue; }
           if (onPath(s.field, x, z)) continue; // nothing is sown on a path
           placed++;
@@ -644,8 +654,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
           if (onPath(s.field, x, z)) continue; // nothing is sown on a path
           const pick = rowPick ?? pool[Math.floor(Math.random() * pool.length)];
-          const gap = spacingOf(pick.spec);
-          if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(kinds[p.kind] ?? pick.spec)) * SOW_CLOSEST) ** 2)) continue;
+          if (!hasRoom(living, kinds, pick.spec, x, z)) continue;
           const id = nextId++;
           const t = variedTiming(kindInfo(pick.spec, s.env).timing, genesOf(id));
           const cycle = kindInfo(pick.spec, s.env).cycle * spread;
@@ -978,14 +987,24 @@ export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
 }
 
 // ── Care as the picture, layer 2 (2026-12-10): chance sprouting, crowding, thinning ──────────────────────────────
-/** Seeds closer than this × their spacing are refused (the same spot). */
-const SOW_CLOSEST = 0.35;
+/** Seeds closer than this × their spacing are refused: plants of one kind would stand in each other (2026-12-13, was
+ *  0.35 for all); different kinds still grow close, small ones under tall ones. */
+const SOW_CLOSEST = 0.6, SOW_CLOSEST_MIXED = 0.35;
+function hasRoom(living: GardenPlant[], kinds: Record<string, PlantSpec>, spec: PlantSpec, x: number, z: number, k = 1): boolean {
+  const gap = spacingOf(spec), own = sameKind(kinds, spec);
+  return living.every((p) => {
+    const r = Math.max(gap, spacingOf(kinds[p.kind] ?? spec)) * (p.kind === own ? SOW_CLOSEST : SOW_CLOSEST_MIXED) * k;
+    return (p.x - x) ** 2 + (p.z - z) ** 2 >= r * r;
+  });
+}
 /** Chance a seed comes up, from the water where it lands (global + painted): 90 – 100 %, 95 % at 50 (owner,
  *  2026-12-11; was 10 – 85 %). */
 export function sproutChance(water: number): number {
   return Math.max(0.9, Math.min(1, 0.95 + ((water - 50) / 50) * 0.05));
 }
-const CROWD_REACH = 1.5;
+/** How near a neighbour must be to crowd a plant, × their spacing (2026-12-13, was 1.5: a bed planted close, as the
+ *  owner wants it, left most plants as seedlings; now standing close is fine and only standing in each other hurts). */
+const CROWD_REACH = 0.9;
 /** How much a neighbour of another kind counts toward crowding (1 = as much as one of its own kind). */
 const MIXED_CROWD = 0.45;
 /** Thin pulls only plants at least this crowded. */
@@ -993,8 +1012,7 @@ const THIN_FROM = 0.15;
 
 /**
  * How crowded each standing plant is (0 = room all round, 1+ = hemmed in): for each neighbour standing the same day
- * and nearer than CROWD_REACH × the larger of their two spacings, 1 − distance / reach is added. (Roots and leaves
- * reach further than the sowing gap, so even a bed sown at the old 80 % gap is a little crowded.) Cached per plants list, kinds
+ * and nearer than CROWD_REACH × the larger of their two spacings, 1 − distance / reach is added. Cached per plants list, kinds
  * and whole day, so every plant reading it costs one lookup. Rounded to 0.05 so tiny changes don't redraw plants.
  */
 let crowdCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: number; map: Map<number, number> } | null = null;
@@ -1093,8 +1111,7 @@ function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "
       const x = parent.x + Math.cos(a) * r * far, z = parent.z + Math.sin(a) * r * far;
       if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
       // offsets grow in a clump, closer than seed would
-      const closest = how.mode === "offsets" ? SOW_CLOSEST * 0.6 : SOW_CLOSEST;
-      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * closest) ** 2)) continue;
+      if (!hasRoom(living, s.kinds, spec, x, z, how.mode === "offsets" ? 0.6 : 1)) continue;
       const wet = s.env.water + waterAt(s.field, x, z);
       if (how.wet && wet < 55) continue; // spores need wet ground
       if (Math.random() >= Math.min(1, sproutChance(wet) * how.sprout)) continue;

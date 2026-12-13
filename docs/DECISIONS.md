@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — The garden draws small plants larger; standing close is not crowding
+**Choice:** gardenSize(spec) scales a plant where the garden draws it (up to 3 ×; big foliage 1.25 ×). Spacing, shade, roots and crowding keep the design's metres. Crowding starts at 0.9 × the spacing instead of 1.5.
+**Why:** The owner found garden plants too small and too far apart. With the old crowding, planting closer gave fewer and smaller flowers: in a test stroke sunflowers went from 21 of 27 in flower to 12 of 60.
+**Alternatives considered:** A smaller bed or a closer camera (the owner wants to see the whole 8 m bed); more than 150 plants (slower, more memory).
+
 ## 2026-12-12 — Blade detail follows the smooth outline and the family's vein plan
 **Choice:** Everything that varies across a leaf (cup, ruffle, veins, fine relief) is measured against its outline without teeth; the Leaf look draws the same vein plan as the form (BladeForm.veinMode, two new plans: leaflets and succulents).
 **Why:** Measured against the toothed width, every mesh row shifted at a tooth and the face folded into steps. One net-vein plan for all gave each small frond leaflet a whole leaf's veins, thinner than it could show.

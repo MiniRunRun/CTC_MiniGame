@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden plants larger and closer together
+- Plants stand larger in the garden than in Construct (gardenSize): 0.3 – 0.6 m flowers 2.4 – 3 ×, palms and other big foliage at most 1.25 ×. Gardens already planted get larger too.
+- The Plant brush starts with 6 seeds in 0.5 m (was 3 in 0.6 m); plants' own spacing is about a fifth smaller, so Area and Rows are closer too.
+- Crowding relaxed, or the denser bed stayed seedlings: a neighbour crowds only within 0.9 × the spacing (was 1.5). In a test stroke per family most plants now flower at twice the density; trees and palms, which hardly flowered before, do too. Plants of one kind keep 0.6 × their spacing (was 0.35) so they don't stand in each other.
+- Checked grown: a mixed flower bed (150 plants, 22 ms a frame) and a palm / fern / banana bed. The 150-plant cap is unchanged, so a dense bed covers less ground before the garden is full.
+
 ## 2026-12-12 — Petals and leaves checked in all 21 families
 - Photographed the default flower of every family in Construct (petal and leaf, near and middle distance, whole plant), fixed what looked hard or broken, and photographed them again. Before / after: docs/images/family-blades-before-after.png.
 - Fronds (Ferns, Arecaceae, Cycadaceae, Cyatheaceae): dark scratches and hatching along the leaflets are gone. Each leaflet was drawn with the vein plan and relief depth of a whole leaf; now it has one soft midrib.

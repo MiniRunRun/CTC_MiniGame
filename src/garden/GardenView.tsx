@@ -37,7 +37,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, gardenSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -302,14 +302,15 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const fillTop = topi ? (spanAt(topi, p.x, p.z)?.[1] ?? 0) : 0;
   // how far it must grow to reach the top: taller (its stem grows longer) or, for a low shape, the whole plant smaller
   // so it fits with its leaves and flowers in proportion (rather than a long stem cut short)
-  const fitK = fill ? (fillTop * 1.08) / Math.max(0.05, kind.parts.stem.shape.length * cv.size * p.scale) : 1;
+  const size = p.scale * gardenSize(kind); // its size in the garden (gardenStore gardenSize)
+  const fitK = fill ? (fillTop * 1.08) / Math.max(0.05, kind.parts.stem.shape.length * cv.size * size) : 1;
   const fitUp = Math.max(1, Math.min(3, fitK)), fitDown = Math.max(0.25, Math.min(1, fitK));
   const clip = useMemo<PlantClip | undefined>(() => {
     if (!topi) return undefined;
-    const c = Math.cos(p.rot), sn = Math.sin(p.rot), k = p.scale * fitDown;
+    const c = Math.cos(p.rot), sn = Math.sin(p.rot), k = size * fitDown;
     // plant space → world: turned by its rot, scaled, at its foot (the group below)
     return (v, stem) => keeps(topi, p.x + k * (v.x * c + v.z * sn), k * v.y, p.z + k * (-v.x * sn + v.z * c), stem);
-  }, [topi, p.x, p.z, p.rot, p.scale, fitDown]);
+  }, [topi, p.x, p.z, p.rot, size, fitDown]);
   const shaped = useMemo(() => {
     const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
     let lean = l.lean, leanDir = l.leanDir;
@@ -384,7 +385,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
     const k = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     const comingIn = fades[String(styled)];
     // both measure the front against the same height, so they meet exactly
-    const h = Math.max(comingIn.top ?? 0, fades[l.key].top ?? 0, 0.1) * p.scale;
+    const h = Math.max(comingIn.top ?? 0, fades[l.key].top ?? 0, 0.1) * size;
     fades[l.key].value = encodeFade(k, h, true);
     comingIn.value = t >= 1 ? 0 : encodeFade(k, h, false);
     if (t >= 1) { leaving.current = null; fades[l.key].value = 0; done((n) => n + 1); }
@@ -460,7 +461,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
         <group ref={perk}>
         <group
           rotation={[0, p.rot, 0]}
-          scale={p.scale * fitDown}
+          scale={size * fitDown}
         >
           <PlantClockContext.Provider value={clock}>
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
@@ -479,11 +480,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
         </group>
       </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} renderOrder={9}>
-        <circleGeometry args={[0.55 * Math.max(0.6, p.scale), 48]} />
+        <circleGeometry args={[0.55 * Math.max(0.6, size), 48]} />
         <meshBasicMaterial ref={glow} map={glowTexture()} transparent opacity={0} visible={false} depthTest={false} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} renderOrder={9}>
-        <circleGeometry args={[0.42 * Math.max(0.6, p.scale), 48]} />
+        <circleGeometry args={[0.42 * Math.max(0.6, size), 48]} />
         <meshBasicMaterial ref={halo} color={GLOW_GREEN} map={glowTexture()} transparent opacity={0} visible={false} depthTest={false} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
