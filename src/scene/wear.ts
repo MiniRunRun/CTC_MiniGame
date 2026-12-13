@@ -41,7 +41,7 @@ ${HASH}
 ${NOISE}
 ${NOISE_D}
 ${RELIEF}
-uniform float uWrAmt, uWrBlade, uWrSize;
+uniform float uWrAmt, uWrBlade, uWrSize, uWrDry;
 varying vec3 vWrP;
 varying vec2 vWrS;
 float wrFbm(vec3 p) { return (noise3(p) * 0.55 + noise3(p * 2.1 + 3.1) * 0.3 + noise3(p * 4.3 + 7.7) * 0.15); }
@@ -77,7 +77,7 @@ vec3 wrG = vec3(0.0); // slope of the relief over the rest position (the bump be
     // Dry tips and edges, with a ragged front.
     float edge = 1.0 - min(vWrS.x, 1.0 - vWrS.x) * 2.0; // 0 middle → 1 edge
     float front = vWrS.y * 0.85 + edge * 0.35 + (wrFbm(p * 7.0) - 0.5) * 0.35;
-    float dry = smoothstep(0.86, 0.98, front);
+    float dry = smoothstep(uWrDry, uWrDry + 0.12, front);
     vec3 tanC = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.35, 1.05, 0.6) + vec3(0.06, 0.04, 0.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, tanC, dry * a);
     rough += dry * 0.35;
@@ -106,11 +106,12 @@ normal = reliefNormal(normal, vViewPosition, vec2(dot(wrG, dFdx(vWrP)), dot(wrG,
 `;
 
 /** Adds Wear to a MeshStandard / MeshPhysical material. `amount` 0 – 1 (0 = nothing added). */
-export function applyWear(material: THREE.Material, amount: number, size: number, blade: boolean) {
+export function applyWear(material: THREE.Material, amount: number, size: number, blade: boolean, petal = false) {
   if (amount <= 0) return;
   const uniforms = {
     uWrAmt: { value: amount },
     uWrBlade: { value: blade ? 1 : 0 },
+    uWrDry: { value: petal ? 1.06 : 0.94 }, // where drying starts (base → tip + rim): petals only at the very tip
     uWrSize: { value: Math.max(size, 0.01) },
   };
   patchShader(material, "wear", (shader) => {

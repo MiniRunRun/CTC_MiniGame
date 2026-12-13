@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-12 — Petals and leaves checked in all 21 families
+- Photographed the default flower of every family in Construct (petal and leaf, near and middle distance, whole plant), fixed what looked hard or broken, and photographed them again. Before / after: docs/images/family-blades-before-after.png.
+- Fronds (Ferns, Arecaceae, Cycadaceae, Cyatheaceae): dark scratches and hatching along the leaflets are gone. Each leaflet was drawn with the vein plan and relief depth of a whole leaf; now it has one soft midrib.
+- Toothed leaves (Rosaceae, Brassicaceae): no more steps and zigzag veins. Cup, ruffle and veins were measured against the toothed width, which jumps at every tooth; they now follow the outline without teeth (leafOutline). Their ruffle is 45% weaker, so teeth are not bent into spikes.
+- Veins follow the family: net, along the blade (lily, orchid, grass), across (banana, strelitzia), leaflet, almost none (succulents).
+- Petal threads: the fork no longer jumps in the middle of a thread (dotted lines on Cactaceae). Petals dry only at the very tip (a wide tan edge before).
+- Not changed: triangle counts, DPR, special materials. No petals by design: Poaceae, Ferns, Moraceae, Cycadaceae, Cyatheaceae; no leaves: Cactaceae.
+
 ## 2026-12-12 — Soft petal and leaf texture: no more stair steps, dashed lines and scratches
 
 - Pictures, before and after, near / middle / far: `docs/images/petal-leaf-before-after.png`. Dev page to repeat them: `tissue.html` (`src/dev/tissueCheck.ts`).

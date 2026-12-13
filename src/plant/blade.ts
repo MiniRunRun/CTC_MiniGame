@@ -11,6 +11,8 @@ export interface BladeOptions {
   length: number;
   /** Half-width at v, as a fraction of length. */
   halfWidth: (v: number) => number;
+  /** The same without small teeth, when there are any: the cup follows it, so the face stays smooth beside a tooth. */
+  outline?: (v: number) => number;
   rows?: number;
   cols?: number;
   /** 0–1: fewer rows and columns (garden level of detail, see GardenView capParts); 1 or unset = full. */
@@ -51,13 +53,14 @@ export function buildBlade(o: BladeOptions): THREE.BufferGeometry {
 
   for (let r = 0; r <= rows; r++) {
     const v = r / rows;
-    const hw = o.halfWidth(v);
+    const hw = o.halfWidth(v), ow = o.outline ? o.outline(v) : hw;
     for (let k = 0; k <= cols; k++) {
       const u = (k / cols) * 2 - 1; // −1 … 1 across the width
       const x = (v + (o.lengthShift ? o.lengthShift(u, v) : 0)) * L;
       const z = u * hw * L;
       let y = (o.curvature ?? 0) * 0.6 * L * v * v;
-      y += (o.cup ?? 0) * L * u * u * hw * 2.8;
+      const uo = ow > 1e-4 ? (u * hw) / ow : u;
+      y += (o.cup ?? 0) * L * uo * uo * ow * 2.8;
       if (o.ripple) y += o.ripple * L * u * u * Math.sin(v * Math.PI * 7);
       if (o.puff) y += o.puff * hw * L * Math.sqrt(Math.max(0, 1 - u * u));
       positions.push(x, y, z);

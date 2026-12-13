@@ -15,6 +15,14 @@ import { profileAt } from "./profile";
 const CURVATURE = 0;
 
 /** Half-width of the leaf at v (0 = base, 1 = tip), as a fraction of leaf length. */
+/**
+ * The leaf's outline without its teeth. Anything that follows the width (cup, ruffle, rolls, veins) uses this one: with
+ * the toothed width every row of the mesh jumped at a tooth, which folded the whole leaf into steps beside each tooth.
+ */
+export function leafOutline(shape: LeafShape, v: number, drawn: number[]): number {
+  return shape === "serrated" ? 0.21 * Math.pow(4 * v * (1 - v), 0.6) : leafWidth(shape, v, drawn);
+}
+
 export function leafWidth(shape: LeafShape, v: number, drawn: number[]): number {
   const ellipse = Math.pow(4 * v * (1 - v), 0.6); // rounded both ends
   switch (shape) {
@@ -206,6 +214,7 @@ export function buildLeafGeometry(spec: LeafSpec): THREE.BufferGeometry {
   return buildBlade({
     length: spec.size,
     halfWidth: (v) => leafWidth(spec.shape, v, spec.drawn),
+    outline: spec.shape === "serrated" ? (v) => leafOutline("serrated", v, spec.drawn) : undefined,
     // enough rows to show each serration / drawn detail
     rows: spec.shape === "serrated" ? 88 : spec.shape === "drawn" ? DRAWN_ROWS : 48, // enough to show a hooked tip
     cols: spec.shape === "paddle" ? 16 : 14,

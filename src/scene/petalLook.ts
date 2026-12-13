@@ -49,14 +49,14 @@ float petalBend(vec2 uv) {
 float petalVein(vec2 uv, float fw, float bend) {
   float v = uv.y;
   float ph = uv.x * PL_N + bend;
-  float id = floor(ph), x = fract(ph) - 0.5, r = plHash(id + 3.0);
+  float id = floor(ph), x = fract(ph) - 0.5, cell = smoothstep(0.0, 0.14, 0.5 - abs(x)), r = plHash(id + 3.0);
   float s1 = 0.24 * smoothstep(0.0, 0.45, v - 0.18 - 0.3 * r);
   x = sqrt(x * x + 0.0004) - s1;
-  float s2 = 0.11 * smoothstep(0.0, 0.4, v - 0.5 - 0.25 * plHash(id + 11.0 + step(0.0, x)));
+  float s2 = 0.11 * smoothstep(0.0, 0.4, v - 0.5 - 0.25 * plHash(id + 11.0)); // one start for both sides: two starts met as a hard dotted line
   x = sqrt(x * x + 0.0002) - s2;
   float w0 = mix(0.085, 0.04, smoothstep(0.1, 0.8, v)), px = fw * PL_N;
   float w = sqrt(w0 * w0 + px * px * 0.5);
-  float line = exp(-x * x / (w * w)) * (w0 / w) * aaKeep(px * 1.5) * (0.45 + 0.55 * plHash(id + 7.0));
+  float line = exp(-x * x / (w * w)) * (w0 / w) * aaKeep(px * 1.5) * (0.45 + 0.55 * plHash(id + 7.0)) * cell; // cell: 0 where two threads' cells meet
   return line * smoothstep(0.03, 0.15, v) * (1.0 - smoothstep(0.6, 0.98, abs(uv.x))) * (1.0 - smoothstep(0.65, 1.0, v));
 }
 `;

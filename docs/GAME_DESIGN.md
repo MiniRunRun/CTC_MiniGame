@@ -173,7 +173,7 @@ These were not in the user's list. They were added because the 3D needs them; re
   密度, Color, Amount, Bump 凹凸, Holes 镂空, Depth 体积深度, Fade 褪色, Glow 发光, Flow 流动. Plus Map 贴法 (Solid 3D 实体 / Surface 沿表面: the pattern follows each blade and wraps round stems), Sharp 锐利, Bleed 扎染渗边, and a Surface 沿表面 group: Stripes, Bands, Dots, Triangles, Ikat Zigzag, Checker. **Color By → Image 图片**: upload a picture, Pixels 4–128, Mapping Wrap 包裹 / Project 三向投影.
 - **Petal Look 花瓣质感** (Natural material on petals, on by default at 60%): fine soft veins fanning out from the base, bending and forking toward the tip,
   thinner paler rim, light glowing through from behind, a soft velvety sheen, a shaded base.
-- **Leaf 叶片** (Natural material on leaves / petals / sepals, after Habel 2007): Veins 叶脉, Vein Pairs 侧脉对数,
+- **Leaf 叶片** (Natural material on leaves / petals / sepals, after Habel 2007; the vein plan follows the family: net, along the blade, across, one midrib per leaflet on fronds, almost none on succulents): Veins 叶脉, Vein Pairs 侧脉对数,
   Gloss 正面蜡质光泽, Pale Back 背面浅色哑光, Thickness 厚度 (thinner = more light through from behind), Variation 每片色差.
 - **Photo 照片贴图** (under Leaf, from the owner's Owl-lab reference): upload a real leaf photo, drag base 叶柄 / tip 叶尖
   marks, Background Cut, Veins lighter/darker, optional own Normal / Height maps, optional Back 背面 photo; Relief 凹凸,

@@ -328,7 +328,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);
   // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image, no Metal / Glass) gets real-world marks instead of one flat color
   // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
-  if (m.type === "natural" && m.pattern.type === "none" && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide);
+  if (m.type === "natural" && m.pattern.type === "none" && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide, o.petal);
   // Natural motion (Animation → Pattern): breathing gloss, color flow, light sweep, ripple (naturalMotion.ts).
   if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image");
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);

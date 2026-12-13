@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Blade detail follows the smooth outline and the family's vein plan
+**Choice:** Everything that varies across a leaf (cup, ruffle, veins, fine relief) is measured against its outline without teeth; the Leaf look draws the same vein plan as the form (BladeForm.veinMode, two new plans: leaflets and succulents).
+**Why:** Measured against the toothed width, every mesh row shifted at a tooth and the face folded into steps. One net-vein plan for all gave each small frond leaflet a whole leaf's veins, thinner than it could show.
+**Alternatives considered:** More mesh rows (more triangles, steps only get smaller); turning veins off on those families (loses the midrib).
+
 ## 2026-12-12 — Relief never from dFdx(height)
 
 **Choice:** Plant relief (petals, leaves, Wear) takes its slope along smooth coordinates through `RELIEF` in glsl.ts, with every detail faded by `aaKeep` before it reaches pixel size. Fine texture is bent noise with a few degrees of tilt, never repeated sines or hard thresholds.

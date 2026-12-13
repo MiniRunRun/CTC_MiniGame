@@ -25,7 +25,7 @@ import type { ClassId } from "./taxonomy";
 import type { LeafSpec, PetalSpec, SepalSpec } from "./spec";
 import type { LeafPose } from "./leafPose";
 import { petalWidth } from "./petal";
-import { leafWidth } from "./leaf";
+import { leafOutline } from "./leaf";
 import { sepalWidth } from "./sepal";
 
 export interface BladeForm {
@@ -42,7 +42,10 @@ export interface BladeForm {
   micro: number; // 0 – 1 fine wrinkles and striations (normals only)
   veins: number; // 0 – 1 relief between the veins (leaves) / along the fan veins (petals)
   veinCount: number; // side veins (pinnate) or ribs (parallel)
-  veinMode: 0 | 1 | 2; // 0 pinnate (net), 1 parallel along the blade (monocots), 2 parallel across (banana)
+  // 0 pinnate (net), 1 parallel along the blade (monocots), 2 parallel across (banana); whole-leaf shapes made of
+  // parts: 3 leaflets of a frond (a midrib each), 4 succulent (hardly any veins). The leaf look draws the same plan.
+  veinMode: 0 | 1 | 2 | 3 | 4;
+  toothed?: boolean; // serrated margin: the relief follows the outline without its teeth
   vary: number; // 0 – 1 how much each copy differs
   relief: number; // 0 – 2 extra depth in the shading only (normal map): 1 = shades as if twice as deep
   roll: number; // −1 – 1 the margins roll under (+, revolute: rose, lily) / up and in (−, involute) across the width
@@ -164,7 +167,7 @@ export const formsLeaf = (shape: LeafSpec["shape"]) => !["compound", "frond", "f
  *  sine is replaced by the buckling cascade. `veinCount` from the leaf look when it has one. */
 export function leafForm(classId: ClassId, leaf: LeafSpec, pose: LeafPose, lookVeins?: number): BladeForm {
   const f = { ...(CLASS_LEAF_FORM[classId] ?? LEAF_DEFAULT) };
-  if (!formsLeaf(leaf.shape)) return { ...FORM_FLAT, micro: f.micro * 0.5, veins: 0 };
+  if (!formsLeaf(leaf.shape)) return { ...FORM_FLAT, veinMode: leaf.shape === "succulent" ? 4 : 3 };
   f.ruffle = pose.wave;
   f.waves = Math.max(1, pose.waves);
   f.asym = pose.asym * 0.6;
@@ -173,7 +176,8 @@ export function leafForm(classId: ClassId, leaf: LeafSpec, pose: LeafPose, lookV
   f.roll = LEAF_ROLL[classId] ?? 0.15;
   f.twist = Math.max(f.twist, 0.12);
   f.undulate = Math.max(f.undulate, 0.3);
-  if (leaf.shape === "serrated") f.cascade = Math.max(f.cascade, 0.5);
+  // teeth already break up the margin: the same ruffle on top of them bent every tooth into a hard, faceted spike
+  if (leaf.shape === "serrated") { f.ruffle *= 0.55; f.cascade = 0.35; f.toothed = true; }
   if (leaf.shape === "slender") { f.veinMode = 1; f.veins *= 0.7; }
   if (leaf.shape === "paddle" && f.veinMode === 0) { f.veinMode = 2; f.veinCount = 40; }
   if (lookVeins && f.veinMode === 0) f.veinCount = lookVeins;
@@ -193,7 +197,7 @@ export function widthProfile(kind: "petal" | "leaf" | "sepal", spec: PetalSpec |
   for (let i = 0; i < WIDTH_SAMPLES; i++) {
     const v = i / (WIDTH_SAMPLES - 1);
     out.push(kind === "petal" ? petalWidth((spec as PetalSpec).shape, v, (spec as PetalSpec).drawn)
-      : kind === "leaf" ? leafWidth((spec as LeafSpec).shape, v, (spec as LeafSpec).drawn)
+      : kind === "leaf" ? leafOutline((spec as LeafSpec).shape, v, (spec as LeafSpec).drawn)
         : sepalWidth((spec as SepalSpec).shape, v, (spec as SepalSpec).drawnSepal));
   }
   return out;

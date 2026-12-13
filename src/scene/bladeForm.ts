@@ -24,6 +24,8 @@ export interface BladeFormUniforms {
   uBfC: { value: THREE.Vector4 }; // asym, arch, micro, vary
   uBfD: { value: THREE.Vector4 }; // length, veins, vein count, vein mode
   uBfE: { value: THREE.Vector4 }; // on, opening source (1 petal bloom, 2 leaf unfold, 0 none), relief emphasis, margin roll
+  uBfT: { value: number }; // 1 = the margin has teeth (BladeForm.toothed)
+  uBfM: { value: number }; // widest half-width (fraction of length)
   uBfW: { value: number[] }; // half-width profile, WIDTH_SAMPLES samples base → tip (fraction of length)
 }
 
@@ -105,6 +107,7 @@ attribute float aBloom;
 attribute float aUnfold;
 #endif
 uniform vec4 uBfA, uBfB, uBfC, uBfD, uBfE;
+uniform float uBfT;
 uniform float uBfW[${WIDTH_SAMPLES}];
 varying vec4 vBf; // across (−1 … 1), along (0 … 1), seed, openness
 varying vec2 vBfG; // slope of the height: per unit across, per unit along (fractions of the length)
@@ -169,6 +172,8 @@ void bfEval() {
   bfCopy(bfSd, o, bfA, bfB, bfC);
   float u = aAcross * 2.0 - 1.0, v = aAlong, e = 0.012;
   float L = uBfD.x;
+  // toothed leaves: across is measured against the outline without teeth (leafOutline), so the face stays smooth there
+  if (uBfT > 0.5 && v > 0.02 && v < 0.98) u = clamp(position.z / (L * max(bfHalf(v), 0.002)), -1.1, 1.1);
   float h0 = bfH(u, v, bfSd, bfA, bfB, bfC);
   float hu = (bfH(u + e, v, bfSd, bfA, bfB, bfC) - bfH(u - e, v, bfSd, bfA, bfB, bfC)) / (2.0 * e);
   float hv = (bfH(u, v + e, bfSd, bfA, bfB, bfC) - bfH(u, v - e, bfSd, bfA, bfB, bfC)) / (2.0 * e);
@@ -227,6 +232,7 @@ uniform float uBfW[${WIDTH_SAMPLES}];
 varying vec4 vBf;
 varying vec2 vBfG;
 varying vec3 vBfP;
+uniform float uBfM; // widest half of the blade
 ${COMMON}
 ${HALF}
 ${RELIEF}
@@ -252,6 +258,8 @@ vec2 bfWarp(vec2 p) {
 }
 // Height at (across, along), fraction of the length; w = the size of a pixel there, b = bfWarp.
 float bfMicro(vec2 p, vec2 w, vec2 b, float hw) {
+  // on leaves with side veins u runs from the midrib in shares of the widest half, not of the local width, so the
+  // relief stays straight past a toothed margin
   float u = p.x, v = p.y, sd = vBf.z, au = abs(u), warp = b.x, z = max(uBfD.z, 1.0);
   float h = 0.0;
   if (uBfE.y < 1.5) {
@@ -267,9 +275,9 @@ float bfMicro(vec2 p, vec2 w, vec2 b, float hw) {
       h += uBfD.y * 0.0022 * (bfOct(q, fw) + 0.4 * bfOct(q * 2.1 + 3.1, 2.1 * fw)) * smoothstep(0.0, 0.25, au);
       // the tissue between the side veins bulges up, the veins and the midrib stay down (per pixel: the mesh has too
       // few rows for it, which showed as blocks); bent like the veins of the leaf look (leafLook.ts leafBend)
-      float ph = (v - 0.55 * au) * z + b.y;
-      h += uBfD.y * 0.028 * hw * (0.5 - 0.5 * cos(6.2832 * ph)) * (0.9 + 1.2 * warp) * aaKeep((w.y + 0.55 * w.x) * z)
-        * smoothstep(0.0, 0.2, au) * (1.0 - smoothstep(0.7, 1.0, au)) * smoothstep(0.03, 0.15, v) * (1.0 - smoothstep(0.85, 1.0, v));
+      float ph = (v - uBfM * (0.8 * au + 0.5 * au * au)) * z + b.y;
+      h += uBfD.y * 0.028 * hw * (0.5 - 0.5 * cos(6.2832 * ph)) * (0.9 + 1.2 * warp) * aaKeep((w.y + 1.3 * uBfM * w.x) * z)
+        * smoothstep(0.0, 0.2, au) * (1.0 - smoothstep(0.7, 1.0, abs(vBf.x))) * smoothstep(0.03, 0.15, v) * (1.0 - smoothstep(0.85, 1.0, v));
     } else if (uBfD.w < 1.5) {
       // parallel veins (lily, grass): fibres along the whole blade
       h += uBfD.y * hw * (0.3 / z) * bfFibres(u * z * 0.7 + 0.8 * warp + sd, v * 0.7, w.x * z * 0.7);
@@ -289,14 +297,15 @@ float bfMicro(vec2 p, vec2 w, vec2 b, float hw) {
 
 const FRAG_BUMP = /* glsl */ `
 if (uBfE.x > 0.5) {
-  vec2 bfP = vBf.xy, bfDx = dFdx(vBf.xy), bfDy = dFdy(vBf.xy);
-  vec2 bfW = abs(bfDx) + abs(bfDy), bfS = clamp(bfW, vec2(0.002), vec2(0.05)), bfG = uBfE.z * vBfG;
-  if (max(bfW.x, bfW.y) < 0.075) { // past that every fine detail has faded (the widest one spans a sixth of the blade)
+  bool bfNet = uBfE.y > 1.5 && uBfD.w < 0.5;
+  vec2 bfP = bfNet ? vec2(vBfP.z / uBfM, vBf.y) : vBf.xy, bfDx = dFdx(bfP), bfDy = dFdy(bfP);
+  vec2 bfW = abs(bfDx) + abs(bfDy), bfS = clamp(bfW, vec2(0.002), vec2(0.05)), bfG = vec2(0.0);
+  if (uBfD.w < 2.5 && max(bfW.x, bfW.y) < 0.075) { // past that every fine detail has faded (the widest one spans a sixth of the blade)
     vec2 bfB = bfWarp(bfP);
     float bfHw = max(bfHalf(bfP.y), 0.002), bfH0 = bfMicro(bfP, bfW, bfB, bfHw);
     bfG += vec2(bfMicro(bfP + vec2(bfS.x, 0.0), bfW, bfB, bfHw) - bfH0, bfMicro(bfP + vec2(0.0, bfS.y), bfW, bfB, bfHw) - bfH0) / bfS;
   }
-  normal = reliefNormal(normal, vViewPosition, vec2(dot(bfG, bfDx), dot(bfG, bfDy)) * reliefSize(vBfP, vViewPosition) * (gl_FrontFacing ? 1.0 : -1.0), faceDirection);
+  normal = reliefNormal(normal, vViewPosition, (vec2(dot(bfG, bfDx), dot(bfG, bfDy)) + uBfE.z * vec2(dot(vBfG, dFdx(vBf.xy)), dot(vBfG, dFdy(vBf.xy)))) * reliefSize(vBfP, vViewPosition) * (gl_FrontFacing ? 1.0 : -1.0), faceDirection);
 }
 `;
 
@@ -306,6 +315,8 @@ const ZERO = (): BladeFormUniforms => ({
   uBfC: { value: new THREE.Vector4() },
   uBfD: { value: new THREE.Vector4(0.1, 0, 8, 0) },
   uBfE: { value: new THREE.Vector4() },
+  uBfT: { value: 0 },
+  uBfM: { value: 0.2 },
   uBfW: { value: new Array(WIDTH_SAMPLES).fill(0.2) },
 });
 
@@ -342,6 +353,11 @@ export function setBladeForm(materials: (THREE.Material | null | undefined)[], f
       u.uBfB.value.set(f.pleats, f.pleatCount, f.recurve, f.twist);
       u.uBfC.value.set(f.asym, f.arch, f.micro, f.vary);
       u.uBfD.value.set(u.uBfD.value.x, f.veins, f.veinCount, f.veinMode);
+      u.uBfT.value = f.toothed ? 1 : 0;
+      u.uBfM.value = Math.max(0.01, ...width);
+      // the leaf look (leafLook.ts) draws the same vein plan; petals and sepals keep its plain one
+      const lv = mat?.userData.leafVeins as { value: THREE.Vector2 } | undefined;
+      if (lv && u.uBfE.value.y === 2) lv.value.set(f.veinMode, f.veinMode < 3 ? u.uBfM.value : 0);
       u.uBfE.value.x = on ? 1 : 0;
       u.uBfE.value.z = f.relief;
       u.uBfE.value.w = f.roll;
