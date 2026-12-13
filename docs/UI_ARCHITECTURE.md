@@ -56,19 +56,19 @@ flowchart LR
 ## 4. 画面内容
 
 ### 4.1 Title
-标题 Cyber Garden，副文字 Click to start。整个画面是一个按钮。
+大字 PHYTOPIA，每次随机 3 种我的植物绕着字母长。四角是小字：名字、三步（Construct、Plant、Grow）、正在长的植物、天数；下中 Click to start。整个画面是一个按钮。
 
 ### 4.2 Construct：我的花
 一排 3D 的花，中间那朵最大。
 
 | 元素 | 内容 / 行为 | 现在的位置 |
 |---|---|---|
-| 花的名字 | 中间那朵的名字 | 上中 |
+| 花的名字 | 左侧竖排大字：名字和科。中间那朵清晰，前后两朵虚焦。其他风格和窄屏在上中 | 左 |
 | Garden → | 去花园，没有花时不可用 | 右上 |
 | 3D 花列 | 拖：转中间的花。滚轮：换花。点中间：编辑。点旁边：换到它 | 中 |
 | ◀ ▶ | 上一朵 / 下一朵，首尾相接。少于 2 朵时不可用 | 左右两侧 |
 | ✎ Edit〔名字〕 | 进 Editor | 下 |
-| + New flower | 打开 Pick a species，从植物科里选一个开始 | 下 |
+| + New flower | 打开一排植物缩略图（没有文字），选一个开始 | 下 |
 | Duplicate | 复制一朵，名字加 copy | 下 |
 | Delete | 弹出询问，删除后不能恢复 | 下 |
 | 第几朵 / 共几朵 | 例如 2 / 16 | 下 |
@@ -87,7 +87,7 @@ flowchart LR
 | Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
 | 名字 | 输入框 Name your Flower |
 | 导航 | ← Back、Garden、Tips |
-| ☰ 菜单 | 同样的导航，加 Flat / Glass / Gloss |
+| ☰ 菜单 | 同样的导航，加 Haze / Flat / Glass / Gloss |
 
 **左：Plant Form**
 
@@ -117,7 +117,7 @@ flowchart LR
 |---|---|
 | Editing | 现在改的是整株还是哪个部位 |
 | Looks | 一键外观，先显示 6 个，All looks 展开全部（现在 26 个） |
-| Color | 8 个配色；各部位色块；Solid / Gradient 和方向；Saturation、Contrast、Light map；Shuffle colors |
+| Color | 每个部位自由选色（色块或直接输入色号）；Solid / Gradient 和方向；Saturation、Contrast、Light map |
 | Surface | 7 个光感滑杆；4 个边缘滑杆；Start from 8 种材质；Pattern 花纹；Effects 6 种 |
 | Drawing | 画风：Tone steps、Screen、Outline、Wobble，8 个起点。**作用于所有植物，不只这一朵** |
 | Advanced | 只在选中部位时有：全部材质、花纹、第二材质和混合 |
@@ -137,8 +137,8 @@ flowchart LR
 | 视角块 | 拖动转视角 | 左上 |
 | 视角 | 3D、Top、Front、45°、Low | 左上 |
 | Shapes / Hidden | 显示或隐藏摆的形状。有形状时才出现 | 左上 |
-| 工具栏 | 11 个工具，见第 5 节。再点一次放下 | 左 |
-| Clear all | 清空花园。变成 Sure?，3 秒内再点才执行 | 左 |
+| 工具栏 | 4 组：Plant、Build、Care、Arrange，一次打开一组，见第 5 节。再点一次工具就放下 | 左 |
+| Clear all | 在 Arrange 里。清空花园。变成 Sure?，3 秒内再点才执行 | 左 |
 | Your plants | 抽屉：我的花。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 左下 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
@@ -157,7 +157,7 @@ flowchart LR
 ### 4.5 所有画面共用
 - **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
-- **Flat / Glass / Gloss**：界面风格。
+- **Haze / Flat / Glass / Gloss**：界面风格，默认 Haze。Haze 里没选中的字是虚的，选中或悬停的字是清晰的。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，玩家现在也看得到。
 
 ## 5. 花园工具
@@ -168,7 +168,7 @@ flowchart LR
 |---|---|---|---|
 | **Plant · Seeds** | 拖 = 撒种。Area：画一圈填满。Rows：拖出一行行 | Brush / Area / Rows、Size、Seeds、Spread、Grid、Mirror；Area 和 Rows 用 Spacing | 种下手上的花。Brush 种的是种子，要 Grow；Area 和 Rows 直接种下长好的植物 |
 | **Plant · Grass** | 拖 = 刷草，刷在旧草上就替换 | Density、Height、Size、颜色、Color all、Clear grass | 地被 |
-| **Plant · Vines** | 从形状上开始拖，藤沿着它长。有形状后才出现 | Plant / Edit vines、Branches、Branch length、Wildness、Leaves、Flowers；选中后 Regrow、换花、Delete | 藤蔓 |
+| **Plant · Vines** | 从物件上开始拖，藤沿着它长。没有物件时是灰的 | Plant / Edit vines、Branches、Branch length、Wildness、Leaves、Flowers；选中后 Regrow、换花、Delete | 藤蔓 |
 | **Path** | 拖 = 画路 | Draw / Erase、Width、Clear paths | 路上不长东西，路上原有的植物被清掉 |
 | **Thin** | 拖 = 拔掉最弱的苗 | Size | 剩下的长得更大 |
 | **Clean** | 拖 = 扫掉枯萎残骸 | Size | 活植物不受影响 |
@@ -178,13 +178,14 @@ flowchart LR
 | **Water** | 拖 | Wetter / Drier / Channel / Rub out、Size、Strength、Clear water、Clear channels | 水分、水渠 |
 | **Feed** | 拖 | Fertilize / Deplete、Size、Strength、Clear soil | 养分 |
 | **Wind** | 拖，方向就是风向 | Blow / Calm、Size、Strength、Clear wind | 倾斜和摇摆 |
-| **Shape** | 点 = 放；拖 = 连续放或画墙；Pebble、Mound：拖着刷 | 见下 | 石头、墙、拱门、地形 |
+| **Ground** | 拖着刷 | Mound（Raise / Lower、Height）、Pebble（Density）、Size | 起伏和卵石 |
+| **Objects** | 点 = 放；拖 = 连续放或画墙 | 见下 | 石头、墙、拱门 |
 
-**Shape 的内容**
-- 种类：Rock（One / Group of 3）、Pebble、Mound（Raise / Lower）、Wall、Pillar、Arch、Frame（Grid / Tower / Draw）。
+**Objects 的内容**
+- 种类：Rock（One / Group of 3）、Wall、Pillar、Arch、Frame（Grid / Tower / Draw）。
 - 材质：Plaster、Stone、Bronze、Glaze、Frosted、Coral、Terrazzo。
 - Echo a flower：从花园里的一种花取颜色。Terrazzo 没有。
-- Place / Edit：Edit 时点中一个，可改大小、高度、材质、颜色、方向，或删除。Pebble 和 Mound 没有 Edit。
+- Place / Edit：Edit 时点中一个，可改大小、高度、材质、颜色、方向，或删除。
 
 ## 6. Grow 条的状态
 
@@ -225,12 +226,12 @@ flowchart LR
 
 ### 8.1 问题
 
-1. **花园工具平铺了 11 个**，种植、环境、整理混在一起。
+1. ~~花园工具平铺了 11 个~~ 已分成 4 组（12 月 13 日）。
 2. **两个 Advanced 意思不同**：左边是形状，右边是材质。
 3. **同一件事出现在几个地方**：Outline 有两处，在 Surface 和 Drawing 里；Drawing 在 Editor 和 Garden 里各有一份；Editor 的导航在 ☰ 里又重复一次。
 4. **Drawing 放错了层级**：它改的是所有植物，却放在一朵花的面板里。
 5. **Save Your Preset 名字不准**：它会直接离开 Editor 进花园。
-6. **Vines 藏得太深**：要先放形状才出现，之前没有任何提示。
+6. ~~Vines 藏得太深~~ 现在一直列出，没有物件时是灰的，悬停有说明。
 7. **植物数只在 Seeds 面板里看得到。**
 8. **Select 没选中时只有一个标题**，没说怎么用。它的笔刷大小沿用上一个工具的，面板里也改不了。
 9. **作者工具链接玩家看得到**，而且在花园里压在右下面板上。
@@ -238,11 +239,11 @@ flowchart LR
 11. **没有手机布局**：转视角要右键，混种要 Shift，触屏做不到。
 12. **只有 Reset，没有撤销**。刷错一笔没法退回。
 13. **Plants can die 容易误解**：关着时，Grow 里条件太差的苗照样会枯萎。
-14. **改花不影响已种下的**：在 Editor 里改好一朵花再保存，花园里已经种下的那些不会变，界面也没说明。12 月 10 日定的是会一起变，所以要先定下来哪种才对，再画界面。
+14. **改花不影响已种下的，但界面没说明**：在 Editor 里改好一朵花再保存，花园里已经种下的那些保持原样，只有之后新种的是新样子。作者 12 月 13 日定了就是这样，重画时要让玩家看得出来。
 
-### 8.2 建议的新分组
+### 8.2 工具分组（已做，12 月 13 日）
 
-花园的 11 个工具收成 4 组，按玩家的目的分：
+花园工具收成 4 组，按玩家的目的分：
 
 | 组 | 玩家在想 | 包含 |
 |---|---|---|
@@ -251,10 +252,10 @@ flowchart LR
 | **Care** | 让它长好 | Sun、Water、Feed、Wind、Thin |
 | **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
 
-其他：
+其他（还没做）：
 - **View** 合成一处：视角、Shapes / Hidden、Light、Drawing、Flat / Glass / Gloss。它们都只改看法，不改花园。
 - **植物数**放到 Grow 旁边，一直看得到。
-- **Editor 右边**按常用程度分三层：Looks 和配色 → Surface 和 Pattern → 全部参数。
+- **Editor 右边**按常用程度分三层：Looks 和颜色 → Surface 和 Pattern → 全部参数。
 - **Save Your Preset** 改成 **Save & plant**。
 - **触屏**：一指用工具，两指转视角；混种改成抽屉里的多选。
 

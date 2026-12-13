@@ -17,6 +17,7 @@ import { BIG_PLANTS, CLASSES, bigCrown, classify } from "../plant/taxonomy";
 import { RESPONSE_RANGES, derivedResponse, responseOf, responseWords, withResponse, type EnvResponse } from "../plant/response";
 import { ENV_DEFAULT, lookOf, type Environment } from "../plant/environment";
 import { create } from "zustand";
+import { PageBackground } from "./haze";
 import { RenderSwitch } from "./RenderSwitch";
 import SimpleStyle from "./SimpleStyle";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
@@ -25,10 +26,11 @@ import { usePlant } from "../state/store";
 import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
-import { usePlay } from "./playStore";
+import { usePlay, type Flower } from "./playStore";
+import { useLook } from "./look";
 import { Tip } from "./Tip";
 import { AxisTile, ViewBridge } from "./AxisTile";
-import { TileSpin, usePlantThumbs } from "./Thumbs";
+import { TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
 import PUSHED_PRESETS from "./presets.json";
 import PUSHED_RECIPES from "./recipes.json";
@@ -207,7 +209,7 @@ export function ConstructRow() {
       </div>
       <div className="pl-stage" onWheel={onWheel}>
         <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
-          <color attach="background" args={["#ffffff"]} />
+          <PageBackground kind="row" />
           <StudioLights />
           <RowDriver view={view} />
           {[...drawn].map((i) => {
@@ -221,6 +223,7 @@ export function ConstructRow() {
           })}
           <LookAt y={0.45} />
         </Canvas>
+        <Names flowers={flowers} current={current} />
         <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>
         <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => setCurrent(wrap(current + 1))}>▶</button>
         <div className="pl-row-actions">
@@ -241,17 +244,47 @@ export function ConstructRow() {
           </div>
         )}
         {picking && (
-          <div className="pl-float pl-templates">
-            <b>Pick a species</b>
-            <div className="pl-chips">
-              {CLASSES.map((c, i) => (
-                <button key={c.id} type="button" className="pl-chip" onClick={() => { setPicking(false); newFlower(i); }}>{c.en}</button>
-              ))}
-            </div>
-          </div>
+          <SpeciesPicker onPick={(i) => { setPicking(false); newFlower(i); }} />
         )}
         <Tip id="construct" text="These are your flowers. Edit the middle one or make a new flower. When ready, go to the Garden (top right)." />
       </div>
+    </div>
+  );
+}
+
+/** Haze look: the names of the flowers in the row, each with its family, as big upright lines; the middle one is in
+ *  focus (haze.css .pl-names). */
+const families = new WeakMap<PlantSpec, string>();
+const familyOf = (spec: PlantSpec) => {
+  if (!families.has(spec)) families.set(spec, classify(shapesOf(spec))[0].cls.en.replace(/ family$/i, ""));
+  return families.get(spec)!;
+};
+function Names({ flowers, current }: { flowers: Flower[]; current: number }) {
+  const n = flowers.length;
+  if (useLook() !== "haze") return null;
+  return (
+    <div className="pl-names" aria-hidden>
+      {flowers.map((f, i) => {
+        const rel = n >= 3 ? relOf(i - current, n) : i - current;
+        if (Math.abs(rel) > 1) return null;
+        const family = familyOf(f.spec);
+        return <span key={f.id} className={rel === 0 ? "on" : ""} style={{ "--rel": rel } as React.CSSProperties}>{f.name.includes(family) ? f.name : `${f.name}, ${family}`}</span>;
+      })}
+    </div>
+  );
+}
+
+/** "+ New flower": a picture of each species, no names (owner, 2026-12-13). The name is there for screen readers only. */
+function SpeciesPicker({ onPick }: { onPick: (i: number) => void }) {
+  const items = useMemo(() => CLASSES.map((c) => ({ key: c.id, name: c.en, spec: c.preset })), []);
+  const { thumb, baker } = usePlantThumbs(items);
+  return (
+    <div className="pl-float pl-templates pl-species" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
+      {items.map((c, i) => {
+        const url = thumb(c.key);
+        return <button key={c.key} type="button" aria-label={c.name} onClick={() => onPick(i)}>{url ? <img src={url} alt="" ref={revealWhenLoaded} /> : <i />}</button>;
+      })}
+      {baker}
     </div>
   );
 }
@@ -265,13 +298,19 @@ type Pick = PartName | "whole";
 const LOOK_NAME: Record<string, string> = { "1": "Pearl Chrome Scales", "4": "Retro Chrome Wood" };
 const lookName = (r: Recipe) => LOOK_NAME[r.name] ?? r.name.replace(/^In · /, "");
 
-/** A recipe as a picture tile: the saved thumbnail, or the A color ramp for starters (shared with the garden). */
-export function RecipeTile({ r, onClick }: { r: Recipe; onClick: () => void }) {
+/** Looks as pictures (shared with the garden): each one rendered on a flower with its real material (Thumbs.tsx). */
+export function LookTiles({ recipes, className, onPick }: { recipes: Recipe[]; className: string; onPick: (r: Recipe) => void }) {
+  const { pictures, baker } = useLookPictures(recipes);
   return (
-    <button type="button" className="pl-recipe" onClick={onClick} title={lookName(r)}>
-      {r.thumb ? <img src={r.thumb} alt="" /> : <i style={{ background: `linear-gradient(135deg, ${r.a.color.ramp.join(",")})` }} />}
-      <span>{lookName(r)}</span>
-    </button>
+    <div className={className}>
+      {recipes.map((r, k) => (
+        <button key={k} type="button" className="pl-recipe" onClick={() => onPick(r)} title={lookName(r)}>
+          {pictures[k] ? <img src={pictures[k]} alt="" /> : <i />}
+          <span>{lookName(r)}</span>
+        </button>
+      ))}
+      {baker}
+    </div>
   );
 }
 
@@ -863,10 +902,11 @@ export function FlowerEditor() {
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
   const [moreLooks, setMoreLooks] = useState(false);
+  const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
   return (
     <div className="pl-screen ed">
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
-        <color attach="background" args={["#ffffff"]} />
+        <PageBackground kind="edit" />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <EditorPlant />
@@ -927,9 +967,7 @@ export function FlowerEditor() {
           <p className="ss-scope">Editing: <b>{sel === "whole" ? "Whole plant" : GRID_PARTS.find((t) => t.value === sel)?.label}</b></p>
           <section className="ss-mod">
             <h4>Looks</h4>
-            <div className="ed-recipes">
-              {(moreLooks ? recipes : recipes.slice(0, 6)).map((r, k) => <RecipeTile key={k} r={r} onClick={() => applyRecipe(r, sel)} />)}
-            </div>
+            <LookTiles className="ed-recipes" recipes={shownLooks} onPick={(r) => applyRecipe(r, sel)} />
             {recipes.length > 6 && <button type="button" className="ss-ghost" onClick={() => setMoreLooks(!moreLooks)}>{moreLooks ? "Fewer looks" : `All looks (${recipes.length})`}</button>}
           </section>
           <SimpleStyle scope={sel} />

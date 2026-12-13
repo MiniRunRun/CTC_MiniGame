@@ -203,14 +203,14 @@ sculpt in full 3D; that is too hard for players and too heavy for a minigame (se
 
 Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see only this flow. The Flower Building Tool above and the Lab are the **owner's tools** (making presets and material recipes) and are not in the player's site.
 
-1. **Title** "Cyber Garden".
+1. **Title** "Phytopia" (2026-12-13): three of the player's plants, random on every visit, grow round the letters.
 2. **Intro:** how things work.
 3. **Construct 造花:**
    - A row of the player's flowers; the player can make many.
    - Editing one flower:
      - Hover a part and it glows; click it to select it.
      - Left panel: **Form 形态**. Right panel: **Styling 风格材质**.
-     - Styling, consolidated (2026-12-10, the professor's review): Looks, then **Color** (palette, part colors,
+     - Styling, consolidated (2026-12-10, the professor's review): Looks (rendered pictures), then **Color** (one free color per part, no palettes since 2026-12-13,
        **Color Distribution**: Solid or Gradient with a direction: Base to tip, Bottom to top, Center to rim,
        Blotchy; **Tone**: Saturation, Contrast, Light map) and **Surface** (**Light** sliders: Roughness, Metal, Clarity, Light through, Edge glow, Color
        shift, Glow, freely mixed; **Edge** sliders: Edge fade, Outline, Grain, Glitch; **Effects** (Soft Haze, Frosted Grain, Aura,
@@ -236,6 +236,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - **No limit** on how many flowers a player constructs or how many plants the garden holds. This needs performance work (`GARDEN_UX.md` §8.5).
    - Date and clock are the player's **real date and local time**. The sun's position follows the real time; it is not set by hand. **At night the garden really goes dark.**
    - **Growth runs in real time**; the player drags the timeline to skip ahead. The garden is saved, and the days away are added on return.
+   - Editing a flower in the Editor does not change the ones already planted, only what is sown afterwards (owner, 2026-12-13).
    - After editing a species in the garden, the player chooses: **overwrite the flower it came from**, or **save it as a new flower** in Construct.
    - Built as a skeleton (2026-12-08, `src/play/`): the public page (no URL hash) is the player site; the owner tools moved to `#builder`, `#lab` and `#digital`. What is still missing: `GARDEN_UX.md` §8.7.
    - **Intro:** no text page.

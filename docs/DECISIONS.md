@@ -11,6 +11,26 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Haze is the player site's look; motion stays
+**Choice:** A fourth look, Haze, after three exhibition posters the owner sent, and the default for everyone (a new storage key, so an older saved choice doesn't hide it). The haze is the 3D scene's own background texture. Type shows state by focus: unpicked choices are blurred (a text shadow of see-through letters, so no filter cost), picked and hovered ones sharp. Other interaction motion is the same as before. The title is Phytopia, with three random plants of the player winding round the letters.
+**Why:** Owner asked for the whole UI in that style and for the other dynamic effects to stay. Glass materials need something behind them, so a see-through canvas over a CSS background would turn them dark.
+**Alternatives considered:** Replacing Flat / Glass / Gloss (kept: they cost nothing and can be compared); 3D extruded letters (flat type is closer to the posters and still hides what passes behind it).
+
+## 2026-12-13 — No color presets; Looks shown as rendered pictures
+**Choice:** No palettes or shuffle: one free color per part, typed or picked. Looks tiles are rendered on a real flower when first needed, not stored.
+**Why:** Owner's request. Rendering them keeps the pictures true when a material changes.
+**Alternatives considered:** Saved image files per Look (would go stale, and the owner's own recipes would have none).
+
+## 2026-12-13 — Garden tools in four groups
+**Choice:** Plant · Build · Care · Arrange, an accordion with one group open (`UI_ARCHITECTURE.md` §8.2).
+**Why:** Owner picked this grouping; eleven flat tools mixed planting, environment and tidying.
+**Alternatives considered:** All tools always listed under headings (too tall for a low screen).
+
+## 2026-12-13 — Editing a flower leaves the planted ones as they are
+**Choice:** Saving an edited flower in the Editor changes only what is sown from then on; plants already in the garden keep the look they were sown with. Replaces the first point of "Planted plants follow their flower" (2026-12-10); its other points stay. Species in the garden still changes every plant of the species it edits.
+**Why:** Owner's answer when asked ("不变"). It is also how the game already works (sowing copies the flower's settings), so no code changes.
+**Alternatives considered:** Updating every planted one on save (recommended by the agent, turned down).
+
 ## 2026-12-13 — Grass color belongs to the ground cell
 **Choice:** Each cell of painted grass stores its own color; painting over replaces it outright. At a border each blade takes one of the two colors. Replaces "one color for all the grass" (2026-12-12).
 **Why:** The owner wants to replace grass with any other color (blue, then red).
@@ -999,7 +1019,8 @@ the same day, see "No Motion in the player's Styling").
 
 ## 2026-12-10 — Planted plants follow their flower; response fixed per flower, as curves
 **Choice:**
-- Garden plants keep pointing at their flower: editing a flower changes every plant of it. Duplicate is the way to
+- *(Replaced 2026-12-13: editing a flower leaves the planted ones as they are.)*
+  Garden plants keep pointing at their flower: editing a flower changes every plant of it. Duplicate is the way to
   keep an old version.
 - The environment response is saved with the flower when it is made, from its family. It no longer follows form
   edits; Auto recomputes it once.

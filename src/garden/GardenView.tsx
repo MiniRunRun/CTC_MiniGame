@@ -939,7 +939,8 @@ function skyGradient(low: string, top: string): THREE.Texture {
 }
 
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
-export default function GardenView({ realSun = false, children }: { realSun?: boolean; children?: ReactNode }) {
+/** `sky`: a picture behind the garden instead of the blue gradient (the player site's silver haze). */
+export default function GardenView({ realSun = false, sky, children }: { realSun?: boolean; sky?: THREE.Texture; children?: ReactNode }) {
   const real = useRealSun(realSun);
   // Scene light × time of day. Not the garden's Sun any more: that one shapes the plants (owner, 2026-12-09).
   const sun = SCENE_SUN * (real ? real.light : 1);
@@ -948,8 +949,8 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
   // Sky: blue at the top fading to white toward the horizon (owner, 2026-12-10), so the white bed stands out; at night
   // (real sun) both go dark.
   const dayK = real ? real.sky : 1;
-  const bg = `#${NIGHT.clone().lerp(new THREE.Color(SKY_LOW), dayK).getHexString()}`;
-  const bgTop = `#${NIGHT.clone().lerp(new THREE.Color(SKY_TOP), dayK).getHexString()}`;
+  const bg = `#${NIGHT.clone().lerp(new THREE.Color(sky ? "#e6ebf5" : SKY_LOW), dayK).getHexString()}`;
+  const bgTop = `#${NIGHT.clone().lerp(new THREE.Color(sky ? "#aab4c8" : SKY_TOP), dayK).getHexString()}`;
   const skyTex = useMemo(() => skyGradient(bg, bgTop), [bg, bgTop]);
   useEffect(() => () => skyTex.dispose(), [skyTex]);
   // Otherwise the key light (and so the drawn shadows) comes from the garden's Sun direction, the same sun the plants
@@ -976,7 +977,7 @@ export default function GardenView({ realSun = false, children }: { realSun?: bo
       // (Below the bed's slab, which hides what is just under the surface: BED_DEPTH.)
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BED_DEPTH + 0.01))])}
     >
-      <primitive object={skyTex} attach="background" />
+      <primitive key={sky ? "sky" : "gradient"} object={sky ?? skyTex} attach="background" />
       {cinema ? (
         <CinemaLights white dark={light.dark} warm={light.warm} sun={sun} extent={GROUND_RADIUS} env={light.env} sunDir={real ? undefined : sunDir} />
       ) : (

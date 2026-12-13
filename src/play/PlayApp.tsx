@@ -5,19 +5,12 @@ import { useEffect, useRef } from "react";
 import { LIQUID_SVG, useLook } from "./look";
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import "./play.css";
+import "./haze.css";
 import "./motion";
 import { usePlay } from "./playStore";
+import { Title } from "./Title";
 import { ConstructRow, FlowerEditor } from "./Construct";
 import { Botanical } from "./Botanical";
-
-function Title() {
-  return (
-    <button type="button" className="pl-title-screen" onClick={() => usePlay.getState().go("construct")}>
-      <h1>Cyber<br />Garden</h1>
-      <span>Click to start</span>
-    </button>
-  );
-}
 
 /** "?" shows every tip again. */
 function Help() {
@@ -192,7 +185,7 @@ export default function PlayApp() {
   const look = useLook();
   return (
     <div className={look === "flat" ? "pl-app" : `pl-app ${look}`} ref={root}>
-      {look !== "flat" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
+      {(look === "glass" || look === "gloss") && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
       {screen === "title" && <Title />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

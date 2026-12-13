@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-13 — Phytopia: new title, Haze look, pictures for Looks, free colors, garden tools in four groups
+- **Name:** the game is **Phytopia** (title screen, browser tab; was Cyber Garden).
+- **Title** (`play/Title.tsx`): PHYTOPIA in big type; three of the player's own plants, random on every visit, grow up the letters, winding in front of and behind the strokes (ordinary vines, `plant/vineLayout.ts`, on a skeleton laid into each measured glyph). Day counter, names of the plants growing. Two lines on a tall window; fully grown at once with reduced motion.
+- **Haze** (`play/haze.tsx`, `play/haze.css`), the new default look, after the owner's exhibition posters: silver haze as the scene's background, one size of tight, medium type straight on it, patches of light instead of cards. The type works by focus (the owner's second reference): choices not picked are blurred, the picked or hovered one is sharp with a soft bleed, on every screen; in Construct the flowers' names with their families stand as big upright lines, the middle one in focus. The other motion (tilt, sliding hover, springs) is unchanged. Flat / Glass / Gloss stay in the switch. The garden's blue sky is silver haze in this look.
+- **Looks** are rendered pictures: every recipe worn by the same flower, seen close (`Thumbs.tsx useLookPictures`), also in the garden's Species panel.
+- **Colors:** the 8 palettes, Shuffle colors and the 6 grass swatches are gone; every part (and the grass) has a swatch that opens the color picker and a code to type or paste (`ColorField`).
+- **+ New flower** shows a row of plant pictures, no names.
+- **Garden tools** in four groups, one open at a time: Plant (Seeds, Grass, Vines), Build (Path, Ground, Objects), Care (Sun, Water, Feed, Wind, Thin), Arrange (Select, Topiary, Clean, Clear all). Shapes split into Ground (Mound, Pebble) and Objects. Vines is always listed, greyed out until there is an object to climb. The unreachable Fill prototype panel was removed.
+- **Known:** `AGENTS.md` still names three looks (needs the owner's OK to edit).
+
+## 2026-12-13 — Decided: editing a flower leaves the planted ones as they are
+- Owner's answer to the question left open in the entry below. The game already works this way, so only the docs changed: `DECISIONS.md`, `GAME_DESIGN.md`, `UI_ARCHITECTURE.md` (problem 14).
+- **Not finished:** the UI doesn't tell the player yet; to be part of the redraw.
+- **Next:** the owner sends drawings, a Figma link or a description of the new UI.
+
 ## 2026-12-13 — Fireflies out; the player site's architecture written down
 - The fireflies (45 wandering warm lights) are gone from the garden (`garden/Motes.tsx`); the fine, faint dust stays.
 - **`docs/UI_ARCHITECTURE.md`** (new, in Chinese, for the owner to redraw the UI): the core loop, screen map, player tasks, every control on every screen, the garden's tools, the Grow bar's states, states that are easy to miss, and the present problems with a proposed grouping (Plant · Build · Care · Arrange). Taken from the code and checked in the running game. `GARDEN_UX.md` (the proposal of 2026-12-08) points to it.

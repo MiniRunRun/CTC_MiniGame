@@ -1,5 +1,6 @@
-// Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (palette,
-// part colors, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map),
+import { useState, type ReactNode } from "react";
+// Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (part
+// colors, picked freely since 2026-12-13: no palettes, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map),
 // Surface (Light sliders; Edge: fade, outline, grain) and Surface (material, Pattern: Organic ·
 // Linear · Noise with Scale · Density · Intensity, Effect). Rendering is no longer per plant: one setting for every
 // plant (scene/renderStyle.ts, RenderSwitch). The rest stays in Advanced.
@@ -8,7 +9,7 @@
 // own plant easily?"). Four questions instead of 16 materials and 54 patterns, after a design review that sorts
 // styling by how it is drawn (docs/DECISIONS.md "Styling in four modules"):
 //   Surface            how it takes light: Matte · Glossy · Metal · Glass · Velvet · Iridescent · Translucent · Pearl
-//   Color              a palette, one chip per part, and how the colors spread (Solid · Base to tip · …)
+//   Color              one free color per part, and how the colors spread (Solid · Base to tip · …)
 //   Rendering          how it is drawn: Realistic · Illustration · Print · Digital
 //   Texture & Effects  one of 8 patterns (Color · Bumps · Glow · Holes · Contours), and an Effect: a special shader
 //                      that draws its own surface and shading (Soft Haze … Video Synth)
@@ -224,18 +225,6 @@ function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scop
 }
 
 // ── Color ───────────────────────────────────────────────────────────────────────────────────────────────────
-/** Palettes: for each part, its main color and a second one (used when the color spreads as a gradient). */
-type Pal = Record<"petals" | "center" | "leaves" | "stem" | "sepals" | "fruit", [string, string]>;
-const PALETTES: [string, Pal][] = [
-  ["Garden", { petals: ["#e85d8a", "#ffd0dc"], center: ["#f2c14e", "#8a5a12"], leaves: ["#4f8a3a", "#a8d18a"], stem: ["#3f6b2e", "#7aa35a"], sepals: ["#5c8f3f", "#b6d69a"], fruit: ["#d8322a", "#f2b134"] }],
-  ["Sunset", { petals: ["#ff7a45", "#ffd36e"], center: ["#7a2e4a", "#ff9a5a"], leaves: ["#6b7a3a", "#d9a441"], stem: ["#5a4a2a", "#a0703a"], sepals: ["#8a6a3a", "#e0a060"], fruit: ["#e04a2a", "#ffc04a"] }],
-  ["Pastel", { petals: ["#f6c6d8", "#c9c3f2"], center: ["#fbe7a1", "#f6c6a0"], leaves: ["#b8e0c2", "#e6f4d8"], stem: ["#a6cfb0", "#d6ecd0"], sepals: ["#c4e3c8", "#eef7e6"], fruit: ["#f4b6b6", "#fbe0c0"] }],
-  ["Forest", { petals: ["#e8e2c8", "#9fb88a"], center: ["#6a4a2a", "#c8a060"], leaves: ["#1f4a2a", "#5a8a4a"], stem: ["#3a2e1e", "#6a5a3a"], sepals: ["#2e5a32", "#7aa060"], fruit: ["#5a1e2e", "#a04a4a"] }],
-  ["Ocean", { petals: ["#3a7bd5", "#9ee6f0"], center: ["#f0e6c8", "#3a7bd5"], leaves: ["#1e6a6a", "#7ad0c0"], stem: ["#1e4a5a", "#4a8a9a"], sepals: ["#2a7a8a", "#a0e0e0"], fruit: ["#f08a6a", "#ffd0a0"] }],
-  ["Autumn", { petals: ["#c8501e", "#f0b040"], center: ["#4a2a1a", "#a0602a"], leaves: ["#a04a1e", "#e8a030"], stem: ["#5a3a1e", "#8a5a2e"], sepals: ["#8a5a1e", "#d0903a"], fruit: ["#8a1e1e", "#e06a2a"] }],
-  ["Neon", { petals: ["#ff2ea6", "#ffe600"], center: ["#00f0ff", "#7a00ff"], leaves: ["#3cff6a", "#00c0ff"], stem: ["#00ff9c", "#00a0ff"], sepals: ["#a0ff3c", "#00ffd0"], fruit: ["#ff6a00", "#ff00c8"] }],
-  ["Mono", { petals: ["#f2f2f2", "#9a9a9a"], center: ["#2a2a2a", "#6a6a6a"], leaves: ["#5a5a5a", "#b0b0b0"], stem: ["#3a3a3a", "#7a7a7a"], sepals: ["#6a6a6a", "#c0c0c0"], fruit: ["#1a1a1a", "#8a8a8a"] }],
-];
 const CHIP_PARTS: [PartName, string][] = [["petals", "Petals"], ["center", "Center"], ["leaves", "Leaves"], ["stem", "Stem"], ["sepals", "Buds"], ["fruit", "Fruit"]];
 // Named by what the two colors do on the part. A pattern of the colors is Texture → Color (one place for patterns;
 // Advanced still offers Color By Texture underneath).
@@ -264,15 +253,23 @@ function lighter(hex: string): string {
   const n = parseInt(hex.slice(1), 16), mix = (x: number) => Math.round(x + (255 - x) * 0.5);
   return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((x) => mix(x).toString(16).padStart(2, "0")).join("");
 }
-export function applyPalette(pal: Pal, scope: Scope) {
-  const { setPart } = usePlant.getState();
-  for (const p of partsOf(scope)) {
-    const [a, b] = pal[p as keyof Pal] ?? pal.leaves;
-    setPart(p, "shape", { color: a } as never);
-    if (usePlant.getState().spec.parts[p].color.by !== "part") setPart(p, "color", { ramp: [a, b] });
-  }
+/** One color to pick freely (owner, 2026-12-13: no color presets): the swatch opens the color picker, and the code
+ *  beside it can be typed or pasted over. */
+export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const put = (t: string) => {
+    setTyped(t);
+    const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(t.trim());
+    if (m) onChange("#" + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]).toLowerCase());
+  };
+  return (
+    <div className="ss-color">
+      <input type="color" aria-label={label} value={value} onChange={(e) => { setTyped(null); onChange(e.target.value); }} />
+      <span>{label}</span>
+      <input type="text" aria-label={`${label} color code`} spellCheck={false} maxLength={7} value={typed ?? value} onChange={(e) => put(e.target.value)} onBlur={() => setTyped(null)} />
+    </div>
+  );
 }
-export const shuffleColors = (scope: Scope) => applyPalette(PALETTES[Math.floor(Math.random() * PALETTES.length)][1], scope);
 
 function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const shown = shownPart(spec, scope);
@@ -291,26 +288,10 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const chips = scope === "whole" ? CHIP_PARTS.filter(([p]) => p !== "fruit" || spec.parts.fruit.shape.count > 0) : [[scope, "Main"] as [PartName, string]];
   return (
     <Module title="Color" mixed={spread.mixed}>
-      <div className="ss-palettes">
-        {PALETTES.map(([name, pal]) => (
-          <button key={name} type="button" title={name} onClick={() => applyPalette(pal, scope)}>
-            <i style={{ background: `linear-gradient(90deg, ${pal.petals[0]} 0 25%, ${pal.center[0]} 25% 50%, ${pal.leaves[0]} 50% 75%, ${pal.stem[0]} 75%)` }} />
-            <span>{name}</span>
-          </button>
-        ))}
-      </div>
-      <div className="ss-swatches">
-        {chips.map(([p, label]) => (
-          <label key={p} className="ss-swatch">
-            <input type="color" value={mainOf(spec, p)} onChange={(e) => setMain(p, e.target.value)} />
-            <span>{label}</span>
-          </label>
-        ))}
+      <div className="ss-colors">
+        {chips.map(([p, label]) => <ColorField key={p} label={label} value={mainOf(spec, p)} onChange={(c) => setMain(p, c)} />)}
         {scope !== "whole" && by !== "part" && (
-          <label className="ss-swatch">
-            <input type="color" value={spec.parts[scope].color.ramp[spec.parts[scope].color.ramp.length - 1]} onChange={(e) => setSecond(scope, e.target.value)} />
-            <span>Second</span>
-          </label>
+          <ColorField label="Second" value={spec.parts[scope].color.ramp[spec.parts[scope].color.ramp.length - 1]} onChange={(c) => setSecond(scope, c)} />
         )}
       </div>
       <h5 className="ss-sub">Color Distribution</h5>
@@ -334,7 +315,6 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
       ) : (
         <p className="ss-note">{STYLE_NAME[m.type]} draws its own tones. Set Effect to None (or move a Light slider) to use these.</p>
       )}
-      <button type="button" className="ss-ghost" onClick={() => shuffleColors(scope)}>Shuffle colors</button>
     </Module>
   );
 }

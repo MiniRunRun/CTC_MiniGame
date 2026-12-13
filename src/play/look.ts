@@ -1,25 +1,27 @@
-// Player-site look (owner, 2026-12-09): "flat" (the Figma NewlyFormed look), "glass" ("try a liquid / Figma-glass
+// Player-site look: "haze" since 2026-12-13 (the owner's exhibition posters: silver haze, small uppercase type; haze.css,
+// haze.tsx), and the three before it (owner, 2026-12-09), still in the switch: "flat" (the Figma NewlyFormed look), "glass" ("try a liquid / Figma-glass
 // feel": frosted, light-edged, slightly refracting panels; play.css "Glass look") or "gloss" (the glossy white pill
 // buttons of the first player site, from the owner's reference picture; play.css "Gloss look").
 // Chosen on the #motion page and kept in this browser (localStorage), or forced for one visit with ?look=glass /
 // ?look=flat in the address. Every open player tab follows a change at once (storage event).
 import { useEffect, useState } from "react";
 
-export type Look = "flat" | "glass" | "gloss";
-const KEY = "ctc-look";
+export type Look = "haze" | "flat" | "glass" | "gloss";
+const KEY = "ctc-look-2"; // a new key with Haze, so a look saved before it doesn't hide the redesign
 
 export function readLook(): Look {
   const q = new URLSearchParams(location.search).get("look");
-  if (q === "glass" || q === "flat" || q === "gloss") return q;
+  if (q === "haze" || q === "glass" || q === "flat" || q === "gloss") return q;
   try {
     const v = localStorage.getItem(KEY);
-    return v === "glass" || v === "gloss" ? v : "flat";
+    return v === "glass" || v === "gloss" || v === "flat" ? v : "haze";
   } catch {
-    return "flat";
+    return "haze";
   }
 }
 
 export const LOOKS: { value: Look; label: string }[] = [
+  { value: "haze", label: "Haze" },
   { value: "flat", label: "Flat" },
   { value: "glass", label: "Glass" },
   { value: "gloss", label: "Gloss" },

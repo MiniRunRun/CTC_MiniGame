@@ -17,6 +17,8 @@ export interface VinePath {
   pts: number[]; // x, y, z per point
   born: number[]; // 0 – 1 per point
   depth: number; // 0 = main stem, 1 = branch, 2 = side branch
+  /** Tube segments along it (missing = by depth); a stem that winds many times needs more (play/Title.tsx). */
+  segs?: number;
 }
 export interface VineOrgan {
   p: [number, number, number];
@@ -71,7 +73,7 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
     const e = k >= n ? 1 : k === 0 ? 0 : (k - 1 + (u - b[k - 1]) / Math.max(1e-4, b[k] - b[k - 1])) / (n - 1);
     const grown = Math.max(0.001, e);
     const r = th * (path.depth === 0 ? 0.6 : path.depth === 1 ? 0.38 : 0.26) * Math.min(1, e * 6 + 0.02);
-    const segs = path.depth === 0 ? 48 : path.depth === 1 ? 20 : 12;
+    const segs = path.segs ?? (path.depth === 0 ? 48 : path.depth === 1 ? 20 : 12);
     return tube(new Trimmed(c, grown), r, r * 0.55, segs, 6, e < 0.999 ? 0.7 : 0);
   });
 

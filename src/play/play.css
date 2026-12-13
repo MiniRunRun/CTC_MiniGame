@@ -37,10 +37,8 @@
 .pl-app h3 { margin: 6px 0 0; font-size: var(--fs); font-weight: 500; color: var(--ink); }
 .pl-app h3 em { font-style: normal; color: var(--ink-3); }
 
-/* ── Title ── */
-.pl-title-screen { position: absolute; inset: 0; width: 100%; border: 0; background: #fff; cursor: pointer; display: grid; place-content: center; text-align: center; color: var(--ink); font: inherit; }
-.pl-title-screen h1 { font-size: clamp(64px, 14vw, 180px); line-height: 0.95; margin: 0 0 24px; font-weight: 500; letter-spacing: -0.02em; }
-.pl-title-screen span { font-size: var(--fs); color: var(--ink-3); }
+/* ── Title ── (type and layout: haze.css) */
+.pl-title-screen { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; cursor: pointer; color: var(--ink); font: inherit; }
 
 /* ── Flat look, after the owner's Figma (NewlyFormed 482:160), applied to the whole player site:
    white page, #f6f6f6 shapes, #d9d9d9 for what is picked, black 16 px medium labels, no shadows, no gloss.
@@ -441,14 +439,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ss-start button:hover { background: var(--ink); color: #fff; }
 .ss-start button:disabled { opacity: 0.35; cursor: default; }
 .ss-sub { margin: 4px 4px 0; font-size: 11px; font-weight: 500; color: var(--ink-soft); }
-.ss-palettes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.ss-palettes button { display: grid; gap: 3px; padding: 0; border: 0; background: none; font: inherit; font-size: 10px; color: var(--ink-soft); cursor: pointer; }
-.ss-palettes i { display: block; height: 18px; border-radius: 6px; }
-.ss-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.ss-swatch { display: grid; justify-items: center; gap: 2px; font-size: 10px; color: var(--ink-soft); cursor: pointer; }
-.ss-swatch input { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-.ss-swatch input::-webkit-color-swatch-wrapper { padding: 0; }
-.ss-swatch input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+/* Color: one free color per part — swatch, name, code (SimpleStyle.tsx ColorField) */
+.ss-colors { display: grid; gap: 4px; }
+.ss-color { display: grid; grid-template-columns: 44px 1fr 78px; align-items: center; gap: 10px; color: var(--ink); }
+.ss-color input[type="color"] { width: 44px; height: 26px; padding: 0; border: 0; border-radius: var(--r); background: none; cursor: pointer; }
+.ss-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.ss-color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--r); }
+.ss-color input[type="text"] { width: 100%; box-sizing: border-box; height: 26px; padding: 0 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: right; text-transform: uppercase; }
 .ss-ghost { height: 26px; border: 0; border-radius: var(--r); background: none; font: inherit; font-size: 12px; color: var(--ink-soft); cursor: pointer; }
 .ss-ghost:hover { color: var(--ink); }
 .ss-note { margin: 0 4px; font-size: 11px; color: var(--ink-soft); }
@@ -1024,11 +1021,18 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
   background: var(--surface, #fff); color: inherit; font: inherit; font-size: 0.92em; cursor: pointer; transition: background .25s cubic-bezier(.45,0,.55,1); }
 .pl-reveal:hover { background: rgba(0,0,0,.06); }
 
-/* Plant → Grass color swatches (2026-12-12) */
-.pl-grass-colors { align-items: center; }
-.pl-grass-colors button { width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-.pl-grass-colors button.on { border-color: #222; }
-.pl-grass-colors input[type="color"] { width: 26px; height: 26px; padding: 0; border: none; background: none; cursor: pointer; }
-
 /* Shape panel: what the picked element does to plants around it (2026-12-12) */
 .pl-shape p.pl-note { opacity: 0.6; font-size: 0.92em; margin-top: -2px; }
+
+/* Garden tools in four groups (2026-12-13): a group's name, and under the open one its tools, a step in */
+.pl-tools .pl-toolset { color: var(--ink); }
+.pl-app .pl-tools .pl-toolset ~ button:not(.pl-toolset) { padding-left: 20px; }
+.pl-tools .pl-clear-all { margin-top: 0; }
+/* Your plants pulled up: the tool list makes room for it */
+.pl-screen.garden:has(.pl-plants.open) .pl-tools:not(.right) { --low: calc(var(--above-bar) + var(--block) * 2 + var(--m) * 4 + 80px); margin-block: auto 0; }
+/* "+ New flower": the species as pictures, no names */
+.pl-app .pl-species { display: flex; gap: 4px; width: min(1100px, 86%); padding: var(--edge); overflow-x: auto; scrollbar-width: none; }
+.pl-species button { flex: none; width: 92px; height: 92px; padding: 0; border: 0; border-radius: var(--r); background: none; cursor: pointer; overflow: hidden; transition: background-color var(--m-fade); }
+.pl-species button:hover { background: #fff; }
+.pl-species img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pl-recipe i { background: var(--ed-on); }
