@@ -33,7 +33,7 @@ function draw(w: number, h: number, r: number, strength: number): string {
   const g = c.getContext("2d")!, im = g.createImageData(W, H), out = im.data;
   const a = w / 2, b = h / 2, R = Math.max(0, Math.min(r, a, b)), small = Math.min(a, b);
   // large things (pictures) get a hollow of the size of a large button's, not a bowl
-  const about = Math.min(small, 46), wall = Math.min(small, Math.max(2, about * set.reliefWall)), deep = about * set.reliefDepth, soft = set.reliefSoft;
+  const about = Math.min(small, 28), wall = Math.min(small, Math.max(2, about * set.reliefWall)), deep = about * set.reliefDepth, soft = set.reliefSoft;
   const height = (x: number, y: number) => { // x, y from the middle; 0 = paper, −deep = floor
     const qx = Math.abs(x) - a + R, qy = Math.abs(y) - b + R;
     const inside = -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R);

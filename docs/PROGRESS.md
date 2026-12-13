@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — Hollows a little crisper, roomier flower frames, paler printed words
+- `RELIEF_DEFAULT`: Wall 0.7 → 0.55, Softness 1 → 0.75 (the printed word follows). Large hollows no longer get a wall wider than a button's.
+- Garden's flower strip (Haze): frames 66 → 86 px, strip 82 → 96 px; the flower stands on the floor, clear of the walls; round corners, so no creases. Printed word `#949bb0`.
+
 ## 2026-12-13 — Styling Randomizer: new colors with the material kept
 - Bug (owner): Keep → Material, then randomize: the new color was not visible. Only the part's Color layer changed; the colors inside the pattern, layer B and styles such as Glitch, Aura, Heat stayed on top.
 - `plant/recolor.ts`: with Material kept, every one of those colors comes from the new palette; style, texture, shine, mask and Color Distribution stay. Light stays light and dark stays dark, but near-black and near-white are pulled in, so zebra and dots take color too. Heat has fixed palettes: it gets another one.
