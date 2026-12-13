@@ -7,11 +7,10 @@
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { isShrub, topiaryOf } from "../garden/topiary";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView from "../garden/GardenView";
-import { useShallow } from "zustand/react/shallow";
-import { conditionsOf, gardenPalette, GOOD, GREAT, isAlive, sproutChance, stressOf, timingOf, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant, type GardenState, type StressCause } from "../garden/gardenStore";
+import { gardenPalette, growUntil, waterTakenMap, isAlive, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -27,6 +26,7 @@ import { Tip } from "./Tip";
 import { usePlantThumbs } from "./Thumbs";
 import { GrowBar, useGrowing } from "./GrowRun";
 import { RenderSwitch } from "./RenderSwitch";
+import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
 
 function Clock() {
@@ -471,22 +471,6 @@ function ClearAllButton() {
     </button>
   );
 }
-/** The left rail (owner, 2026-12-12): [label, tool, Plant tab]. Vines stay in the Plant panel's tabs. */
-const RAIL: { label: string; items: [string, Tool, PlantTab?][] }[] = [
-  { label: "Plant", items: [["Seeds", "plant", "seeds"], ["Grass", "plant", "grass"], ["Path", "path"], ["Shape", "prop"]] },
-  { label: "Tend", items: [["Sun", "sun"], ["Water", "water"], ["Feed", "nutr"], ["Wind", "wind"]] },
-  { label: "Arrange", items: [["Select", "select"], ["Thin", "thin"], ["Topiary", "topiary"]] },
-];
-/** More ⋯: rarely used, easy to regret actions (Clear all), out of the way of the tools. */
-function MoreMenu() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="pl-more">
-      <button type="button" className={open ? "on" : ""} aria-expanded={open} onClick={() => setOpen(!open)}>More</button>
-      {open && <div className="pl-more-list"><ClearAllButton /></div>}
-    </div>
-  );
-}
 const TOOL_BRUSH: Record<Tool, BrushMode> = { path: "path", plant: "sow", select: "select", clean: "erase", thin: "thin", topiary: "topiary", shape: "shape", sun: "sun", water: "water", nutr: "nutr", wind: "wind", prop: "prop", vine: "vine" };
 
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
@@ -611,53 +595,16 @@ function BrushPanel({ sow }: { sow: boolean }) {
   );
 }
 
-/** Plant info (owner, 2026-12-12: "show the plant's state, not days"): where it is in its life, the conditions where
- *  it stands in words, and one line on why it turned out as it did, so the player sees what their care did. */
-const REASON: Record<StressCause, string> = {
-  "Too dark": "too little light", Thirsty: "too dry", "Too wet": "too wet", Hungry: "poor soil", Crowded: "too little space", Windswept: "too much wind",
-};
-function stageOf(s: GardenState, p: GardenPlant): string {
-  if (p.cut !== undefined && isAlive(s, p, s.day)) return "Withering";
-  if (!p.fate) return "Sprout, waiting to grow";
-  const age = s.day - p.sowDay, t = timingOf(s, p);
-  if (p.fate === "dud") return "Never came up";
-  if (p.fate === "die") return age > (p.endAge ?? 0) ? "Withered" : "Seedling";
-  if (p.fate === "seedling") return age >= (p.endAge ?? 0) - 0.01 ? "Stayed a seedling" : "Seedling";
-  const F = t.germinate + t.vegetative;
-  if (p.fate === "leafy") return age >= (p.endAge ?? 0) - 0.01 ? "Leaves only, buds shut" : age < F - t.bud ? "Leafing out" : "In bud";
-  if (age < t.germinate) return "Seed";
-  if (age < F - t.bud) return "Leafing out";
-  if (age < F) return "In bud";
-  return "Blooming";
-}
-function storyOf(p: GardenPlant, worst: StressCause | undefined): string {
-  const why = worst ? `: ${REASON[worst]}` : "";
-  if (!p.fate) return "Press Grow to see how far it gets.";
-  if (p.fate === "dud") return `The seed never came up${why}.`;
-  if (p.fate === "die") return `It withered as a seedling${why}.`;
-  if (p.fate === "seedling") return `It stayed small${why}.`;
-  if (p.fate === "leafy") return `Leaves only; its buds never opened${why}.`;
-  const q = p.cq ?? 0.5;
-  if (q >= GREAT) return "Well cared for: it shows your full design.";
-  if (q >= GOOD) return `Some petals show your design; others stayed plain${why}.`;
-  return `Plain natural flowers${why}. More Sun, Water and Feed bring out your design.`;
-}
-function PlantState({ p }: { p: GardenPlant }) {
-  const stage = useGarden((s) => stageOf(s, p));
-  const cond = useGarden(useShallow((s) => conditionsOf(s, p) ?? { light: "", water: "", soil: "", space: "" }));
-  const worst = useGarden((s) => stressOf(s, p).causes[0]?.[0]);
-  const rows: [string, string][] = [["Light", cond.light], ["Water", cond.water], ["Soil", cond.soil], ["Space", cond.space]];
-  return (
-    <>
-      <p className="pl-health">{stage}</p>
-      <dl className="pl-conditions">
-        {rows.map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-      <p className="pl-brush-count">{storyOf(p, worst)}</p>
-    </>
-  );
+/** Survival (2026-12-10): how the picked plant is doing and why (gardenStore stressOf), so the player knows what to
+ *  fix: Water, Feed, Thin, Prune the plant shading it, a Channel … */
+function PlantHealth({ p }: { p: GardenPlant }) {
+  const stress = useGarden((s) => Math.round((s.stress[p.id] ?? 0) * 20) / 20);
+  const dying = useGarden((s) => p.cut !== undefined && isAlive(s, p, s.day));
+  const causes = useGarden((s) => stressOf(s, p).causes.map((c) => c[0] === "Thirsty" && s.day - p.sowDay < growUntil(s, p) ? "Thirsty, growing slowly" : c[0]).join(", "));
+  const state = dying ? "Dying" : stress >= 0.6 ? "Struggling" : stress >= WILT_FROM ? "Wilting" : stress > 0 ? "Under stress" : causes ? "Healthy for now" : "Healthy";
+  const steady = useGarden((s) => (s.steady[p.id] ?? 0) >= 0.5);
+  const sharing = useGarden((s) => (waterTakenMap(s).get(p.id) ?? 0) >= 8);
+  return <p className="pl-health">{state}{causes ? ` · ${causes}` : ""}{sharing ? " · Sharing water with neighbours" : ""}{steady ? " · Watered regularly, blooms better" : ""}</p>;
 }
 
 /** Scene: when the plants wear their Styling (garden/bloomStyle.ts), and whether they can die of bad conditions. */
@@ -744,14 +691,16 @@ function TopiaryPanel() {
   );
 }
 
-/** Select 选择: click a plant to pick it, drag the brush over plants to pick several (Shift adds or removes). One
- *  plant: its species, family, stage, conditions and why; more: how many. Remove takes them all out. */
+/** Select 选择: paint over plants with the brush to pick them (Shift adds to the picking). One plant: its species,
+ *  family, age, life here; more: how many. Remove takes them all out. */
 function Inspector() {
   const ids = useGarden((s) => s.selected);
   const p = useGarden((s) => (s.selected.length === 1 ? s.plants.find((x) => x.id === s.selected[0]) : undefined));
   const kind = useGarden((s) => (p ? s.kinds[p.kind] : undefined));
   const meta = useGarden((s) => (p ? s.kindMeta[p.kind] : undefined));
-  if (!ids.length) return <div className="pl-float pl-tool-panel"><h2>Select</h2><p>Click a plant to see how it is doing. Drag to pick several; Shift-click to add or remove one.</p></div>;
+  const env = useGarden((s) => s.env);
+  const day = useGarden((s) => s.day);
+  if (!ids.length) return <div className="pl-float pl-tool-panel"><h2>Select</h2></div>;
   const actions = (
     <div className="pl-chips">
       <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePlants(ids)}>Remove</button>
@@ -759,12 +708,14 @@ function Inspector() {
     </div>
   );
   if (!p || !kind) return <div className="pl-float pl-tool-panel pl-editor"><h2>{ids.length} plants</h2>{actions}</div>;
+  const info = kindInfo(kind, env);
   const fam = CLASS_BY_ID[needsInfo(kind).classId];
   return (
     <div className="pl-float pl-tool-panel pl-editor">
       <h2>{meta?.name ?? "Plant"}</h2>
-      <p>{fam.en}</p>
-      <PlantState p={p} />
+      <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days</p>
+      <p>Roots {rootsOf(kind).toFixed(1)} m · {SPREAD_WORDS[spreadOf(kind).mode]}</p>
+      <PlantHealth p={p} />
       {actions}
     </div>
   );
@@ -864,7 +815,6 @@ export function Botanical() {
   const [tool, setTool] = useState<Tool | null>("plant");
   // Plant panel: Seeds, Grass or (once there are shapes or vines) Vines
   const [plantTabOn, setPlantTab] = useState<PlantTab>("seeds");
-  const nextTab = useRef<PlantTab | null>(null); // the Plant tab a rail button asked for (Seeds / Grass)
   const plantTab = useGarden((s) => (plantTabOn === "vines" && !(s.props.length > 0 || s.vines.length > 0) ? "seeds" : plantTabOn));
   const vineTab = plantTab === "vines";
   const [plantsOpen, setPlantsOpen] = useState(false);
@@ -881,8 +831,7 @@ export function Botanical() {
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
     useGarden.setState({ editing: false, selProp: null, selVine: null });
-    setPlantTab(nextTab.current ?? "seeds");
-    nextTab.current = null;
+    setPlantTab("seeds");
     if (tool !== "select") useGarden.getState().select([]);
   }, [tool]);
   const sides = useMemo(() => [
@@ -903,23 +852,13 @@ export function Botanical() {
         </GardenView>
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
         <Clock />
-        {/* Tools by what the player means to do (owner, 2026-12-12): Plant, Tend, Arrange; Clear all in More. */}
         <nav className="pl-tools">
-          {RAIL.map((g) => (
-            <div key={g.label} className="pl-tool-group" role="group" aria-label={g.label}>
-              <span className="pl-tool-label">{g.label}</span>
-              {g.items.map(([label, t, tab]) => {
-                const on = tool === t && (!tab || (tab === "grass") === (plantTab === "grass"));
-                const pick = () => {
-                  if (on) { setTool(null); return; }
-                  if (tab) { if (tool === "plant") setPlantTab(tab); else nextTab.current = tab; }
-                  setTool(t);
-                };
-                return <button key={label} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={pick}>{label}</button>;
-              })}
-            </div>
+          {(["plant", "path", "thin", "topiary", "select", "sun", "water", "nutr", "wind", "prop"] as const).map((t) => (
+            <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} onClick={() => setTool(tool === t ? null : t)}>
+              {{ path: "Path", plant: "Plant", thin: "Thin", topiary: "Topiary", select: "Select", clean: "Clean", sun: "Sun", water: "Water", nutr: "Feed", wind: "Wind", prop: "Shape", vine: "Vine", shape: "Fill" }[t]}
+            </button>
           ))}
-          <MoreMenu />
+          <ClearAllButton />
         </nav>
         <nav className="pl-tools right">
           {sides.map((s) => (
