@@ -31,6 +31,7 @@ import { GardenBar } from "./GardenBar";
 import { GardenDial } from "./GardenDial";
 import { GrowBar, SaveButton, useGrowing } from "./GrowRun";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
+import { PullMenu } from "./PullMenu";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -826,27 +827,16 @@ function InfoPanel() {
 /** Haze: everything that isn't a tool, top right (owner's layout sketch, 2026-12-13). */
 function GardenMenu() {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
   const stands = useGarden((s) => s.plants.length > 0);
   return (
-    <div className="pl-menu" ref={box}>
-      <button type="button" className="pl-pill" aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button>
-      {open && (
-        <div className="ed-menu-list">
-          <button type="button" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
-          <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
-          {stands && <SaveButton />}
-          <ClearAllButton />
-          <button type="button" onClick={() => { setOpen(false); usePlay.setState({ seen: {} }); }}>Show tips again</button>
-          {OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}
-        </div>
-      )}
+    <div className="pl-menu">
+      <PullMenu open={open} onOpen={setOpen} beside=".pl-strip" extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+        <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
+        <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
+        {stands && <SaveButton />}
+        <ClearAllButton />
+        <button type="button" title="Show tips again" onClick={() => { setOpen(false); usePlay.setState({ seen: {} }); }}>Tips</button>
+      </PullMenu>
     </div>
   );
 }

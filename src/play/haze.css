@@ -9,10 +9,11 @@
    - what isn't picked is paler, what is picked or under the pointer is full ink.
    Only the garden's tools (Console.tsx) and the view switch have a layout of their own. */
 .pl-app.gloss.haze {
-  --ink: #454e60; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(69, 78, 96, 0.68); --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
-  --silver: #e4e9f3; --bubble: #c3cde2; --bubble-2: #afbbd5; --haze: var(--silver);
+  --ink: #454e60; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(69, 78, 96, 0.62); --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
+  /* everything is white and stands out by the light around it (owner, 2026-12-13: "white with an outer glow, no more pale grey-blue underneath") */
+  --silver: #fff; --bubble: #fff; --lift: 0 0 2px rgba(120, 138, 180, 0.35), 0 0 11px 2px rgba(146, 163, 200, 0.6); --haze: var(--silver);
   --surface: var(--silver); --ed-bg: var(--silver); --picked: var(--bubble); --ed-on: rgba(36, 20, 26, 0.1); --line: rgba(36, 20, 26, 0.14);
-  --gloss-body: var(--bubble); --glow: inset 0 0 5px 1px rgba(255, 255, 255, 0.75), 0 0 2.5px 1px var(--rim), 0 0 18px 3px var(--aura); --gloss-shadow: var(--glow); --gloss-shadow-sm: var(--glow); --gloss-panel-shadow: var(--glow);
+  --gloss-body: var(--bubble); --glow: 0 0 2.5px 1px var(--rim), 0 0 22px 4px var(--aura); --gloss-shadow: var(--glow); --gloss-shadow-sm: var(--glow); --gloss-panel-shadow: var(--glow);
   background: #e9edf5; letter-spacing: -0.03em;
 }
 .pl-app.haze :is(button, input, output, h2, h3, h4, h5) { letter-spacing: inherit; }
@@ -40,8 +41,8 @@
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .ed-drawer-tab,
   .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on, .pl-con-tools button.on,
   .pl-shape button.on, .ss-chips button.on, .ed-locks button.on, .pl-brush-opts button.on, .pl-grow-spans button.on, .pl-view button.on, .pl-chip.on, .pl-title-pick button.on) {
-  background: var(--bubble); color: var(--ink); }
-.pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: inset 0 0 5px 1px rgba(255, 255, 255, 0.75), 0 0 2.5px 1px var(--rim); }
+  background: var(--bubble); color: var(--ink); box-shadow: var(--lift) !important; }
+.pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: 0 0 8px 1px rgba(146, 163, 200, 0.45); }
 .pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
 .pl-app.gloss.haze .pl-pill.quiet { background: none; box-shadow: none; }
 /* Hover is Gloss's (owner, 2026-12-13: "the mouse hover interaction should be the same as Gloss"): the soft light that
@@ -56,7 +57,7 @@
   opacity: 0; transition: opacity var(--m-fade); }
 .pl-app.haze :is(.pl-con-name, .pl-con-tools button):hover:not(:disabled)::after { opacity: 1; }
 .pl-app.haze .pl-con-tools button:is(.on, .asking):hover::after { opacity: 0.3 !important; } /* white type on a dark bubble stays readable */
-.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: var(--glow) !important; }
+.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: 0 0 2px rgba(120, 138, 180, 0.4), 0 0 16px 4px rgba(146, 163, 200, 0.7) !important; }
 
 /* ── Panels ── */
 .pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body, .pl-strip .pl-plants-body, .pl-dial2) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
@@ -69,13 +70,13 @@
 .pl-app.haze :is(.pl-brush svg, .pl-brush-row output) { background: none; }
 
 /* thumbnails and swatches */
-.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child, .pl-plant-new) { background: #f1f4fa; box-shadow: none; }
-.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child).on { background: var(--bubble); box-shadow: none; }
+.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child, .pl-plant-new) { background: none; box-shadow: none; }
+.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child).on { background: var(--bubble); box-shadow: var(--lift); }
 .pl-app.haze .ss-color input[type="color"] { box-shadow: none; }
 .pl-app.haze .pl-grow-meter { background: rgba(36, 20, 26, 0.14); }
 
 /* sliders: Gloss's shape, a thick round bar with an upright line (owner, 2026-12-13; play.css has it) */
-.pl-app.haze :is(.ctl input[type="range"], .ed .ed-adv .ctl input[type="range"], .pl-brush-row input[type="range"]) { background: var(--bubble); }
+.pl-app.haze :is(.ctl input[type="range"], .ed .ed-adv .ctl input[type="range"], .pl-brush-row input[type="range"]) { background: #fff; box-shadow: inset 0 0 1.5px rgba(120, 138, 180, 0.5), 0 0 8px 1px rgba(146, 163, 200, 0.6) !important; overflow: visible; }
 .pl-app.haze :is(.ctl, .pl-brush-row) input[type="range"]::-webkit-slider-thumb { width: 3px; background: var(--ink); }
 .pl-app.haze :is(.ctl, .pl-brush-row) input[type="range"]::-moz-range-thumb { width: 3px; background: var(--ink); }
 
@@ -89,13 +90,10 @@
 .pl-app.haze .pl-tools .pl-clear-all.asking { color: #b3261e !important; }
 
 /* ── The tool console (Console.tsx) ── */
-.pl-app.haze { --con: #ced7ea; --con-fin: #b3bfd9; }
+.pl-app.haze { --con: #fff; }
 .pl-app.haze .pl-con-name, .pl-app.haze .pl-con-tools button { color: var(--ink) !important; }
 .pl-app.haze .pl-con-tools button { background: var(--con); } /* the color of the piece they come out of */
-.pl-app.haze .pl-dial2 .disc { stroke: rgba(255, 255, 255, 0.85); stroke-width: 2; filter: drop-shadow(0 0 2px #fff); }
-.pl-app.haze .pl-dial2 .d0 { fill: var(--con-fin); }
-.pl-app.haze .pl-dial2 .d1 { fill: var(--silver); }
-.pl-app.haze .pl-dial2 .d2 { fill: #f7f9fd; }
+.pl-app.haze .pl-dial2 .disc { fill: #fff; filter: drop-shadow(0 0 1px rgba(120, 138, 180, 0.5)) drop-shadow(0 0 6px rgba(146, 163, 200, 0.75)); }
 .pl-app.gloss.haze .pl-con-tools button.on.on { background: var(--ink) !important; color: #fff !important; }
 .pl-app.gloss.haze .pl-con-tools button.asking.asking { background: #b3261e !important; color: #fff !important; }
 .pl-app.haze .pl-guide-in { background: var(--silver); box-shadow: var(--glow); }
@@ -107,7 +105,7 @@
 /* the switch between the two titles */
 .pl-title-pick { position: fixed; z-index: 5; left: 50%; top: 10px; translate: -50% 0; display: flex; gap: 2px; }
 .pl-app .pl-title-pick button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: #24141a; font: inherit; cursor: pointer; }
-.pl-app .pl-title-pick button.on { background: #ced7ea; }
+.pl-app .pl-title-pick button.on { background: #fff; }
 
 /* the axes and the views in the background's own blues (owner, 2026-12-13) */
 .pl-app.haze { --ax-near: #6d7fa8; --ax-far: #b9c5dd; }
@@ -134,16 +132,12 @@
 .pl-app.haze { --glow-f: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1.5px var(--rim)) drop-shadow(0 0 9px var(--aura));
   text-shadow: 0 0 1px var(--rim), 0 0 2px var(--rim), 0 0 3px var(--rim), 0 0 9px var(--aura); }
 .pl-app.haze :is(button, input, output, h2, h3, h4, h5, p, b, a, label, span) { text-shadow: inherit; }
-.pl-app.haze :is(.pl-bar, .ed-drawer) { filter: var(--glow-f); }
+.pl-app.haze :is(.ed-drawer) { filter: var(--glow-f); }
 .pl-app.gloss.haze .ed-drawer :is(.ed-drawer-tab, .ed-drawer-body), .pl-app.gloss.haze .ed-panel :is(.ed-head, .ed-tab, .ed-body) { box-shadow: none; }
-.pl-app.haze .pl-con-name.on { box-shadow: inset 0 0 5px 1px rgba(255, 255, 255, 0.75), 0 0 2.5px 1px var(--rim); }
+/* joints: nothing drawn across them, and only a thin light in the pockets between two necks, so they read as white too
+   (owner, 2026-12-13) */
+.pl-app.haze :is(.pl-bar, .pl-pull-row) { filter: drop-shadow(0 0 0.8px rgba(120, 138, 180, 0.5)) drop-shadow(0 0 3.5px rgba(146, 163, 200, 0.5)); }
+.pl-app.gloss.haze .pl-pull-row .ed-menu, .pl-app.gloss.haze .pl-pull-row .ed-menu:hover { border-radius: var(--r); box-shadow: none !important; }
 /* white type on slate: the rim would blur it */
 .pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .pl-guide button.on, .pl-grow-go, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
 .pl-app.haze .pl-grow .pl-grow-go { background: var(--ink); color: #fff; box-shadow: 0 0 2.5px 1px var(--rim), 0 0 12px 2px var(--aura); }
-
-/* ── Panels ── (owner, 2026-12-13: "the inside of every panel goes from white to the color it has now")
-   White in the middle, the panel's own silver at its edges, so pieces that are joined still meet in one color. */
-.pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-brush, .pl-tip, .pl-axes, .pl-dial2, .pl-strip .pl-plants-body, .pl-guide-in, .pl-grow, .pl-look,
-  .ed-body, .ed-tile:not(.ed-axes), .ed-info, .ed-drawer-body, .ed-menu-list, .ed-ask, .ed-navpill) {
-  background: radial-gradient(ellipse at center, #fff 28%, var(--silver) 78%); }
-.pl-app.gloss.haze .pl-dial2 .d1 { fill: #fff; }

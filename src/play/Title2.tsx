@@ -19,9 +19,9 @@ import { VINE_DAYS, type VineOrgan, type VineSkeleton } from "../plant/vineLayou
 import { PageBackground } from "./haze";
 import { usePlay } from "./playStore";
 import STARTERS from "./starters.json";
-import { glowMaterial, wordField } from "./glowWord";
+import { glowMaterial, SHEET, tuneWord, wordField } from "./glowWord";
 import { climber, Frame, still } from "./Title";
-import { titleTune, useTitleTune } from "./titleTune";
+import { entrance, titleTune, useTitleTune } from "./titleTune";
 
 const FOV = 24;
 const TALL = 1.44; // the word's width (titleTune size, × the window) is this much more in a tall window: a phone
@@ -193,16 +193,19 @@ function Word({ font }: { font: string }) {
   const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
   useEffect(() => () => { mat.dispose(); field.texture.dispose(); }, [mat, field]);
   const tune = useTitleTune();
+  const since = useRef(0), round = useRef(entrance);
   useFrame((_, dt) => {
     const u = mat.uniforms, t = titleTune();
-    if (!still()) u.uT.value += dt * t.speed;
-    u.uWeight.value = t.weight; u.uSoft.value = t.soft; u.uDark.value = t.dark; u.uGlow.value = t.glow;
-    u.uAura.value = t.aura; u.uAuraDark.value = t.auraDark; u.uReach.value = t.auraReach; u.uBend.value = t.bend;
+    tuneWord(mat, t);
+    if (round.current !== entrance) { round.current = entrance; since.current = 0; }
+    if (!still()) { u.uT.value += dt * t.speed; since.current += Math.min(dt, 0.1); } // the plants being built doesn't swallow it
+    const x = still() ? 1 : THREE.MathUtils.clamp((since.current - t.enterDelay) / Math.max(0.05, t.enterTime), 0, 1);
+    u.uIn.value = x * x * (3 - 2 * x); // slow in, slow out
   });
   const { camera, size } = useThree();
   const view = 2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)) * distanceFor(size); // height of the view, m
   const k = (view * (size.width / size.height) * (size.width < size.height ? Math.min(0.95, tune.size * TALL) : tune.size)) / field.word;
-  return <mesh material={mat} scale={k}><planeGeometry args={[field.w, field.h]} /></mesh>;
+  return <mesh material={mat} scale={k}><planeGeometry args={[field.w + SHEET * 2, field.h + SHEET * 2]} /></mesh>;
 }
 
 /** The whole title plays at 15 pictures a second (owner, 2026-12-13), like stop motion. */

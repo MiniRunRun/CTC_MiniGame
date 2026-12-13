@@ -5,6 +5,7 @@
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
+import { PullMenu } from "./PullMenu";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -33,7 +34,6 @@ import CLASSIFICATION from "./classification.json";
 import PUSHED_PRESETS from "./presets.json";
 import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
-import menuLine from "./figma/menu-line.svg";
 import { createPortal } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
 import { seedlingDays, shownSpec, useReveal } from "./reveal";
@@ -473,7 +473,7 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
 /** Navigation pill + menu (☰), top right. Owner, 2026-12-09: "the top-right panel must really work; nothing can be
  *  pressed now". Leaving used window.confirm, which some embedded browsers (like the app's preview pane) never show:
  *  the click then silently did nothing. Now leaving asks in the page itself (.ed-ask under the pill): Save (saves
- *  this flower, then goes), Don't save, Cancel. The pill's buttons are words, not faint icons. */
+ *  this flower, then goes), Don't save, Cancel. Since 2026-12-13 its entries are pulled out of the ☰ (PullMenu.tsx). */
 type Leave = "construct" | "garden";
 function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
@@ -483,22 +483,11 @@ function EditorNav({ save }: { save: () => void }) {
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className="ed-nav">
-      <div className="ed-navpill">
-        <button type="button" className={ask === "construct" ? "on" : ""} onClick={() => leave("construct")}>← Back</button>
-        <button type="button" className={ask === "garden" ? "on" : ""} onClick={() => leave("garden")}>Garden</button>
-        <button type="button" title="Show tips again" onClick={tips}>Tips</button>
-      </div>
-      <button type="button" className="ed-menu" aria-label="Menu" aria-expanded={open} onClick={() => { setAsk(null); setOpen(!open); }}>
-        <img src={menuLine} alt="" /><img src={menuLine} alt="" /><img src={menuLine} alt="" />
-      </button>
-      {open && (
-        <div className="ed-menu-list">
-          <button type="button" onClick={() => leave("construct")}>← Construct</button>
-          <button type="button" onClick={() => leave("garden")}>Garden</button>
-          <button type="button" onClick={() => { setOpen(false); tips(); }}>Show tips again</button>
-          {OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}
-        </div>
-      )}
+      <PullMenu open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} beside=".ed-drawer" extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+        <button type="button" onClick={() => leave("construct")}>Back</button>
+        <button type="button" onClick={() => leave("garden")}>Garden</button>
+        <button type="button" title="Show tips again" onClick={() => { setOpen(false); tips(); }}>Tips</button>
+      </PullMenu>
       {ask && (
         <div className="ed-ask" role="dialog" aria-label="Leave the editor">
           <p>{ask === "garden" ? "Go to the garden." : "Back to Construct."} Save this flower first?</p>

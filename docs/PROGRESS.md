@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Cover: fog, cat eye, pressed word, entrance; white UI; pulled-out menu
+- **Cover word** (`glowWord.ts`, numbers in `title.json`, sliders in #motion → Cover): fog range, piece size, 1–6 layers, lines, gradient near → far, own colors, glow inside the fog; "cat eye" (bulge, blur and distortion growing from the word's middle); material Light or **Pressed 压凹腐蚀** (a live version of the owner's RELIEF tool: depth, corrosion, light direction); entrance (none / from the center / left to right / patches / out of the mist, with time, delay, softness, distortion, Replay). New defaults: entrance from the center in 3 s, a light cat eye.
+- Unsaved values in #motion → Cover stay in this browser (`ctc-title-draft`) until Save or Revert; a dot marks what differs from the saved ones.
+- **Haze is white**: panels, buttons, bubbles, dial and sliders are white and stand out by an outer glow; no pale grey-blue fill, no gradient. The joints (necks) are white too: no inner shadow on the open piece, thinner light between the necks.
+- **Menu** (`PullMenu.tsx`): three bars in the garden and the editor; entries are pulled out sideways, joined by necks, or downward when the row has no room beside the strip. The editor's always-visible Back / Garden / Tips pill moved into it.
+- Checked at 1440×900 in Haze: materials, cat eye, layers, center entrance, editor and garden menus, bar. Not checked: the other entrances by eye, Flat and Gloss, phone, Save in #motion.
+
 ## 2026-12-13 — New garden layout, pull-out dial, white cover word, Cover panel in #motion
 - **Garden (Haze)** after the owner's sketch: view tile, the player's plants and Menu along the top; Grow over the brush dial bottom left; CARE · PLANT · BUILD in the middle (`GardenBar.tsx`); every other setting and text bottom right. Gone: the free-form console, its tool panel (`Console`, `Spread`, `ToolShell`, `consoleShape`). Clean moved into Care; Topiary and Select into Build; Save image, Clear all, Construct, Gallery and tips into Menu.
 - The bar's tools come out as the old console's round bubbles on liquid necks; the open piece gets as wide as they need.

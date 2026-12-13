@@ -970,8 +970,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 66px; height: 66px; }
 .pl-strip .pl-plant-new { position: sticky; right: 0; }
 .pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
-.pl-menu .ed-menu-list { top: calc(100% + 8px); }
-.pl-menu .pl-clear-all.asking { color: #b3261e; }
 .pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip)); }
 .pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: calc(var(--side) + 18px); padding: 11px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
 .pl-dial2 svg { display: block; width: 184px; height: 184px; margin: 0 auto; overflow: visible; touch-action: none; }
@@ -1046,3 +1044,18 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shot.on .pic { background: var(--picked); outline: 2px solid var(--ink); outline-offset: -2px; }
 .pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 18px !important; line-height: 1; cursor: pointer; }
 .pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }
+
+/* ── The menu that is pulled out of its button (PullMenu.tsx, 2026-12-13) ── */
+.pl-pull { position: relative; }
+.pl-pull-row { position: relative; isolation: isolate; }
+.pl-pull-necks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--ed-bg)); z-index: -20; }
+.pl-pull-item { position: absolute; left: 0; top: 0; }
+.pl-pull-item button { position: relative; isolation: isolate; --mx: 50%; --my: 30%; display: block; width: 100%; height: var(--block); padding: 0 14px; border: 0; border-radius: var(--r); background: var(--con, var(--ed-bg)); color: var(--ink); font: inherit; font-size: var(--fs); font-weight: 500; white-space: nowrap; text-align: center; cursor: pointer; }
+.pl-pull-item button:disabled { color: var(--ink-off); cursor: default; }
+.pl-pull-item button:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pl-pull-item.bare button { -webkit-text-fill-color: transparent; text-shadow: none !important; }
+.pl-app .pl-pull-item .pl-clear-all { margin: 0; }
+.pl-app .pl-pull-item .asking { color: #b3261e !important; }
+.pl-pull .pl-pull-more { top: calc(var(--block) + 8px); min-width: 250px; animation: ed-ask-in 0.35s ease-in-out both; }
+.pl-pull .pl-pull-more > * { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .pl-pull .pl-pull-more { animation: none; } }

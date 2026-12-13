@@ -18,6 +18,8 @@
 .mo-grow { flex: 1; min-width: 280px; max-width: 420px; }
 .mo-slider { max-width: 320px; }
 
+
+.mo-actions.mo-replay { margin: 6px 0 4px; }
 /* Cover: the title fills the stage */
 .pl-app.mo-cover { position: absolute; inset: 0; overflow: hidden; }
 .pl-app.mo-cover::after { position: absolute; }

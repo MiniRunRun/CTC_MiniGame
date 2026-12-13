@@ -4,6 +4,7 @@
 // 2026-12-13; they had a dark core before), then an aura in the haze's own smoke color that is bent more the farther out it is, with
 // thin echoes of the outline in it, until nothing is left.
 import * as THREE from "three";
+import type { TitleTune } from "./titleTune";
 
 const CAP = 190; // height of a capital on the field, px
 const PAD = 1.35; // field around the word, × a capital's height
@@ -55,14 +56,21 @@ export function wordField(text: string, font: string) {
   return { texture, w: w / CAP, h: h / CAP, word: wide / CAP };
 }
 
+/** How far the sheet reaches past the field on every side, in capitals' heights: room for a fog that goes far. */
+export const SHEET = 2.2;
+
+/** Everything about it is a uniform (titleTune.ts), set by `tuneWord` as it draws. `half`: half the word's width. */
 export function glowMaterial(f: ReturnType<typeof wordField>) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uT: { value: 0 },
-      uWeight: { value: 0 }, uSoft: { value: 0.004 }, uDark: { value: 0 }, uGlow: { value: 0.02 }, uAura: { value: 0.85 }, uAuraDark: { value: 0.46 }, uReach: { value: 0.29 }, uBend: { value: 1 } }, // titleTune.ts
-    vertexShader: "uniform vec2 uSize; varying vec2 vP; void main() { vP = (uv - 0.5) * uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    uniforms: {
+      uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uHalf: { value: f.word / 2 }, uT: { value: 0 }, uIn: { value: 1 },
+      uNear: { value: new THREE.Color() }, uFar: { value: new THREE.Color() },
+      ...Object.fromEntries(Object.keys(NUMBERS).map((k) => [k, { value: 0 }])),
+    },
+    vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform vec2 uSize; uniform float uT, uWeight, uSoft, uDark, uGlow, uAura, uAuraDark, uReach, uBend; varying vec2 vP;
+      uniform sampler2D uMap; uniform vec2 uSize; uniform vec3 uNear, uFar; uniform float uHalf, uT, uIn, ${Object.keys(NUMBERS).join(", ")}; varying vec2 vP;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y) - 0.5; }
@@ -73,27 +81,90 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         c = mix(c, vec3(0.275, 0.298, 0.345), smoothstep(0.5, 0.75, t));
         return mix(c, vec3(0.11, 0.118, 0.141), smoothstep(0.75, 1.0, t));
       }
-      float sd(vec2 p) { return texture2D(uMap, p / uSize + 0.5).r; }
+      float sd(vec2 p) { vec2 e = uSize * 0.5 - 0.01, c = clamp(p, -e, e); return texture2D(uMap, c / uSize + 0.5).r + length(p - c); }
+      // the pressed word (after the owner's RELIEF tool): how deep the paper is pressed at p, unevenly and eaten away
+      float pressed(vec2 p) {
+        float e = sd(p) - uWeight + uCorrode * (0.035 * n(p * 17.0) + 0.022 * n(p * 43.0));
+        float t = clamp(-e / 0.055, 0.0, 1.0), worn = 0.7 * (n(p * 4.0 + 19.0) + 0.5) + 0.3 * (n(p * 11.0 + 41.0) + 0.5);
+        float pits = smoothstep(0.12, 0.4, n(p * 26.0 + 7.0)) * 0.6 + n(p * 70.0) * 0.16;
+        return t * t * (3.0 - 2.0 * t) * (1.0 - uCorrode * (1.1 * (1.0 - worn) + pits));
+      }
       void main() {
-        float d0 = sd(vP), far = smoothstep(0.03, 0.7, d0);
-        // the aura is bent: not at all at the letters, strongly far out, and drawn up and down into long threads
-        vec2 q = vP * 1.3 + vec2(0.0, uT * 0.09);
-        vec2 bend = vec2(n(q + 3.1), n(q * 1.2 + 17.0)) + 0.5 * vec2(n(q * 2.7 - uT * 0.11), n(q * 2.9 + 41.0));
-        vec2 p = vP + far * bend * uBend * vec2(1.0, 0.8);
-        p.y *= 1.0 - far * 0.55 * min(uBend, 1.4) * smoothstep(0.0, 0.4, n(vec2(vP.x * 3.0 + bend.x * 1.4, uT * 0.1)));
-        float d = max(sd(p), 0.0), e = sd(vP + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2))) - uWeight;
-        float aa = fwidth(e) * 0.8 + uSoft;
-        float inside = 1.0 - smoothstep(-aa, aa, e);
-        // every color is one of the haze's own (haze.tsx STOPS): how dark it is, 0 white light to 1 smoke
-        float lit = exp(-max(e, 0.0) / max(uGlow, 0.001));
-        float away = 1.0 - smoothstep(0.1, 1.15 + bend.x * 0.5, d0);
-        float aura = exp(-d / uReach) * away * away;
-        float echo = smoothstep(0.6, 1.0, sin(d * 40.0 - uT * 0.6)) * far;
-        // outside: white light on the letters' edge, then smoke that thins out, with the outline's echoes in it
-        float outD = mix(uAuraDark, uAuraDark * 0.43, smoothstep(0.0, 0.35, d)) * (1.0 - clamp(lit * 0.95 + echo * 0.45, 0.0, 1.0));
-        float outA = clamp(max(aura * uAura, lit), 0.0, 1.0);
-        vec2 rim = smoothstep(vec2(0.5), vec2(0.36), abs(vP / uSize)); // nothing reaches the sheet's own edge
-        gl_FragColor = vec4(haze(mix(outD, uDark, inside)), mix(outA * rim.x * rim.y, 1.0, inside));
+        // ── the entrance: a front runs over the word; what it has not reached is bent, soft and unseen
+        float order = uEnter < 1.5 ? length(vP * vec2(1.0, 1.25)) / (uHalf + 0.6) // from the middle
+          : uEnter < 2.5 ? (vP.x + uHalf + 0.5) / (uHalf * 2.0 + 1.0)             // left to right
+          : uEnter < 3.5 ? n(vP * 1.9 + 5.0) + 0.5 + n(vP * 6.0) * 0.25           // in patches
+          : 0.5;                                                                   // all at once, out of the mist
+        float front = uIn * (1.0 + uEnterSoft) , here = 1.0 - smoothstep(front - uEnterSoft, front, order);
+        if (uEnter > 3.5) here = uIn;
+        if (uEnter < 0.5 || uIn >= 1.0) here = 1.0;
+        float early = 1.0 - here;
+
+        // ── the eye: calm and sharp around the middle, bulging, bent and soft toward the ends
+        float r = length(vP) / uHalf, out_ = smoothstep(uClear, 1.08, r);
+        vec2 L = vP * (1.0 - uEye * 0.42 * (1.0 - min(r * r, 1.0)));
+        vec2 wob = vec2(n(vP * 2.3 + vec2(uT * 0.13, 3.0)), n(vP * 2.3 + vec2(9.0, -uT * 0.13))) + 0.4 * vec2(n(vP * 6.1 + 1.0), n(vP * 6.1 + 23.0));
+        L += wob * (out_ * uEdgeBend * 0.5 + early * uEnterBend * 0.7);
+        float soft = out_ * uEdgeBlur * 0.17 + early * uEnterSoft * 0.2;
+
+        float d0 = sd(L), far = smoothstep(0.03, 0.7 * uRange, d0);
+        float e = sd(L + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2))) - uWeight;
+        float aa = fwidth(e) * 0.8 + uSoft + soft;
+        float inside = 1.0 - smoothstep(-aa, aa, e + soft * 0.35);
+        float lit = exp(-max(e, 0.0) / max(uGlow + soft * 0.4, 0.001)) * min(1.0, uGlow * 200.0) * (1.0 - 0.4 * min(soft * 6.0, 1.0));
+
+        // ── the fog: the word's aura, not bent at the letters, strongly far out, drawn up and down into long threads;
+        //    every further layer lies over the one before, larger, bent more and thinner
+        float fa = 0.0, fd = 0.0, fg = 0.0, fe = 0.0;
+        for (int i = 0; i < 6; i++) {
+          float k = float(i);
+          if (k >= uLayers) break;
+          float s = uBlob * (1.0 + 0.4 * k);
+          vec2 q = L * 1.3 / s + vec2(k * 13.7, k * 7.1 + uT * 0.09);
+          vec2 bend = vec2(n(q + 3.1), n(q * 1.2 + 17.0)) + 0.5 * vec2(n(q * 2.7 - uT * 0.11), n(q * 2.9 + 41.0));
+          vec2 p = L + far * bend * uBend * uRange * (1.0 + 0.35 * k) * vec2(1.0, 0.8);
+          p.y *= 1.0 - far * 0.55 * min(uBend, 1.4) * smoothstep(0.0, 0.4, n(vec2(L.x * 3.0 / s + bend.x * 1.4 + k * 5.0, uT * 0.1)));
+          float d = max(sd(p), 0.0), away = 1.0 - smoothstep(0.1 * uRange, (1.15 + bend.x * 0.5) * uRange, d0);
+          float a = clamp(exp(-d / uReach) * away * away * uAura * pow(0.78, k), 0.0, 1.0), g = smoothstep(0.0, uFade, d);
+          float ring = smoothstep(0.6, 1.0, sin(d * uRings - uT * 0.6 + k * 2.0)) * far * uEcho;
+          float all = fa + a * (1.0 - fa), w = a / max(all, 1e-4);
+          fd = mix(fd, mix(uAuraDark, uAuraFar, g), w); fg = mix(fg, g, w); fe = mix(fe, ring, w);
+          fa = all;
+        }
+        // light in the fog itself, around the whole word
+        float bloom = uFogGlow * exp(-max(d0, 0.0) / uFogGlowReach);
+        float white = 1.0 - (1.0 - clamp(lit * 0.95 + fe, 0.0, 1.0)) * (1.0 - bloom);
+        vec3 fog = mix(haze(fd * (1.0 - white)), mix(mix(uNear, uFar, fg), vec3(1.0), white), uTint);
+        float fogA = clamp(max(max(fa, lit), bloom * 0.95), 0.0, 1.0) * smoothstep(0.0, 0.7, here);
+
+        // ── the word's material: light (or smoke, by its darkness), or pressed into the paper
+        vec3 word = haze(uDark);
+        if (uMaterial > 0.5 && inside > 0.0) {
+          float t = max(fwidth(vP.x) * 1.2, 0.006), a = radians(uLight);
+          float m = pressed(L);
+          vec2 slope = vec2(pressed(L + vec2(t, 0.0)) - m, pressed(L + vec2(0.0, t)) - m) / t * uDepth * 0.075;
+          vec3 N = normalize(vec3(slope, 1.0)); // pressed in: the walls face the middle
+          vec3 S = normalize(vec3(cos(a), sin(a), 0.75)), H = normalize(S + vec3(0.0, 0.0, 1.0));
+          // in the shadow of the wall on the light's side
+          float shade = smoothstep(-0.03, 0.03, sd(L + S.xy * 0.045 * uDepth) - uWeight) * step(0.0, uDepth);
+          float b = (dot(N, S) - S.z) * 0.85 + (pow(max(dot(N, H), 0.0), 26.0) - pow(H.z, 26.0)) * 0.22 - shade * 0.2 * min(uDepth, 1.0) - m * 0.07 * abs(uDepth);
+          word = clamp(haze(0.16 + uDark * 0.84) + b * vec3(0.9, 0.94, 1.0), 0.0, 1.0);
+        }
+        gl_FragColor = vec4(mix(fog, word, inside), mix(fogA, here, inside));
       }`,
   });
+}
+
+/** Uniform → its number in title.json. */
+const NUMBERS = {
+  uMaterial: "material", uDepth: "depth", uCorrode: "corrode", uLight: "light", uWeight: "weight", uSoft: "soft", uDark: "dark", uGlow: "glow",
+  uEye: "eye", uClear: "clear", uEdgeBlur: "edgeBlur", uEdgeBend: "edgeBend",
+  uAura: "aura", uAuraDark: "auraDark", uAuraFar: "auraFar", uFade: "fade", uReach: "auraReach", uBend: "bend", uRange: "range", uBlob: "blob", uLayers: "layers",
+  uEcho: "echo", uRings: "rings", uFogGlow: "fogGlow", uFogGlowReach: "fogGlowReach", uTint: "tint",
+  uEnter: "enter", uEnterSoft: "enterSoft", uEnterBend: "enterBend",
+} as const;
+export function tuneWord(mat: THREE.ShaderMaterial, t: TitleTune) {
+  for (const [u, k] of Object.entries(NUMBERS)) mat.uniforms[u].value = t[k];
+  mat.uniforms.uNear.value.setHex(t.colorNear, THREE.LinearSRGBColorSpace); // as it is on the screen: this shader writes screen colors
+  mat.uniforms.uFar.value.setHex(t.colorFar, THREE.LinearSRGBColorSpace);
 }

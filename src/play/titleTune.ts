@@ -12,3 +12,6 @@ export const titleTune = () => now;
 export function setTitleTune(t: TitleTune) { now = t; listeners.forEach((f) => f()); }
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 export const useTitleTune = () => useSyncExternalStore(subscribe, titleTune);
+/** Plays the word's entrance again (the #motion page). */
+export let entrance = 0;
+export const replayEntrance = () => { entrance++; };
