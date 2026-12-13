@@ -54,6 +54,9 @@ function Shot({ spec, close, onShot }: { spec: PlantSpec; close: boolean; onShot
   return <group ref={group}><PlantView spec={spec} /></group>;
 }
 
+/** The key of one of the player's flowers: it changes when the flower is edited, so its picture is made again. */
+export const plantKey = (f: { id: string; spec: PlantSpec }) => `${f.id}:${JSON.stringify(f.spec).length}`;
+
 /** Thumbnails for `items` (keyed by `key`), filled in one by one. `close`: pictures of a surface (the Looks tiles),
  *  each a flower seen from close by on its own background, instead of the whole plant on nothing. */
 export function usePlantThumbs(items: { key: string; spec: PlantSpec; background?: string }[], close = false) {

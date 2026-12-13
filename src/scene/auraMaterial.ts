@@ -12,10 +12,11 @@
 // brightest where it faces you → the glow reaches past the outline (a material can't paint the background itself).
 import * as THREE from "three";
 import { AURA_DEFAULT, type AuraSpec } from "../plant/spec";
-import { HASH, NOISE, rampN } from "./glsl";
+import { HASH, NOISE, rampN, SOFT_FRAG, SOFT_HEAD, SOFT_MAIN } from "./glsl";
 
 const vertexShader = /* glsl */ `
 #include <common>
+${SOFT_HEAD}
 uniform vec3 uCenter;    // halo shell grows around this point
 uniform float uInflate;  // halo shell size (0 for the part itself)
 varying vec3 vNormalV;
@@ -27,12 +28,14 @@ void main() {
   #include <begin_vertex>
   transformed = uCenter + (transformed - uCenter) * (1.0 + uInflate);
   #include <project_vertex>
+  ${SOFT_MAIN}
   vNormalV = normalize(transformedNormal);
   vViewPos = -mvPosition.xyz;
   vObj = position;
 }`;
 
 const fragmentShader = /* glsl */ `
+${SOFT_FRAG}
 uniform float uTime, uSize, uHalo;
 uniform float uStrength, uLevels, uCut, uDark, uMelt, uOpacity, uFlow, uGrain, uScale, uLight;
 uniform vec3 uGlow[3], pal[5], uLightDir;
@@ -53,7 +56,7 @@ void main() {
   float facing = abs(dot(n, v));
 
   if (uHalo > 0.5) {
-    gl_FragColor = vec4(uGlow[1] * uStrength, pow(facing, 2.0) * 0.55);
+    gl_FragColor = vec4(uGlow[1] * uStrength, pow(facing, 2.0) * 0.55 * softGlow());
     #include <colorspace_fragment>
     return;
   }
@@ -94,6 +97,8 @@ export interface AuraPart {
   /** Center to grow the halo shell around; set together with halo = true. */
   center?: THREE.Vector3;
   halo?: boolean;
+  /** The halo is around a flat blade (glsl.ts SOFT_*): fade it out toward the rim. */
+  blade?: boolean;
 }
 
 export function makeAuraMaterial(spec: AuraSpec | undefined, part: AuraPart): THREE.ShaderMaterial {
@@ -101,6 +106,7 @@ export function makeAuraMaterial(spec: AuraSpec | undefined, part: AuraPart): TH
   const halo = !!part.halo;
   const pal = Array.from({ length: 5 }, (_, i) => new THREE.Color(a.palette[Math.min(i, a.palette.length - 1)]));
   return new THREE.ShaderMaterial({
+    defines: halo && part.blade ? { SOFT_BLADE: 1 } : {},
     vertexShader,
     fragmentShader,
     side: part.doubleSide || halo ? THREE.DoubleSide : THREE.FrontSide,

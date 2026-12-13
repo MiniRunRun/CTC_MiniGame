@@ -14,11 +14,12 @@
 // and the <project_vertex>/<defaultnormal_vertex> chunks apply it.
 import * as THREE from "three";
 import type { ColorSpec, DreamSpec } from "../plant/spec";
-import { ALONG, PART_COLOR } from "./glsl";
+import { ALONG, PART_COLOR, SOFT_FRAG, SOFT_HEAD, SOFT_MAIN } from "./glsl";
 import { partColorUniforms } from "./partColor";
 
 const vertexShader = /* glsl */ `
 #include <common>
+${SOFT_HEAD}
 ${ALONG} // aAlong: base → tip (see partColor.ts)
 attribute vec2 aPiece;   // piece start, spot across the piece
 uniform vec3 uCenter;    // halo shell grows around this point
@@ -35,6 +36,7 @@ void main() {
   #include <begin_vertex>
   transformed = uCenter + (transformed - uCenter) * (1.0 + uInflate);
   #include <project_vertex>
+  ${SOFT_MAIN}
   vNormalV = normalize(transformedNormal);
   vViewPos = -mvPosition.xyz;
   vObj = position;
@@ -44,6 +46,7 @@ void main() {
 }`;
 
 const fragmentShader = /* glsl */ `
+${SOFT_FRAG}
 uniform float uFringe, uFlow, uTime, uEdge, uOpacity;
 uniform float uHalo;      // 1 = this is the halo shell pass
 uniform vec3 uHaloColor;
@@ -60,7 +63,7 @@ void main() {
   float facing = abs(dot(n, v)); // 1 = faces the camera, 0 = edge-on (abs: petals are seen from both sides)
 
   if (uHalo > 0.5) {
-    gl_FragColor = vec4(uHaloColor, pow(facing, 2.0) * uOpacity);
+    gl_FragColor = vec4(uHaloColor, pow(facing, 2.0) * uOpacity * softGlow());
     #include <colorspace_fragment>
     return;
   }
@@ -84,6 +87,8 @@ export interface DreamPartInfo {
   /** Center to grow the halo shell around; set together with halo = true. */
   center?: THREE.Vector3;
   halo?: boolean;
+  /** The halo is around a flat blade (glsl.ts SOFT_*): fade it out toward the rim. */
+  blade?: boolean;
   bounds?: THREE.Sphere; // for Color → Direction
 }
 
@@ -91,6 +96,7 @@ export function makeDreamMaterial(d: DreamSpec, part: DreamPartInfo): THREE.Shad
   const halo = !!part.halo;
   const fade = !halo && d.edge > 0;
   return new THREE.ShaderMaterial({
+    defines: halo && part.blade ? { SOFT_BLADE: 1 } : {},
     vertexShader,
     fragmentShader,
     side: part.doubleSide || halo ? THREE.DoubleSide : THREE.FrontSide,

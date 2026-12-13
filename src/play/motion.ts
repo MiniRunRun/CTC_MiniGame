@@ -11,6 +11,10 @@ export const SAVED: Motion = saved;
 /** A motion with every slide value filled in. */
 export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT;
 
+/** No bounce anywhere (owner, 2026-12-13): nothing overshoots, swells under the pointer or squashes when pressed. Light,
+ *  leaning and the sliding pill stay. The old numbers are still in motion.json, unused. */
+const NO_BOUNCE = { "--m-ease": "cubic-bezier(0.34, 1, 0.64, 1)", "--m-pill-scale": "1", "--m-small-scale": "1", "--m-tile-scale": "1", "--m-press-x": "1", "--m-press-y": "1" };
+
 /** Set the --m-* variables on an element (the page root by default). slow > 1 slows every duration (preview only). */
 export function applyMotion(m: Motion, el: HTMLElement = document.documentElement, slow = 1) {
   const sl = withSlide(m);
@@ -18,14 +22,9 @@ export function applyMotion(m: Motion, el: HTMLElement = document.documentElemen
     "--m-slide": `${sl.slideTime * slow}s`,
     "--m-slide-ease": `cubic-bezier(${sl.slideX1}, ${sl.slideY1}, ${sl.slideX2}, ${sl.slideY2})`,
     "--m-spring": `${m.spring * slow}s`,
-    "--m-ease": `cubic-bezier(0.34, ${m.bounce}, 0.64, 1)`,
+    ...NO_BOUNCE,
     "--m-fade": `${m.fade * slow}s`,
     "--m-press": `${m.press * slow}s`,
-    "--m-pill-scale": `${m.pillScale}`,
-    "--m-small-scale": `${m.smallScale}`,
-    "--m-tile-scale": `${m.tileScale}`,
-    "--m-press-x": `${m.pressX}`,
-    "--m-press-y": `${m.pressY}`,
     "--m-lift": `${m.lift}px`,
     "--m-spot": `${m.spot}px`,
     "--m-spot-a": `${m.spotAlpha}`,

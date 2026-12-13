@@ -507,7 +507,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-axes { position: absolute; left: var(--m); top: var(--m); z-index: 3; }
 /* 3D | Top under the axes tile (care as the picture, 2026-12-10) */
 .pl-view { display: flex; margin-top: var(--m); padding: var(--edge); background: var(--surface); border-radius: var(--r); width: max-content; }
-.pl-view button { min-width: 44px; padding: 0 8px; height: var(--block); background: none; color: var(--ink-off); font-weight: 500; }
+.pl-view button { border: 0; min-width: 44px; padding: 0 8px; height: var(--block); background: none; color: var(--ink-off); font-weight: 500; }
 .pl-view button.on { background: var(--picked); color: var(--ink-soft); }
 .pl-header { top: var(--m); gap: var(--m) calc(var(--m) * 3); padding: var(--m) calc(var(--m) * 2); }
 .pl-weather { top: var(--m); right: var(--m); }
@@ -586,68 +586,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* No hover enlarging anywhere on the player site (owner, 2026-12-09): hover only lights up (white). Pressing keeps
    its squish. */
 
-/* ── Glass look (owner, 2026-12-09: "try liquid / Figma glass on the whole interface"; switch on #motion, look.ts) ──
-   Same layout and tokens as the flat look; only the surfaces change. Outer panels become frosted glass: a see-through
-   white fill, the scene behind blurred and a bit more saturated, a bright top-left rim and a soft lower rim (Figma's
-   "Glass" effect: light + refraction + frost), and a faint float shadow. Chromium also bends what's behind with a
-   slow liquid wobble (#pl-liquid, an SVG displacement filter). Pressed / picked things are milkier glass; things
-   inside a panel stay clear so the glass doesn't stack into grey. */
-.pl-app.glass {
-  /* on a white page clear glass vanishes, so the day glass is a faintly cool frost with a firmer shadow */
-  --surface: rgba(236, 240, 246, 0.5);
-  --ed-bg: rgba(236, 240, 246, 0.5);
-  --picked: rgba(255, 255, 255, 0.92);
-  --ed-on: rgba(255, 255, 255, 0.92);
-  --ink-off: #9aa0aa;
-  --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  --glass-lift: 0 1px 2px rgba(20, 30, 50, 0.06), 0 10px 30px rgba(20, 30, 50, 0.1);
-}
-.pl-app.glass :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .ed-navpill, .ed-menu, .ed-menu-list,
-  .ed-head, .ed-tab, .ed-body, .ed-bar, .ed-drawer-body, .pl-brush, .pl-plants-body, .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help,
-  .pl-global, .pl-chip, .ed-save, .ed-drawer-tab, .pl-screen.garden .ed-info, .ed-tile-name) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  backdrop-filter: blur(18px) saturate(1.7);
-  box-shadow: var(--glass-rim), var(--glass-lift);
-}
-/* the bigger panels also get the liquid bend (Chromium; others keep the line above) */
-.pl-app.glass :is(.ed-body, .pl-brush, .pl-header, .pl-tools, .pl-track, .pl-plants-body, .ed-tile, .pl-float, .pl-side) {
-  backdrop-filter: url(#pl-liquid) blur(18px) saturate(1.7);
-}
-/* inside a glass panel: no second layer of glass */
-.pl-app.glass :is(.ed-body, .ed-tile, .pl-tools, .pl-brush, .pl-plants-body, .ed-menu-list, .pl-float, .pl-side) :is(button, .ed-bar):not(.on) {
-  background-color: transparent; background-image: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-.pl-app.glass :is(.ed-body, .ed-tile, .pl-tools, .pl-brush, .pl-plants-body, .pl-float, .pl-side) button.on { box-shadow: var(--glass-rim); }
-/* the tab's notch fillers would show as a second layer: hide them */
-.pl-app.glass :is(.ed-sec, .ed-panel.right .ed-body)::before { display: none; }
-/* hover: a lit glass bead instead of the flat white */
-.pl-app.glass .hover-pill { background: rgba(255, 255, 255, 0.6); box-shadow: inset 1px 1px 0 #fff, 0 4px 14px rgba(20, 30, 50, 0.1); }
-.pl-app.glass .ctl input[type="range"], .pl-app.glass .pl-brush-row input { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 1px 2px rgba(20, 30, 50, 0.12); }
-/* Glass at night (real dark sky in the garden): smoky glass with light text, so labels stay readable. */
-.pl-app.glass .pl-screen.garden.dark {
-  --surface: rgba(28, 34, 52, 0.38);
-  --ed-bg: rgba(28, 34, 52, 0.38);
-  --picked: rgba(255, 255, 255, 0.26);
-  --ed-on: rgba(255, 255, 255, 0.26);
-  --ink: #f4f6fb; --ink-soft: #f4f6fb; --ink-off: rgba(244, 246, 251, 0.62);
-  --glass-rim: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --glass-lift: 0 8px 28px rgba(0, 0, 0, 0.35);
-  color: var(--ink);
-}
-.pl-app.glass .pl-screen.garden.dark :is(.pl-float, .pl-side, .pl-header, .pl-tools, .pl-track, .pl-tip, .ed-tile, .pl-brush, .pl-plants-body,
-  .pl-plants-tab, .pl-pill, .pl-arrow, .pl-help, .pl-global, .pl-chip, .pl-screen.garden .ed-info) {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.06));
-  color: var(--ink);
-}
-.pl-app.glass .pl-screen.garden.dark .hover-pill { background: rgba(255, 255, 255, 0.18); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45); }
-.pl-app.glass .pl-screen.garden.dark :is(.ctl input[type="range"], .pl-brush-row input) { background: rgba(255, 255, 255, 0.22); }
-.pl-app.glass .pl-screen.garden.dark .ed-tick { background: rgba(255, 255, 255, 0.28); }
-.pl-app.glass .pl-screen.garden.dark .ed-tick.past { background: #fff; }
-.pl-app.glass .pl-screen.garden.dark .pl-brush svg { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
-.pl-app.glass .pl-screen.garden.dark .pl-brush svg :is(circle, path, line) { stroke: rgba(255, 255, 255, 0.7); }
-.pl-app.glass .pl-screen.garden.dark .pl-brush svg circle[fill]:not([fill="none"]) { fill: #fff; }
-.pl-app.glass .pl-screen.garden.dark .pl-brush-row output { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
 
 /* ── Gloss look (owner, 2026-12-09: "switch to the UI I asked for before", with the glossy pill picture again) ──
    The first player site's glossy white pill (commit 07165b2, rebuilt from the owner's reference picture), put on the
@@ -698,7 +636,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* picked buttons in groups use ink, not the faint grey */
 .pl-app.gloss :is(.ed-grid, .pl-tools, .choice) button.on { color: var(--ink); }
 
-/* Look switch (Flat / Glass / Gloss), on every screen but the editor (there it's in the ≡ menu): left of the "?". */
+/* Look switch (Haze / Flat / Gloss), on every screen but the editor (there it's in the ≡ menu): left of the "?". */
 .pl-look { position: fixed; z-index: 6; right: calc(var(--m) * 2 + var(--block)); bottom: var(--above-bar); height: var(--block);
   display: flex; gap: 0; padding: 4px; box-sizing: border-box; border-radius: var(--r); background: var(--surface); }
 .pl-look button { border: 0; padding: 0 12px; border-radius: var(--r); background: none; font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink-off); cursor: pointer; }
@@ -706,9 +644,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-menu-look { display: flex; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ed-on); }
 .ed-menu-look button { flex: 1; border: 0; padding: 6px 4px; border-radius: var(--r); background: none; font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink-off); cursor: pointer; }
 .ed-menu-look button.on { background: var(--ed-on); color: var(--ink-soft); }
-.pl-app.glass .pl-look { background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.18));
-  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: var(--glass-rim), var(--glass-lift); }
-.pl-app.glass .pl-screen.garden.dark ~ .pl-look { --surface: rgba(28, 34, 52, 0.38); --picked: rgba(255, 255, 255, 0.26); --ink-soft: #f4f6fb; --ink-off: rgba(244, 246, 251, 0.62); }
 .pl-app.gloss :is(.pl-look, .ed-menu-look) button.on { position: relative; isolation: isolate; border: 0; border-radius: 999px; background: var(--gloss-body); color: var(--ink); box-shadow: var(--gloss-shadow-sm); }
 .pl-app.gloss :is(.pl-look, .ed-menu-look) button.on::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: 10%; right: 10%; top: 13%; height: 34%;
   border-radius: 15% 15% 5% 5% / 93% 93% 30% 30%; background: linear-gradient(180deg, #fff 0%, #fff 60%, #f7f7f7 100%); }
@@ -788,7 +723,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
     radial-gradient(ellipse 16px 62% at 100% 50%, transparent 96%, #000 100%) right / 50% 100% no-repeat;
 }
 .ed-panel.right .ed-body::before { top: calc(-1 * var(--m)); display: block; }
-.pl-app.glass .ed-panel :is(.ed-head, .ed-sec, .ed-body)::after, .pl-app.glass .ed-panel.right .ed-body::before { display: none; }
 .pl-app.gloss .ed-panel { --neck: linear-gradient(180deg, #fcfcfc, #f2f2f2); filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.12)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.08)); }
 .pl-app.gloss .ed-panel :where(.ed-head, .ed-tab, .ed-body) { box-shadow: inset 0 -3px 6px rgba(255, 255, 255, 0.95), inset 0 1px 2px rgba(0, 0, 0, 0.04); }
 .pl-app.gloss .ed-panel.right .ed-body::before { display: block; }
@@ -879,7 +813,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.gloss .ed-ask { background: var(--gloss-body); box-shadow: var(--gloss-panel-shadow, var(--gloss-shadow-sm)); }
 .pl-app.gloss .ed-ask-row button { position: relative; isolation: isolate; border-radius: 999px; background: var(--gloss-body); box-shadow: var(--gloss-shadow-sm); }
 .pl-app.gloss .ed-ask-row .ed-ask-save { color: var(--ink); box-shadow: var(--gloss-shadow); }
-.pl-app.glass .ed-ask { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 @media (prefers-reduced-motion: reduce) { .ed-ask { animation: none; } }
 .pl-ask { display: grid; gap: var(--m); text-align: center; animation: ed-ask-in 0.35s cubic-bezier(0.55, 0, 0.45, 1) both; width: min(340px, 90%); }
 .pl-ask b { font-weight: 500; }
@@ -914,8 +847,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Save Your Preset stands out in every look (owner, 2026-12-09: "where did my Save button go"): it was light grey
    on white in Flat. Flat: ink pill with white text. Gloss: the glossy pill (rules above). */
-.pl-app:not(.gloss):not(.glass) .ed-save { background: var(--ink); color: #fff; border-radius: 999px; }
-.pl-app:not(.gloss):not(.glass) .ed-save:hover { background: #333; color: #fff; }
+.pl-app:not(.gloss) .ed-save { background: var(--ink); color: #fff; border-radius: 999px; }
+.pl-app:not(.gloss) .ed-save:hover { background: #333; color: #fff; }
 /* Owner labs, reachable from the player (Construct / Garden next to the look switch, and the editor's ☰ menu). */
 .pl-labs { display: flex; gap: 4px; align-items: center; font-size: 11px; }
 .pl-labs a { color: var(--ink-off, #999); text-decoration: none; padding: 4px 6px; border-radius: 999px; }
@@ -930,12 +863,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-tile-spin { position: fixed; z-index: 60; pointer-events: none; opacity: 0; }
 .ed-tile-spin.ready { opacity: 1; }
 .ed-drawer .ed-class-row button.live img.ready { visibility: hidden; } /* the live view replaces the picture: an instant, seamless swap (same framing, same angle) */
-/* the name bubble: a pill like the others (flat here; Glass / Gloss below), following the pointer a little below-right
+/* the name bubble: a pill like the others (flat here; Gloss below), following the pointer a little below-right
    of it, inside the zoomed .ed-ui */
 .ed-ui > .ed-tile-name { position: absolute; z-index: 61; pointer-events: none; white-space: nowrap; translate: 18px 22px;
   padding: 8px 16px; border-radius: var(--r); color: var(--ink); font-size: var(--fs); font-weight: 500; line-height: 1.14;
   animation: ed-bubble 0.28s cubic-bezier(0.25, 0.4, 0.4, 1) both; }
-:where(.ed-tile-name) { background: var(--surface); } /* zero specificity, so the Glass / Gloss looks above win */
+:where(.ed-tile-name) { background: var(--surface); } /* zero specificity, so the Gloss look above wins */
 @keyframes ed-bubble { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .ed-tile-name { animation: none; } }
 
@@ -1030,6 +963,69 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tools .pl-clear-all { margin-top: 0; }
 /* Your plants pulled up: the tool list makes room for it */
 .pl-screen.garden:has(.pl-plants.open) .pl-tools:not(.right) { --low: calc(var(--above-bar) + var(--block) * 2 + var(--m) * 4 + 80px); margin-block: auto 0; }
+/* Haze: garden tools (Console.tsx, 2026-12-13): a free-form console, left; the Your plants strip rises under it */
+.pl-console { --up: 0px; position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--up)); width: 370px; height: 400px; pointer-events: none;
+  transition: bottom var(--m-spring) var(--m-ease), opacity 0.6s ease-in-out; }
+.pl-console.up { --up: calc(106px + var(--m)); }
+@media (max-height: 880px) { .pl-console { zoom: 0.88; } }
+@media (max-height: 760px) { .pl-console { zoom: 0.74; } }
+.pl-console > * { position: absolute; }
+.pl-console :is(button) { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.pl-con-body, .pl-con-light, .pl-con-glass { position: absolute; inset: 0; width: 370px; height: 400px; }
+.pl-con-glass { pointer-events: auto; background: var(--con, var(--surface)); }
+.pl-con-glass.fin { background: var(--con-fin, var(--picked)); }
+.pl-con-light { pointer-events: none; overflow: visible; }
+.pl-con-group { position: static !important; pointer-events: none; }
+.pl-app .pl-con-name { position: absolute; padding: 7px 13px; border-radius: 999px; background: none; font-size: 19px !important; line-height: 1; letter-spacing: -0.04em; font-weight: 500; translate: -50% -50%; }
+.pl-con-group.build .pl-con-name { left: 108px; top: 120px; }
+.pl-con-group.plant .pl-con-name { left: 260px; top: 192px; }
+.pl-con-group.care .pl-con-name { left: 138px; top: 254px; }
+.pl-con-group.clean .pl-con-name { left: 282px; top: 52px; }
+.pl-app .pl-con-name.on { background: var(--bubble, var(--picked)); }
+/* a group's tools: round bubbles that come out of its side of the console and stand along its edge, outside it */
+.pl-app .pl-con-tools button { position: absolute !important; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px !important; line-height: 1; white-space: nowrap; animation: con-pop 0.3s ease-out both; }
+.pl-con-tools button:nth-child(2) { animation-delay: 0.05s !important; }
+.pl-con-tools button:nth-child(3) { animation-delay: 0.1s !important; }
+.pl-con-tools button:nth-child(4) { animation-delay: 0.15s !important; }
+.pl-con-tools button:nth-child(5) { animation-delay: 0.2s !important; }
+.pl-app .pl-con-tools button:disabled { color: var(--ink-off) !important; cursor: default; }
+.pl-con-group.build .pl-con-tools button:nth-child(1) { left: 1px; top: 43px; --dx: 24px; --dy: 14px; }
+.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 53px; top: -9px; --dx: 8px; --dy: 30px; }
+.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 121px; top: -37px; --dx: -12px; --dy: 38px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 373px; top: 105px; --dx: -43px; --dy: 17px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 387px; top: 167px; --dx: -47px; --dy: -1px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(3) { left: 369px; top: 228px; --dx: -41px; --dy: -20px; }
+.pl-con-group.care .pl-con-tools button:nth-child(1) { left: 109px; top: 335px; --dx: 10px; --dy: -34px; }
+.pl-con-group.care .pl-con-tools button:nth-child(2) { left: 170px; top: 321px; --dx: -9px; --dy: -30px; }
+.pl-con-group.care .pl-con-tools button:nth-child(3) { left: 230px; top: 302px; --dx: -27px; --dy: -24px; }
+.pl-con-group.care .pl-con-tools button:nth-child(4) { left: 286px; top: 273px; --dx: -44px; --dy: -16px; }
+.pl-con-group.care .pl-con-tools button:nth-child(5) { left: 332px; top: 232px; --dx: -57px; --dy: -3px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(1) { left: 309px; top: -39px; --dx: -14px; --dy: 21px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(2) { left: 359px; top: 3px; --dx: -29px; --dy: 8px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(3) { left: 379px; top: 62px; --dx: -35px; --dy: -9px; }
+@keyframes con-pop { from { opacity: 0; translate: var(--dx, 0) var(--dy, 0); } }
+.pl-con-orb { left: 16px; top: 320px; width: 70px; height: 70px; padding: 0; border-radius: 50%; overflow: hidden; background: #fff; transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
+.pl-console button:active:not(:disabled) { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }
+.pl-con-orb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pl-screen.growing .pl-console { opacity: 0.3; }
+.pl-screen.growing .pl-console * { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pl-console, .pl-console * { transition: none; animation: none !important; } }
+/* Guide bubbles (Guide.tsx): one short step at a time, with a tail toward what it is about */
+.pl-guide { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; visibility: hidden; pointer-events: none; transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.pl-guide-in { position: relative; pointer-events: auto; padding: 16px 18px 12px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(40, 44, 62, 0.2); animation: pl-guide-in 0.35s ease-out both; }
+.pl-guide-in::before { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 5px; background: inherit; rotate: 45deg; }
+.pl-guide.top .pl-guide-in::before { left: calc(var(--tx) - 9px); bottom: -6px; }
+.pl-guide.bottom .pl-guide-in::before { left: calc(var(--tx) - 9px); top: -6px; }
+.pl-guide.left .pl-guide-in::before { top: calc(var(--ty) - 9px); right: -6px; }
+.pl-guide.right .pl-guide-in::before { top: calc(var(--ty) - 9px); left: -6px; }
+.pl-guide p { position: relative; margin: 0 0 12px; line-height: 1.25; }
+.pl-guide-in > div { position: relative; display: flex; align-items: center; gap: 4px; }
+.pl-guide-in span { flex: 1; opacity: 0.55; font-variant-numeric: tabular-nums; }
+.pl-guide button { border: 0; border-radius: 999px; padding: 7px 14px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.pl-guide button.on { background: var(--ink); color: #fff; }
+@keyframes pl-guide-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-guide { transition: none; } .pl-guide-in { animation: none; } }
+
 /* "+ New flower": the species as pictures, no names */
 .pl-app .pl-species { display: flex; gap: 4px; width: min(1100px, 86%); padding: var(--edge); overflow-x: auto; scrollbar-width: none; }
 .pl-species button { flex: none; width: 92px; height: 92px; padding: 0; border: 0; border-radius: var(--r); background: none; cursor: pointer; overflow: hidden; transition: background-color var(--m-fade); }

@@ -167,7 +167,10 @@ float aAlong;
 float aAcross;
 vec3 stPosition;
 vec3 stNormal;
+#define ST_ROWS
+float stRow;
 void stSetup() {
+  stRow = position.x;
   int row = int(position.x + 0.5);
   ivec2 at = ivec2((row % ${PER_ROW}) * 3, row / ${PER_ROW});
   vec4 c = texelFetch(uStRings, at, 0);

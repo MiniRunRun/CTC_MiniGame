@@ -80,7 +80,7 @@ export function AxisTile() {
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current, c = view.controls;
-    if (!d || !c || !c.enableRotate) return; // the Top view is locked
+    if (!d || !c) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     drag.current = { x: e.clientX, y: e.clientY };
     c.setAzimuthalAngle(c.getAzimuthalAngle() - dx * 0.012);
@@ -119,9 +119,9 @@ export function AxisTile() {
   );
 }
 
-// ── View switch (owner, 2026-12-10, "care as the picture"): 3D (turn freely) or Top (locked, straight down) ──────
+// ── View switch (owner, 2026-12-10, "care as the picture"): Top, Front, Side ──────
 // Top is for planning water and planting in patterns (the professor: irrigation is planned from above; a fixed view
-// lets people make pictures). The camera eases there and back (slow in, slow out); 3D returns to where it was.
+// lets people make pictures). The camera eases there and back (slow in, slow out).
 const TOP_DISTANCE = 10.5; // the whole 8 m bed in view at fov 42
 const EASE_MS = 700;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -150,47 +150,57 @@ function moveCamera(to: { polar: number; azim: number; dist: number }, done?: ()
   step();
 }
 
-/** Fixed views (owner, 2026-12-10, professor's feedback "Fixed Views": for planting, irrigation and composition).
- *  Top plans the ground; Front, 45° and Low are set angles to make the same picture again (Let it grow → Save image).
- *  In a fixed view the camera doesn't turn (zoom still works); 3D turns freely and comes back to where it was. */
-type ViewId = "free" | "top" | "front" | "corner" | "low";
-const VIEWS: { id: ViewId; label: string; title: string; at?: { polar: number; azim: number; dist: number } }[] = [
-  { id: "free", label: "3D", title: "Turn the view freely" },
+/** Set views (owner, 2026-12-13: only Top, Front and Side): the camera goes there, and stays free. Turning the view (or
+ *  clicking the picked one again, which also goes back to where it was) lets go of it at any time. */
+type ViewId = "top" | "front" | "side";
+const VIEWS: { id: ViewId; label: string; title: string; at: { polar: number; azim: number; dist: number } }[] = [
   { id: "top", label: "Top", title: "Straight down: plan planting and water", at: { polar: 0, azim: 0, dist: TOP_DISTANCE } },
   { id: "front", label: "Front", title: "From the front, a little above", at: { polar: 1.2, azim: 0, dist: 10 } },
-  { id: "corner", label: "45°", title: "From a corner, at 45°", at: { polar: 0.95, azim: Math.PI / 4, dist: 10.5 } },
-  { id: "low", label: "Low", title: "Low among the plants", at: { polar: 1.45, azim: 0, dist: 6.5 } },
+  { id: "side", label: "Side", title: "From the side, a little above", at: { polar: 1.2, azim: Math.PI / 2, dist: 10 } },
 ];
 
 /** `auto` (owner, 2026-12-10): while true the view goes to Top on its own (the Sun / Water / Feed / Wind brushes paint
- *  the ground, best seen from above), and back to where it was when it ends, unless the player picked a view between. */
+ *  the ground, best seen from above), and back to where it was when it ends, unless the player turned it between. */
 export function ViewSwitch({ auto = false }: { auto?: boolean }) {
-  const [cur, setCur] = useState<ViewId>("free");
-  const autoFrom = useRef<ViewId | null>(null); // the view before `auto` took it to Top
-  useEffect(() => () => { cancelAnimationFrame(easing); if (view.controls) view.controls.enableRotate = true; saved = null; }, []);
-  const go = (next: ViewId, byAuto = false) => {
+  const [cur, setCur] = useState<ViewId | null>(null);
+  const byAuto = useRef(false);
+  const moving = useRef(false);
+  useEffect(() => () => { cancelAnimationFrame(easing); saved = null; }, []);
+  const move = (to: { polar: number; azim: number; dist: number }) => {
+    moving.current = true;
+    moveCamera(to, () => { moving.current = false; });
+  };
+  const go = (next: ViewId | null) => {
     const c = view.controls, cam = view.camera;
     if (!c || !cam || next === cur) return;
-    autoFrom.current = byAuto && next === "top" ? cur : null;
-    if (cur === "free") saved = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: cam.position.distanceTo(c.target) };
+    if (!cur) saved = { polar: c.getPolarAngle(), azim: c.getAzimuthalAngle(), dist: cam.position.distanceTo(c.target) };
+    byAuto.current = false;
     setCur(next);
-    const v = VIEWS.find((x) => x.id === next)!;
-    if (v.at) {
-      c.enableRotate = false;
-      moveCamera(v.at);
-    } else {
-      moveCamera(saved ?? { polar: 0.98, azim: 0, dist: 9.8 }, () => { c.enableRotate = true; });
-      saved = null;
-    }
+    if (next) move(VIEWS.find((x) => x.id === next)!.at);
+    else { move(saved ?? { polar: 0.98, azim: 0, dist: 9.8 }); saved = null; }
   };
+  // turned by hand: free again, from where it is
   useEffect(() => {
-    if (auto && cur !== "top") go("top", true);
-    else if (!auto && cur === "top" && autoFrom.current) go(autoFrom.current, true);
+    const c = view.controls;
+    if (!c || !cur) return;
+    const at = VIEWS.find((x) => x.id === cur)!.at;
+    const start = () => { if (moving.current) { cancelAnimationFrame(easing); moving.current = false; } };
+    const change = () => {
+      if (moving.current) return;
+      const da = Math.abs(Math.atan2(Math.sin(c.getAzimuthalAngle() - at.azim), Math.cos(c.getAzimuthalAngle() - at.azim)));
+      if (Math.abs(c.getPolarAngle() - at.polar) > 0.02 || da > 0.02) { saved = null; setCur(null); }
+    };
+    c.addEventListener("start", start); c.addEventListener("change", change);
+    return () => { c.removeEventListener("start", start); c.removeEventListener("change", change); };
+  }, [cur]);
+  useEffect(() => {
+    if (auto && cur !== "top") { go("top"); byAuto.current = true; }
+    else if (!auto && cur === "top" && byAuto.current) go(null);
   }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="pl-view" role="group" aria-label="View">
       {VIEWS.map((v) => (
-        <button key={v.id} type="button" className={cur === v.id ? "on" : ""} aria-pressed={cur === v.id} title={v.title} onClick={() => go(v.id)}>{v.label}</button>
+        <button key={v.id} type="button" className={cur === v.id ? "on" : ""} aria-pressed={cur === v.id} title={cur === v.id ? "Click again to turn freely" : v.title} onClick={() => go(cur === v.id ? null : v.id)}>{v.label}</button>
       ))}
     </div>
   );

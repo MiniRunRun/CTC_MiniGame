@@ -27,8 +27,7 @@ import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
 import { STARTERS, useLab, type Recipe } from "../lab/labStore";
 import { usePlay, type Flower } from "./playStore";
-import { useLook } from "./look";
-import { Tip } from "./Tip";
+import { Guide } from "./Guide";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
@@ -223,12 +222,11 @@ export function ConstructRow() {
           })}
           <LookAt y={0.45} />
         </Canvas>
-        <Names flowers={flowers} current={current} />
         <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>
         <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => setCurrent(wrap(current + 1))}>▶</button>
         <div className="pl-row-actions">
-          {mid && <button type="button" className="pl-pill" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
-          <button type="button" className="pl-pill" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
+          {mid && <button type="button" className="pl-pill pl-edit" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
+          <button type="button" className="pl-pill pl-new" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
           {mid && <button type="button" className="pl-pill quiet" onClick={() => { setPicking(false); setAsking(null); usePlay.getState().duplicateFlower(mid.id); }}>Duplicate</button>}
           {mid && <button type="button" className={asking === mid.id ? "pl-pill quiet on" : "pl-pill quiet"} onClick={() => { setPicking(false); setAsking(asking === mid.id ? null : mid.id); }}>Delete</button>}
           <span className="pl-count">{flowers.length ? `${current + 1} / ${flowers.length}` : ""}</span>
@@ -246,30 +244,14 @@ export function ConstructRow() {
         {picking && (
           <SpeciesPicker onPick={(i) => { setPicking(false); newFlower(i); }} />
         )}
-        <Tip id="construct" text="These are your flowers. Edit the middle one or make a new flower. When ready, go to the Garden (top right)." />
+        <Guide id="guide-construct" steps={[
+          { at: ".pl-app .pl-stage canvas", side: "right", text: "These are your flowers. Drag the middle one to turn it." },
+          { at: ".pl-arrow.right", side: "left", text: "Look through all of them here." },
+          { at: ".pl-row-actions .pl-new", side: "top", text: "Start a new plant: pick a picture of a species." },
+          { at: ".pl-row-actions .pl-edit", side: "top", text: "Open the middle flower to shape and color it." },
+          { at: ".pl-top .go", side: "left", text: "Happy with them? Plant them in the garden and let them grow." },
+        ]} />
       </div>
-    </div>
-  );
-}
-
-/** Haze look: the names of the flowers in the row, each with its family, as big upright lines; the middle one is in
- *  focus (haze.css .pl-names). */
-const families = new WeakMap<PlantSpec, string>();
-const familyOf = (spec: PlantSpec) => {
-  if (!families.has(spec)) families.set(spec, classify(shapesOf(spec))[0].cls.en.replace(/ family$/i, ""));
-  return families.get(spec)!;
-};
-function Names({ flowers, current }: { flowers: Flower[]; current: number }) {
-  const n = flowers.length;
-  if (useLook() !== "haze") return null;
-  return (
-    <div className="pl-names" aria-hidden>
-      {flowers.map((f, i) => {
-        const rel = n >= 3 ? relOf(i - current, n) : i - current;
-        if (Math.abs(rel) > 1) return null;
-        const family = familyOf(f.spec);
-        return <span key={f.id} className={rel === 0 ? "on" : ""} style={{ "--rel": rel } as React.CSSProperties}>{f.name.includes(family) ? f.name : `${f.name}, ${family}`}</span>;
-      })}
     </div>
   );
 }
@@ -986,8 +968,14 @@ export function FlowerEditor() {
       </aside>
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
-      <Tip id="edit" text="Hover the flower: a part glows. Click to pick it. Shape it on the left, style it on the right. Name it, then save." />
       </div>
+      <Guide id="guide-edit" steps={[
+        { at: ".ed-panel.left .ed-sec", side: "right", text: "Pick a part here, or click it on the flower." },
+        { at: ".ed-panel.left .ed-sec.grow", side: "right", text: "Draw its shape: drag the sliders and watch it change." },
+        { at: ".ed-panel.right .ed-recipes", side: "left", text: "Give it a look, then choose any color you like below." },
+        { at: ".ed-panel.left .ed-rand-row", side: "right", text: "Out of ideas? Let these surprise you." },
+        { at: ".ed-save", side: "top", text: "Name it at the top, then save it here." },
+      ]} />
     </div>
   );
 }

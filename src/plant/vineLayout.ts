@@ -25,11 +25,17 @@ export interface VineOrgan {
   n: [number, number, number]; // surface normal (outward)
   d: [number, number, number]; // leaves: the direction the blade points
   born: number;
+  /** Flowers: how long it takes to open (missing = 0.08, like the births). */
+  open?: number;
 }
 export interface VineSkeleton {
   paths: VinePath[];
   leaves: VineOrgan[];
   flowers: VineOrgan[];
+  /** Leaving, 0 – 1 (play/Title2.tsx; owner, 2026-12-13: "don't scale down: wither, then dissolve"): everything keeps its
+   *  size, dries, then crumbles away where it stands, from the root toward the flower. Changed in place while it plays.
+   *  Missing = it stays, like every vine in the garden. */
+  gone?: number;
 }
 
 /** A curve shown only up to `end` (0 – 1) of its length. */
@@ -38,7 +44,7 @@ class Trimmed extends THREE.Curve<THREE.Vector3> {
     super();
   }
   getPoint(t: number, out = new THREE.Vector3()) {
-    return this.base.getPointAt(Math.min(1, t * this.end), out);
+    return this.base.getPointAt(t * this.end, out);
   }
 }
 
@@ -58,6 +64,9 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
   const leafK = look?.leaf ?? 1, flowerK = look?.flower ?? 1, openK = look?.open ?? 1, face = look?.face ?? 0;
   const sa = ((look?.sunDir ?? 0) * Math.PI) / 180;
   const sunAxis = new THREE.Vector3(Math.cos(sa), 1, Math.sin(sa)).normalize(); // the sun ~45° up
+  const gone = vine.gone ?? 0;
+  const dry = (born: number) => smooth((gone - born * 0.2) / 0.42);
+  const away = (born: number) => smooth((gone - 0.36 - born * 0.32) / 0.32);
   const tubes: StemTube[] = vine.paths.map((path) => {
     let c = curves.get(path);
     if (!c) {
@@ -68,9 +77,12 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
     }
     // grown fraction: how many of its points are born, eased between them
     const b = path.born, n = b.length;
-    let k = 0;
-    while (k < n && b[k] <= u) k++;
-    const e = k >= n ? 1 : k === 0 ? 0 : (k - 1 + (u - b[k - 1]) / Math.max(1e-4, b[k] - b[k - 1])) / (n - 1);
+    const reached = (u: number) => {
+      let k = 0;
+      while (k < n && b[k] <= u) k++;
+      return k >= n ? 1 : k === 0 ? 0 : (k - 1 + (u - b[k - 1]) / Math.max(1e-4, b[k] - b[k - 1])) / (n - 1);
+    };
+    const e = reached(u);
     const grown = Math.max(0.001, e);
     const r = th * (path.depth === 0 ? 0.6 : path.depth === 1 ? 0.38 : 0.26) * Math.min(1, e * 6 + 0.02);
     const segs = path.segs ?? (path.depth === 0 ? 48 : path.depth === 1 ? 20 : 12);
@@ -89,14 +101,24 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
     const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
     const shown = hash01(seed, 5) < 0.4 + 0.6 * fullK ? 1 : 0;
     const size = Math.max(1e-4, shown * easeOut(t) * (0.35 + 0.2 * hash01(seed, 2)) * leafK);
-    leaves.push({ position: new THREE.Vector3().fromArray(o.p), quaternion: q, scale: size, openness: 0, wither: 0, unfold: smooth((t - 0.15) / 0.7), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
+    leaves.push({ position: new THREE.Vector3().fromArray(o.p), quaternion: q, scale: size, openness: 0, wither: dry(o.born), gone: away(o.born), unfold: smooth((t - 0.15) / 0.7), tint: (hash01(seed, 3) - 0.5) * 0.12, seed });
   });
   const flowers: Placement[] = [];
   vine.flowers.forEach((o, i) => {
-    const t = Math.max(0, (u - o.born) / 0.08);
+    const t = Math.max(0, (u - o.born) / (o.open ?? 0.08));
     const seed = 11 + i * 977;
     // facing out from the surface and up, turned toward the sun as much as it is sunny
     const dir = new THREE.Vector3().fromArray(o.n).addScaledVector(UP, 0.6).normalize().lerp(sunAxis, face).normalize();
+    if (o.open) { // a flower that takes its time (Title2.tsx): it never grows or shrinks as a whole
+      // a small bud at the tip, its petals lengthen and lie open; at the end it dries and crumbles away
+      flowers.push({
+        position: new THREE.Vector3().fromArray(o.p), quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
+        scale: Math.max(1e-4, 0.75 * flowerK * smooth(t * 5)),
+        petals: 0.1 + 0.9 * smooth((t - 0.08) / 0.72), openness: smooth((t - 0.22) / 0.78) * openK,
+        wither: dry(1), gone: away(1), blow: 0, tint: 0, seed,
+      });
+      return;
+    }
     flowers.push({
       position: new THREE.Vector3().fromArray(o.p),
       quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
@@ -105,5 +127,7 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
       petals: 1, blow: 0, wither: 0, tint: (hash01(seed, 3) - 0.5) * 0.12, seed,
     });
   });
-  return makeLayout(tubes, { flowers, buds: [], leaves, fruits: [], cotyledons: [], seeds: [] }, null, 0, 0, true);
+  const layout = makeLayout(tubes, { flowers, buds: [], leaves, fruits: [], cotyledons: [], seeds: [] }, null, gone > 0 ? dry(0.3) : 0, Math.min(1, Math.max(0, (gone - 0.34) / 0.6)), true);
+  if (vine.gone !== undefined) layout.dissolveAlong = true;
+  return layout;
 }

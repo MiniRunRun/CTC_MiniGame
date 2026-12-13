@@ -235,13 +235,14 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     // its petals each by chance at that level (all at 1, none at 0), so a half-cared-for flower is half styled.
     const level = styledOf ? styledOf(f.seed ?? 0, f.born ?? 0) : 1;
     const petalOn = (i: number) => level >= 1 || (level > 0 && hash01(f.seed ?? 0, 130 + i) < level);
+    const own = 0.999 * Math.min(1, f.gone ?? 0); // dissolving where it stands
     flag = level > 0;
     // the center grows with the flower, and each flower's own seed says how much of it ever comes out (centerGrow.ts)
     // packed: the openness, plus 2 × the care step (vigor / 0.2) when the garden set one
     const careStep = f.vigor !== undefined ? Math.max(1, Math.min(9, Math.round(f.vigor / 0.2))) : 0;
-    add("heads", m, f.position, w, 1, c, Math.min(1, f.openness) * 0.999 + 2 * careStep, copySeed(f.seed ?? fi * 7919 + 13, 90));
-    add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c);
-    for (const j of joints) add("joints", m.clone().multiply(j), f.position, w, 1, c);
+    add("heads", m, f.position, w, 1, c, Math.min(1, f.openness) * 0.999 + 2 * careStep, copySeed(f.seed ?? fi * 7919 + 13, 90) + own);
+    add("receptacles", m.clone().multiply(receptacle), f.position, w, 1, c, 1, own);
+    for (const j of joints) add("joints", m.clone().multiply(j), f.position, w, 1, c, 1, own);
     if (layout.growing) {
       // Every petal on its own (Codrops "Still", Tian: per part, not per vertex): it opens a little earlier or later,
       // and wilts on its own day — spreading outward and shrinking as it drops — so a flower never moves in unison.
@@ -280,6 +281,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
           pm = flyPetal(pm, ti, flyFar, f.position, windDir, windAmt, h3, h);
           g = 0.999 * THREE.MathUtils.smoothstep(ti, 0.35, 0.97);
         }
+        if (own > g) g = 0.999 * THREE.MathUtils.clamp(own * 1.5 - h3 * 0.5, 0, 1); // a vine's flower: petal by petal, in place
         g += copySeed(seed, 10 + i); // its own shape (scene/bladeForm.ts) and crumbs (dissolve.ts)
         flag = petalOn(i);
         add("petals", pm, f.position, Math.max(w, di * 0.8), 1, c + (h2 - 0.5) * 0.05, ti > 0 ? 1 + 0.06 * Math.sin(ti * 20 + h * 6) : oi, g);
@@ -288,7 +290,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
       r.petals.forEach((p, i) => { flag = petalOn(i); add("petals", m.clone().multiply(p), f.position, w, 1, 0, 1, copySeed(f.seed ?? fi * 7919 + 13, 10 + i)); });
     }
     flag = level > 0;
-    r.sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i)));
+    r.sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i) + own));
   }
 
   // Buds carry their own sepals, laid on their outline (plant/bud.ts). Each bud its own size, lean, turn and nod,
@@ -306,7 +308,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     add("buds", m, b.position, b.wither, 1, b.tint);
   });
 
-  for (const [li, l] of layout.leaves.entries()) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint, 1, copySeed(l.seed ?? li * 104729 + 7, 3)); }
+  for (const [li, l] of layout.leaves.entries()) { flag = whole(l.seed, l.born); add("leaves", placementMatrix(l), l.position, l.wither, l.unfold, l.tint, 1, copySeed(l.seed ?? li * 104729 + 7, 3) + 0.999 * Math.min(1, l.gone ?? 0)); }
   for (const f of layout.fruits) { flag = whole(f.seed, f.born); add("fruits", placementMatrix(f), f.position, f.wither, 1, f.tint); }
   flag = false; // the seed leaves and the seed come before any care
   for (const c of layout.cotyledons) add("cotyledons", placementMatrix(c), c.position, c.wither, c.unfold);

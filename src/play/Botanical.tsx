@@ -24,14 +24,16 @@ import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from 
 import { lookOf, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
 import { usePlay } from "./playStore";
 import { hazeTexture } from "./haze";
-import { useLook } from "./look";
+import { readLook, useLook } from "./look";
 import { Tip } from "./Tip";
-import { usePlantThumbs } from "./Thumbs";
+import { plantKey, usePlantThumbs } from "./Thumbs";
+import { Console, type ConsolePlace } from "./Console";
 import { GrowBar, useGrowing } from "./GrowRun";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
 
+/** Date, place and time, in the older looks. */
 function Clock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -48,7 +50,6 @@ function Clock() {
   );
 }
 
-
 /** The garden's tools in four groups by what the player wants (owner, 2026-12-13, docs/UI_ARCHITECTURE.md §8.2): what to
  *  plant, what the place is like, keeping it well, tidying up. One group is open at a time. */
 type Tool = "seeds" | "grass" | "vines" | "path" | "ground" | "objects" | "sun" | "water" | "nutr" | "wind" | "thin" | "select" | "topiary" | "clean";
@@ -59,6 +60,20 @@ const GROUPS: [Group, [Tool, string][]][] = [
   ["Care", [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"]]],
   ["Arrange", [["select", "Select"], ["topiary", "Topiary"], ["clean", "Clean"]]],
 ];
+const toolsOf = (g: Group) => GROUPS.find(([n]) => n === g)![1];
+/** The same groups at their places on Haze's console (owner, 2026-12-13): Build left, Plant in the oval, Care below,
+ *  tidying up (Clean first) on the fin. */
+const CONSOLE: { place: ConsolePlace; title: string; first?: Tool; tools: [Tool, string][] }[] = [
+  { place: "build", title: "Build", tools: toolsOf("Build") },
+  { place: "plant", title: "Plant", tools: toolsOf("Plant") },
+  { place: "care", title: "Care", tools: toolsOf("Care") },
+  { place: "clean", title: "Clean", first: "clean", tools: [...toolsOf("Arrange")].reverse().filter(([t]) => t !== "clean") },
+];
+/** How each tool is used, when the pointer rests on it. */
+const HINT: Record<Tool, string> = {
+  seeds: "Drag to sow", grass: "Drag to paint", vines: "Drag on an object", path: "Drag to draw", ground: "Drag to shape", objects: "Click to place",
+  sun: "Drag over plants", water: "Drag over plants", nutr: "Drag over plants", wind: "Drag its way", thin: "Drag over seedlings", select: "Drag over plants", topiary: "Click to place", clean: "Drag over remains",
+};
 /** Tools whose panel is tall: the dock may grow higher. */
 const TALL: Tool[] = ["seeds", "grass", "vines", "ground", "objects", "topiary", "sun", "water", "nutr", "wind"];
 
@@ -446,13 +461,12 @@ const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vine
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
  *  tool, so the next drag sows it. ✎ edits a flower, the last tile makes a new one. */
-function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () => void; onPick: () => void }) {
+function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle?: () => void; onPick: () => void }) {
   const flowers = usePlay((s) => s.flowers);
   const seedId = useGarden((s) => s.seedId);
   const mixList = useGarden((s) => s.mix);
   const mixIds = useMemo(() => mixList.map((m) => m.id), [mixList]);
-  // the key changes when a flower is edited, so its picture is made again
-  const items = useMemo(() => flowers.map((f) => ({ key: `${f.id}:${JSON.stringify(f.spec).length}`, name: f.name, spec: f.spec, f })), [flowers]);
+  const items = useMemo(() => flowers.map((f) => ({ key: plantKey(f), name: f.name, spec: f.spec, f })), [flowers]);
   const { thumb, baker } = usePlantThumbs(items);
   // something in hand on arrival: the first flower
   useEffect(() => {
@@ -482,7 +496,7 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle: () =>
           <button type="button" className="pl-plant-new" tabIndex={open ? 0 : -1} title="New flower" onClick={() => usePlay.getState().go("construct")}>+</button>
         </div>
       </div>
-      <button type="button" className="pl-plants-tab" aria-expanded={open} onClick={onToggle}>Your plants</button>
+      {onToggle && <button type="button" className="pl-plants-tab" aria-expanded={open} onClick={onToggle}>Your plants</button>}
       {baker}
     </div>
   );
@@ -792,11 +806,12 @@ type Side = "species" | "scene" | "light";
 export function Botanical() {
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
-  const [tool, setTool] = useState<Tool | null>("seeds");
+  const [tool, setTool] = useState<Tool | null>(() => (readLook() === "haze" ? null : "seeds"));
   const [group, setGroup] = useState<Group>("Plant");
   // a vine needs something to climb
   const canVine = useGarden((s) => s.props.length > 0 || s.vines.length > 0);
   useEffect(() => { if (tool === "vines" && !canVine) setTool("seeds"); }, [tool, canVine]);
+  const [place, setPlace] = useState<ConsolePlace | null>(null); // the group open on Haze's console
   const pickGroup = (name: Group) => { setGroup(name); setTool(GROUPS.find(([n]) => n === name)![1][0][0]); };
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [side, setSide] = useState<Side | null>(null);
@@ -828,34 +843,43 @@ export function Botanical() {
   const sky = useMemo(() => (haze ? hazeTexture("garden") : undefined), [haze]);
   useEffect(() => () => sky?.dispose(), [sky]);
   return (
-    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", side || (tool && TALL.includes(tool)) ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", dark ? "dark" : "", growing ? "growing" : "", (side && !haze) || (tool && TALL.includes(tool)) ? "docked" : ""].filter(Boolean).join(" ")}>
       <div className="pl-stage">
         <GardenView sky={sky}>
           <ViewBridge />
         </GardenView>
-        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} /><ShapesToggle /></div>
-        <Clock />
-        <nav className="pl-tools">
-          {GROUPS.map(([name, tools]) => (
-            <Fragment key={name}>
-              <button type="button" className="pl-toolset" aria-expanded={group === name} onClick={() => pickGroup(name)}>{name}</button>
-              {group === name && tools.map(([t, label]) => (
-                <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} disabled={t === "vines" && !canVine}
-                  title={t === "vines" && !canVine ? "Place an object first: vines climb it" : undefined} onClick={() => setTool(tool === t ? null : t)}>{label}</button>
-              ))}
-              {group === name && name === "Arrange" && <ClearAllButton />}
-            </Fragment>
-          ))}
-        </nav>
-        <nav className="pl-tools right">
+        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} />{!haze && <ShapesToggle />}</div>
+        {haze ? (
+          <Console open={place} onOpen={(g) => { setPlace(g?.place ?? null); setTool((g?.first as Tool | undefined) ?? null); }} tool={tool} onTool={(id) => setTool(tool === id ? null : id as Tool)} plantsOpen={plantsOpen} onPlants={() => setPlantsOpen(!plantsOpen)}
+            groups={CONSOLE.map(({ place, title, first, tools }) => ({
+              place, title, first, extra: place === "clean" ? <ClearAllButton /> : undefined,
+              tools: tools.map(([id, label]) => ({ id, label, hint: HINT[id], disabled: id === "vines" && !canVine ? "Needs an object to climb" : undefined })),
+            }))} />
+        ) : (<>
+          <Clock />
+          <nav className="pl-tools">
+            {GROUPS.map(([name, tools]) => (
+              <Fragment key={name}>
+                <button type="button" className="pl-toolset" aria-expanded={group === name} onClick={() => pickGroup(name)}>{name}</button>
+                {group === name && tools.map(([t, label]) => (
+                  <button key={t} type="button" className={tool === t ? "on" : ""} aria-pressed={tool === t} disabled={t === "vines" && !canVine}
+                    title={t === "vines" && !canVine ? "Place an object first: vines climb it" : undefined} onClick={() => setTool(tool === t ? null : t)}>{label}</button>
+                ))}
+                {group === name && name === "Arrange" && <ClearAllButton />}
+              </Fragment>
+            ))}
+          </nav>
+        </>)}
+        {/* not in Haze (owner, 2026-12-13) */}
+        {!haze && <nav className="pl-tools right">
           {sides.map((s) => (
             <button key={s.id} type="button" className={side === s.id ? "on" : ""} onClick={() => setSide(side === s.id ? null : s.id)}>{s.label}</button>
           ))}
-        </nav>
+        </nav>}
         {/* Every panel the garden opens sits bottom right, where the brush panel is (owner, 2026-12-09): the side
             panel (Species / Scene / Light / Time) stacked over the tool's panel (brush or Select). */}
         <div className="pl-dock">
-          {side && (
+          {side && !haze && (
             <div className="pl-float pl-side-panel">
               {side === "species" && <SpeciesPanel />}
               {side === "light" && <LightPanel />}
@@ -875,8 +899,8 @@ export function Botanical() {
           {tool === "ground" && <GroundPanel />}
           {tool === "objects" && <ObjectsPanel />}
         </div>
-        <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={() => { setGroup("Plant"); if (tool !== "vines") setTool("seeds"); }} />
-        <GrowBar onStart={() => { setTool(null); setSide(null); setPlantsOpen(false); }} />
+        <YourPlants open={plantsOpen} onToggle={haze ? undefined : () => setPlantsOpen(!plantsOpen)} onPick={() => { setGroup("Plant"); setPlace("plant"); if (tool !== "vines") setTool("seeds"); }} />
+        <GrowBar onStart={() => { setTool(null); setPlace(null); setSide(null); setPlantsOpen(false); }} />
         <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
         <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />
       </div>

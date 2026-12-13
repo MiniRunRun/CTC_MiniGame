@@ -8,28 +8,19 @@ import { Slider, Choice } from "../ui/controls";
 import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
 import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
-import { LIQUID_SVG, saveLook, useLook, type Look } from "../play/look";
+import { lookClass, saveLook, useLook, type Look } from "../play/look";
 import "../play/play.css";
 import "./motion.css";
 
 type Key = keyof typeof SAVED;
 interface Def { k: Key; label: string; min: number; max: number; step: number; unit?: string }
 const GROUPS: { title: string; note: string; defs: Def[] }[] = [
-  { title: "弹性 Spring", note: "悬停时放大的速度和回弹", defs: [
-    { k: "spring", label: "Spring time 弹性时长", min: 0.1, max: 1.5, step: 0.01, unit: "s" },
-    { k: "bounce", label: "Bounce 回弹", min: 1, max: 2.5, step: 0.01 },
+  { title: "速度 Speed", note: "展开和渐变的快慢（不再有回弹和放大）", defs: [
+    { k: "spring", label: "Move time 动作时长", min: 0.1, max: 1.5, step: 0.01, unit: "s" },
     { k: "fade", label: "Fade 光影渐变", min: 0.05, max: 1, step: 0.01, unit: "s" },
   ] },
-  { title: "悬停 Hover", note: "鼠标移上去时鼓起多少、浮起多高", defs: [
-    { k: "pillScale", label: "Pill 胶囊放大", min: 1, max: 1.2, step: 0.005 },
-    { k: "smallScale", label: "Chip 小标签放大", min: 1, max: 1.2, step: 0.005 },
-    { k: "tileScale", label: "Tile 方块/圆盘放大", min: 1, max: 1.2, step: 0.005 },
+  { title: "悬停 Hover", note: "鼠标移上去时浮起多高", defs: [
     { k: "lift", label: "Lift 浮起（投影）", min: 0, max: 30, step: 1, unit: "px" },
-  ] },
-  { title: "按下 Press", note: "按住时像果冻一样压扁", defs: [
-    { k: "pressX", label: "Squish width 变宽", min: 0.9, max: 1.2, step: 0.005 },
-    { k: "pressY", label: "Squish height 变矮", min: 0.8, max: 1.05, step: 0.005 },
-    { k: "press", label: "Press time 按下速度", min: 0.03, max: 0.5, step: 0.01, unit: "s" },
   ] },
   { title: "光 Light", note: "跟着鼠标走的光斑", defs: [
     { k: "spot", label: "Spot size 光斑大小", min: 10, max: 160, step: 1, unit: "px" },
@@ -40,24 +31,12 @@ const GROUPS: { title: string; note: string; defs: Def[] }[] = [
 
 const fmt = (d: Def) => (v: number) => (d.unit ? `${v} ${d.unit}` : `${v}`);
 
-/** The ease curve: cubic-bezier(0.34, bounce, 0.64, 1). The dashed line is "full size"; above it is the overshoot. */
-function Curve({ bounce }: { bounce: number }) {
-  const y = (v: number) => 85 - v * 60;
-  return (
-    <svg className="mo-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Spring curve 弹性曲线">
-      <line x1="0" x2="100" y1={y(1)} y2={y(1)} />
-      <path d={`M0,${y(0)} C34,${y(bounce)} 64,${y(1)} 100,${y(1)}`} />
-    </svg>
-  );
-}
-
 function Samples({ look }: { look: Look }) {
   const [chip, setChip] = useState(1);
   const [tool, setTool] = useState(0);
   const [val, setVal] = useState(0.4);
   return (
-    <div className={look === "flat" ? "pl-app mo-stage" : `pl-app mo-stage ${look}`}>
-      {look !== "flat" && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
+    <div className={`pl-app mo-stage${lookClass(look)}`}>
       <section>
         <h3>胶囊 Pills</h3>
         <div className="mo-row">
@@ -149,7 +128,7 @@ export default function MotionPage() {
         <div className="panel-head"><h1>Motion <span className="zh">动效</span></h1></div>
         <p className="mo-note">拖滑块，右边的真实按钮马上变。鼠标移上去、按住试手感。</p>
         <Choice label="Look 外观（玩家页，存在这个浏览器）" value={look} onChange={(v: Look) => saveLook(v)}
-          options={[{ value: "flat", label: "Flat 平面" }, { value: "glass", label: "Glass 玻璃" }, { value: "gloss", label: "Gloss 光面" }]} />
+          options={[{ value: "flat", label: "Flat 平面" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
         <div className="mo-group">
@@ -164,7 +143,6 @@ export default function MotionPage() {
           <div key={g.title} className="mo-group">
             <h2>{g.title}</h2>
             <p className="mo-note">{g.note}</p>
-            {g.title.startsWith("弹性") && <Curve bounce={m.bounce} />}
             {g.defs.map((d) => (
               <Slider key={d.k} label={d.label + (sl[d.k] !== slSaved[d.k] ? " •" : "")} value={sl[d.k]} min={d.min} max={d.max} step={d.step}
                 format={fmt(d)} onChange={(v) => set(d.k, v)} />

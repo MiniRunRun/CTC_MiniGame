@@ -17,7 +17,9 @@ import { patchShader } from "./shaderPatch";
 
 export interface DissolveUniforms {
   uDsAll: { value: number }; // whole plant 0 → 1
-  uDsTop: { value: number }; // plant height (m): the wave runs from here down to the ground
+  /** Plant height (m): the wave runs from here down to the ground. Negative (a vine that leaves, vineLayout.ts): −(stem
+   *  ring rows) — the stem goes from its root to its tip, and every copy only by its own aGone. */
+  uDsTop: { value: number };
 }
 
 const VERT_HEAD = /* glsl */ `
@@ -54,6 +56,15 @@ const VERT_MAIN = /* glsl */ `
   #endif
   // Whole plant: a wave from the top down (top starts first, the ground last; all gone at uDsAll = 1).
   float dsHn = clamp(dsH / max(uDsTop, 0.01), 0.0, 1.0);
+  if (uDsTop < 0.0) {
+    #if defined(USE_INSTANCING)
+      dsHn = -99.0;
+    #elif defined(ST_ROWS)
+      dsHn = 1.0 - clamp(stRow / -uDsTop, 0.0, 1.0);
+    #else
+      dsHn = 1.0;
+    #endif
+  }
   float dsAll = clamp(uDsAll * 1.8 - (1.0 - dsHn) * 0.8, 0.0, 1.0);
   vDsGone = max(dsOwn, dsAll);
   #ifdef DS_BLADE

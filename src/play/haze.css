@@ -1,25 +1,27 @@
-/* ── Haze (owner, 2026-12-13, after three exhibition posters) ──
-   Silver haze behind everything (haze.tsx), and type laid straight on it: one tight, medium grotesk, one size.
-   Focus instead of boxes (the owner's second reference, a wall of blurred text with one line sharp): what is not picked
-   is out of focus, what is picked or under the pointer comes into focus, dark, with a little ink bleeding round it. The
-   blur is a text shadow of see-through letters (--blur), so it costs nothing and eases in and out.
-   No cards, corners, borders or shadows. Where text needs quiet behind it, it stands on a patch of light (--light).
-   Only the one main action of a screen is a solid black block. Scoped under .pl-app.haze: the older looks are untouched. */
-.pl-app.haze {
+/* ── Haze (owner, 2026-12-13) ──
+   The Gloss look with another face: the app carries both classes ("gloss haze", PlayApp.tsx), so the layout, the bubbles
+   and everything the mouse does (the leaning, the sliding pill) are Gloss's own
+   (play.css). Only the appearance is set here:
+   - silver haze behind everything (haze.tsx), one tight grotesk, plum ink, film grain;
+   - panels and bubbles are flat and solid, one color each, with a sharp edge: no glow, no shadow, no gradient (owner,
+     2026-12-13); the colors are the haze's own ice blues;
+   - what isn't picked is paler, what is picked or under the pointer is full ink. All type is sharp.
+   Only the garden's tools (Console.tsx) and the view switch have a layout of their own. */
+.pl-app.gloss.haze {
   --ink: #24141a; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(36, 20, 26, 0.56);
-  --surface: rgba(255, 255, 255, 0.5); --ed-bg: transparent; --picked: rgba(255, 255, 255, 0.85); --ed-on: rgba(36, 20, 26, 0.1);
-  --hover: rgba(255, 255, 255, 0.7); --line: rgba(36, 20, 26, 0.16); --r: 0px; --sh: 0px; --fs: 14px;
-  --blur: 0 0 2.2px rgba(36, 20, 26, 0.8); --bleed: 0 0 5px rgba(36, 20, 26, 0.34);
-  --light: 0 0 28px 26px rgba(255, 255, 255, 0.5);
-  background: #e9edf5; letter-spacing: -0.03em; line-height: 1.12; text-shadow: var(--bleed);
+  --silver: #e4e9f3; --bubble: #c3cde2; --bubble-2: #afbbd5; --haze: var(--silver);
+  --surface: var(--silver); --ed-bg: var(--silver); --picked: var(--bubble); --ed-on: rgba(36, 20, 26, 0.1); --line: rgba(36, 20, 26, 0.14);
+  --gloss-body: var(--bubble); --gloss-shadow: none; --gloss-shadow-sm: none; --gloss-panel-shadow: none;
+  background: #e9edf5; letter-spacing: -0.03em;
 }
-.pl-app.haze :is(button, input, output, h2, h3, h4, h5) { letter-spacing: inherit; text-shadow: inherit; }
+.pl-app.haze :is(button, input, output, h2, h3, h4, h5) { letter-spacing: inherit; }
 /* film grain over everything, the type included */
-.pl-app.haze::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.11;
+.pl-app.haze::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0.07;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E"); }
-/* every literal round corner of the older looks */
-.pl-app.haze :is(button, input:not([type="color"]), output, .pl-float, .pl-grow, .pl-shape, .pl-env-reset, .ss-mixed, .pl-brush svg, .hover-pill, img) { border-radius: 0 !important; }
 .pl-app.haze :focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+/* the haze runs to the top edge, behind the top bar */
+.pl-app.haze .pl-top { position: absolute; left: 0; right: 0; top: 0; }
+.pl-app.haze .pl-screen:has(> .pl-top) { grid-template-rows: 1fr; }
 
 /* ── Title ── (the same in every look) */
 .pl-title-screen { overflow: hidden; display: block; background: #f4f6fb; font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -33,112 +35,78 @@
 .pl-t.br { right: 16px; bottom: 14px; }
 .pl-t.start { left: 50%; bottom: 14px; translate: -50% 0; }
 
-/* ── Buttons and bars on every screen ── */
-.pl-app.haze .hover-pill { background: rgba(255, 255, 255, 0.75); box-shadow: 0 0 12px 4px rgba(255, 255, 255, 0.6); }
-.pl-app.haze :is(.pl-pill, .pl-arrow, .pl-help) { background: none; padding: 0 10px; min-height: 32px; }
-.pl-app.haze .pl-pill.on { background: none; }
-.pl-app.haze :is(.pl-pill, .pl-arrow, .pl-help, .pl-global, .ed-menu):hover:not(:disabled):not(.on) { background-color: rgba(255, 255, 255, 0.85); box-shadow: 0 0 12px 4px rgba(255, 255, 255, 0.6); color: var(--ink); }
-.pl-app.haze .pl-top { padding: 10px var(--m) 0; align-items: flex-start; position: absolute; left: 0; right: 0; top: 0; }
-.pl-app.haze .pl-top .pl-pill { padding: 0; min-height: 24px; }
-.pl-app.haze .pl-top .pl-title { line-height: 24px; }
-.pl-app.haze .pl-screen:has(> .pl-top) { grid-template-rows: 1fr; }
-/* the one main action: a solid block */
-.pl-app.haze :is(.ed-save, .pl-grow .pl-grow-go, .ed-ask-save) { background: var(--ink); color: #fff; }
-.pl-app.haze :is(.ed-save, .pl-grow .pl-grow-go, .ed-ask-save):hover:not(:disabled) { background-color: #4a3038; color: #fff; }
-.pl-app.haze .pl-look { background: none; padding: 0; height: 32px; align-items: center; }
-.pl-app.haze .pl-look button { padding: 0 6px; }
-.pl-app.haze .pl-look button.on, .pl-app.haze .ed-menu-look button.on { background: none; color: var(--ink); }
-.pl-app.haze .pl-labs-float { bottom: calc(var(--above-bar) + 25px); }
+/* ── Bubbles: every button Gloss draws as a glossy pill ── */
+.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .ed-drawer-tab,
+  .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on, .pl-con-tools button.on,
+  .pl-shape button.on, .ss-chips button.on, .ed-locks button.on, .pl-brush-opts button.on, .pl-grow-spans button.on, .pl-view button.on, .pl-chip.on, .pl-title-pick button.on) {
+  background: var(--bubble); color: var(--ink); }
+.pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: none; }
+.pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
+.pl-app.gloss.haze .pl-pill.quiet { background: none; box-shadow: none; }
+/* flat: none of Gloss's light on the buttons, a darker blue under the pointer instead */
+.pl-app.gloss.haze :is(button, a, .pl-chip, .pl-pill)::before, .pl-app.gloss.haze :is(button, a, .pl-chip, .pl-pill)::after { display: none !important; }
+.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-ask-row button, .pl-plants-tab, .ed-drawer-tab):hover:not(:disabled) { background: var(--bubble-2); }
 
-/* ── Panels: a patch of light with soft edges ── */
-.pl-app.haze :is(.pl-float, .pl-side, .pl-brush, .pl-tip, .pl-grow, .pl-plants.open .pl-plants-body, .ed-menu-list, .ed-resp, .pl-tools, .ed-tiles, .pl-axes) {
-  background: rgba(255, 255, 255, 0.5); border: 0; border-radius: 0; box-shadow: var(--light); }
-.pl-app.haze :is(.pl-float, .pl-side) h2 { text-align: left; }
-.pl-app.haze .pl-chip { background: none; color: var(--ink-off); }
-.pl-app.haze :is(.pl-chip:hover, .pl-chip.on) { color: var(--ink); background: rgba(255, 255, 255, 0.85); }
+/* ── Panels ── */
+.pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
+.pl-app.gloss.haze :is(.ed-navpill, .pl-look, .pl-grow) { background: var(--haze); box-shadow: var(--gloss-shadow-sm); border-radius: 999px; }
+.pl-app.gloss.haze :is(.ed-head, .ed-tab, .ed-drawer-body) { background: var(--silver); box-shadow: none; }
+.pl-app.gloss.haze :is(.ed-body, .ed-bar) { background: var(--silver); box-shadow: none; }
+.pl-app.gloss.haze .ed-panel { --neck: var(--silver); filter: none; }
+.pl-app.gloss.haze .pl-axes .ed-tile.ed-axes { background: none; box-shadow: none; }
+.pl-app.gloss.haze .ed-tiles { background: none; box-shadow: none; }
+.pl-app.haze :is(.pl-brush svg, .pl-brush-row output) { background: none; }
 
-/* option buttons inside panels: words; the picked one is black on light */
-.pl-app.haze :is(.pl-shape button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-env-reset, .pl-brush-opts button, .pl-grow button:not(.pl-grow-go), .ed-resp-btn, .ed-fine, .pl-editor .pl-lapse, .pl-reveal) {
-  background: none; border: 0; box-shadow: none; }
-.pl-app.haze :is(.pl-shape button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-env-reset, .pl-brush-opts button, .pl-grow button:not(.pl-grow-go), .ed-resp-btn, .ed-fine, .pl-editor .pl-lapse, .pl-reveal):hover:not(:disabled) { background: none; }
-.pl-app.haze :is(.pl-shape button, .choice button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .ed-resp-btn, .ed-fine, .pl-editor .pl-lapse).on { background: none; }
-.pl-app.haze .choice:has(.hover-pill) button.on { z-index: 1; }
+/* thumbnails and swatches */
+.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child, .pl-plant-new) { background: #f1f4fa; box-shadow: none; }
+.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child).on { background: var(--bubble); box-shadow: none; }
+.pl-app.haze .ss-color input[type="color"] { box-shadow: none; }
+.pl-app.haze .pl-grow-meter { background: rgba(36, 20, 26, 0.14); }
 
-/* sliders: a hairline and a thin upright mark */
+/* sliders: a hairline and a small bead */
 .pl-app.haze :is(.ctl input[type="range"], .ed .ed-adv .ctl input[type="range"], .pl-brush-row input[type="range"]) { -webkit-appearance: none; appearance: none; height: 14px !important; border-radius: 0 !important; box-shadow: none;
   background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat !important; }
 .pl-app.haze input[type="range"]::-webkit-slider-runnable-track { height: 14px; background: none; box-shadow: none; border: 0; }
-.pl-app.haze input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 3px !important; height: 14px !important; margin: 0 !important; border: 0; border-radius: 0 !important; background: var(--ink) !important; box-shadow: none !important; }
+.pl-app.haze input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px !important; height: 14px !important; margin: 0 !important; border: 0; border-radius: 50% !important; background: var(--ink) !important; box-shadow: none !important; }
 .pl-app.haze input[type="range"]::-moz-range-thumb { width: 3px; height: 14px; border: 0; border-radius: 0; background: var(--ink); }
 
-/* ── Editor ── the two columns are one patch of light each, the sections inside only type */
-.pl-app.haze .ed-panel { background: rgba(255, 255, 255, 0.42); box-shadow: var(--light); }
-.pl-app.haze :is(.ed-sec::before, .ed-panel.right .ed-body::before, .ed-tab::before, .ed-tab::after, .ed-drawer-tab::before, .ed-drawer-tab::after, .pl-plants-tab::after) { display: none; }
-.pl-app.haze .ed-head { height: 26px; place-items: center start; padding: 0 var(--edge); }
-.pl-app.haze .ed-tab { width: 100%; height: 26px; place-items: center start; padding: 0 var(--edge); align-self: stretch; text-align: left; border-top: 1px solid var(--ink); }
-.pl-app.haze .ed-grid button { text-align: left; padding: 0 2px; height: 26px; background: none; }
-.pl-app.haze .ed-grid button.on { background: none; }
-.pl-app.haze .ed-panel.right .ed-body { margin-top: 0; border-top: 1px solid var(--ink); }
-.pl-app.haze :is(.ed-tile, .pl-view) { background: none; box-shadow: none; }
-.pl-app.haze .ed-name { background: none; height: 32px; border-bottom: 1px solid var(--ink); }
-.pl-app.haze .ed-name:hover:not(:focus), .pl-app.haze .ed-name:focus { background: rgba(255, 255, 255, 0.5); box-shadow: none; }
-.pl-app.haze .ed-navpill { background: none; padding: 0; height: 32px; }
-.pl-app.haze .ed-navpill button { width: auto; padding: 0 4px; height: 32px; }
-.pl-app.haze .ed-menu { background: none; height: 32px; }
-.pl-app.haze .ed-menu-list { background: rgba(255, 255, 255, 0.92); top: 36px; }
-.pl-app.haze .ed-rand { background: none; }
-.pl-app.haze .ed-drawer-body { background: rgba(255, 255, 255, 0.42); box-shadow: var(--light); }
-.pl-app.haze .ed-drawer-tab { background: none; width: 100%; height: 26px; border-bottom: 1px solid var(--ink); }
-.pl-app.haze .ed-drawer-tab:hover { background: rgba(255, 255, 255, 0.6); }
-.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child, .pl-plant-new) { background: rgba(255, 255, 255, 0.5); }
-.pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child).on { background: #fff; box-shadow: inset 0 -2px 0 var(--ink); }
-.pl-app.haze .ed-ui > .ed-tile-name { background: var(--ink); color: #fff; padding: 5px 9px; }
-.pl-app.haze .ss-mod h4, .pl-app.haze .ss-scope, .pl-app.haze .ss-sub, .pl-app.haze .ss-note { margin-left: 0; margin-right: 0; }
-.pl-app.haze .ss-mod { border-top: 1px solid var(--line); padding-top: 8px; }
-.pl-app.haze .ss-ghost { text-align: left; padding: 0; }
-.pl-app.haze .ed-tick { background: rgba(36, 20, 26, 0.3); }
-.pl-app.haze .ed-tick.past { background: var(--ink); }
+/* ── Picked or not ── paler until it is picked, hovered or reached by keyboard */
+.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
+  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .ed-resp-btn, .pl-env-reset, .ed-mark, .ed-menu-list button) {
+  color: var(--ink-off) !important; transition: color 0.2s ease-in-out, background-color 0.2s ease-in-out; }
+.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
+  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .ed-resp-btn, .pl-env-reset, .ed-mark, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
+  color: var(--ink) !important; }
+.pl-app.haze .pl-tools .pl-clear-all.asking { color: #b3261e !important; }
 
-/* ── Looks as pictures ── */
-.pl-app.haze .ed-recipes, .pl-app.haze .pl-recipes { gap: 4px; }
+/* ── The tool console (Console.tsx) ── flat pieces with sharp edges */
+.pl-app.haze { --con: #ced7ea; --con-fin: #b3bfd9; }
+.pl-app.haze .pl-con-light { fill: #edf1f8; }
+.pl-app.haze .pl-con-name, .pl-app.haze .pl-con-tools button { color: var(--ink) !important; }
+.pl-app.haze .pl-con-tools button { background: var(--con-fin); }
+.pl-app.haze .pl-con-tools button:hover:not(:disabled) { background: #9dabc9; }
+.pl-app.haze .pl-con-tools button.on { background: var(--ink) !important; color: #fff !important; }
+.pl-app.haze .pl-con-tools .asking { background: #b3261e; color: #fff !important; }
+.pl-app.haze .pl-con-orb { background: #edf1f8; }
+.pl-app.haze .pl-con-orb.on { background: var(--bubble-2); }
+.pl-app.haze .pl-guide-in { background: var(--silver); box-shadow: none; }
+.pl-app.haze .pl-guide button.on { background: var(--ink); color: #fff; }
 
-/* ── Garden ── */
-.pl-app.haze .pl-header { background: none; box-shadow: none; height: 24px; padding: 0; }
-.pl-app.haze .pl-view { padding: 4px; }
-.pl-app.haze .pl-view button { height: 26px; border: 0; }
-.pl-app.haze .pl-grow button { border: 0; }
-.pl-app.haze .pl-view button.on { background: none; }
-.pl-app.haze .pl-tools { padding: 2px 0; }
-.pl-app.haze .pl-tools button { text-align: left; padding: 0 10px; }
-.pl-app.haze .pl-tools button.on { background: none; }
-.pl-app.haze .pl-plants-tab { background: none; width: auto; padding: 0 10px; height: 32px; }
-.pl-app.haze .pl-plants:not(.open) .pl-plants-body { background: none; }
-.pl-app.haze .pl-brush svg { background: rgba(255, 255, 255, 0.7); }
-.pl-app.haze .pl-brush-row output { background: none; }
-.pl-app.haze .pl-screen.garden .ed-info { background: none; }
-.pl-app.haze .pl-grow-meter { background: rgba(36, 20, 26, 0.14); border-radius: 0; height: 1px; }
-.pl-app.haze .pl-screen:not(.ed):not(.garden) .pl-tip { top: 46px; }
-.pl-app.haze .pl-tip button { background: var(--ink); color: #fff; }
-.pl-app.haze .pl-tools button { white-space: nowrap; }
+/* the switch between the two titles */
+.pl-title-pick { position: fixed; z-index: 5; left: 50%; top: 10px; translate: -50% 0; display: flex; gap: 2px; }
+.pl-app .pl-title-pick button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: #24141a; font: inherit; cursor: pointer; }
+.pl-app .pl-title-pick button.on { background: #ced7ea; }
+
+/* the view: the axes at half size, the fixed views in a column beside them (2026-12-13) */
+/* back to Construct: top right (owner, 2026-12-13) */
+.pl-app.gloss.haze .pl-stage > .pl-pill.back { position: absolute; z-index: 4; left: auto; bottom: auto; right: var(--m); top: var(--m); }
+.pl-app.haze .pl-axes { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
+.pl-app.haze .pl-axes .ed-axes { zoom: 0.5; background: none; box-shadow: none; }
+.pl-app.haze .pl-axes .ax-label { font-size: 24px !important; }
+.pl-app.haze .pl-axes .ed-axes:not(.active) .ax-dot { fill: rgba(60, 62, 76, 0.42); }
+.pl-app.haze .pl-axes .pl-view { flex-direction: column; margin: 0; padding: 0; background: none; }
+.pl-app.haze .pl-axes .pl-view button { height: 19px; min-width: 0; padding: 0 8px; border: 0; border-radius: 999px; text-align: left; cursor: pointer; }
+.pl-app.haze .pl-screen.garden .pl-tip { top: var(--m); }
+/* the opened strip stands where its tab was */
+.pl-app.haze .pl-plants-body { border-bottom-left-radius: var(--r) !important; }
 @media (max-width: 700px) { .pl-t.tr { width: auto; display: grid; justify-items: end; justify-content: end; } }
-
-/* ── Focus ── everything that can be picked and isn't is out of focus; picked, hovered or reached by keyboard, it is sharp */
-.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
-  .pl-tools button:not(.pl-toolset), .pl-toolset[aria-expanded="false"], .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .ed-resp-btn, .pl-env-reset, .ed-mark, .ed-menu-list button) {
-  color: transparent !important; text-shadow: var(--blur); transition: color 0.3s ease-in-out, text-shadow 0.3s ease-in-out, scale var(--m-spring) var(--m-ease); }
-.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
-  .pl-tools button:not(.pl-toolset), .pl-toolset[aria-expanded="false"], .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .ed-resp-btn, .pl-env-reset, .ed-mark, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
-  color: var(--ink) !important; text-shadow: var(--bleed); }
-.pl-app.haze :is(button, a):disabled { text-shadow: 0 0 4px rgba(36, 20, 26, 0.5); }
-.pl-app.haze .pl-tools .pl-clear-all.asking { color: #b3261e !important; text-shadow: 0 0 6px rgba(179, 38, 30, 0.5); }
-.pl-app.haze :is(.ed-save, .pl-grow-go, .ed-ask-save, .pl-tip button, .ed-tile-name) { text-shadow: none; }
-
-/* Construct: the flowers' names as big upright lines; the one in the middle of the row is in focus, its neighbours drift out */
-.pl-names { display: none; }
-.pl-app.haze .pl-names { display: block; position: absolute; left: 64px; top: 90px; bottom: 90px; width: 150px; z-index: 1; pointer-events: none; }
-.pl-app.haze .pl-names span { position: absolute; left: 0; bottom: 0; writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; max-height: 100%; line-height: 1; letter-spacing: -0.045em;
-  font-size: clamp(30px, 3.2vw, 50px) !important; translate: calc(54px + var(--rel) * 46px) 0; color: transparent; text-shadow: 0 0 7px rgba(36, 20, 26, 0.5);
-  transition: translate 0.7s cubic-bezier(0.45, 0, 0.55, 1), color 0.5s ease-in-out, text-shadow 0.5s ease-in-out; }
-.pl-app.haze .pl-names span.on { color: var(--ink); text-shadow: 0 0 9px rgba(36, 20, 26, 0.36); }
-.pl-app.haze .pl-top .pl-title { visibility: hidden; }
-@media (max-width: 900px) { .pl-app.haze .pl-names { display: none; } .pl-app.haze .pl-top .pl-title { visibility: visible; } }

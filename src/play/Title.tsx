@@ -29,7 +29,7 @@ interface Glyph { ch: string; x: number; y: number; w: number; h: number } // in
 interface Sheet { texture: THREE.CanvasTexture; w: number; h: number; weight: number; glyphs: Glyph[]; wordW: number; wordH: number }
 
 /** The word set on one line, or on two when the window is tall: the sheet's picture and every letter's ink box. */
-function setType(rows: string[]): Sheet {
+export function setType(rows: string[], leading = 1.14): Sheet {
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("2d")!;
   const font = (px: number) => `500 ${px}px ${FONT}`;
@@ -38,7 +38,7 @@ function setType(rows: string[]): Sheet {
   g.font = font(size);
   const ink = (ch: string) => { const m = g.measureText(ch); return { l: -m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, up: m.actualBoundingBoxAscent, down: m.actualBoundingBoxDescent }; };
   const stem = ink("I"), weight = stem.r - stem.l;
-  const pad = Math.round(PX * 0.04), lead = PX * 1.14;
+  const pad = Math.round(PX * 0.04), lead = PX * leading;
   const lines = rows.map((row) => {
     let pen = 0, right = 0;
     const at = [...row].map((ch, i) => {
@@ -93,7 +93,7 @@ function strokes(ch: string, i: number, j: number): [number, number][][] {
 }
 
 // ── stems winding round the letters ─────────────────────────────────────────────────────────────────────────
-const rnd = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+export const rnd = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
 function windRound(sheet: Sheet, glyphs: Glyph[]): VineSkeleton {
   const paths: VinePath[] = [], leaves: VineOrgan[] = [], flowers: VineOrgan[] = [];
@@ -162,20 +162,20 @@ function windRound(sheet: Sheet, glyphs: Glyph[]): VineSkeleton {
 
 /** The plant as it climbs the letters: its own look and proportions, its flowers and leaves scaled to sit beside the
  *  letters (a palm's leaf is longer than the whole word is high, a full double flower would hide two letters). */
-function climber(spec: PlantSpec, vine: VineSkeleton): PlantSpec {
+export function climber(spec: PlantSpec, vine: VineSkeleton, big?: { head: number; leaf: number; stem: number }): PlantSpec {
   const p = spec.parts, petals = p.petals.shape;
   const head = Math.max(petals.size * (1 + 0.35 * (petals.layers - 1)), p.center.shape.size, 0.05);
   return {
     ...spec,
-    parts: { ...p, stem: { ...p.stem, shape: { ...p.stem.shape, thickness: THREE.MathUtils.clamp(p.stem.shape.thickness, 0.011, 0.016) } } },
+    parts: { ...p, stem: { ...p.stem, shape: { ...p.stem.shape, thickness: big?.stem ?? THREE.MathUtils.clamp(p.stem.shape.thickness, 0.011, 0.016) } } },
     vine,
-    look: { flower: 0.12 / head, leaf: 0.14 / Math.max(0.03, p.leaves.shape.size), open: 1, thick: 1, height: 1, leafDroop: 0, lean: 0, leanDir: 0, sunDir: 0, face: 0, vigor: 1 },
+    look: { flower: (big?.head ?? 0.12) / head, leaf: (big?.leaf ?? 0.14) / Math.max(0.03, p.leaves.shape.size), open: 1, thick: 1, height: 1, leafDroop: 0, lean: 0, leanDir: 0, sunDir: 0, face: 0, vigor: 1 },
     plantAnimation: { ...spec.plantAnimation, wind: 0.12 },
     growth: { ...spec.growth, on: true, auto: false, day: 0, underground: false },
   };
 }
 
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** How far the growth has come, 0 – 1. Counted in frames shown, not by the clock: building the plants can hold the
  *  first frames up for a second or more, and the growing should start from nothing all the same. */
@@ -190,7 +190,7 @@ function Grow({ progress }: { progress: Progress }) {
   });
   return null;
 }
-function Climber({ spec, progress }: { spec: PlantSpec; progress: Progress }) {
+export function Climber({ spec, progress }: { spec: PlantSpec; progress: Progress }) {
   const driver = useMemo<PlantDriver>(() => ({ day: 0 }), []);
   useFrame(() => {
     const u = progress.current, day = grownDay(u) * 1.1;
@@ -202,7 +202,7 @@ function Climber({ spec, progress }: { spec: PlantSpec; progress: Progress }) {
 }
 
 /** Keeps the word almost as wide as the window, and lets the view follow the pointer a little, so the depth shows. */
-function Frame({ sheet }: { sheet: Sheet }) {
+export function Frame({ sheet, fill = { w: 0.93, h: 0.66 } }: { sheet: Pick<Sheet, "wordW" | "wordH">; fill?: { w: number; h: number } }) {
   const at = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const move = (e: PointerEvent) => { at.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 }; };
@@ -212,7 +212,7 @@ function Frame({ sheet }: { sheet: Sheet }) {
   const { camera, size } = useThree();
   useFrame((_, dt) => {
     const cam = camera as THREE.PerspectiveCamera, tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const z = Math.max(sheet.wordW / 0.93 / (2 * tan * (size.width / size.height)), sheet.wordH / 0.66 / (2 * tan));
+    const z = Math.max(sheet.wordW / fill.w / (2 * tan * (size.width / size.height)), sheet.wordH / fill.h / (2 * tan));
     const k = still() ? 1 : 1 - Math.exp(-dt * 2.5), to = still() ? { x: 0, y: 0 } : at.current;
     cam.position.set(THREE.MathUtils.lerp(cam.position.x, to.x * z * 0.07, k), THREE.MathUtils.lerp(cam.position.y, -to.y * z * 0.05, k), z);
     cam.lookAt(0, 0, 0);
@@ -220,7 +220,7 @@ function Frame({ sheet }: { sheet: Sheet }) {
   return null;
 }
 
-function shuffled<T>(xs: readonly T[]): T[] {
+export function shuffled<T>(xs: readonly T[]): T[] {
   const out = [...xs];
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   return out;

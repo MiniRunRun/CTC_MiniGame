@@ -222,6 +222,8 @@ function Part({ geometry, mats, matrices, anchors, wither, unfold, bloom, tint, 
 }
 
 const bufferSize = new THREE.Vector2();
+/** What the dissolve runs along: the plant's height, or (a vine that leaves) the rows of its stem (dissolve.ts). */
+const dissolveTop = (L: PlantLayout, stemLen: number) => (L.dissolveAlong ? -L.stemTubes.reduce((n, t) => n + t.segments + 1, 0) : stemLen);
 /** Fused grid size for the stem and roots while they grow (they are re-melted every frame). */
 const GROWING_DETAIL = 40;
 
@@ -502,7 +504,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   useEffect(() => { if (def.pose) mats.forEach((m) => setLeafDamage([m.material, m.mix, m.material.userData.dsDepth], damage)); }, [mats, damage, def.pose]);
   // Scatter death: the whole plant dissolves from the top down (the wave is measured on the finished stem height).
   const stemLen = spec.parts.stem.shape.length;
-  useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, stemLen)), [mats, layout.dissolve, stemLen]);
+  useEffect(() => mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], layout.dissolve, dissolveTop(layout, stemLen))), [mats, layout.dissolve, stemLen]);
 
   // Growth without re-rendering (PlantDriver): the geometries now drawn by the once-drawn meshes (stem, roots) may be
   // newer than `geos`; free them once React's own take over.
@@ -557,7 +559,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         if (rig) updateFusedRig(rig, A.fused, A.heads.length);
       }
     }
-    mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], L.dissolve, stemLen));
+    mats.forEach((m) => setDissolve([m.material, m.mix, m.halo], L.dissolve, dissolveTop(L, stemLen)));
     return true;
   };
   useLayoutEffect(() => {

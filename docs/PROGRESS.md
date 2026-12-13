@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-13 — Second title, garden console, guide bubbles, Haze on Gloss, no bounce
+- **Title 2** (`play/Title2.tsx`, `play/glowWord.ts`; the first one is kept, small 1 / 2 switch on the title, `?title=1|2`): one small glowing word in the middle (light inside and outside the letters, an aura that bends away into the haze, only in the haze's own colors). Plants grow only where the mouse passes, only the owner's flower "6": slow blossoming, then they dry and dissolve in place from the root to the flower, never scaled down (`vineLayout.ts` `open` / `gone`, `dissolve.ts` along the stem). Fine film grain; plays at 15 pictures a second.
+- **Stutter:** the title drew all seven plants all the time at full resolution. Now only the growing ones, at 1.5× at most: 33 ms → 8 ms a frame in the test tab.
+- **Haze** now wears Gloss's layout and bubbles; `haze.css` only changes the appearance: flat, solid ice blues with sharp edges, no glow, shadow, gradient or blurred type. **Glass** look removed. Flat and Gloss as they were.
+- **Garden in Haze:** tool console in a free shape (`play/Console.tsx`): Build, Plant, Care, Clean; a click sends the group's tools out as round bubbles along the console's edge, a click on a tool opens its panel. No Species / Scene / Light, no date bar, no Shapes switch. "← Construct" is top right.
+- **Views** (all looks): Top, Front, Side. The view is never locked: turning it, or clicking the picked one again, frees it.
+- **Guide bubbles** (`play/Guide.tsx`) at the start of Construct and of the editor, five short steps each; Tips shows them again.
+- **No bounce:** nothing overshoots, swells or squashes; those sliders are gone from `#motion`.
+- **Glows are soft:** halo shells fade toward rim, tip and foot (`glsl.ts` `softGlow`). Upright flower names in Construct removed.
+- **Known:** in Haze the Species, Scene and Light panels can't be reached. The soft halo was not looked at up close, the phone layout and `#motion` not opened. Background test tabs show pauses of about 1 s with the processor and graphics card idle, taken for tab throttling; not confirmed on the owner's screen. `AGENTS.md` still names the old looks (needs the owner's OK).
+
 ## 2026-12-13 — Phytopia: new title, Haze look, pictures for Looks, free colors, garden tools in four groups
 - **Name:** the game is **Phytopia** (title screen, browser tab; was Cyber Garden).
 - **Title** (`play/Title.tsx`): PHYTOPIA in big type; three of the player's own plants, random on every visit, grow up the letters, winding in front of and behind the strokes (ordinary vines, `plant/vineLayout.ts`, on a skeleton laid into each measured glyph). Day counter, names of the plants growing. Two lines on a tall window; fully grown at once with reduced motion.

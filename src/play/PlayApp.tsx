@@ -2,13 +2,13 @@
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
-import { LIQUID_SVG, useLook } from "./look";
+import { lookClass, useLook } from "./look";
 import { LabLinks, LookSwitch } from "./LookSwitch";
 import "./play.css";
 import "./haze.css";
 import "./motion";
 import { usePlay } from "./playStore";
-import { Title } from "./Title";
+import { TitleScreen } from "./TitleScreen";
 import { ConstructRow, FlowerEditor } from "./Construct";
 import { Botanical } from "./Botanical";
 
@@ -21,7 +21,7 @@ function Help() {
 
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
 // (play.css "Hover light").
-const GLASS = ".pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button, .ed-ask-row button";
+const GLASS = ".pl-con-tools button, .pl-con-name, .pl-con-orb, .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button, .ed-ask-row button";
 // Tilt (owner, 2026-12-09: "on hover, a button leans left when the mouse goes left and right when it goes right:
 // it tilts toward the mouse"). The side of the button under the pointer dips away (3D, with perspective), so the
 // button leans toward wherever the pointer is, left/right and up/down. The angle is eased toward its target every
@@ -184,9 +184,8 @@ export default function PlayApp() {
   useEnglishOnly(root);
   const look = useLook();
   return (
-    <div className={look === "flat" ? "pl-app" : `pl-app ${look}`} ref={root}>
-      {(look === "glass" || look === "gloss") && <div dangerouslySetInnerHTML={{ __html: LIQUID_SVG }} style={{ display: "contents" }} />}
-      {screen === "title" && <Title />}
+    <div className={`pl-app${lookClass(look)}`} ref={root}>
+      {screen === "title" && <TitleScreen />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}

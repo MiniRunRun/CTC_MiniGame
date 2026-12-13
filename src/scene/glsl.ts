@@ -238,3 +238,33 @@ vec4 noise3d(vec3 p) {
 }
 #endif
 `;
+
+/** Glow shells (Aura, Dream: an enlarged see-through copy of a part). A round part fades by itself where it turns away,
+ *  a flat petal does not and showed the copy's hard outline (owner, 2026-12-13: "every glow should be soft"), so on a
+ *  blade the light fades out to nothing toward its rim, tip and foot. SOFT_BLADE is defined for blades. */
+export const SOFT_HEAD = /* glsl */ `
+#ifdef SOFT_BLADE
+${ALONG}
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
+#endif
+varying vec2 vSoftAt;
+`;
+export const SOFT_MAIN = /* glsl */ `
+#ifdef SOFT_BLADE
+  vSoftAt = vec2(abs(aAcross - 0.5) * 2.0, aAlong);
+#else
+  vSoftAt = vec2(0.0, 0.5);
+#endif
+`;
+export const SOFT_FRAG = /* glsl */ `
+varying vec2 vSoftAt; // 0 middle → 1 rim; 0 foot → 1 tip
+float softGlow() {
+  float a = (1.0 - smoothstep(0.15, 0.97, vSoftAt.x)) * (1.0 - smoothstep(0.35, 0.97, vSoftAt.y)) * smoothstep(0.0, 0.3, vSoftAt.y);
+  return a * a * (3.0 - 2.0 * a);
+}
+`;
+/** Does this geometry say where on a blade each point is? */
+export const isBlade = (g: { getAttribute(name: string): unknown } | undefined, doubleSide?: boolean) => !!doubleSide && !!g?.getAttribute("aAcross") && !!g.getAttribute("aAlong");

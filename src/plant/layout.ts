@@ -39,6 +39,8 @@ export interface Placement {
   tint?: number;
   /** Growing State: stable id of this organ (per-petal timing in assemble.ts). */
   seed?: number;
+  /** A vine that leaves (vineLayout.ts): how far this organ has dissolved where it stands, 0 – 1 (scene/dissolve.ts). */
+  gone?: number;
   /** Growing State: day the organ started to form (garden Styling by care: styled or plain from then on). */
   born?: number;
 }
@@ -162,6 +164,8 @@ export interface PlantLayout {
   rootGeometry: THREE.BufferGeometry | null;
   /** Growing State: whole-plant wither for the stem and roots (0 – 1). */
   stemWither: number;
+  /** The dissolve runs along the stem, root first; organs go by their own `gone` (a vine that leaves). */
+  dissolveAlong?: boolean;
   /** Scatter death: 0 → 1 as the whole plant dissolves (Grower.dissolve), 0 otherwise. */
   dissolve: number;
   /** True when laid out for a growing day (assemble.ts then staggers each petal). */

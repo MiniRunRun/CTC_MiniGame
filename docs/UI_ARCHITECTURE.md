@@ -87,7 +87,7 @@ flowchart LR
 | Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
 | 名字 | 输入框 Name your Flower |
 | 导航 | ← Back、Garden、Tips |
-| ☰ 菜单 | 同样的导航，加 Haze / Flat / Glass / Gloss |
+| ☰ 菜单 | 同样的导航，加 Haze / Flat / Gloss |
 
 **左：Plant Form**
 
@@ -157,7 +157,7 @@ flowchart LR
 ### 4.5 所有画面共用
 - **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
-- **Haze / Flat / Glass / Gloss**：界面风格，默认 Haze。Haze 里没选中的字是虚的，选中或悬停的字是清晰的。
+- **Haze / Flat / Gloss**：界面风格，默认 Haze（排版和交互与 Gloss 相同，只换外观）。Haze 的花园工具是一个异形控制台：先只有 Build / Plant / Care / Clean，点开后工具以圆泡泡从控制台外缘弹出，再点工具才出右侧面板；没有 Species / Scene / Light，返回 Construct 在右上角。Haze 是纯色硬边，没选中的字淡一些，选中或悬停的字是全黑。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，玩家现在也看得到。
 
 ## 5. 花园工具
@@ -253,7 +253,7 @@ flowchart LR
 | **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
 
 其他（还没做）：
-- **View** 合成一处：视角、Shapes / Hidden、Light、Drawing、Flat / Glass / Gloss。它们都只改看法，不改花园。
+- **View** 合成一处：视角、Shapes / Hidden、Light、Drawing、Haze / Flat / Gloss。它们都只改看法，不改花园。
 - **植物数**放到 Grow 旁边，一直看得到。
 - **Editor 右边**按常用程度分三层：Looks 和颜色 → Surface 和 Pattern → 全部参数。
 - **Save Your Preset** 改成 **Save & plant**。

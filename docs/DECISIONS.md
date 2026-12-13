@@ -11,6 +11,21 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Haze is an appearance on top of Gloss; Glass removed; no bounce
+**Choice:** Haze wears Gloss's classes, so layout and bubbles exist once; `haze.css` only changes surfaces and type. Everything is flat and solid with sharp edges, and type that is not picked is paler instead of blurred (this replaces the blurred type decided earlier the same day). The Glass look is gone. Nothing in the UI overshoots or squashes (`motion.ts` `NO_BOUNCE`).
+**Why:** Owner's requests, after comparing: Haze should move and sit exactly like Gloss.
+**Alternatives considered:** Haze with its own layout (drifted from Gloss); embossed relief bubbles made with the owner's RELIEF core (built, then dropped by the owner); gradients and glows of light (too vague for the owner).
+
+## 2026-12-13 — Garden console: names first, then tools, then the panel
+**Choice:** In Haze the tools sit in one free-form console showing only Build, Plant, Care and Clean; the rest opens step by step. Set views never lock the camera.
+**Why:** Owner's request: less on screen at once.
+**Alternatives considered:** All groups open at once (tried, too full); the old list of tools (kept in Flat and Gloss).
+
+## 2026-12-13 — Second title: plants only where the mouse passes
+**Choice:** A pool of seven ready-built copies of one plant takes turns along the mouse's trail. Leaving is drying plus a dissolve in the shader. 15 pictures a second.
+**Why:** Owner wants growth only under the mouse and no shrinking. Building a plant while others grow would stutter.
+**Alternatives considered:** Plants appearing on their own (earlier version); petals blowing away and the stem thinning out (read as scaling down).
+
 ## 2026-12-13 — Haze is the player site's look; motion stays
 **Choice:** A fourth look, Haze, after three exhibition posters the owner sent, and the default for everyone (a new storage key, so an older saved choice doesn't hide it). The haze is the 3D scene's own background texture. Type shows state by focus: unpicked choices are blurred (a text shadow of see-through letters, so no filter cost), picked and hovered ones sharp. Other interaction motion is the same as before. The title is Phytopia, with three random plants of the player winding round the letters.
 **Why:** Owner asked for the whole UI in that style and for the other dynamic effects to stay. Glass materials need something behind them, so a see-through canvas over a CSS background would turn them dark.
