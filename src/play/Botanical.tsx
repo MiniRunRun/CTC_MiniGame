@@ -301,7 +301,7 @@ function PlantTabs({ tab, onTab }: { tab: PlantTab; onTab: (t: PlantTab) => void
 }
 
 /** Ground cover 地被 (owner, 2026-12-12), part of the Plant tool: paint grass where you want it (the ground is white
- *  until you do). Density (0 rubs it out) and Height; one color for all of it. It answers the ground's sun, water and
+ *  until you do). Density (0 rubs it out), Height and Color; each patch keeps its color until it is painted over. It answers the ground's sun, water and
  *  wind (garden/Grass.tsx) but has no life cycle and doesn't spread. Nothing grows on paths. */
 const GRASS_COLORS = ["#9ee6c8", "#b8d98a", "#cfe3ee", "#d6c6f0", "#f0d9a0", "#7fc9b0"];
 function GrassPanel() {
@@ -311,7 +311,7 @@ function GrassPanel() {
   return (
     <div className="pl-float pl-shape">
       <h2>Grass</h2>
-      <p>Paint ground cover. Density 0 rubs it out. Sun, water and wind change its height, color and lean.</p>
+      <p>Paint ground cover. Paint over grass to replace it, in any color. Density 0 rubs it out. Sun, water and wind change its height, color and lean.</p>
       <Slider label="Density" value={brush.grassDensity ?? 0.6} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
       <Slider label="Height" value={brush.grassHeight ?? 0.12} min={0.03} max={1.2} step={0.01} onChange={(grassHeight) => g.setBrush({ grassHeight })} format={(v) => `${Math.round(v * 100)} cm`} />
       <Slider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
@@ -322,6 +322,7 @@ function GrassPanel() {
         <input type="color" value={color} onChange={(e) => useGarden.setState({ grassColor: e.target.value })} aria-label="Grass color" />
       </div>
       <div className="pl-shape-row pl-wrap">
+        <button type="button" title="Give all the grass this color" onClick={() => g.recolorGrass()}>Color all</button>
         <button type="button" onClick={() => g.clearField("grass")}>Clear grass</button>
       </div>
     </div>

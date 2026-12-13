@@ -293,7 +293,8 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Topiary (2026-12-12):** shrubs only (branched / tree forms): shape them into a sphere, cube, cone, arch or any drawn closed outline (letters,
   figures); move, resize and turn shapes. Set before Grow, plants grow to fill the shape; after, they are cut to it.
   Only their space changes; care still decides how full they get.
-- **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height up to 1.2 m, one color). Thin glassy blades;
+- **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height up to 1.2 m, any color; painting over grass replaces it,
+  Color all recolors everything). Thin glassy blades;
   wetter taller, drier shorter and paler, sun brighter, the wind leans and sways them. No life cycle or spreading;
   none on paths. The ground is white unless painted.
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or

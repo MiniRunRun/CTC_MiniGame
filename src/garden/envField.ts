@@ -27,6 +27,8 @@ export interface EnvField {
    *  (0 – 1), `grassH` how tall (m) where it was painted. Drawn by garden/Grass.tsx. */
   grass: Float32Array;
   grassH: Float32Array;
+  /** The grass's color where it was painted (owner, 2026-12-13): its hex number + 1, 0 where no grass is (colorCode). */
+  grassC: Float32Array;
   /** Pebbles 碎石 (Shape tool, 2026-12-12): a gravel bed, 0 – 1, painted with the Pebble brush (garden/Pebbles.tsx).
    *  Nothing is sown or grows where it is thick (onPath). */
   pebble: Float32Array;
@@ -38,7 +40,7 @@ export interface EnvField {
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), pebble: grid(), height: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), grassC: grid(), pebble: grid(), height: grid(), v: 0 });
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;
@@ -147,8 +149,11 @@ export function paintPath(a: Float32Array, x: number, z: number, radius: number,
       a[k] = erase ? Math.min(a[k], 1 - w) : Math.max(a[k], w);
     }
 }
-/** Grass dab: eases the grass under a soft disc toward `density` (0 rubs it out) and `height` (m). */
-export function paintGrass(f: EnvField, x: number, z: number, radius: number, density: number, height: number) {
+/** A color as one number for `grassC` (fits a Float32 exactly). */
+export const colorCode = (hex: string) => parseInt(hex.slice(1), 16) + 1;
+/** Grass dab: grass already there takes the new color (a color replaces, it never mixes); eases the grass under a soft disc toward `density` (0 rubs it out) and `height` (m). */
+export function paintGrass(f: EnvField, x: number, z: number, radius: number, density: number, height: number, color: string) {
+  const code = colorCode(color);
   const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
   for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
     for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
@@ -157,7 +162,8 @@ export function paintGrass(f: EnvField, x: number, z: number, radius: number, de
       const k = j * FIELD_N + i, w = 0.6 * (1 - d * d);
       f.grass[k] += (density - f.grass[k]) * w;
       if (density > 0) f.grassH[k] = f.grassH[k] > 0 ? f.grassH[k] + (height - f.grassH[k]) * w : height;
-      if (f.grass[k] < 0.02) { f.grass[k] = 0; f.grassH[k] = 0; }
+      if (density > 0 && (d < 0.85 || !f.grassC[k])) f.grassC[k] = code;
+      if (f.grass[k] < 0.02) { f.grass[k] = 0; f.grassH[k] = 0; f.grassC[k] = 0; }
     }
 }
 

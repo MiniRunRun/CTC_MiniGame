@@ -14,7 +14,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
+import { colorCode, emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
 import { echoOf, type ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
@@ -204,6 +204,8 @@ export interface GardenState {
   paintEnv: (x: number, z: number) => void;
   /** Wind Brush: a dab at (x, z) combing toward the stroke's direction (dx, dz). */
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
+  /** Give all the grass there is the color in hand. */
+  recolorGrass: () => void;
   clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass" | "pebble" | "height") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
@@ -226,7 +228,8 @@ export interface GardenState {
   steady: Record<number, number>;
   /** Scene switch "Plants can die": off = stress fades and nobody dies of it. */
   canDie: boolean;
-  /** Ground cover's color (owner, 2026-12-12; garden/Grass.tsx): one for all the grass, the sun and water shift it. */
+  /** Ground cover's color (owner, 2026-12-12; garden/Grass.tsx): the color in hand; each patch keeps
+   *  the one it was painted with (field.grassC, 2026-12-13). The sun and water shift it. */
   grassColor: string;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
@@ -484,7 +487,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       // Channel (Irrigate): a narrow groove a third of the brush wide; the other side of the switch rubs it out
       if (b.mode === "irrigate") { paintChannel(s.field.chan, x, z, b.radius * 0.3, (b.sign ?? 1) * 0.6); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Ground cover (2026-12-12): eases the grass toward the brush's Density and Height
-      if (b.mode === "grass") { paintGrass(s.field, x, z, b.radius, b.grassDensity ?? 0.6, b.grassHeight ?? 0.12); return { field: { ...s.field, v: s.field.v + 1 } }; }
+      if (b.mode === "grass") { paintGrass(s.field, x, z, b.radius, b.grassDensity ?? 0.6, b.grassHeight ?? 0.12, s.grassColor); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Mound (Shape tool phase 3, 2026-12-12): raise a soft dome of ground, or lower it back toward the flat bed
       if (b.mode === "mound") { paintMound(s.field.height, x, z, b.radius, b.moundHeight ?? 0.4, (b.sign ?? 1) > 0); return { field: { ...s.field, v: s.field.v + 1 } }; }
       // Pebbles (Shape tool, 2026-12-12): a gravel bed eased toward the brush's density (0 rubs it out); like a path,
@@ -519,10 +522,16 @@ export const useGarden = create<GardenState>((set, get) => ({
       const plants = (b.sign ?? 1) > 0 ? careUnder(s, x, z, "wind", (b.strength ?? 0.5) / 0.5, { x: dx, z: dz }) : s.plants;
       return { field: { ...s.field, v: s.field.v + 1 }, ...(plants === s.plants ? {} : { plants }) };
     }),
+  recolorGrass: () =>
+    set((s) => {
+      const code = colorCode(s.grassColor), f = s.field;
+      for (let i = 0; i < f.grass.length; i++) if (f.grass[i] > 0) f.grassC[i] = code;
+      return { field: { ...f, v: f.v + 1 } };
+    }),
   clearField: (which) =>
     set((s) => {
       if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
-      else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); }
+      else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); s.field.grassC.fill(0); }
       else if (which === "pebble") s.field.pebble.fill(0);
       else if (which === "height") s.field.height.fill(0);
       else s.field[which].fill(0);

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — New grass replaces old grass, in any color
+- Grass can be painted over with another color (owner: blue before, red after): where the brush passes, the old grass takes the new color, density and height; the rest keeps its own. Before, all grass shared one color, so picking a swatch recolored everything.
+- Where two colors meet, single blades of both mingle; the colors don't mix. **Color all** (new button in the Grass panel) gives all the grass the picked color at once, as picking a swatch used to.
+- Each ground cell keeps its color (`field.grassC`), also in the saved garden and through Reset / Replay. Grass in older saves keeps the color it had.
+- Checked in the garden: blue patches with a red stroke across, an older save, the data written by the save, Color all; no console errors.
+
 ## 2026-12-13 — Clean sweeps up remains; the tool list fits low screens
 - **Clean** is back in the player's tools (owner: "Yes, add Clean"), after Thin: drag over withered plants to sweep them away. It takes only remains, never growing plants; a plant's remains go together when the brush touches any piece of them. Its own brush mode `clean` (`sweep` in `gardenStore.ts`, `remainsUnder` in `Litter.tsx`); the owner's Erase in `GardenPanel.tsx` is unchanged.
 - **Tool list:** on a 1280 × 800 window it was too tall: Plant lay hidden under the view buttons, and with Clean added Clear all would have been hidden too. Its rows now get lower so it always fits between its neighbours.

@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Grass color belongs to the ground cell
+**Choice:** Each cell of painted grass stores its own color; painting over replaces it outright. At a border each blade takes one of the two colors. Replaces "one color for all the grass" (2026-12-12).
+**Why:** The owner wants to replace grass with any other color (blue, then red).
+**Alternatives considered:** Easing the color like density (blue to red passes through muddy purple); grass patches as separate objects (more to store and sort, and the brush would no longer simply paint).
+
 ## 2026-12-13 — Clean takes remains only
 **Choice:** The player's Clean brush is back (it was taken out on 2026-12-11), but it sweeps up only what withered plants left; it can't remove a growing plant.
 **Why:** Remains now stay for good, so the player needs a way to tidy a spot; the owner agreed to bring Clean back. Remains lie between and under living plants, so a brush that also erased plants would cost flowers with every sweep.

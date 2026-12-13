@@ -1,6 +1,6 @@
 // Ground cover 地被 (owner, 2026-12-12): grass the player paints with the Plant tool's Grass brush (Density, Height),
 // not a lawn over everything: the ground stays white by default. Abstract blades, thin, long, half see-through and a
-// little glossy, in the player's color (Plant → Grass). The ground's sun and water change them where they stand:
+// little glossy, each patch in the color it was painted with (Plant → Grass; painting over it replaces the color). The ground's sun and water change them where they stand:
 // more water, taller and fuller in color; dry, shorter and paler toward straw; sun, brighter; shade, darker. The wind
 // leans them its way and sways them. No life cycle and no spreading: they stay as painted. None on paths.
 // One InstancedMesh for every blade, rebuilt only when the grass, paths, ground or color change.
@@ -47,12 +47,26 @@ function grassKey(s: ReturnType<typeof useGarden.getState>): string {
   for (let i = 0; i < f.grass.length; i++) {
     if (f.grass[i] <= 0) continue;
     any = true;
-    h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 100) + Math.round(f.path[i] * 4) * 11
+    h = (h * 31 + i * 7 + Math.round(f.grass[i] * 20) * 3 + Math.round(f.grassH[i] * 100) + f.grassC[i] * 43 + Math.round(f.path[i] * 4) * 11
       + Math.round(f.sun[i] / 5) * 13 + Math.round(f.water[i] / 5) * 17 + Math.round(f.windX[i] / 5) * 19 + Math.round(f.windZ[i] / 5) * 23
       // the shapes' shade, moisture and shelter (phase 2) and the ground's height (phase 3)
       + Math.round(shapeFx.sun[i] / 5) * 29 + Math.round(shapeFx.water[i] / 5) * 31 + Math.round(shapeFx.shelter[i] * 10) * 37 + Math.round((f.height?.[i] ?? 0) * 200) * 41) | 0;
   }
-  return any ? `${h},${s.grassColor},${s.env.wind},${s.env.windDir}` : "";
+  return any ? `${h},${s.env.wind},${s.env.windDir}` : "";
+}
+
+/** The painted colors, carried one cell out over bare ground, so the edge of a patch has its own color. */
+function spreadCodes(src: Float32Array): Float32Array {
+  const out = src.slice();
+  for (let i = 0; i < src.length; i++) {
+    if (src[i]) continue;
+    const ci = i % FIELD_N, cj = Math.floor(i / FIELD_N);
+    for (const [di, dj] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const a = ci + di, b = cj + dj;
+      if (a >= 0 && b >= 0 && a < FIELD_N && b < FIELD_N && src[b * FIELD_N + a]) { out[i] = src[b * FIELD_N + a]; break; }
+    }
+  }
+  return out;
 }
 
 export default function Grass() {
@@ -98,7 +112,16 @@ export default function Grass() {
   useLayoutEffect(() => () => { mesh.dispose(); geo.dispose(); mat.dispose(); }, [mesh, geo, mat]);
   useLayoutEffect(() => {
     const s = useGarden.getState(), f = s.field;
-    const o = new THREE.Object3D(), c = new THREE.Color(), base = new THREE.Color(s.grassColor), axis = new THREE.Vector3();
+    const o = new THREE.Object3D(), c = new THREE.Color(), axis = new THREE.Vector3();
+    const N = FIELD_N, codes = key && f.grass ? spreadCodes(f.grassC) : new Float32Array(N * N);
+    // one Color per color in use
+    const colors = new Map<number, THREE.Color>();
+    const colorAt = (i: number) => {
+      const code = codes[i] || 1 + 0x9ee6c8;
+      let v = colors.get(code);
+      if (!v) colors.set(code, (v = new THREE.Color().setHex(code - 1)));
+      return v;
+    };
     let n = 0;
     if (key && f.grass) {
       for (let cell = 0; cell < FIELD_N * FIELD_N; cell++) {
@@ -132,7 +155,9 @@ export default function Grass() {
           o.updateMatrix();
           mesh.setMatrixAt(n, o.matrix);
           // the player's color; drier → toward straw and paler, wetter → fuller, sun → brighter, shade → darker
-          c.copy(base);
+          // where two colors meet, each blade takes one of them (nearer = likelier): they mingle, never turn muddy
+          const gi = (x + GROUND_HALF) / CELL - 0.5 + rnd(k * 13 + 5) - 0.5, gj = (z + GROUND_HALF) / CELL - 0.5 + rnd(k * 13 + 9) - 0.5;
+          c.copy(colorAt(Math.max(0, Math.min(N - 1, Math.round(gj))) * N + Math.max(0, Math.min(N - 1, Math.round(gi)))));
           if (water < 0) c.lerp(STRAW, -water * 0.7);
           c.offsetHSL(0, water > 0 ? water * 0.12 : 0, sun * 0.08 + (rnd(k * 11) - 0.5) * 0.08);
           mesh.setColorAt(n, c);
@@ -147,7 +172,7 @@ export default function Grass() {
       const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o2 = (row * FIELD_N + (i % FIELD_N)) * 4;
       const dens = f.grass ? f.grass[i] : 0, onPath = f.path ? f.path[i] : 0;
       const water = clamp1(((f.water[i] ?? 0) + shapeFx.water[i]) / 30), sun = clamp1(((f.sun[i] ?? 0) + shapeFx.sun[i]) / 30);
-      c.copy(base);
+      c.copy(colorAt(i));
       if (water < 0) c.lerp(STRAW, -water * 0.7);
       c.offsetHSL(0, 0, -0.12 + sun * 0.06);
       c.convertLinearToSRGB();
