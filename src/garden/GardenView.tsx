@@ -741,49 +741,6 @@ function BedSlab() {
   );
 }
 
-/** Contact shading (owner, 2026-12-12: "a little more contrast where plants meet the ground"): a soft dark spot at
- *  each shown plant's foot, bigger for a taller plant. One instanced mesh for all, placed from the click-picking
- *  registry (PICK) every frame, so it costs one draw call. */
-const CONTACT_MAX = 256;
-function contactTexture(): THREE.Texture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const x = c.getContext("2d")!;
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(40, 52, 72, 1)");
-  g.addColorStop(0.45, "rgba(40, 52, 72, 0.45)");
-  g.addColorStop(1, "rgba(40, 52, 72, 0)");
-  x.fillStyle = g;
-  x.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
-function ContactShading() {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const { geo, mat } = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false });
-    return { geo, mat };
-  }, []);
-  useEffect(() => () => { geo.dispose(); mat.map?.dispose(); mat.dispose(); }, [geo, mat]);
-  const m = useMemo(() => new THREE.Matrix4(), []);
-  useFrame(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
-    let i = 0;
-    for (const e of PICK.values()) {
-      if (i >= CONTACT_MAX) break;
-      const h = e.h();
-      if (h < 0.06) continue; // a seed or a sprout just up: nothing to shade
-      const r = 0.1 + 0.22 * Math.min(1, h);
-      m.makeScale(r * 2, 1, r * 2).setPosition(e.x, e.y + 0.004, e.z);
-      mesh.setMatrixAt(i++, m);
-    }
-    mesh.count = i;
-    mesh.instanceMatrix.needsUpdate = true;
-  });
-  return <instancedMesh ref={ref} args={[geo, mat, CONTACT_MAX]} frustumCulled={false} renderOrder={-1} raycast={() => null} />;
-}
-
 /** Mounds made visible (phase 3): shaded white relief, drawn only where the ground is raised. */
 function MoundSurface({ geo }: { geo: THREE.BufferGeometry }) {
   const any = useGarden((s) => !!s.field.height && s.field.height.some((v) => v > 0));
@@ -1033,7 +990,6 @@ function Bed() {
   return (
     <>
       <BedSlab />
-      <ContactShading />
       <MoundSurface geo={groundGeo} />
       {/* the floor that catches shadows and the pointer: the ground's surface, over mounds too (terrain.ts) */}
       <mesh geometry={groundGeo} receiveShadow onPointerDown={down} onPointerMove={move} onPointerOut={() => { breeze.on = false; if (ring.current) ring.current.visible = false; if (useGarden.getState().hover !== null) useGarden.setState({ hover: null }); }}>

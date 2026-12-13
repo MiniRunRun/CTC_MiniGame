@@ -32,7 +32,8 @@ Template:
   browsing flowers never prompts.
 - White and pale flowers vanished on the pure white bed. Fixed by small changes to existing light and colours, not a
   post effect (keeps the clean white art direction and the frame budget): a cool grey white top, a little less
-  environment, a darker sky-light ground colour, lighter drawn shadows, and soft contact spots at plant feet.
+  environment, a darker sky-light ground colour, lighter drawn shadows, and soft contact spots at plant feet. (The contact spots were
+  removed later the same day at the owner's request: they looked like grey blotches under small plants.)
   Pending the owner's approval of the before/after screenshots; all values are constants at the top of the light
   section in `GardenView.tsx` (`BED_TOP`, `GARDEN_ENV`, `HEMI_GROUND`, `SHADOW_K`).
 

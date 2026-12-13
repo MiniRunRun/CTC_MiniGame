@@ -299,7 +299,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Intervene** between cycles with the garden tools (Thin, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
 - **Tool rail (2026-12-12):** three groups — **Plant** (Seeds, Grass, Path, Shape), **Tend** (Sun, Water, Feed, Wind),
   **Arrange** (Select, Thin, Topiary). Clear all is under **More**.
-- **The bed (2026-12-12):** a cool grey white, not pure white, with soft contact shade at each plant's foot, so white
+- **The bed (2026-12-12):** a cool grey white, not pure white, so white
   and pale flowers stay readable.
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
