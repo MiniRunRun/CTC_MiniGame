@@ -1,5 +1,7 @@
 # Performance audit — 2026-12-12
 
+> **Rolled back 2026-12-12:** level of detail, shared materials with per-plant wind, adaptive pixel ratio, lighter shadows and memoized views described below are no longer in the code (flicker, plants changing on zoom). See docs/DECISIONS.md. Staggered Grow looks and the packed attributes stay.
+
 How it was measured: `src/dev/perfProbe.ts` (dev only) in a background test tab, at 1280×800. The frames are
 driven by hand (R3F `advance()` plus a 1-pixel `readPixels`, so the GPU work counts), because a hidden tab throttles
 rAF. The owner's saved garden (108 plants, 47 vines, 23 props, 4 topiaries) is the full case. The N-plant cases are a

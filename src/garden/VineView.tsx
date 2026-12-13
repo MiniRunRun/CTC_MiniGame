@@ -3,9 +3,8 @@
 //   Vine tool   drag over the shapes or the ground: the chosen Construct plant grows along the stroke as a vine,
 //               branches creeping over the surface and hanging off its edges (vine.ts), drawn with the plant's own
 //               stem, leaves and flowers (plant/vineLayout.ts → PlantView, so Lab looks, batching and wind work).
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { PERF } from "../scene/perfFlags";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { gardenPalette, GROUND_HALF, useGarden, worldStroke, type GardenVine } from "./gardenStore";
@@ -287,7 +286,7 @@ function Pointer({ targets }: { targets: React.RefObject<Map<number, THREE.Mesh>
 }
 
 /** One vine: its skeleton (regrown when the shapes change) laid out by PlantView on the garden day. */
-const Vine = memo(function Vine({ v }: { v: GardenVine }) {
+function Vine({ v }: { v: GardenVine }) {
   // A vine on a shape grows in the shape's own frame and is drawn inside its transform (props.ts strokeFrame), so
   // moving or turning the shape carries it live with nothing rebuilt: the batch reads each plant's matrix every
   // frame. It regrows (once things settle, 250 ms; a skeleton takes ~80 ms) only when something changes as seen
@@ -373,8 +372,7 @@ const Vine = memo(function Vine({ v }: { v: GardenVine }) {
   if (!skeleton) return null;
   const view = <PlantView spec={spec} driver={driver} />;
   return host ? <group position={[host.x, baseY(host), host.z]} rotation={[0, host.rot, 0]}>{view}</group> : view;
-// Vines re-render on every whole garden day (they appear by sowDay): a vine itself only when it changed.
-}, (a, b) => PERF.memoViews && a.v === b.v);
+}
 
 /** Vines; drawn inside the garden's batch provider (GardenView Plants), so their parts batch with the plants. */
 export function Vines() {

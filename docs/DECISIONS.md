@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — No level of detail in the garden; one mesh per part at every distance
+
+**Choice:** The garden draws each part with the same mesh at every distance. Level of detail and the performance audit's render changes are rolled back; the gameplay and UI changes made after them stay.
+**Why:** The owner wants zooming to feel like a magnifier over one picture: more detail, never new content. The levels changed shapes and dropped small pieces, and together with shared materials they made plants read each other's data (flicker).
+**Alternatives considered:** Fixing the levels (tried the same day; the owner asked to go back); rolling back everything after the audit as well (would also remove requested features and bring back self-sowing).
+**If it is tried again:** a material must not be drawn by two batches in a row with different plant textures, and a coarse mesh must keep every piece.
+
 ## 2026-12-12 — Stems are built from nodes (phase A)
 
 **Choice:** The main stem is a chain of nodes from the plant's seed: organs sit on nodes, the stem turns a little at each (a damped random walk) and swells there; radius comes from a profile function on the tube, not a straight r0 → r1.

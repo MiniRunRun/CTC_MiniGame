@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-12 — Rolled back the garden's level of detail and performance changes (flicker, plants changing on zoom)
+
+- The owner saw the garden flicker, and plants change shape or gain parts when zooming. Measured on the committed code: plants of a kind shared one material while level of detail split them over several batches. three.js does not upload uniforms again between two draws of the same material, so the second batch read the first one's plant texture: 3 – 5 batches and up to 49 of 666 copies per frame, different ones at each distance.
+- Undone (source only): 85281cb, afd3582, 5a45b6c (level of detail, `plant/decimate.ts`), d3cfb35 (shared materials with per-plant wind, adaptive pixel ratio, lighter shadows, memoized views), e9db5fc.
+- Kept: all Construct work (petals, centers, stems, buds), P0 – P2 (selection, plant states, care tiers, tool groups, buttons after Grow, save prompt, no self-sowing, staggered Grow looks) and the packed shader attributes (`scene/copyState.ts`), which the new flower centers need.
+- An uncommitted try at better level of detail (shader warm-up, piece-preserving thinning) was dropped too.
+- Checked with the owner's garden in a background tab after Grow (84 plants, 9 zoom steps, 8 orbit steps): always 626 copies in 24 plant draws, none reading another plant's data, no new shader programs, 1.25 M triangles, whole frame 7.9 ms at 1280 × 800.
+- Open: the contact shading under plants (P2) is sized by the grown plant, so it is far too big under seedlings and dead sprouts.
+
 ## 2026-12-12 — Stem redesign, phase A: nodes, internodes, a living taper
 
 - New `src/plant/stemAxis.ts`. The main stem is a chain of nodes now. Leaves sit on nodes spaced like a real shoot (short internodes at the base, ±12 % each), branches and buds come out of nodes, and a few bare nodes go on to the top.
