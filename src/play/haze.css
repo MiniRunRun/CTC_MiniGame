@@ -140,17 +140,17 @@
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
 /* ── Pressed in ── (owner, 2026-12-13: Grow first, then "everything that has been clicked gets this") what is picked lies in
    the white, light from the top left. --in: a picked thing; --in-deep: held down; --in-off: nothing left to do. The dark
-   fills are gone. Buttons joined to others (CARE · PLANT · BUILD and their bubbles) keep white round the hollow. */
+   fills are gone. The tool bubbles keep white round the hollow. CARE · PLANT · BUILD are not
+   pressed (owner, same day): the open one is only darker. */
 .pl-app.haze { --in-bg: #eef1f7;
   --in: inset 3px 4px 8px rgba(96, 114, 156, 0.5), inset 1px 1px 2px rgba(69, 78, 96, 0.28), inset -3px -3px 6px #fff, 1px 1.5px 1px #fff;
   --in-deep: inset 4px 6px 12px rgba(96, 114, 156, 0.62), inset 1px 2px 3px rgba(69, 78, 96, 0.35), inset -2px -2px 5px #fff, 1px 1.5px 1px #fff;
   --in-off: inset 2px 2px 5px rgba(96, 114, 156, 0.32), inset 1px 1px 1px rgba(69, 78, 96, 0.14), inset -2px -2px 5px #fff, 1px 1px 1px #fff; }
 .pl-app.gloss.haze.haze.haze :is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button,
   .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on,
-.pl-app.gloss.haze.haze.haze .pl-plant.on > button:first-child, .pl-app.gloss.haze.haze.haze .pl-shot.on .pic, .pl-app.gloss.haze.haze.haze .pl-con-name.on > span, .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go {
+.pl-app.gloss.haze.haze.haze .pl-plant.on > button:first-child, .pl-app.gloss.haze.haze.haze .pl-shot.on .pic, .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go {
   background: var(--in-bg) !important; color: var(--ink) !important; box-shadow: var(--in) !important; outline-color: transparent; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade), color var(--m-fade); }
 .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:hover:not(:disabled) { background: #e6ebf5 !important; }
-.pl-app.haze .pl-con-name > span { display: inline-grid; place-items: center; height: 36px; padding: 0 20px; border-radius: 999px; font-size: inherit !important; }
 /* any button while it is held down */
 .pl-app.gloss.haze.haze.haze :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-grow-go, .ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .pl-view button, .pl-shape button, .pl-brush-opts button, .ss-chips button):active:not(:disabled) {
   background: #dfe5f1 !important; box-shadow: var(--in-deep) !important; }

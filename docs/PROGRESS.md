@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — CARE · PLANT · BUILD no longer pressed in
+- The owner took the hollow off these three again; the open one is only darker type, as before. The tool bubbles and everything else that is picked stay pressed in.
+
 ## 2026-12-13 — Picked = pressed in; bubbles as rounded rectangles; larger brush dial; slower cover
 - **Everything picked looks pressed into the white**, like Grow (Haze): tool bubbles, the open one of CARE · PLANT · BUILD (a hollow round the word), chips, editor grids, plants in the strip, gallery. One set of shadows in `haze.css` ("Pressed in": `--in`, `--in-deep` while held, `--in-off`). The dark fills are gone; Clear's "are you sure" stays red.
 - **Tool bubbles are rounded rectangles**, not circles (`GardenBar.tsx`; sizes in `barSizes`, `motion.ts`); the necks and how they come out are the same.

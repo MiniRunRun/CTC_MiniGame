@@ -129,7 +129,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
       ))}
       {groups.map((g, i) => (
         <button key={g.id} type="button" ref={(el) => { names.current[i] = el; }} className={open === g.id ? "pl-con-name on" : "pl-con-name"} aria-expanded={open === g.id}
-          onClick={() => onOpen(open === g.id ? null : g.id)}><span>{g.title}</span></button>
+          onClick={() => onOpen(open === g.id ? null : g.id)}>{g.title}</button>
       ))}
     </nav>
   );

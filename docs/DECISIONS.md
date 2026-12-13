@@ -12,7 +12,7 @@ Template:
 ```
 
 ## 2026-12-13 — What is picked is pressed into the white, everywhere
-**Choice:** one look for "picked" in Haze: a hollow with light from the top left, the same as Grow. No dark fills. Tool bubbles are rounded rectangles.
+**Choice:** one look for "picked" in Haze: a hollow with light from the top left, the same as Grow. No dark fills. Exception (owner, same day): CARE · PLANT · BUILD, where the open one is only darker type. Tool bubbles are rounded rectangles.
 **Why:** the owner's wish: one material, one way to show a choice.
 **Alternatives considered:** the dark slate bubble (stronger contrast, but a second language beside the pressed Grow button).
 
