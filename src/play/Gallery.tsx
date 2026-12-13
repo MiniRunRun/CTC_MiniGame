@@ -2,7 +2,7 @@
 // A picture keeps its garden with it: Open garden goes back to it. The garden that stands then is kept here too, if it
 // wasn't yet, so nothing is lost.
 // Two pages: Gardens (these pictures) and Plants (PlantGallery.tsx). In Gardens: click pictures to pick them, then export: one as a PNG, several as a ZIP. Nothing picked = everything shown.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useGallery, type Shot } from "./galleryStore";
 import { PlantGallery } from "./PlantGallery";
 import { HazeBackdrop } from "./haze";
@@ -49,7 +49,7 @@ function Tile({ shot, on, onPick, onFail }: { shot: Shot; on: boolean; onPick: (
   const [url, setUrl] = useState("");
   useEffect(() => { if (!shot.blob) return; const u = URL.createObjectURL(shot.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [shot.blob]);
   return (
-    <div className={on ? "pl-shot on" : "pl-shot"}>
+    <div className={on ? "pl-shot on" : "pl-shot"} style={{ "--ratio": shot.w && shot.h ? Math.min(2.2, Math.max(0.7, shot.w / shot.h)) : 1.2 } as CSSProperties}>
       <button type="button" className="pic" aria-pressed={on} aria-label={`Picture of ${shot.flowers.join(", ") || "the garden"}, ${stamp(shot.at)}`} onClick={onPick}>{shot.blob ? url && <img src={url} alt="" /> : <span>{`Garden of ${new Date(shot.at).toLocaleDateString("en", { day: "numeric", month: "long" })}, ${pad(new Date(shot.at).getHours())}:${pad(new Date(shot.at).getMinutes())}`}</span>}</button>
       {shot.garden && <button type="button" className="pl-pill open" title="Back to this garden, as it was" onClick={() => void visit(shot).catch(onFail)}>Open garden</button>}
       <button type="button" className="star" aria-pressed={shot.star} title={shot.star ? "Remove star" : "Star"} onClick={() => void useGallery.getState().star(shot.id)}>{shot.star ? "★" : "☆"}</button>

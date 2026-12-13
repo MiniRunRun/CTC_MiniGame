@@ -22,10 +22,35 @@ const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
 const GAP = 22; // px free around every plant; two keep twice that
 const TAG = { w: 22, h: 14 }; // the number
-const BORN = 1.1; // s a new one takes to grow to its size
+const BORN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.001 : 2.4; // s a new one takes to grow
+const SWELL = 0.35; // how long a spot goes on getting thicker, × the whole growth
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
 const outlines = new Map<string, Outline>(); // by plant key, kept for the visit
+
+/** When the growth comes to each field of a plant, 0 – 1: from its foot along its stem and out into what hangs on it
+ *  (owner, 2026-12-13: "not scaled up, it should grow out"). */
+const orders = new WeakMap<Outline, Float32Array>();
+function orderOf(o: Outline): Float32Array {
+  const had = orders.get(o);
+  if (had) return had;
+  const way = new Float32Array(N * N).fill(1e6), low: number[] = [];
+  for (let i = (Math.round((o.y + o.h) * N) - 3) * N; i < N * N; i++) if (o.full[i]) low.push(i);
+  low.sort((a, b) => (a % N) - (b % N));
+  if (low.length) way[low[low.length >> 1]] = 0; // one spot, in the middle of its foot
+  // the way through the plant; over a gap it counts 2.5 times, so loose pieces are reached too
+  const from = (i: number, j: number, far: number) => { const v = way[j] + far * (o.full[i] ? 1 : 2.5); if (v < way[i]) { way[i] = v; return true; } return false; };
+  for (let k = 0, more = true; more && k < 24; k++) {
+    more = false;
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; for (const [j, d] of [[i - 1, 1], [i - N, 1], [i - N - 1, 1.414], [i - N + 1, 1.414]]) if (from(i, j, d)) more = true; }
+    for (let y = N - 2; y > 0; y--) for (let x = N - 2; x > 0; x--) { const i = y * N + x; for (const [j, d] of [[i + 1, 1], [i + N, 1], [i + N + 1, 1.414], [i + N - 1, 1.414]]) if (from(i, j, d)) more = true; }
+  }
+  let most = 1;
+  for (let i = 0; i < way.length; i++) if (o.full[i] && way[i] < 1e6) most = Math.max(most, way[i]);
+  const out = way.map((v, i) => Math.min(1, 0.75 * Math.min(1, v / most) + 0.25 * Math.max(0, (o.y + o.h - Math.floor(i / N) / N) / o.h)));
+  orders.set(o, out);
+  return out;
+}
 
 /** Where a plant lies, px: its square (the empty edges may reach past the sheet), and its number. */
 interface Spot { left: number; top: number; size: number; tagX: number; tagY: number }
@@ -99,16 +124,19 @@ export function PlantGallery() {
     const draw = () => {
       let growing = false;
       const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
-        const g = grown(made[i].key), o = outlines.get(made[i].key)!;
+        const g = grown(made[i].key), o = outlines.get(made[i].key)!, one = s.size / N, born = g < 1 ? orderOf(o) : null;
         if (g < 1) growing = true;
-        if (g < 0.02) return;
-        const cx = s.left + (o.x + o.w / 2) * s.size, cy = s.top + (o.y + o.h / 2) * s.size, at = (v: number, m: number) => m + (v - m) * g, one = s.size / N;
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (o.full[y * N + x]) {
-          const x0 = x; // a row at a time
-          while (x + 1 < N && o.full[y * N + x + 1]) x++;
-          put(at(s.left + x0 * one, cx), at(s.top + y * one, cy), at(s.left + (x + 1) * one, cx), at(s.top + (y + 1) * one, cy));
+          const x0 = x;
+          if (born) { // each spot once the growth has come to it; it thickens from then on
+            const age = (g * (1 + SWELL) - born[y * N + x]) / SWELL;
+            if (age > 0) put(s.left + x * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one, ease(age));
+            continue;
+          }
+          while (x + 1 < N && o.full[y * N + x + 1]) x++; // a row at a time
+          put(s.left + x0 * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one);
         }
-        if (g > 0.6) put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h);
+        if (g > 0.25) put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h, ease((g - 0.25) / 0.5));
       }));
       shape.current?.setAttribute("d", d);
       frame = growing ? requestAnimationFrame(draw) : 0;
@@ -123,8 +151,8 @@ export function PlantGallery() {
     const i = laid.current?.keys.indexOf(key) ?? -1, s = laid.current?.spots[i], o = outlines.get(key);
     if (!s || !o || !sheetEl.current || !box.current) return null;
     const a = sheetEl.current.getBoundingClientRect(), b = box.current.getBoundingClientRect(), g = grown(key);
-    const cx = (o.x + o.w / 2) * s.size, cy = (o.y + o.h / 2) * s.size;
-    return { left: a.left - b.left + s.left + cx * (1 - g), top: a.top - b.top + s.top + cy * (1 - g), size: s.size * g };
+    const up = g * (1 + SWELL) - 0.2; // it comes up a little behind the white
+    return { left: a.left - b.left + s.left, top: a.top - b.top + s.top, size: s.size, from: g >= 1 ? 0 : Math.min(s.size, Math.max(0, (o.y + o.h * (1 - Math.max(0, up))) * s.size)) };
   };
   /** The plant under the mouse, by its outline: squares overlap, plants don't. */
   const under = (x: number, y: number) => spots.findIndex((s, i) => {

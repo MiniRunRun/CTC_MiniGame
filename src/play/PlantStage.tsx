@@ -17,8 +17,9 @@ export const N = 96;
 const SIDES = 10; // looks from this many sides
 const TURN = 0.32, TURN_HOVER = 1.15, SWAY = 0.035; // rad per s, rad
 
-/** Where a plant is drawn now, px in the view; null = not there (yet) or out of sight. */
-export type Place = (key: string) => { left: number; top: number; size: number } | null;
+/** Where a plant is drawn now, px in the view; null = not there (yet) or out of sight. `from`: only what is below this
+ *  line, px in its square, while it grows up out of the ground. */
+export type Place = (key: string) => { left: number; top: number; size: number; from: number } | null;
 
 interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
 
@@ -62,8 +63,10 @@ function Director({ live, place, hover, onOutline }: { live: Map<string, Live>; 
       }
       only(l.group);
       gl.setViewport(p.left, size.height - p.top - p.size, p.size, p.size);
+      if (p.from > 0) { gl.setScissor(p.left, size.height - p.top - p.size, p.size, p.size - p.from); gl.setScissorTest(true); }
       gl.clearDepth();
       gl.render(scene, l.cam);
+      gl.setScissorTest(false);
     }
     gl.setViewport(0, 0, size.width, size.height);
   }, 1);

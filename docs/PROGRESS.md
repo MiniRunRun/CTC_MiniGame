@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Nothing but the garden while it grows, full-bleed pictures, white that grows out
+- **Growing / Replay**: every panel and the white frame fade out completely (they were at 30 %). Left: the small progress line with Skip, at the top. All come back when it is done.
+- **Gallery → Gardens**: a picture fills its card to the edge, and the card has the picture's shape (rows of equal height). Pictures cut off by the screen's edge, saved before the camera opened wider for them, no longer show the cut.
+- **Gallery → Plants**: the white shape and the plant are no longer scaled up. The white starts as a spot at the plant's foot, spreads along the stem and out into the leaves, gets thicker, then joins its neighbours (`orderOf` in `PlantGallery.tsx`, `thick` in `outline.ts`); the plant comes up just behind it (2.4 s).
+- Checked at 1440×900 with test data; no console errors. Not checked on a phone.
+
 ## 2026-12-13 — Flower frames bigger, their edge narrow and firm
 - Owner: flower and strip keep their size, the frame gets bigger, less blur, less soft. Frames 86 → 92 px in the same 96 px strip, flower still 60 px. `RELIEF_DEFAULT`: Wall 0.5, Softness 0.4; on large hollows the slope is about 8 px wide (was 15).
 

@@ -943,7 +943,11 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Let it grow keyframes over the garden view (GrowRun Frames): same size as the canvas, so they line up exactly */
 .pl-frames { position: absolute; inset: 0; pointer-events: none; }
 .pl-frames img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
-.pl-screen.growing .pl-tools, .pl-screen.growing .pl-dock, .pl-screen.growing .pl-plants { opacity: 0.3; pointer-events: none; transition: opacity 0.6s ease-in-out; }
+/* While it grows there is only the garden (owner, 2026-12-13: hide every panel, not half see-through). Left: the small
+   progress line with Skip, the only way to end it early. */
+.pl-screen.garden .pl-stage > :not(.pl-grow, :has(canvas)) { transition: opacity 0.45s ease-in-out, visibility 0s; }
+.pl-screen.garden.growing .pl-stage > :not(.pl-grow, :has(canvas)) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity 0.45s ease-in-out, visibility 0s 0.45s; }
+.pl-screen.garden.growing .pl-stage > :not(.pl-grow, :has(canvas)) * { visibility: hidden !important; transition: visibility 0s 0.45s; }
 
 /* Seedling only / Show grown (reveal.ts), on the timeline's label: the label itself lets the pointer through */
 .pl-reveal { pointer-events: auto; margin-left: 8px; padding: 2px 9px; border: 1px solid var(--line, rgba(0,0,0,.18)); border-radius: 999px;
@@ -1002,8 +1006,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-screen.laid .pl-dock > * { width: 300px; min-height: calc(var(--side) + 18px); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: thin; align-content: start; flex: 0 1 auto !important; }
 .pl-screen.laid .pl-dock > .pl-brush { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: calc(var(--m) * 2); }
 .pl-screen.laid .pl-brush-rows { align-content: start; }
-.pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-strip) { opacity: 0.3; }
-.pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-strip) * { pointer-events: none; }
 @media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; } }
 @media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .pl-con-tools button { animation: none !important; } }
@@ -1040,10 +1042,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-gal-top .pl-look { position: static; max-width: none; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .pl-gal-top .pl-look button { flex: none; }
 .pl-gal-top .pl-pill { flex: none; }
-.pl-gal-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 230px; gap: 18px; padding: 18px 24px 110px; }
-.pl-shot { position: relative; }
-.pl-shot .pic { width: 100%; height: 100%; padding: 14px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--gloss-shadow, none); cursor: pointer; }
-.pl-shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pl-gal-grid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px; padding: 18px 24px 110px; }
+.pl-gal-grid::after { content: ""; flex: 1000 0 0; } /* the last row keeps its size instead of stretching */
+/* the picture fills its card to the edge (owner, 2026-12-13), and the card has the picture's shape, so hardly anything is lost.
+   A little larger than the card: a garden cut off by the screen's edge is cut by the card's edge, not inside it. */
+.pl-shot { position: relative; flex: var(--ratio) 1 calc(var(--ratio) * 250px); max-width: 100%; aspect-ratio: var(--ratio); }
+.pl-shot .pic { width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--gloss-shadow, none); cursor: pointer; }
+.pl-shot .pic img { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.03; }
 .pl-shot.on .pic { background: var(--picked); outline: 2px solid var(--ink); outline-offset: -2px; }
 .pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: calc(18px * var(--m-type, 1)) !important; line-height: 1; cursor: pointer; }
 .pl-shot .pic > span { font-size: calc(13px * var(--m-type, 1)); }
@@ -1090,5 +1095,4 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* ── The garden's frame (PanelFrame.tsx, 2026-12-13) ── its panels draw no box of their own */
 .pl-frame { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-frame path { fill: var(--surface); pointer-events: fill; }
-.pl-screen.laid.growing .pl-frame { opacity: 0.3; }
 .pl-bar-span { position: absolute; top: 0; height: 100%; pointer-events: none; }
