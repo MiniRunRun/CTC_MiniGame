@@ -9,8 +9,9 @@ import type { ShapeMat } from "./shapeMaterials";
 // Tower obelisk, or Draw a tube). The older solids stay drawable for saved gardens but are no longer offered.
 export type PropType = "rock" | "pillar" | "grid" | "tower" | "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
 /** What the Shape panel offers: "pebble" is a brush, "frame" opens Grid / Tower / Draw. */
-export type ShapePick = "rock" | "pebble" | "mound" | "wall" | "pillar" | "arch" | "frame";
+export type ShapePick = "draw" | "rock" | "pebble" | "mound" | "wall" | "pillar" | "arch" | "frame";
 export const SHAPE_PICKS: { id: ShapePick; label: string }[] = [
+  { id: "draw", label: "Draw" }, // a tube along the stroke (type "tube"); first (owner, 2026-12-13)
   { id: "rock", label: "Rock" },
   { id: "pebble", label: "Pebble" },
   { id: "mound", label: "Mound" },
@@ -22,7 +23,6 @@ export const SHAPE_PICKS: { id: ShapePick; label: string }[] = [
 export const FRAME_TYPES: { id: PropType; label: string }[] = [
   { id: "grid", label: "Grid" },
   { id: "tower", label: "Tower" },
-  { id: "tube", label: "Draw" },
 ];
 /** Hold and drag to build a row (owner, 2026-12-12: "keep building while the button is held, e.g. pillars and
  *  walls"): how far apart along the drag (m at size 1) and which way each piece faces. "along": its width follows the

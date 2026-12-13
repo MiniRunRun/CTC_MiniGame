@@ -305,7 +305,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
-  **Frame** (Grid trellis, Tower obelisk, or Draw a tube). Hold and drag with Wall draws one wall that bends along the
+  **Frame** (Grid trellis or Tower obelisk); first in the list, **Draw** (drag to draw a tube, also up into the air). Hold and drag with Wall draws one wall that bends along the
   line; with Grid, Pillar or Arch it builds a row (a trellis fence, a colonnade, a tunnel of arches).
   **Material (2026-12-12)**: one system for every shape, real garden materials — Plaster, Stone, Bronze, Glaze,
   Frosted glass, Coral, Terrazzo. **Echo**: a shape can take its colour from a flower planted in the garden, muted by

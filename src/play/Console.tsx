@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { useGarden } from "../garden/gardenStore";
 import { usePlay } from "./playStore";
 import { BODY, FIN, LINE, OVAL, SCREEN } from "./consoleShape";
+import { Spread } from "./Spread";
 import { plantKey, usePlantThumbs } from "./Thumbs";
 
 export interface ConsoleTool { id: string; label: string; hint: string; disabled?: string }
@@ -38,15 +39,13 @@ export function Console({ groups, open, onOpen, tool, onTool, plantsOpen, onPlan
       {groups.map((g) => (
         <section key={g.place} className={`pl-con-group ${g.place}${open === g.place ? " open" : ""}`}>
           <button type="button" className={open === g.place ? "pl-con-name on" : "pl-con-name"} aria-expanded={open === g.place} onClick={() => onOpen(open === g.place ? null : g)}>{g.title}</button>
-          {open === g.place && (
-            <div className="pl-con-tools">
-              {g.tools.map((t) => (
-                <button key={t.id} type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} disabled={!!t.disabled} title={t.disabled ?? t.hint}
-                  onClick={() => onTool(t.id)}>{t.label}</button>
-              ))}
-              {g.extra}
-            </div>
-          )}
+          <Spread open={open === g.place}>
+            {g.tools.map((t) => (
+              <button key={t.id} type="button" className={tool === t.id ? "on" : ""} aria-pressed={tool === t.id} disabled={!!t.disabled} title={t.disabled ?? t.hint}
+                onClick={() => onTool(t.id)}>{t.label}</button>
+            ))}
+            {g.extra}
+          </Spread>
         </section>
       ))}
       <button type="button" className={plantsOpen ? "pl-con-orb on" : "pl-con-orb"} aria-expanded={plantsOpen} aria-label="Your plants" title={seedName ? `Your plants (${seedName})` : "Your plants"} onClick={onPlants}>

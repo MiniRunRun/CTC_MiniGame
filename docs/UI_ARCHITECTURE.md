@@ -157,7 +157,7 @@ flowchart LR
 ### 4.5 所有画面共用
 - **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
-- **Haze / Flat / Gloss**：界面风格，默认 Haze（排版和交互与 Gloss 相同，只换外观）。Haze 的花园工具是一个异形控制台：先只有 Build / Plant / Care / Clean，点开后工具以圆泡泡从控制台外缘弹出，再点工具才出右侧面板；没有 Species / Scene / Light，返回 Construct 在右上角。Haze 是纯色硬边，没选中的字淡一些，选中或悬停的字是全黑。
+- **Haze / Flat / Gloss**：界面风格，默认 Haze（排版和交互与 Gloss 相同，只换外观）。Haze 的花园工具是一个异形控制台：先只有 Build / Plant / Care / Clean，点开后工具以圆泡泡从控制台外缘拉出，像 Construct 的面板一样用一段细颈粘连在控制台上（收起时倒着播），再点工具才出右侧面板；没有 Species / Scene / Light，返回 Construct 在右上角。Haze 是纯色硬边，没选中的字淡一些，选中或悬停的字是全黑。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，玩家现在也看得到。
 
 ## 5. 花园工具
@@ -182,7 +182,7 @@ flowchart LR
 | **Objects** | 点 = 放；拖 = 连续放或画墙 | 见下 | 石头、墙、拱门 |
 
 **Objects 的内容**
-- 种类：Rock（One / Group of 3）、Wall、Pillar、Arch、Frame（Grid / Tower / Draw）。
+- 种类：Draw（拖出一条管子，可爬升到空中，放在最前）、Rock（One / Group of 3）、Wall、Pillar、Arch、Frame（Grid / Tower）。
 - 材质：Plaster、Stone、Bronze、Glaze、Frosted、Coral、Terrazzo。
 - Echo a flower：从花园里的一种花取颜色。Terrazzo 没有。
 - Place / Edit：Edit 时点中一个，可改大小、高度、材质、颜色、方向，或删除。
@@ -248,7 +248,7 @@ flowchart LR
 | 组 | 玩家在想 | 包含 |
 |---|---|---|
 | **Plant** | 种什么 | Seeds、Grass、Vines |
-| **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Objects（Rock、Wall、Pillar、Arch、Frame） |
+| **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Objects（Draw、Rock、Wall、Pillar、Arch、Frame） |
 | **Care** | 让它长好 | Sun、Water、Feed、Wind、Thin |
 | **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
 

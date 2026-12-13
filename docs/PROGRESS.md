@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Haze: hover as in Gloss, bubbles joined to the console, Draw first in Objects
+- The soft light that follows the pointer is back on Haze's buttons, with the same size, strength and timing as Gloss, also on the garden console's names and bubbles. The darker blue on hover is gone. Leaning and the sliding pill were already shared. At rest the buttons stay flat, and the hover shadow of Gloss is left out (the owner wants no shadows in Haze).
+- **Tool bubbles stick to the console** (`play/Spread.tsx`), like Construct's blocks: each is born as a drop at the edge, pulls a neck out and stays joined by it; the label comes in last; closing plays it backwards. Places were computed from the console's outline, so every neck is the same length. Bubbles have the color of the piece they come from.
+- **Objects:** Draw (a tube along the stroke, also up into the air) is first in the list; it was hidden under Frame.
+- Fixed: the picked bubble's name was dark on dark; the owner's links (Builder, Lab …) showed through an open tool panel in Haze.
+- Checked at 1440 × 900 in a background tab: all four groups, the light on a bubble and on "← Construct", drawing a tube. The tab runs at about one picture a second there, so the animation's speed and feel were not seen. Phone layout not checked.
+
 ## 2026-12-13 — Second title, garden console, guide bubbles, Haze on Gloss, no bounce
 - **Title 2** (`play/Title2.tsx`, `play/glowWord.ts`; the first one is kept, small 1 / 2 switch on the title, `?title=1|2`): one small glowing word in the middle (light inside and outside the letters, an aura that bends away into the haze, only in the haze's own colors). Plants grow only where the mouse passes, only the owner's flower "6": slow blossoming, then they dry and dissolve in place from the root to the flower, never scaled down (`vineLayout.ts` `open` / `gone`, `dissolve.ts` along the stem). Fine film grain; plays at 15 pictures a second.
 - **Stutter:** the title drew all seven plants all the time at full resolution. Now only the growing ones, at 1.5× at most: 33 ms → 8 ms a frame in the test tab.

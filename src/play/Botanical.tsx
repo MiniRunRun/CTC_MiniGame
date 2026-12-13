@@ -99,6 +99,7 @@ const SHAPE_EFFECT: Record<ShapePick, string> = {
   pillar: "A narrow shadow and a little shelter.",
   arch: "Light shade and a little shelter.",
   frame: "Open: only light shade and shelter.",
+  draw: "Open: only light shade and shelter.",
 };
 
 /** What a material adds to a shape's effect on the plants round it (shapeEffects.ts). */
@@ -146,7 +147,7 @@ function MaterialRow({ value, onPick }: { value: ShapeMat; onPick: (m: ShapeMat)
 }
 
 /** Shape tool, phase 1 (owner, 2026-12-12): garden elements. Ground: Rock (one, or a Group of three), Pebble (a
- *  brush). Built: Wall, Pillar, Arch, Frame (Grid, Tower or Draw). Brush Plant over them to grow vines. */
+ *  brush). Built: Wall, Pillar, Arch, Frame (Grid or Tower). Draw (a tube along the stroke) is first. Brush Plant over them to grow vines. */
 /** Build → Objects: rocks, walls, pillars, arches and frames, placed or (Edit) moved and changed. */
 function ObjectsPanel() {
   const type = useGarden((s) => s.propType);
@@ -159,13 +160,13 @@ function ObjectsPanel() {
   const propEcho = useGarden((s) => s.propEcho);
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
-  const isFrame = type === "grid" || type === "tower" || type === "tube";
-  const pick: ShapePick = isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
+  const isFrame = type === "grid" || type === "tower";
+  const pick: ShapePick = type === "tube" ? "draw" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
   const picks = (
     <div className="pl-shape-types">
       {SHAPE_PICKS.filter((t) => t.id !== "pebble" && t.id !== "mound").map((t) => (
         <button key={t.id} type="button" className={pick === t.id ? "on" : ""}
-          onClick={() => useGarden.setState({ propType: t.id === "frame" ? (isFrame ? type : "grid") : t.id as typeof type })}>{t.label}</button>
+          onClick={() => useGarden.setState({ propType: t.id === "draw" ? "tube" : t.id === "frame" ? (isFrame ? type : "grid") : t.id as typeof type })}>{t.label}</button>
       ))}
     </div>
   );

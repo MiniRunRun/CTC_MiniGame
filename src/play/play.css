@@ -983,27 +983,29 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-con-group.clean .pl-con-name { left: 282px; top: 52px; }
 .pl-app .pl-con-name.on { background: var(--bubble, var(--picked)); }
 /* a group's tools: round bubbles that come out of its side of the console and stand along its edge, outside it */
-.pl-app .pl-con-tools button { position: absolute !important; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px !important; line-height: 1; white-space: nowrap; animation: con-pop 0.3s ease-out both; }
-.pl-con-tools button:nth-child(2) { animation-delay: 0.05s !important; }
-.pl-con-tools button:nth-child(3) { animation-delay: 0.1s !important; }
-.pl-con-tools button:nth-child(4) { animation-delay: 0.15s !important; }
-.pl-con-tools button:nth-child(5) { animation-delay: 0.2s !important; }
+.pl-app .pl-con-tools button { position: absolute !important; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px !important; line-height: 1; white-space: nowrap; }
 .pl-app .pl-con-tools button:disabled { color: var(--ink-off) !important; cursor: default; }
-.pl-con-group.build .pl-con-tools button:nth-child(1) { left: 1px; top: 43px; --dx: 24px; --dy: 14px; }
-.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 53px; top: -9px; --dx: 8px; --dy: 30px; }
-.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 121px; top: -37px; --dx: -12px; --dy: 38px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 373px; top: 105px; --dx: -43px; --dy: 17px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 387px; top: 167px; --dx: -47px; --dy: -1px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(3) { left: 369px; top: 228px; --dx: -41px; --dy: -20px; }
-.pl-con-group.care .pl-con-tools button:nth-child(1) { left: 109px; top: 335px; --dx: 10px; --dy: -34px; }
-.pl-con-group.care .pl-con-tools button:nth-child(2) { left: 170px; top: 321px; --dx: -9px; --dy: -30px; }
-.pl-con-group.care .pl-con-tools button:nth-child(3) { left: 230px; top: 302px; --dx: -27px; --dy: -24px; }
-.pl-con-group.care .pl-con-tools button:nth-child(4) { left: 286px; top: 273px; --dx: -44px; --dy: -16px; }
-.pl-con-group.care .pl-con-tools button:nth-child(5) { left: 332px; top: 232px; --dx: -57px; --dy: -3px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(1) { left: 309px; top: -39px; --dx: -14px; --dy: 21px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(2) { left: 359px; top: 3px; --dx: -29px; --dy: 8px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(3) { left: 379px; top: 62px; --dx: -35px; --dy: -9px; }
-@keyframes con-pop { from { opacity: 0; translate: var(--dx, 0) var(--dy, 0); } }
+.pl-con-group.build .pl-con-tools button:nth-child(1) { left: -2px; top: 26px; --dx: 33px; --dy: 30px; }
+.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 49px; top: -16px; --dx: 22px; --dy: 38px; }
+.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 110px; top: -40px; --dx: 10px; --dy: 43px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 365px; top: 102px; --dx: -39px; --dy: 21px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 379px; top: 167px; --dx: -44px; --dy: -2px; }
+.pl-con-group.plant .pl-con-tools button:nth-child(3) { left: 360px; top: 229px; --dx: -38px; --dy: -23px; }
+.pl-con-group.care .pl-con-tools button:nth-child(1) { left: 130px; top: 337px; --dx: -16px; --dy: -41px; }
+.pl-con-group.care .pl-con-tools button:nth-child(2) { left: 191px; top: 321px; --dx: -10px; --dy: -43px; }
+.pl-con-group.care .pl-con-tools button:nth-child(3) { left: 253px; top: 304px; --dx: -14px; --dy: -42px; }
+.pl-con-group.care .pl-con-tools button:nth-child(4) { left: 312px; top: 277px; --dx: -24px; --dy: -37px; }
+.pl-con-group.care .pl-con-tools button:nth-child(5) { left: 358px; top: 232px; --dx: -37px; --dy: -24px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(1) { left: 305px; top: -38px; --dx: -24px; --dy: 37px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(2) { left: 352px; top: 8px; --dx: -36px; --dy: 25px; }
+.pl-con-group.clean .pl-con-tools button:nth-child(3) { left: 378px; top: 67px; --dx: -43px; --dy: 9px; }
+/* 15 px off the outline (consoleShape.ts), --dx / --dy straight back to it: computed from the outline, so measure again if
+   it changes. They come out of the edge and stay joined to it by a neck (Spread.tsx); the label shows last */
+.pl-con-necks { position: absolute; inset: 0; z-index: -1; width: 370px; height: 400px; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
+.pl-con-group.clean .pl-con-necks { fill: var(--con-fin, var(--picked)); }
+.pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
+.pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
+@keyframes con-label { from { -webkit-text-fill-color: transparent; } }
 .pl-con-orb { left: 16px; top: 320px; width: 70px; height: 70px; padding: 0; border-radius: 50%; overflow: hidden; background: #fff; transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
 .pl-console button:active:not(:disabled) { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }
 .pl-con-orb img { display: block; width: 100%; height: 100%; object-fit: cover; }

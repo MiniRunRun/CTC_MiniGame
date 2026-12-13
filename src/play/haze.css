@@ -43,9 +43,19 @@
 .pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: none; }
 .pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
 .pl-app.gloss.haze .pl-pill.quiet { background: none; box-shadow: none; }
-/* flat: none of Gloss's light on the buttons, a darker blue under the pointer instead */
-.pl-app.gloss.haze :is(button, a, .pl-chip, .pl-pill)::before, .pl-app.gloss.haze :is(button, a, .pl-chip, .pl-pill)::after { display: none !important; }
-.pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-ask-row button, .pl-plants-tab, .ed-drawer-tab):hover:not(:disabled) { background: var(--bubble-2); }
+/* Hover is Gloss's (owner, 2026-12-13: "the mouse hover interaction should be the same as Gloss"): the soft light that
+   follows the pointer (play.css "Gloss hover light"), the leaning and the sliding pill. At rest the buttons stay flat: no
+   gloss band, no shadow. The console's buttons exist only in Haze, so they get the same light here. */
+.pl-app.gloss.haze :is(button, a, .pl-chip, .pl-pill)::before { display: none !important; }
+.pl-app.gloss.haze :is(button, a):not(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-chip, .ed-grid button, .choice button, .pl-tools button,
+  .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-name, .pl-con-tools button)::after { display: none !important; }
+.pl-app.haze :is(.pl-con-name, .pl-con-tools button) { isolation: isolate; --mx: 50%; --my: 30%; }
+.pl-app.haze :is(.pl-con-name, .pl-con-tools button)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle var(--m-spot) at var(--mx) var(--my), rgba(255, 255, 255, var(--m-spot-a)), rgba(255, 255, 255, calc(var(--m-spot-a) * 0.37)) 45%, transparent 75%);
+  opacity: 0; transition: opacity var(--m-fade); }
+.pl-app.haze :is(.pl-con-name, .pl-con-tools button):hover:not(:disabled)::after { opacity: 1; }
+.pl-app.haze .pl-con-tools button:is(.on, .asking):hover::after { opacity: 0.3 !important; } /* white type on a dark bubble stays readable */
+.pl-app.gloss.haze :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: none !important; }
 
 /* ── Panels ── */
 .pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
@@ -83,14 +93,17 @@
 .pl-app.haze { --con: #ced7ea; --con-fin: #b3bfd9; }
 .pl-app.haze .pl-con-light { fill: #edf1f8; }
 .pl-app.haze .pl-con-name, .pl-app.haze .pl-con-tools button { color: var(--ink) !important; }
-.pl-app.haze .pl-con-tools button { background: var(--con-fin); }
-.pl-app.haze .pl-con-tools button:hover:not(:disabled) { background: #9dabc9; }
-.pl-app.haze .pl-con-tools button.on { background: var(--ink) !important; color: #fff !important; }
-.pl-app.haze .pl-con-tools .asking { background: #b3261e; color: #fff !important; }
+.pl-app.haze .pl-con-tools button { background: var(--con); } /* the color of the piece they come out of */
+.pl-app.haze .pl-con-group.clean .pl-con-tools button { background: var(--con-fin); }
+.pl-app.gloss.haze .pl-con-tools button.on.on { background: var(--ink) !important; color: #fff !important; }
+.pl-app.gloss.haze .pl-con-tools button.asking.asking { background: #b3261e !important; color: #fff !important; }
 .pl-app.haze .pl-con-orb { background: #edf1f8; }
 .pl-app.haze .pl-con-orb.on { background: var(--bubble-2); }
 .pl-app.haze .pl-guide-in { background: var(--silver); box-shadow: none; }
 .pl-app.haze .pl-guide button.on { background: var(--ink); color: #fff; }
+
+/* an open tool panel stands where the owner's links are: they step aside */
+.pl-app.haze:has(.pl-screen.garden .pl-float) .pl-labs-float { display: none; }
 
 /* the switch between the two titles */
 .pl-title-pick { position: fixed; z-index: 5; left: 50%; top: 10px; translate: -50% 0; display: flex; gap: 2px; }
