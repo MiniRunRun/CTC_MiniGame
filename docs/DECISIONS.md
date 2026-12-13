@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — What is picked is pressed into the white, everywhere
+**Choice:** one look for "picked" in Haze: a hollow with light from the top left, the same as Grow. No dark fills. Tool bubbles are rounded rectangles.
+**Why:** the owner's wish: one material, one way to show a choice.
+**Alternatives considered:** the dark slate bubble (stronger contrast, but a second language beside the pressed Grow button).
+
+## 2026-12-13 — Garden stems of a kind as one instanced mesh
+**Choice:** stems with the same tubes are one plain mesh over an instanced geometry; each plant's values come from small textures. All stems are drawn after the ground's shadows.
+**Why:** fewer draws (342 → 46 in the owner's garden), and the stems no longer change color with the camera. It saves only about 5 % of the frame: what costs is the number of petals' triangles, not the draws.
+**Alternatives considered:** three's InstancedMesh (its shader switch changes how every look layer works); coarser petals (would help most, needs the owner's OK).
+
 ## 2026-12-13 — The cover's strokes are drawn by hand, per font
 **Choice:** every letter of the title has its strokes as short lists of points; each spot of the word gets the moment the pen first touches it, stored in a small texture.
 **Why:** the owner wants the letters written stroke by stroke; a font file only has outlines, no order or direction.

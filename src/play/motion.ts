@@ -14,9 +14,10 @@ export const SAVED: Motion = saved;
 /** A motion with every value filled in. */
 export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...TYPE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT;
 
-/** The garden bar's sizes (GardenBar.tsx) with the type and padding as they are now, px: a bubble's radius, a closed name. */
+/** The garden bar's sizes (GardenBar.tsx) with the type and padding as they are now, px: half a bubble's width and height, the radius
+ *  of its corners, a closed name. Bubbles are rounded rectangles, not circles (owner, 2026-12-13). */
 let now = withSlide(SAVED);
-export const barSizes = () => ({ bubble: Math.round(25 * now.typeSize + 11 * now.padX), name: Math.round(70 * now.typeSize + 48 * now.padX) });
+export const barSizes = () => ({ wide: Math.round(32 * now.typeSize + 11 * now.padX), tall: Math.round(15 * now.typeSize + 13 + now.padY), corner: 13, name: Math.round(70 * now.typeSize + 48 * now.padX) });
 const listeners = new Set<() => void>();
 export const onMotion = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
@@ -40,7 +41,7 @@ export function applyMotion(m: Motion, el: HTMLElement = document.documentElemen
     "--m-lean": `${m.lean}`,
   };
   now = sl;
-  Object.assign(v, { "--m-type": `${sl.typeSize}`, "--m-lead": `${sl.leading}`, "--m-kern": `${sl.kerning}em`, "--m-pad-x": `${sl.padX}`, "--m-pad-y": `${sl.padY}px`, "--m-bubble": `${barSizes().bubble * 2}px` });
+  Object.assign(v, { "--m-type": `${sl.typeSize}`, "--m-lead": `${sl.leading}`, "--m-kern": `${sl.kerning}em`, "--m-pad-x": `${sl.padX}`, "--m-pad-y": `${sl.padY}px`, "--m-bubble": `${barSizes().wide * 2}px`, "--m-bubble-h": `${barSizes().tall * 2}px`, "--m-bubble-r": `${barSizes().corner}px` });
   for (const k in v) el.style.setProperty(k, v[k]);
   listeners.forEach((f) => f());
 }

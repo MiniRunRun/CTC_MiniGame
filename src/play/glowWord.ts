@@ -144,6 +144,9 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         float pits = smoothstep(0.12, 0.4, n(p * 26.0 + 7.0)) * 0.6 + n(p * 70.0) * 0.16;
         return t * t * (3.0 - 2.0 * t) * (1.0 - uCorrode * (1.1 * (1.0 - worn) + pits));
       }
+      // when a letter starts, 0 – 1: not in their order and never the same step, so every offset differs (owner, 2026-12-13)
+      float lag(float i) { return fract(i * 0.618034); }
+      float slow(float t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); } // a very slow start and end
       void main() {
         // ── the eye: calm and sharp around the middle, bulging, bent and soft toward the ends
         float r = length(vP) / uHalf, out_ = smoothstep(uClear, 1.08, r);
@@ -152,11 +155,11 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         // ── the entrance. What has not come yet is bent, soft and unseen; it comes as fog, then light, then the word itself
         float here = 1.0, mist = 1.0, glow = 1.0;
         if (uEnter > 0.5 && uIn < 1.0) {
-          if (uEnter < 1.5) { // written: every letter along its strokes, all of them nearly together
+          if (uEnter < 1.5) { // written: every letter along its strokes, each starting at its own moment
             vec2 at = clamp(L / uSize + 0.5, 0.002, 0.998), ink = texture2D(uInk, at).rg, fog = texture2D(uMist, at).rg;
-            float one = 1.0 + uEnterStagger * ${f.letters - 1}.0, edge = 0.012 + uEnterSoft * 0.05;
-            float t = clamp(uIn * one - floor(ink.g + 0.5) * uEnterStagger, 0.0, 1.0), tf = clamp(uIn * one - fog.g * uEnterStagger, 0.0, 1.0);
-            t = mix(t, t * t * (3.0 - 2.0 * t), 0.6); tf = mix(tf, tf * tf * (3.0 - 2.0 * tf), 0.6); // the hand starts and ends softly
+            float spread = uEnterStagger * ${f.letters - 1}.0, one = 1.0 + spread, edge = 0.012 + uEnterSoft * 0.05;
+            float t = clamp(uIn * one - lag(floor(ink.g + 0.5)) * spread, 0.0, 1.0), tf = clamp(uIn * one - mix(lag(floor(fog.g)), lag(floor(fog.g) + 1.0), fract(fog.g)) * spread, 0.0, 1.0);
+            t = slow(t); tf = slow(tf);
             here = 1.0 - smoothstep(t * (1.0 + edge) - edge, t * (1.0 + edge), ink.r);
             // the fog comes with the pen, a little ahead, so the white has something to stand on
             float pen = tf * 1.55 - fog.r;

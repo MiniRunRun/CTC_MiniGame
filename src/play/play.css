@@ -992,7 +992,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
 .pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(20px * var(--m-type, 1)) !important; line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
-.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: var(--m-bubble, 72px); height: var(--m-bubble, 72px); padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: calc(16px * var(--m-type, 1)) !important; line-height: 1; white-space: nowrap; }
+.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: var(--m-bubble, 86px); height: var(--m-bubble-h, 56px); padding: 0; margin: 0; border-radius: var(--m-bubble-r, 16px); background: var(--con, var(--surface)); font-size: calc(16px * var(--m-type, 1)) !important; line-height: 1; white-space: nowrap; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }

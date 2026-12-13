@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Picked = pressed in; bubbles as rounded rectangles; larger brush dial; slower cover
+- **Everything picked looks pressed into the white**, like Grow (Haze): tool bubbles, the open one of CARE · PLANT · BUILD (a hollow round the word), chips, editor grids, plants in the strip, gallery. One set of shadows in `haze.css` ("Pressed in": `--in`, `--in-deep` while held, `--in-off`). The dark fills are gone; Clear's "are you sure" stays red.
+- **Tool bubbles are rounded rectangles**, not circles (`GardenBar.tsx`; sizes in `barSizes`, `motion.ts`); the necks and how they come out are the same.
+- **Brush dial**: the outer circle moves through almost the whole tile (it had 24 px), the inner ones scale with it, and the dot follows the mouse more closely (`circles`, `EASY` in `GardenDial.tsx`). The brush now goes from 0.1 to 3 m (was 0.15 / 0.2 – 2), paths to 5 m wide, mounds to 3.5 m.
+- **Cover entrance**: each letter starts at its own moment, not in reading order and never the same step (offset 0.025 → 0.11), with a very slow start and end; 9 s in all (was 3.6). Sliders in #motion → Cover.
+- Checked at 1440×900 in Haze: cover, garden (Plant, Build, dial dragged), editor; no console errors. Not checked: phone, Construct's and the Gallery's picked state by eye, the #motion page.
+
 ## 2026-12-13 — Garden stems of a kind drawn together
 - New `src/scene/stemBatch.ts` (and `plantRow.ts`, shared with gardenBatch.ts): plants of a kind whose stems have the same tubes hand them to the garden batcher; each plant's rings, wither, dissolve and color bounds travel in two small textures. Stems built as Pieces / Fused still draw themselves.
 - Draw calls: the owner's garden (150 plants, one kind) 342 → 46; 45 plants of 15 kinds 624 → 583 (few stems alike).

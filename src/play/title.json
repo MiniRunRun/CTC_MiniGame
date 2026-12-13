@@ -39,8 +39,8 @@
   "colorFar": 13489898,
   "enter": 1,
   "enterDelay": 0.3,
-  "enterTime": 3.6,
+  "enterTime": 9,
   "enterSoft": 0.5,
   "enterBend": 0.6,
-  "enterStagger": 0.025
+  "enterStagger": 0.11
 }

@@ -48,7 +48,7 @@ const GROUPS: Group[] = [
     ["fogGlowReach", "Glow reach 发光范围", 0.05, 1.5, 0.01],
     ["tint", "Own colors 用下面的颜色", 0, 1, 0.01, pc],
   ] },
-  { title: "出场 Entrance", note: "Written：所有字母几乎同时，按笔画一笔笔写出来。改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Written 按笔画写", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
+  { title: "出场 Entrance", note: "Written：按笔画一笔笔写出来，每个字母的起点不同，很慢地起、很慢地停。改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Written 按笔画写", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
     ["enterTime", "Time 时长", 0.3, 12, 0.1, s],
     ["enterStagger", "Offset 字母之间差多少", 0, 0.5, 0.005],
     ["enterDelay", "Delay 先等多久", 0, 5, 0.1, s],

@@ -26,17 +26,17 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
   const strength = () => a("Strength", b.strength ?? 0.5, 0.05, 1, 0.05, pc, (strength) => g.setBrush({ strength }));
   switch (tool) {
     case "seeds": return [
-      (b.how ?? "brush") === "brush" ? size(0.15, 2) : a("Spacing", b.space ?? 1.2, 0.8, 1.8, 0.1, (v) => `${v.toFixed(1)}×`, (space) => g.setBrush({ space })),
+      (b.how ?? "brush") === "brush" ? size(0.1, 3) : a("Spacing", b.space ?? 1.2, 0.8, 1.8, 0.1, (v) => `${v.toFixed(1)}×`, (space) => g.setBrush({ space })),
       a("Spread", b.spread ?? 1, 0, 1, 0.05, pc, (spread) => g.setBrush({ spread })),
       (b.how ?? "brush") === "brush" ? a("Seeds", b.density, 1, 10, 1, String, (density) => g.setBrush({ density })) : undefined,
     ];
-    case "grass": return [size(0.2, 2), density(0.6)];
-    case "path": return [a("Width", b.radius * 2, 0.2, 3, 0.05, m, (w) => g.setBrush({ radius: w / 2 }))];
-    case "ground": return b.mode === "pebble" ? [size(0.2, 2), density(0.7)]
-      : [size(0.3, 2.5), (b.sign ?? 1) > 0 ? a("Height", b.moundHeight ?? 0.4, 0.05, 1.2, 0.05, m, (moundHeight) => g.setBrush({ moundHeight })) : undefined];
-    case "sun": case "water": case "nutr": return [size(0.2, 2), strength()];
-    case "wind": return [size(0.2, 2), (b.sign ?? 1) > 0 ? strength() : undefined];
-    case "thin": case "clean": case "select": return [size(0.2, 2)];
+    case "grass": return [size(0.1, 3), density(0.6)];
+    case "path": return [a("Width", b.radius * 2, 0.2, 5, 0.05, m, (w) => g.setBrush({ radius: w / 2 }))];
+    case "ground": return b.mode === "pebble" ? [size(0.1, 3), density(0.7)]
+      : [size(0.2, 3.5), (b.sign ?? 1) > 0 ? a("Height", b.moundHeight ?? 0.4, 0.05, 1.2, 0.05, m, (moundHeight) => g.setBrush({ moundHeight })) : undefined];
+    case "sun": case "water": case "nutr": return [size(0.1, 3), strength()];
+    case "wind": return [size(0.1, 3), (b.sign ?? 1) > 0 ? strength() : undefined];
+    case "thin": case "clean": case "select": return [size(0.1, 3)];
     case "objects":
       if (editing) return prop ? [
         a(prop.type === "tube" ? "Scale" : "Size", prop.size, 0.3, 2.5, 0.05, prop.type === "tube" ? pc : m, (size) => g.updateProp(prop.id, { size })),
@@ -52,9 +52,18 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
   }
 }
 
-/** The circles' smallest and biggest radius, and where on it the dot starts (degrees, clockwise from the right). */
-const RINGS = [{ min: 70, max: 94, at: -52 }, { min: 42, max: 62, at: 90 }, { min: 17, max: 35, at: 200 }];
-const EASY = 2; // the mouse goes this much farther than the dot, so a small circle can still be set finely
+/** Where on each circle the dot starts (degrees, clockwise from the right). */
+const START = [-52, 90, 200];
+/** The smallest and biggest radius of each circle. The outer one has almost the whole tile to move in, and the ones inside
+ *  it get smaller and bigger with it (owner, 2026-12-13: "more room to move"). */
+function circles(amounts: (Amount | undefined)[]) {
+  const n = amounts.filter(Boolean).length, t = (i: number) => (amounts[i] ? part(amounts[i]!) : 0.5);
+  const outer = { min: n > 2 ? 54 : n > 1 ? 42 : 16, max: 98 }, r0 = outer.min + (outer.max - outer.min) * t(0);
+  const middle = { min: r0 * (n > 2 ? 0.46 : 0.25), max: r0 * 0.82 }, r1 = middle.min + (middle.max - middle.min) * t(1);
+  const inner = { min: r1 * 0.35, max: r1 * 0.78 };
+  return [{ ...outer, r: r0 }, { ...middle, r: r1 }, { ...inner, r: inner.min + (inner.max - inner.min) * t(2) }];
+}
+const EASY = 1.25; // the mouse goes this much farther than the dot, so a small circle can still be set finely
 const part = (x: Amount) => Math.min(1, Math.max(0, (x.value - x.min) / (x.max - x.min)));
 const put = (x: Amount, t: number) => {
   const v = x.min + Math.round((Math.min(1, Math.max(0, t)) * (x.max - x.min)) / x.step) * x.step;
@@ -64,7 +73,7 @@ const put = (x: Amount, t: number) => {
 
 export function GardenDial({ tool }: { tool: string | null }) {
   const amounts = useAmounts(tool);
-  const [at, setAt] = useState(RINGS.map((r) => r.at)); // each dot stays where it was let go
+  const [at, setAt] = useState(START); // each dot stays where it was let go
   const [shown, setShown] = useState<{ i: number; leaving: boolean } | null>(null); // whose number is shown
   useEffect(() => {
     if (!shown?.leaving) return;
@@ -72,7 +81,7 @@ export function GardenDial({ tool }: { tool: string | null }) {
     return () => window.clearTimeout(t);
   }, [shown]);
   const held = useRef<{ i: number; from: number; t: number } | null>(null);
-  const size = RINGS.map((r, i) => r.min + (r.max - r.min) * (amounts[i] ? part(amounts[i]) : 0.5));
+  const rings = circles(amounts), size = rings.map((r) => r.r);
   const dot = (i: number) => { const a = (at[i] * Math.PI) / 180; return [100 + Math.cos(a) * size[i], 100 + Math.sin(a) * size[i]]; };
   const point = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect(), k = 200 / box.width;
@@ -95,7 +104,7 @@ export function GardenDial({ tool }: { tool: string | null }) {
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     const h = held.current, x = h && amounts[h.i];
     if (!x) return;
-    const [px, py] = point(e), r = RINGS[h.i];
+    const [px, py] = point(e), r = rings[h.i];
     put(x, h.t + (Math.hypot(px - 100, py - 100) - h.from) / (r.max - r.min) / EASY);
     setAt((a) => a.map((v, i) => (i === h.i ? (Math.atan2(py - 100, px - 100) * 180) / Math.PI : v)));
   };
@@ -108,7 +117,7 @@ export function GardenDial({ tool }: { tool: string | null }) {
     <div className="pl-dial-name">Brush</div>
     <div className={amounts[0] ? "pl-dial2" : "pl-dial2 off"}>
       <svg viewBox="0 0 200 200" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        {RINGS.map((_, i) => (amounts[i] || i === 0) && <circle key={i} className={`disc d${i}`} cx={100} cy={100} r={size[i]} />)}
+        {START.map((_, i) => (amounts[i] || i === 0) && <circle key={i} className={`disc d${i}`} cx={100} cy={100} r={size[i]} />)}
         {seeds && (
           <g className="pic">
             {Array.from({ length: seeds.value }, (_, i) => { // golden-angle spread, as the seeds of one dab lie
