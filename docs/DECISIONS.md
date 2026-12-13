@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — Relief never from dFdx(height)
+
+**Choice:** Plant relief (petals, leaves, Wear) takes its slope along smooth coordinates through `RELIEF` in glsl.ts, with every detail faded by `aaKeep` before it reaches pixel size. Fine texture is bent noise with a few degrees of tilt, never repeated sines or hard thresholds.
+**Why:** The owner saw jagged, dashed, scratch-like lines. The screen derivative of a height gives blocky 2 × 2 slopes and turns any jump into a dashed line, at every resolution.
+**Alternatives considered:** More triangles or a higher pixel ratio (hides it at a constant cost, the owner ruled it out); removing the texture (blades looked like plastic); baked normal maps (one per shape, no per-copy variety).
+
 ## 2026-12-12 — P0 – P2 undone with the garden rollback
 
 **Choice:** Garden and player UI return to 30cdaae; only the Construct plant work stays. This replaces the part of the entry below that kept P0 – P2.

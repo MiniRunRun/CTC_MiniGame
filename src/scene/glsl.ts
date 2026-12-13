@@ -193,3 +193,48 @@ float patternAt(int type, vec3 p) {
 }
 #endif
 `;
+
+/**
+ * Relief without stair steps (2026-12-12). Taking a bump from dFdx(height), as three's bump map does, gives one slope
+ * per 2 × 2 pixels: thin lines turn into blocky steps and any jump in the height into a dashed line. Here a layer
+ * works out its height's slope itself, along smooth coordinates (the blade's across / along, or the rest position),
+ * and only those coordinates are differentiated on screen.
+ *   reliefSize(p, view)          how big one unit of p is on screen's scale (so relief keeps its slope at any plant size)
+ *   reliefNormal(n, view, d, f)  the normal tilted by a height that changes by d.x / d.y per pixel right / up
+ *   aaKeep(width)                how much of a detail to keep when one period covers `width` of a pixel⁻¹: 1 near, 0
+ *                                before it gets smaller than about two pixels (no moiré, no shimmer far away)
+ */
+export const RELIEF = /* glsl */ `
+#ifndef GLSL_RELIEF
+#define GLSL_RELIEF
+float reliefSize(vec3 p, vec3 view) {
+  vec3 px = dFdx(p), py = dFdy(p), sx = dFdx(view), sy = dFdy(view);
+  return sqrt((dot(sx, sx) + dot(sy, sy)) / max(dot(px, px) + dot(py, py), 1e-16));
+}
+vec3 reliefNormal(vec3 n, vec3 view, vec2 d, float face) {
+  vec3 sx = dFdx(-view), sy = dFdy(-view);
+  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1) * face;
+  vec3 t = abs(det) * n - sign(det) * (d.x * r1 + d.y * r2);
+  float l = dot(t, t);
+  return l > 1e-30 && l < 1e30 ? t * inversesqrt(l) : n; // zero long or broken on edge-on and tiny triangles: keep the normal (NaN = black flashes)
+}
+float aaKeep(float width) { return 1.0 - smoothstep(0.12, 0.45, width); }
+#endif
+`;
+
+/** noise3 with its slope: (value 0–1, d/dx, d/dy, d/dz). Needs HASH. */
+export const NOISE_D = /* glsl */ `
+#ifndef GLSL_NOISE_D
+#define GLSL_NOISE_D
+vec4 noise3d(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  float a = hash31(i), b = hash31(i + vec3(1,0,0)), c = hash31(i + vec3(0,1,0)), d = hash31(i + vec3(1,1,0));
+  float e = hash31(i + vec3(0,0,1)), g = hash31(i + vec3(1,0,1)), h = hash31(i + vec3(0,1,1)), k = hash31(i + vec3(1,1,1));
+  float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + h, k6 = a - b - e + g, k7 = b - a + c - d + e - g - h + k;
+  return vec4(a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+    du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
+}
+#endif
+`;

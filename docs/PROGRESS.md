@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-12 — Soft petal and leaf texture: no more stair steps, dashed lines and scratches
+
+- Pictures, before and after, near / middle / far: `docs/images/petal-leaf-before-after.png`. Dev page to repeat them: `tissue.html` (`src/dev/tissueCheck.ts`).
+- Causes found in the shaders: (1) relief taken from `dFdx(height)`, one slope per 2 × 2 pixels = stair steps; (2) height jumps at whole numbers (`floor`) and at the midline, where the two halves' ruffles did not meet = dashed lines; (3) veins as narrow hard bands with slopes of about 30° (petal) to 45° (parallel leaf veins) = light / dark scratches; (4) evenly spaced sine ribs = moiré; (5) bulges between leaf veins and Wear's fine grain did not fade with distance.
+- Fix: shared `RELIEF` helper (glsl.ts): each layer works out its own slope along smooth blade coordinates; every detail fades out before it is as small as a pixel (`aaKeep`, from `fwidth`); a vein never gets thinner than a pixel, only fainter.
+- New texture: large folds stay in the mesh; middle relief uses the mesh's own slope, blended; fine fibres are noise bent by slower noise, forking toward the tip; petal veins bend and fork twice; leaf side veins bend, differ in strength and taper out; banana ribs are uneven and low. Blemishes no longer dent the surface.
+- Checked: flicker when the camera moves a third of a pixel fell by 60 – 80 % near and about 50 – 70 % at middle distance (petals, leaf, banana leaf; least on leaves without Leaf look, about 25 %); far it is mostly the outline and about the same. Glass flower 1 steady over 120 frames, Construct and garden load without errors, types and production build fine. No extra triangles, same pixel density.
+- Cost (one blade filling a 720 × 480 view): near 0.57 → 0.69 ms, middle 0.23 → 0.28 ms, far the same or less.
+- Known: the per-copy random shape depends on rounding in the sine hash (`bfHash`), so outlines moved by a few percent of the part; shape settings are unchanged. A whole-number hash would end that but give every existing petal a new random shape; not done.
+
 ## 2026-12-12 — Garden and player UI back to before today's changes (P0 – P2 undone)
 
 - The owner asked to go back to how it was, except the Construct work. Garden, tool rail, Grow bar, plant info and the Construct save prompt are as of 30cdaae, before level of detail, the performance audit and P0 – P2.

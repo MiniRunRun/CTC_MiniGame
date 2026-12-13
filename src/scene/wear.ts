@@ -10,7 +10,7 @@
 // differ between copies of the same leaf. No vertices are added: it is all per pixel.
 // Metalness stays 0: plants have no bare metal.
 import * as THREE from "three";
-import { ALONG, NOISE, HASH } from "./glsl";
+import { ALONG, NOISE, NOISE_D, HASH, RELIEF } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
 const VERT_HEAD = /* glsl */ `
@@ -39,6 +39,8 @@ const VERT_MAIN = /* glsl */ `
 const FRAG_HEAD = /* glsl */ `
 ${HASH}
 ${NOISE}
+${NOISE_D}
+${RELIEF}
 uniform float uWrAmt, uWrBlade, uWrSize;
 varying vec3 vWrP;
 varying vec2 vWrS;
@@ -47,23 +49,28 @@ float wrFbm(vec3 p) { return (noise3(p) * 0.55 + noise3(p * 2.1 + 3.1) * 0.3 + n
 
 // After <metalnessmap_fragment>: the base color, part color, leaf/petal looks and their roughness are all done.
 const FRAG_SURF = /* glsl */ `
-float wrH = 0.0; // relief, in "part units" (turned into meters for the bump below)
+vec3 wrG = vec3(0.0); // slope of the relief over the rest position (the bump below)
 {
   vec3 p = vWrP;
   float a = uWrAmt;
   // Cells: fine grain everywhere.
-  float cells = noise3(p * 70.0) * 0.6 + noise3(p * 23.0) * 0.4;
-  wrH += (cells - 0.5) * 0.25;
+  vec3 pw = fwidth(p);
+  float px = max(pw.x, max(pw.y, pw.z)); // size of a pixel on the part
+  float k70 = aaKeep(px * 70.0), k23 = aaKeep(px * 23.0);
+  vec4 c70 = vec4(0.5, 0.0, 0.0, 0.0), c23 = c70;
+  if (k70 > 0.0) c70 = noise3d(p * 70.0);
+  if (k23 > 0.0) c23 = noise3d(p * 23.0);
+  float cells = 0.5 + (c70.x - 0.5) * 0.6 * k70 + (c23.x - 0.5) * 0.4 * k23;
+  wrG += (c70.yzw * 70.0 * 0.6 * k70 + c23.yzw * 23.0 * 0.4 * k23) * (uWrBlade > 0.5 ? 0.12 : 0.2);
   float rough = (noise3(p * 9.0 + 2.0) - 0.5) * 0.35 + (cells - 0.5) * 0.12;
 
   // Blemishes: sparse spots, with a darker rim.
   float bn = wrFbm(p * 5.0 + 19.0);
-  float blem = smoothstep(0.67, 0.72, bn);
-  float rim = smoothstep(0.63, 0.67, bn) - blem;
+  float blem = smoothstep(0.65, 0.75, bn);
+  float rim = smoothstep(0.6, 0.68, bn) - blem;
   vec3 scorch = diffuseColor.rgb * vec3(0.62, 0.5, 0.32) + vec3(0.05, 0.035, 0.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, scorch, (blem * 0.75 + rim * 0.5) * a);
   rough += blem * 0.3;
-  wrH -= blem * 0.6 - rim * 0.3;
 
   float dew = 0.0;
   if (uWrBlade > 0.5) {
@@ -74,35 +81,28 @@ float wrH = 0.0; // relief, in "part units" (turned into meters for the bump bel
     vec3 tanC = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.35, 1.05, 0.6) + vec3(0.06, 0.04, 0.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, tanC, dry * a);
     rough += dry * 0.35;
-    wrH += dry * (noise3(p * 40.0) - 0.5) * 1.2; // crinkled
+    if (dry > 0.0 && px * 26.0 < 0.45) wrG += dry * noise3d(p * 26.0).yzw * 26.0 * 0.35 * aaKeep(px * 26.0); // crinkled
     // Dew: a few wet patches on the face.
     dew = smoothstep(0.7, 0.78, wrFbm(p * 3.0 + 41.0)) * (1.0 - dry);
   } else {
     // Fibres along round parts.
-    float fib = noise3(vec3(p.x * 45.0, p.y * 3.0, p.z * 45.0));
-    wrH += (fib - 0.5) * 0.35;
+    vec4 fd = noise3d(vec3(p.x * 45.0, p.y * 3.0, p.z * 45.0));
+    float kf = aaKeep(px * 45.0), fib = 0.5 + (fd.x - 0.5) * kf;
+    wrG += fd.yzw * vec3(45.0, 3.0, 45.0) * 0.28 * kf;
     diffuseColor.rgb *= 1.0 + (fib - 0.5) * 0.18 * a;
     dew = smoothstep(0.74, 0.8, wrFbm(p * 3.0 + 41.0));
   }
   diffuseColor.rgb *= 1.0 - dew * 0.12 * a;
   rough -= dew * 0.55;
-  wrH *= 1.0 - dew * 0.8; // water fills the grain
+  wrG *= 1.0 - dew * 0.8; // water fills the grain
 
   roughnessFactor = clamp(roughnessFactor + rough * a, 0.05, 1.0);
-  wrH *= a;
+  wrG *= a;
 }
 `;
 
 const FRAG_BUMP = /* glsl */ `
-{
-  float h = wrH * uWrSize * 0.004;
-  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-  vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
-  float det = dot(sx, r1) * faceDirection;
-  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-  vec3 detN = abs(det) * normal - grad; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
-  if (dot(detN, detN) > 1e-30) normal = normalize(detN);
-}
+normal = reliefNormal(normal, vViewPosition, vec2(dot(wrG, dFdx(vWrP)), dot(wrG, dFdy(vWrP))) * 0.004 * reliefSize(vWrP, vViewPosition), faceDirection);
 `;
 
 /** Adds Wear to a MeshStandard / MeshPhysical material. `amount` 0 – 1 (0 = nothing added). */

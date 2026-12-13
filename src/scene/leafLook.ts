@@ -17,7 +17,7 @@
 import type * as THREE from "three";
 import type { LeafLookSpec } from "../plant/spec";
 import { leafMaps } from "./leafPhoto";
-import { ALONG } from "./glsl";
+import { ALONG, RELIEF } from "./glsl";
 import { patchShader } from "./shaderPatch";
 
 /** Is any of the leaf look switched on? */
@@ -33,15 +33,18 @@ attribute float aAcross;
 #endif
 varying vec2 vLfUv;
 varying float vLfVar;
+varying vec3 vLfP;
+uniform float uLfSize;
 #ifdef LF_DISPLACE
 uniform sampler2D uLfNrm;
-uniform float uLfDisp, uLfSize;
+uniform float uLfDisp;
 #endif
 `;
 
 const VERT_MAIN = /* glsl */ `
 vLfUv = vec2(aAcross * 2.0 - 1.0, aAlong);
 vLfVar = 0.5;
+vLfP = position / uLfSize;
 #ifdef LF_DISPLACE
   // Height from a blurred mip level: broad bulges only (the blade mesh is too coarse for single veins).
   transformed += normalize(objectNormal) * (textureLod(uLfNrm, vec2(aAcross, aAlong), 3.0).a - 0.5) * uLfDisp * uLfSize * 0.12;
@@ -52,6 +55,7 @@ vLfVar = 0.5;
 `;
 
 const FRAG_HEAD = /* glsl */ `
+${RELIEF}
 varying vec2 vLfUv;
 varying float vLfVar;
 uniform float uLfVeins, uLfCount, uLfGloss, uLfBack, uLfThick, uLfVary, uLfTrans, uLfSize;
@@ -77,18 +81,24 @@ vec3 lfPerturb(vec3 eyePos, vec3 N, vec3 mapN, vec2 uv, float fd) {
 }
 #endif
 
-// Vein map: 1 on a vein, 0 between. u = across (−1 … 1, midrib at 0), v = base → tip.
-float leafVein(vec2 uv) {
+varying vec3 vLfP;
+float lfHash(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
+float lfNoise2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0;
+  return mix(mix(lfHash(n), lfHash(n + 1.0), f.x), mix(lfHash(n + 57.0), lfHash(n + 58.0), f.x), f.y); }
+// Vein map: 1 on a vein, 0 between. u = across (−1 … 1, midrib at 0), v = base → tip, fw = size of a pixel. Soft round
+// profiles; the side veins bend a little, differ in strength and taper to nothing before the rim. A vein never gets
+// thinner than a pixel: it gets wider and fainter instead (no broken lines from afar).
+float lfLine(float d, float w0, float px) { float w = sqrt(w0 * w0 + px * px * 0.5); return exp(-d * d / (w * w)) * (w0 / w); }
+float leafBend(vec2 uv) { return (lfNoise2(vec2(uv.x * 2.5 + 7.0, uv.y * 4.0)) - 0.5) * 0.35 * smoothstep(0.0, 0.3, abs(uv.x)); }
+float leafVein(vec2 uv, vec2 fw, float bend) {
   float u = abs(uv.x), v = uv.y;
-  float w = max(fwidth(u), 0.002);
-  float mid = 1.0 - smoothstep(0.0, 0.035 * (1.2 - 0.8 * v) + w, u); // midrib, thinner toward the tip
-  float phase = (v - 0.55 * u) * uLfCount; // side veins sweep forward toward the tip
-  float d = abs(fract(phase) - 0.5);
-  float wd = max(fwidth(phase), 0.001);
-  float side = 1.0 - smoothstep(0.03 + wd, 0.09 + wd, 0.5 - d); // lines where d → 0.5
-  side *= (1.0 - smoothstep(0.7, 0.98, u)) * smoothstep(0.02, 0.08, v) * (1.0 - smoothstep(0.92, 1.0, v));
-  side *= 1.0 - 0.5 * u; // thinner / fainter toward the edge
-  return max(mid, side * 0.75);
+  float mid = lfLine(uv.x, 0.055 * (1.15 - 0.85 * v), fw.x) * (1.0 - 0.6 * smoothstep(0.6, 1.0, v));
+  float phase = (v - 0.55 * u) * uLfCount + bend, px = (fw.y + 0.55 * fw.x) * uLfCount;
+  float id = floor(phase + 0.5);
+  float side = lfLine(phase - id, 0.085 * (1.0 - 0.55 * u), px) * aaKeep(px);
+  side *= 0.6 + 0.4 * lfHash(id + (uv.x < 0.0 ? 31.0 : 0.0));
+  side *= (1.0 - smoothstep(0.5, 0.97, u)) * smoothstep(0.0, 0.06, u) * smoothstep(0.02, 0.1, v) * (1.0 - smoothstep(0.85, 1.0, v));
+  return 1.0 - (1.0 - mid) * (1.0 - side * 0.7);
 }
 `;
 
@@ -103,8 +113,10 @@ if (!gl_FrontFacing) { lfPuv.x = 1.0 - lfPuv.x; lfAlb = texture2D(uLfAlbB, lfPuv
 diffuseColor.rgb = pow(lfAlb.rgb, vec3(2.2)); // photo is sRGB
 lfThickMap = lfAlb.a;
 #else
-lfVein = leafVein(vLfUv) * uLfVeins;
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.18, 0.9) + vec3(0.03, 0.04, 0.0), lfVein * 0.7);
+vec2 lfFw = fwidth(vLfUv);
+float lfBend = leafBend(vLfUv);
+lfVein = leafVein(vLfUv, lfFw, lfBend) * uLfVeins;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.18, 0.9) + vec3(0.03, 0.04, 0.0), lfVein * 0.9);
 #endif
 // Each copy its own shade, and a little yellowing toward the tip.
 diffuseColor.rgb *= 1.0 + (vLfVar - 0.5) * 0.35 * uLfVary;
@@ -141,14 +153,11 @@ const FRAG_BUMP = /* glsl */ `
 }
 #else
 {
-  // Veins are grooves on the front and ridges on the back (height in meters).
-  float lfH = lfVein * uLfSize * 0.012 * (gl_FrontFacing ? -1.0 : 1.0);
-  vec3 lfSx = dFdx(-vViewPosition), lfSy = dFdy(-vViewPosition);
-  vec3 lfR1 = cross(lfSy, normal), lfR2 = cross(normal, lfSx);
-  float lfDet = dot(lfSx, lfR1) * faceDirection;
-  vec3 lfGrad = sign(lfDet) * (dFdx(lfH) * lfR1 + dFdy(lfH) * lfR2);
-  vec3 lfDetN = abs(lfDet) * normal - lfGrad; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
-  if (dot(lfDetN, lfDetN) > 1e-30) normal = normalize(lfDetN);
+  // Veins are shallow grooves on the front and ridges on the back.
+  vec2 lfDx = dFdx(vLfUv), lfDy = dFdy(vLfUv);
+  vec2 lfS = clamp(lfFw, vec2(0.002), vec2(0.05));
+  vec2 lfG = (vec2(leafVein(vLfUv + vec2(lfS.x, 0.0), lfFw, lfBend), leafVein(vLfUv + vec2(0.0, lfS.y), lfFw, lfBend)) * uLfVeins - lfVein) / lfS;
+  normal = reliefNormal(normal, vViewPosition, -vec2(dot(lfG, lfDx), dot(lfG, lfDy)) * 0.0035 * reliefSize(vLfP, vViewPosition) * (gl_FrontFacing ? 1.0 : -1.0), faceDirection);
 }
 #endif
 `;

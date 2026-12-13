@@ -2,18 +2,18 @@
 // shared flat blade (blade.ts: length +X, width Z, front +Y); here every copy is shaped on its own, before the bud /
 // opening bend (bloom.ts), the young-leaf fold (unfold.ts) and the leaf pose (leafPose.ts) bend it as a whole:
 //   height   margin ruffle as a buckling cascade (3 scales, each fading in from the margin over ~ its wavelength,
-//            uneven spacing and size, the two margins different), soft undulation, radial pleats, lengthwise arch,
-//            leaves: bulges between the side veins. Normals from the height's slope (central differences).
+//            uneven spacing and size, the two margins different), soft undulation, radial pleats, lengthwise arch.
+//            Normals from the height's slope (central differences).
 //   in plane one half wider and the midline bowed (asymmetry)
 //   bend     twist about the length, the outer part rolling back (recurve; spiral curl that keeps the length)
 //   opening  petals: ruffle and recurve grow with the petal's own openness (edge growth opens the lily, Liang &
 //            Mahadevan 2011), pleats are deepest in the bud; leaves: the form grows as the young leaf unfolds
-//   micro    in the fragment shader: fine wrinkles, fan striations (petals), quilting between tertiary veins / ribs
-//            (leaves), faded out where they would be smaller than a pixel (fwidth), so far plants don't shimmer
+//   micro    in the fragment shader: soft crinkle, forking fibres (petals), pillows / fibres / ribs between the veins
+//            (leaves), faded out before they get as small as a pixel, so far plants don't shimmer
 // Each copy's seed is the integer part of aGone (assemble.ts packs a per-copy seed there; the fraction is dissolve),
 // so a petal keeps its shape every frame and in the garden's batches. Off (no cost but a branch) when uBfE.x = 0.
 import * as THREE from "three";
-import { ALONG } from "./glsl";
+import { ALONG, RELIEF } from "./glsl";
 import { patchShader } from "./shaderPatch";
 import { canWither } from "./wither";
 import { WIDTH_SAMPLES, type BladeForm } from "../plant/bladeForm";
@@ -37,14 +37,17 @@ float bfNoise2(vec2 p) {
 }
 `;
 
-// The blade's height field, shared: the vertex shader moves the mesh by it, the fragment shader evaluates it again
-// per pixel to deepen its shading (relief emphasis).
-const SHAPE = /* glsl */ `
+const HALF = /* glsl */ `
 float bfHalf(float v) {
   float x = clamp(v, 0.0, 1.0) * ${(WIDTH_SAMPLES - 1).toFixed(1)};
   int i = int(min(floor(x), ${(WIDTH_SAMPLES - 2).toFixed(1)}));
   return mix(uBfW[i], uBfW[i + 1], x - float(i));
 }
+`;
+
+// The blade's height field (vertex shader): moves the mesh, and its slope deepens the shading (relief emphasis).
+const SHAPE = /* glsl */ `
+${HALF}
 // Height above the flat blade at (u across −1 … 1, v along 0 … 1), fraction of the length.
 float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
   float side = u < 0.0 ? -1.0 : 1.0;
@@ -62,7 +65,7 @@ float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
     float w1 = (0.55 + 0.9 * bfNoise(v * n1 * 0.8 + ss + 3.0)) * sin(6.2832 * n1 * s + ss) * exp(-d * n1 / 0.35);
     float w2 = (0.5 + bfNoise(v * n2 * 0.7 + ss + 9.0)) * sin(6.2832 * n2 * s + ss * 1.7) * exp(-d * n2 / 0.35);
     float tip = clamp(hw / 0.05, 0.0, 1.0); // no spikes where the blade narrows to a point
-    h += A.x * 0.095 * (w1 + A.z * 0.5 * w2) * base * tip;
+    h += A.x * 0.095 * (w1 + A.z * 0.5 * w2) * base * tip * smoothstep(0.0, 0.16, au); // 0 at the middle, where the two sides meet
   }
   // soft rolling of the whole blade
   h += A.w * 0.035 * (bfNoise2(vec2(u * 1.3 + sd, v * 2.2 - sd * 0.7)) - 0.5) * 2.0 * base;
@@ -78,12 +81,6 @@ float bfH(float u, float v, float sd, vec4 A, vec4 B, vec4 C) {
   if (C.w != 0.0) {
     float rk = (1.0 + 0.7 * side * (bfHash(sd + 11.3) - 0.5)) * (0.65 + 0.7 * bfNoise(v * 2.3 + sd + side * 5.0));
     h -= C.w * hw * 1.1 * pow(au, 2.4) * rk * smoothstep(0.04, 0.35, v) * (1.0 - 0.5 * smoothstep(0.85, 1.0, v));
-  }
-  // leaves, net veins: the tissue between the side veins bulges up, the veins and the midrib stay down
-  if (uBfD.y > 0.0 && uBfD.w < 0.5) {
-    float ph = (v - 0.55 * au) * uBfD.z;
-    float puff = sin(3.14159 * fract(ph));
-    h += uBfD.y * 0.022 * hw * puff * smoothstep(0.04, 0.14, au) * (1.0 - smoothstep(0.85, 1.0, au)) * smoothstep(0.03, 0.12, v) * (1.0 - smoothstep(0.9, 1.0, v));
   }
   return h;
 }
@@ -110,7 +107,8 @@ attribute float aUnfold;
 uniform vec4 uBfA, uBfB, uBfC, uBfD, uBfE;
 uniform float uBfW[${WIDTH_SAMPLES}];
 varying vec4 vBf; // across (−1 … 1), along (0 … 1), seed, openness
-varying vec4 vBfA, vBfB, vBfC; // this copy's form (bfCopy), for the per-pixel relief
+varying vec2 vBfG; // slope of the height: per unit across, per unit along (fractions of the length)
+varying vec3 vBfP; // rest position / length
 ${COMMON}
 ${SHAPE}
 float bfSeed() {
@@ -177,7 +175,8 @@ void bfEval() {
   bfY = h0 * L;
   bfGrad = vec2(hv, hu / max(bfHalf(v), 0.01));
   vBf = vec4(u, v, bfSd, o);
-  vBfA = bfA; vBfB = bfB; vBfC = bfC;
+  vBfG = vec2(hu, hv);
+  vBfP = position / L;
 }
 // Twist (about +X) and recurve (a spiral curl from a third of the length: the blade arcs back gradually, as a
 // lily's tepal does, instead of folding at one line) at v, for the point and its normal.
@@ -215,73 +214,89 @@ if (uBfE.x > 0.5) {
 }
 `;
 
-// Fine relief, in meters, from the blade coordinates: faded where a wrinkle would be smaller than a pixel.
+// Fine relief (2026-12-12, second version: soft plant tissue). Three scales:
+//   large   ruffles, pleats, rolls: the mesh itself (bfH)
+//   middle  the same shapes shaded a little deeper, from the mesh's own slope blended between its points (vBfG)
+//   fine    fibres along the growth direction and a soft crinkle: continuous noise bent by slower noise, splitting in
+//           two toward the tip, a few degrees of tilt at most. No repeated sines, no thresholds.
+// Every detail fades out before it gets as small as a pixel (aaKeep), and the slope is taken over one pixel of the
+// blade's own coordinates (reliefNormal), never from dFdx(height).
 const FRAG_HEAD = /* glsl */ `
 uniform vec4 uBfA, uBfC, uBfD, uBfE;
 uniform float uBfW[${WIDTH_SAMPLES}];
-varying vec4 vBf, vBfA, vBfB, vBfC;
+varying vec4 vBf;
+varying vec2 vBfG;
+varying vec3 vBfP;
 ${COMMON}
-${SHAPE}
-// Relief emphasis (normal map): the blade's own height field again, per pixel, added to the bump once more, so the
-// ruffles, pleats and vein puffs the mesh already has shade as if they were (1 + relief)× as deep — the silhouette
-// stays the same, and the crests read sharper than the vertex normals can show between the mesh rows.
-float bfRelief() {
-  return uBfE.z * bfH(vBf.x, vBf.y, vBf.z, vBfA, vBfB, vBfC) * uBfD.x * (gl_FrontFacing ? 1.0 : -1.0);
+${HALF}
+${RELIEF}
+// As bfNoise2 with a smoother blend (its slope has no kinks, which would show as faint edges in the shading).
+float bfSoft(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float n = i.x + i.y * 57.0;
+  return mix(mix(bfHash(n), bfHash(n + 1.0), f.x), mix(bfHash(n + 57.0), bfHash(n + 58.0), f.x), f.y);
 }
-float bfFade(float phase) { return 1.0 - smoothstep(0.25, 0.7, fwidth(phase)); }
-float bfMicro() {
-  float u = vBf.x, v = vBf.y, sd = vBf.z, L = uBfD.x, au = abs(u);
+// One octave of soft noise, −0.5 … 0.5, faded (and skipped) where it is too fine for the pixel; w = its width there.
+float bfOct(vec2 p, float w) { return w < 0.45 ? (bfSoft(p) - 0.5) * aaKeep(w) : 0.0; }
+// Fibres running along v, x = count across: stretched noise that splits in two toward the tip. −0.5 … 0.5.
+float bfFibres(float x, float v, float fx) {
+  if (fx >= 0.45) return 0.0;
+  float split = smoothstep(0.15, 0.9, v + 0.5 * (bfNoise(x * 0.31 + 2.0) - 0.5)); // each bundle splits at its own place
+  return mix(bfOct(vec2(x, v * 2.5), fx), 0.0, split) + (0.35 + 0.7 * split) * bfOct(vec2(x * 2.0 + 17.0, v * 4.0), fx * 2.0);
+}
+// What bends everything finer, once per pixel: slow noise, and the bend of the side veins.
+vec2 bfWarp(vec2 p) {
+  float sd = vBf.z;
+  return vec2(bfSoft(vec2(p.x * 1.7 + sd, p.y * 2.6 - sd)) - 0.5,
+    uBfE.y > 1.5 && uBfD.w < 0.5 ? (bfNoise2(vec2(p.x * 2.5 + 7.0, p.y * 4.0)) - 0.5) * 0.35 * smoothstep(0.0, 0.3, abs(p.x)) : 0.0);
+}
+// Height at (across, along), fraction of the length; w = the size of a pixel there, b = bfWarp.
+float bfMicro(vec2 p, vec2 w, vec2 b, float hw) {
+  float u = p.x, v = p.y, sd = vBf.z, au = abs(u), warp = b.x, z = max(uBfD.z, 1.0);
   float h = 0.0;
-  if (uBfE.y > 0.5 && uBfE.y < 1.5 || uBfE.y < 0.5) {
-    // petals / sepals: faint striations along the fan veins — uneven in spacing and strength, branching out toward
-    // the rim, strongest in the lower half — and a soft crinkle that is stronger near the rim
-    float ps = (u * 0.5 + 0.5) * uBfD.z * (0.8 + 0.4 * v) + 1.4 * bfNoise(v * 3.0 + u * 2.0 + sd);
-    float pk = 0.35 + 0.65 * bfNoise(floor(ps) * 3.7 + sd);
-    h += uBfD.y * 0.0007 * pk * (1.0 - abs(sin(3.14159 * ps))) * bfFade(ps) * smoothstep(0.02, 0.2, v) * (1.0 - 0.6 * v);
-    // the finest margin waves of the buckling cascade (too fine for the mesh)
-    if (uBfA.x > 0.0) {
-      float hw = 0.2;
-      { float x = clamp(v, 0.0, 1.0) * ${(WIDTH_SAMPLES - 1).toFixed(1)}; int i = int(min(floor(x), ${(WIDTH_SAMPLES - 2).toFixed(1)})); hw = max(mix(uBfW[i], uBfW[i + 1], x - float(i)), 0.002); }
-      float side = u < 0.0 ? -1.0 : 1.0, ss = sd * 7.31 + side * 13.7, n3 = uBfA.y * 6.3;
-      float s3 = (v + 0.1 * (bfNoise(v * 3.0 + ss) - 0.5)) * n3;
-      h += uBfA.x * uBfA.z * 0.01 * (0.5 + bfNoise(v * n3 * 0.6 + ss + 17.0)) * sin(6.2832 * s3 + ss * 2.3) * exp(-(1.0 - au) * hw * n3 / 0.35) * bfFade(s3) * smoothstep(0.05, 0.4, v);
-    }
-    vec2 q = vec2(u * 9.0, v * 16.0) + sd;
-    h += uBfC.z * 0.0012 * (bfNoise2(q) - 0.5) * bfFade(q.y) * (0.5 + au);
-    vec2 q2 = vec2(u * 23.0, v * 41.0) - sd;
-    h += uBfC.z * 0.0005 * (bfNoise2(q2) - 0.5) * bfFade(q2.y) * (0.4 + au);
-  }
-  if (uBfE.y > 1.5) {
+  if (uBfE.y < 1.5) {
+    // petals / sepals: fibres fanning out from the base, strongest low down; a soft crinkle, more toward the rim
+    h += uBfD.y * hw * (0.26 / z) * bfFibres(u * 0.5 * z + 1.6 * warp + sd, v, w.x * 0.5 * z) * smoothstep(0.02, 0.25, v) * (1.0 - 0.5 * v);
+    h += uBfC.z * 0.0016 * bfOct(vec2(u * 6.0, v * 9.0) + 1.5 * warp + sd, max(w.x * 6.0, w.y * 9.0)) * (0.5 + au);
+    h += uBfC.z * 0.0004 * bfOct(vec2(u * 17.0, v * 26.0) + 3.0 * warp - sd, max(w.x * 17.0, w.y * 26.0)) * (0.5 + au);
+  } else {
     if (uBfD.w < 0.5) {
-      // net veins: little pillows between the tertiary veins
-      vec2 q = vec2(u * 7.0, (v - 0.55 * au) * uBfD.z * 2.0) + sd;
-      float cell = bfNoise2(q) * bfNoise2(q * 1.9 + 3.1);
-      h += uBfD.y * 0.004 * cell * bfFade(q.y) * smoothstep(0.05, 0.15, au) * (1.0 - smoothstep(0.9, 1.0, au));
+      // net veins: soft uneven pillows between the side veins
+      vec2 f = vec2(6.0, z * 1.6), q = vec2(u, v - 0.55 * au) * f + 1.2 * warp + sd;
+      float fw = max(w.x * f.x, w.y * f.y);
+      h += uBfD.y * 0.0022 * (bfOct(q, fw) + 0.4 * bfOct(q * 2.1 + 3.1, 2.1 * fw)) * smoothstep(0.0, 0.25, au);
+      // the tissue between the side veins bulges up, the veins and the midrib stay down (per pixel: the mesh has too
+      // few rows for it, which showed as blocks); bent like the veins of the leaf look (leafLook.ts leafBend)
+      float ph = (v - 0.55 * au) * z + b.y;
+      h += uBfD.y * 0.028 * hw * (0.5 - 0.5 * cos(6.2832 * ph)) * (0.9 + 1.2 * warp) * aaKeep((w.y + 0.55 * w.x) * z)
+        * smoothstep(0.0, 0.2, au) * (1.0 - smoothstep(0.7, 1.0, au)) * smoothstep(0.03, 0.15, v) * (1.0 - smoothstep(0.85, 1.0, v));
     } else if (uBfD.w < 1.5) {
-      // parallel veins: fine ribs along the blade
-      float ph = au * uBfD.z;
-      h += uBfD.y * 0.002 * abs(sin(3.14159 * ph)) * bfFade(ph);
+      // parallel veins (lily, grass): fibres along the whole blade
+      h += uBfD.y * hw * (0.3 / z) * bfFibres(u * z * 0.7 + 0.8 * warp + sd, v * 0.7, w.x * z * 0.7);
     } else {
-      // banana: corrugated across the blade between the parallel side veins
-      float ph = (v - 0.12 * au) * uBfD.z;
-      h += uBfD.y * 0.004 * abs(sin(3.14159 * ph)) * bfFade(ph) * smoothstep(0.03, 0.1, au);
+      // banana: low ribs across the blade, uneven in spacing and depth
+      float fw = (w.y + 0.12 * w.x) * z;
+      if (fw < 0.45) {
+        float ph = (v - 0.12 * au) * z + 1.3 * warp + 0.35 * bfSoft(vec2(u * 2.0 - sd, v * z * 0.5));
+        h += uBfD.y * (0.05 / z) * (0.5 - 0.5 * cos(6.2832 * ph)) * (0.4 + 0.9 * bfSoft(vec2(u * 2.0 + sd, ph * 0.6))) * aaKeep(fw) * smoothstep(0.0, 0.15, au);
+      }
     }
-    vec2 q = vec2(u * 13.0, v * 24.0) + sd;
-    h += uBfC.z * 0.0012 * (bfNoise2(q) - 0.5) * bfFade(q.y);
+    h += uBfC.z * 0.0009 * bfOct(vec2(u * 11.0, v * 18.0) + 2.0 * warp - sd, max(w.x * 11.0, w.y * 18.0));
   }
-  return h * L * (1.0 + 0.6 * uBfE.z) * (gl_FrontFacing ? 1.0 : -1.0);
+  return h;
 }
 `;
 
 const FRAG_BUMP = /* glsl */ `
 if (uBfE.x > 0.5) {
-  float bfHm = bfMicro() + bfRelief();
-  vec3 bfSx = dFdx(-vViewPosition), bfSy = dFdy(-vViewPosition);
-  vec3 bfR1 = cross(bfSy, normal), bfR2 = cross(normal, bfSx);
-  float bfDet = dot(bfSx, bfR1) * faceDirection;
-  vec3 bfGr = sign(bfDet) * (dFdx(bfHm) * bfR1 + dFdy(bfHm) * bfR2);
-  vec3 bfDetN = abs(bfDet) * normal - bfGr; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
-  if (dot(bfDetN, bfDetN) > 1e-30) normal = normalize(bfDetN);
+  vec2 bfP = vBf.xy, bfDx = dFdx(vBf.xy), bfDy = dFdy(vBf.xy);
+  vec2 bfW = abs(bfDx) + abs(bfDy), bfS = clamp(bfW, vec2(0.002), vec2(0.05)), bfG = uBfE.z * vBfG;
+  if (max(bfW.x, bfW.y) < 0.075) { // past that every fine detail has faded (the widest one spans a sixth of the blade)
+    vec2 bfB = bfWarp(bfP);
+    float bfHw = max(bfHalf(bfP.y), 0.002), bfH0 = bfMicro(bfP, bfW, bfB, bfHw);
+    bfG += vec2(bfMicro(bfP + vec2(bfS.x, 0.0), bfW, bfB, bfHw) - bfH0, bfMicro(bfP + vec2(0.0, bfS.y), bfW, bfB, bfHw) - bfH0) / bfS;
+  }
+  normal = reliefNormal(normal, vViewPosition, vec2(dot(bfG, bfDx), dot(bfG, bfDy)) * reliefSize(vBfP, vViewPosition) * (gl_FrontFacing ? 1.0 : -1.0), faceDirection);
 }
 `;
 
