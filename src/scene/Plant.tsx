@@ -401,6 +401,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const fade = useContext(FadeContext);
   const batched = !!batcher && !!shared && !!list && !rigged;
   const plantKey = useMemo(() => JSON.stringify(plant), [plant]);
+  // The stem's thinnest tubes (plant/layout.ts): a tree's twig tips, otherwise branch ends and flower stalks.
+  const thin = def.id === "stem" ? spec.parts.stem.shape.thickness * (spec.architecture.mode === "tree" ? 0.03 : 0.2) : undefined;
   const buildMats = (pieces: { geometry: THREE.BufferGeometry; color: string }[]) =>
       pieces.map(({ geometry, color }) => {
         // Pieces, blades and buds carry their colors in the geometry; the rest use one color.
@@ -409,7 +411,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         const bounds = geometry.userData.stemRings ? tubeBounds(layout.stemTubes) : geometry.boundingSphere!;
         const pm = buildPartMaterials(
           ps.material,
-          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher },
+          { vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher, thin },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,
@@ -452,7 +454,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const ownMats = useMemo(
     () => (sharedM ? null : buildMats(geos)),
     // Live geometry (stem, roots; smooth or rebuilt) changes every growing frame; its materials don't depend on it, so keep them.
-    [sharedM, geosKey, rings, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf], // eslint-disable-line react-hooks/exhaustive-deps
+    [sharedM, geosKey, rings, ps.material, ps.color, ps.mix, anim, kind, size, animSize, plant, def, list, growing, rig, poseHalf, thin], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const mats = sharedM ? sharedM.mats : ownMats!;
   useDisposeOnChange(useMemo(() => (ownMats ?? []).flatMap((m) => m.disposables), [ownMats]));

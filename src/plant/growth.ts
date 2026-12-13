@@ -196,6 +196,9 @@ export function makeGrower(t: GrowthTiming, day: number, stemLength: number, dea
   const dryEnd = t.life + t.decline * 0.45;
   const blowFor = Math.max(0.2, blowDays ?? t.decline * 0.3);
   const blowOf = (rank: number, fadeAt?: number) => {
+    // hold (garden, one growth cycle): petals never let go. The garden stops on its last picture, so petals on their
+    // way would hang in the air for good (2026-12-13).
+    if (t.hold) return 0;
     const start = Math.min(fadeAt ?? Infinity, t.life + rank * t.decline * 0.03);
     return Math.min(1, Math.max(0, (day - start) / blowFor));
   };

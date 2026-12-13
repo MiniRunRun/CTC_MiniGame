@@ -12,7 +12,7 @@ import { patchShader, patternTime } from "./shaderPatch";
 
 const VERT_HEAD = /* glsl */ `
 ${ALONG}
-uniform float uNmTime, uNmSize;
+uniform float uNmTime, uNmSize, uNmPush;
 varying float vNmAlong;
 varying vec3 vNmP;
 `;
@@ -23,7 +23,7 @@ vNmAlong = aAlong;
 vNmP = position / uNmSize;
 if (uNmTime > 0.0) {
   float nmW = sin(aAlong * 18.0 - uNmTime * 2.2 + position.x / uNmSize * 4.0);
-  transformed += objectNormal * nmW * uNmSize * 0.006;
+  transformed += objectNormal * nmW * uNmPush;
 }
 `;
 
@@ -89,11 +89,14 @@ if (uNmTime > 0.0) {
 }
 `;
 
-/** Adds the Natural motion to a Natural material. `ramp` = the part's Color is a ramp (applyPartColor ran). */
-export function applyNaturalMotion(material: THREE.Material, size: number, ramp: boolean) {
+/** Adds the Natural motion to a Natural material. `ramp` = the part's Color is a ramp (applyPartColor ran). `thin` = the
+ *  part's thinnest radius, for tubes (stem): the push stays well inside it. Sized by the length alone it was wider than
+ *  a tall plant's branches and squeezed them into flat, twisted bands. */
+export function applyNaturalMotion(material: THREE.Material, size: number, ramp: boolean, thin = Infinity) {
   const u = {
     uNmTime: patternTime(material),
     uNmSize: { value: Math.max(size, 0.01) },
+    uNmPush: { value: Math.min(Math.max(size, 0.01) * 0.006, thin * 0.2) },
     uNmRamp: { value: ramp ? 1 : 0 },
   };
   patchShader(material, "natural-motion", (shader) => {

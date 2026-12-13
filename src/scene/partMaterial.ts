@@ -60,6 +60,8 @@ export interface PartInfo {
   /** In the garden (2026-12-10, lag): Glass without three's transmission pass (a second render of the whole scene
    *  every frame while any glass is on screen); see-through and glossy instead. */
   lite?: boolean;
+  /** Tubes (the stem): its thinnest radius, so a moving surface never squeezes it flat (naturalMotion.ts). */
+  thin?: number;
 }
 
 /** The part's animation (see animation.ts): settings, how the part bends, and its length. */
@@ -330,7 +332,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
   if (m.type === "natural" && m.pattern.type === "none" && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide, o.petal);
   // Natural motion (Animation → Pattern): breathing gloss, color flow, light sweep, ripple (naturalMotion.ts).
-  if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image");
+  if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image", o.thin);
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   // the global Drawing (drawing.ts): last, on the lit color of plain Natural parts (a part with its own look keeps it)
   else if (m.drawing) applyDrawing(material, m.drawing);

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden flowers no longer hang in the air: petals stuck mid-flight, stems squeezed flat
+- **Petals:** in Scatter death a flower's petals let go at its fade day, but the garden stops growth on its last picture, so they hung in the air for good (12 of 39 flowering plants in a test bed). In the garden (timing `hold`) petals now stay on the flower (growth.ts makeGrower). Builder and Construct play Scatter as before.
+- **Stem:** with Animation → Pattern the surface rises and falls by 0.6 % of the part's length. On a 1.95 m stem that is 1.2 cm, more than a branch's radius (0.8 cm), so branches were squeezed into flat twisted bands, their ends thinned to nothing and flowers looked cut off. The push is now at most a fifth of the stem's thinnest tube (naturalMotion.ts `thin`); the moving light stays.
+- Checked: flower 5 alone at two moments and a grown bed of all 10 flowers (144 plants), no console errors, types and production build clean.
+- **Not changed, part of the design:** flower 5's petal layers are set 14 cm apart (Stack, Layer gap), and flower 6's stem is 3 separate pieces (Pieces), so its leaves and berries have no stem between them.
+
 ## 2026-12-13 — Garden plants larger and closer together
 - Plants stand larger in the garden than in Construct (gardenSize): 0.3 – 0.6 m flowers 2.4 – 3 ×, palms and other big foliage at most 1.25 ×. Gardens already planted get larger too.
 - The Plant brush starts with 6 seeds in 0.5 m (was 3 in 0.6 m); plants' own spacing is about a fifth smaller, so Area and Rows are closer too.
