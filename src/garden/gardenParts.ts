@@ -1,32 +1,16 @@
 // Garden detail caps (moved out of GardenView 2026-12-10, so vines use them too): plants in the garden are small on
 // screen and copied many times, so their parts are built coarser than in the Builder.
 import type { PlantSpec } from "../plant/spec";
-import { PERF } from "../scene/perfFlags";
 
 /** Fused parts melt on a grid of at most this (26 → 18, 2026-12-10, lag). */
 const GARDEN_DETAIL = 18;
 // One capped `parts` per kind (not per plant), so plants of a kind hand PlantView the same shape objects and can
 // share their part geometry (scene/Plant.tsx shared geometry).
 const cappedParts = new WeakMap<PlantSpec["parts"], PlantSpec["parts"]>();
-// …and one per design, not per object: every vine keeps its own saved copy of its spec (equal content, new objects),
-// so 47 vines built 47 sets of the same meshes and materials and none of them batched (audit 2026-12-12: 338 garden
-// geometries, 76 different). Equal content now gets the same capped parts. A few dozen designs at most are kept.
-const byContent = new Map<string, PlantSpec["parts"]>();
-const KEEP_DESIGNS = 64;
 export function gardenParts(parts: PlantSpec["parts"]): PlantSpec["parts"] {
   let out = cappedParts.get(parts);
   if (out) return out;
-  if (!PERF.shareMaterials) {
-    out = capParts(parts);
-    cappedParts.set(parts, out);
-    return out;
-  }
-  const key = JSON.stringify(parts);
-  out = byContent.get(key);
-  if (out) byContent.delete(key); // re-inserted below: most recently used last
-  else out = capParts(parts);
-  byContent.set(key, out);
-  if (byContent.size > KEEP_DESIGNS) byContent.delete(byContent.keys().next().value!);
+  out = capParts(parts);
   cappedParts.set(parts, out);
   return out;
 }
