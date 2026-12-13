@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Type sizes in the garden, Grow's resting color
+- "Brush" is as big as Top / Front / Side. The bar's bubbles have 16 px words (were 13) and are 72 px wide. Grow with nothing left to grow is the background's blue instead of grey; ready to grow it is dark as before.
+
 ## 2026-12-13 — One cover, its word comes letter by letter; bubbles without seams
 - **Cover**: only the second version is left; the first (`Title.tsx`, plants climbing big letters) and the 1 / 2 switch are deleted (still in git). What both used is now in `Title2.tsx`.
 - **Entrance "Letters"** replaces "from the center" and is the default (4.5 s): each letter gathers as fog, then glows, then its white comes, one after the other. New slider Stagger in #motion → Cover.

@@ -143,3 +143,5 @@
 .pl-app.haze .pl-con-name { background: none; }
 .pl-app.haze .pl-con-tools button:not(.on, .asking) { background: none; }
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
+/* nothing left to grow: the background's blue instead of a faded grey (owner, 2026-12-13) */
+.pl-app.haze .pl-grow .pl-grow-go:disabled { opacity: 1; background: #a9b8db; }
