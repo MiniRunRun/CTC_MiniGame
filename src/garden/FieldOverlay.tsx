@@ -1,17 +1,28 @@
-// The painted sun and water (and the soil's nutrients) on the ground (envField.ts), shown while their brush is in hand: warm yellow
-// where the sun was added, grey-violet shade where it was taken away; blue where water was added, dry brown where it
-// was taken away. One 64 × 64 texture, rebuilt after each dab.
-import { useEffect, useMemo } from "react";
+// What the Sun, Water and Feed brushes did to the ground (envField.ts marks). A spot brushed a few times is pale, one
+// brushed many times has the full color: orange for sun, blue for water, green for feed; taken away (Shade, Drier,
+// Deplete) is violet, brown, sand. With the brush in hand only its own color shows, with the shade of plants and shapes;
+// otherwise all three stay on the ground, faint and slowly coming and going (owner, 2026-12-13: "they must not vanish
+// after brushing"). One 64 × 64 texture, rebuilt after each dab.
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightOf, shadowOf, useGarden, GROUND_HALF } from "./gardenStore";
-import { FIELD_N, paintField, shapeFx, windAt } from "./envField";
+import { FIELD_N, MARK, paintField, shapeFx, windAt } from "./envField";
 import { useGroundGeometry } from "./terrain";
 
-const COLORS = {
-  sun: { add: [255, 196, 40], sub: [90, 80, 140] },
-  water: { add: [40, 130, 255], sub: [150, 100, 50] },
-  nutr: { add: [70, 48, 30], sub: [235, 220, 175] }, // rich dark loam / poor pale sand
-} as const;
+type RGB = readonly [number, number, number];
+/** [brushed a little, brushed often] */
+const COLORS: Record<keyof typeof MARK, { add: [RGB, RGB]; sub: [RGB, RGB] }> = {
+  sun: { add: [[255, 221, 178], [255, 138, 20]], sub: [[214, 210, 232], [98, 88, 150]] },
+  water: { add: [[196, 224, 255], [36, 122, 245]], sub: [[232, 214, 192], [158, 108, 58]] },
+  nutr: { add: [[214, 232, 182], [96, 158, 52]], sub: [[243, 234, 206], [206, 182, 120]] },
+};
+/** Color and opacity (0 – 1) of a value v (−1 … 1). */
+function shade(which: keyof typeof MARK, v: number): [number, number, number, number] {
+  const [pale, full] = v >= 0 ? COLORS[which].add : COLORS[which].sub, t = Math.min(1, Math.abs(v)), e = t * t * (3 - 2 * t);
+  const c = (i: number) => pale[i] + (full[i] - pale[i]) * e;
+  return [c(0), c(1), c(2), Math.min(1, t / 0.1) * (0.5 + 0.32 * e)];
+}
 const CHANNEL = [176, 182, 192], CHANNEL_WET = [30, 100, 230];
 
 /** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), as long and dark as it is
@@ -61,7 +72,8 @@ export default function FieldOverlay() {
   const pathShown = useGarden((s) => s.brush.mode === "path" || s.brush.mode === "sow" || s.brush.mode === "grass");
   return (
     <>
-      {windMode ? <WindArrows /> : <SunWaterOverlay />}
+      {windMode && <WindArrows />}
+      <SunWaterOverlay />
       {pathShown && <PathOverlay />}
       <PlantingGuide />
     </>
@@ -130,7 +142,7 @@ function SunWaterOverlay() {
   const sunDir = useGarden((s) => s.env.sunDir);
   const props = useGarden((s) => s.props);
   // the Water brush's Channel mode (irrigate) shows the water too
-  const which = mode === "irrigate" ? "water" : mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
+  const which: keyof typeof MARK | null = mode === "irrigate" ? "water" : mode === "sun" || mode === "water" || mode === "nutr" ? mode : null;
   const tex = useMemo(() => {
     const t = new THREE.DataTexture(new Uint8Array(FIELD_N * FIELD_N * 4), FIELD_N, FIELD_N, THREE.RGBAFormat);
     t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -139,40 +151,62 @@ function SunWaterOverlay() {
   }, []);
   useEffect(() => () => tex.dispose(), [tex]);
   useEffect(() => {
-    if (!which) return;
-    let a = field[which];
+    const d = tex.image.data as Uint8Array;
+    const spot = (i: number) => ((FIELD_N - 1 - Math.floor(i / FIELD_N)) * FIELD_N + (i % FIELD_N)) * 4;
+    if (!which) { // no care brush in hand: all three over each other
+      const kinds = Object.keys(MARK) as (keyof typeof MARK)[];
+      for (let i = 0; i < FIELD_N * FIELD_N; i++) {
+        let R = 0, G = 0, B = 0, sum = 0, clear = 1;
+        for (const k of kinds) {
+          const v = field[MARK[k]][i] / 50;
+          if (Math.abs(v) < 0.005) continue;
+          const [cr, cg, cb, o] = shade(k, v);
+          R += cr * o; G += cg * o; B += cb * o; sum += o; clear *= 1 - o;
+        }
+        d.set(sum ? [R / sum, G / sum, B / sum, (1 - clear) * 255] : [255, 255, 255, 0], spot(i));
+      }
+      tex.needsUpdate = true;
+      return;
+    }
+    let a = field[MARK[which]];
     // what the shapes do (shapeEffects.ts): shade and a rock's warm side; moist soil by stones and pebbles
-    if (shapeFx.any && which !== "nutr") { const fx = shapeFx[which]; a = a.map((v, i) => v + fx[i]); }
+    if (shapeFx.any && which !== "nutr") { const fx = shapeFx[which]; a = a.map((v, i) => v + fx[i] * 0.4); } // quieter than what was brushed
     if (which === "sun") {
-      a = a.slice();
+      const cast = new Float32Array(FIELD_N * FIELD_N); // the plants' shadows: pale, so the strokes lead
       const g = useGarden.getState();
       for (const p of plants) {
         const h = heightOf(g, p, day);
         if (h <= 0) continue;
         const sh = shadowOf(sunDir, p.x, p.z, h);
-        paintField(a, sh.x, sh.z, sh.r, -Math.min(30, h * 30));
+        paintField(cast, sh.x, sh.z, sh.r, -Math.min(30, h * 30));
       }
+      a = a.map((v, i) => v + Math.max(-9, cast[i] * 0.3));
     }
-    const d = tex.image.data as Uint8Array, c = COLORS[which];
     for (let i = 0; i < a.length; i++) {
-      const v = a[i] / 50, col = v >= 0 ? c.add : c.sub;
-      const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
-      d.set([col[0], col[1], col[2], Math.round(Math.min(1, Math.abs(v)) * 150)], o);
+      const [cr, cg, cb, al] = shade(which, a[i] / 50), o = spot(i);
+      d.set([cr, cg, cb, al * 255], o);
       // channels (Irrigate): a pale grey groove, blue where water runs in it
       const ch = which === "water" ? field.chan[i] : 0;
       if (ch > 0.05) {
-        const t = Math.min(1, ch), a0 = d[o + 3] / 255, wet = Math.min(1, Math.max(0, a[i]) / 4);
+        const t = Math.min(1, ch), a0 = d[o + 3] / 255, wet = Math.min(1, Math.max(0, field.water[i]) / 4);
         for (let q = 0; q < 3; q++) d[o + q] = Math.round(d[o + q] * (1 - t) + (CHANNEL[q] * (1 - wet) + CHANNEL_WET[q] * wet) * t);
         d[o + 3] = Math.round(Math.max(a0, t * 0.85) * 255);
       }
     }
     tex.needsUpdate = true;
   }, [which, field, props, tex, which === "sun" ? day : 0, which === "sun" ? plants : null, which === "sun" ? sunDir : 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!which) return null;
+  // at rest the colors come and go slowly
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  useFrame(({ clock }, dt) => {
+    if (!mat.current) return;
+    const to = which ? 1 : still ? 0.42 : 0.42 + 0.2 * Math.sin(clock.elapsedTime * 0.9);
+    mat.current.opacity += (to - mat.current.opacity) * (1 - Math.exp(-dt * 4));
+  });
   // grid row j = z, column i = x; the flat plane maps texture rows to −z, so rows are written flipped above
   return (
     <mesh geometry={groundGeo} position={[0, 0.004, 0]} renderOrder={5} raycast={() => null}>
-      <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial ref={mat} map={tex} transparent depthWrite={false} toneMapped={false} />
     </mesh>
   );
 }

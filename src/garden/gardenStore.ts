@@ -14,7 +14,7 @@ import { CLASS_TIMING, cycleDays } from "../plant/growth";
 import { ENV_DEFAULT, fitOf, genesOf, rangeFit, timingIn, variedTiming, windFit, type Environment, type Fit } from "../plant/environment";
 import type { GrowthTiming } from "../plant/spec";
 import type { Blob } from "./colonize";
-import { colorCode, emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
+import { MARK, colorCode, emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
 import { echoOf, type ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
@@ -511,6 +511,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       }
       if (b.mode !== "sun" && b.mode !== "water" && b.mode !== "nutr") return s;
       paintField(s.field[b.mode], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 12);
+      paintField(s.field[MARK[b.mode]], x, z, b.radius, (b.sign ?? 1) * (b.strength ?? 0.5) * 5); // its full color takes several strokes
       const plants = b.mode === "nutr" ? s.plants : careUnder(s, x, z, b.mode, (b.sign ?? 1) * ((b.strength ?? 0.5) / 0.5));
       return { field: { ...s.field, v: s.field.v + 1 }, ...(plants === s.plants ? {} : { plants }) };
     }),
@@ -534,7 +535,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); s.field.grassC.fill(0); }
       else if (which === "pebble") s.field.pebble.fill(0);
       else if (which === "height") s.field.height.fill(0);
-      else s.field[which].fill(0);
+      else { s.field[which].fill(0); if (which in MARK) s.field[MARK[which as keyof typeof MARK]].fill(0); }
       return { field: { ...s.field, v: s.field.v + 1 } };
     }),
   addBlob: (b) => set((s) => ({ draft: [...s.draft, b] })),

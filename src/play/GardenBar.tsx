@@ -1,7 +1,8 @@
 // The garden's tools in Haze (owner, 2026-12-13): one bar at the foot of the screen, CARE · PLANT · BUILD, its three
 // pieces joined by small necks. The open one's tools come out of its upper edge as the round bubbles of the free-form
 // console before it (owner: "take over how the bubbles came out there"): each is born as a small drop, pulls a liquid neck
-// out behind it and stays joined by it; its label comes in last. Closing plays it backwards. The open piece gets as wide as
+// out behind it and stays joined by it; its label comes in last. Only the middle one is joined to the bar; the others are
+// pulled out of it to both sides, each joined to the one before (owner, same day). Closing plays it backwards. The open piece gets as wide as
 // its bubbles need. All of it runs on one clock per piece, outside React: only while something moves.
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { reframe } from "./GardenFrame";
@@ -10,8 +11,8 @@ export interface BarTool { id: string; label: string; hint: string }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
-const H = 48, GAP = 26, SHUT = 118, R = 29, PITCH = 61, OUT = 15 + R; // OUT: a bubble stands 15 px off the edge
-const TIME = 0.55, BACK = 1.6, STEP = 0.09; // seconds a bubble takes; closing is this much quicker; one after the other
+const H = 48, GAP = 26, SHUT = 118, R = 29, PITCH = 69, OUT = 15 + R; // OUT: a bubble stands 15 px off the edge
+const TIME = 0.55, BACK = 1.6, STEP = 0.2; // seconds a bubble takes; closing is this much quicker; one after the other
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 const grownAt = (t: number) => (t <= 0 ? 0 : 0.2 + 0.8 * ease(t / 0.8));
 const f = (x: number, y: number) => `${x.toFixed(2)} ${y.toFixed(2)}`;
@@ -27,6 +28,14 @@ function neck(x: number, y: number, r: number, pinch: number) {
   const l = side(-1), m = side(1);
   return `M${l.b}C${l.c} ${l.d} ${l.q}L${f(x, y)}L${m.q}C${m.d} ${m.c} ${m.b}Z`;
 }
+/** Between two bubbles side by side, at x = a and b, both at y: thin in the middle. */
+function bridge(a: number, ra: number, b: number, rb: number, y: number) {
+  const s = Math.sign(b - a), cos = Math.cos(0.6), sin = Math.sin(0.6), m = (a + s * ra + b - s * rb) / 2, thin = Math.max(0, 14 - Math.min(ra, rb) * sin);
+  const p = a + s * ra * cos, q = b - s * rb * cos;
+  return `M${f(p, y - ra * sin)}Q${f(m, y - thin)} ${f(q, y - rb * sin)}L${f(q, y + rb * sin)}Q${f(m, y + thin)} ${f(p, y + ra * sin)}Z`;
+}
+/** The bubble joined to the bar: the middle one. */
+const rootOf = (n: number) => Math.floor((n - 1) / 2);
 /** Between two pieces of the bar, from x = a on. */
 const link = (a: number) => {
   const b = a + GAP, m = H / 2, s = 6, c = 9;
@@ -39,7 +48,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
   const path = useRef<SVGPathElement>(null), names = useRef<(HTMLButtonElement | null)[]>([]), boxes = useRef<(HTMLDivElement | null)[]>([]);
   const span = useRef<HTMLElement>(null); // how wide the bar is now, for the frame it is part of
   const clocks = useRef(groups.map(() => 0));
-  const end = (i: number) => TIME + STEP * groups[i].tools.length;
+  const end = (i: number) => TIME + STEP * (groups[i].tools.length - 1 - rootOf(groups[i].tools.length));
   const paint = () => {
     const wide = groups.map((g, i) => SHUT + (Math.max(SHUT, g.tools.length * PITCH) - SHUT) * ease(clocks.current[i] / TIME));
     const all = wide.reduce((a, b) => a + b) + GAP * (groups.length - 1);
@@ -51,14 +60,22 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
       if (i < groups.length - 1) d += link(x + wide[i]);
       if (box) {
         box.style.visibility = clock > 0 ? "" : "hidden";
+        const n = g.tools.length, root = rootOf(n);
+        const at = (k: number) => (clock - Math.abs(k - root) * STEP) / TIME;
+        const y = -OUT * ease(at(root)), xs: number[] = [];
+        xs[root] = x + wide[i] / 2 + (root - (n - 1) / 2) * PITCH;
+        // from the middle outward: each starts inside the one before it
+        for (const s of [1, -1]) for (let k = root + s; k >= 0 && k < n; k += s) xs[k] = xs[k - s] + s * PITCH * ease(at(k));
         [...box.children].forEach((c, k) => {
-          const b = c as HTMLElement, t = (clock - k * STEP) / TIME, out = ease(t), grown = grownAt(t);
-          const cx = x + wide[i] / 2 + (k - (g.tools.length - 1) / 2) * PITCH, cy = -OUT * out;
-          b.style.translate = `${cx - R}px ${cy - R}px`;
+          const b = c as HTMLElement, t = at(k), grown = grownAt(t), r = R * grown;
+          b.style.translate = `${xs[k] - R}px ${y - R}px`;
           b.style.scale = `${grown}`;
-          b.classList.toggle("bare", t < 0.75); // no label yet
-          const r = R * grown; // the bubble is drawn with its neck: one outline
-          if (grown) d += neck(cx, cy, r, out) + `M${f(cx - r, cy)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+          b.style.zIndex = `${n - Math.abs(k - root)}`;
+          b.classList.toggle("bare", t < 0.85); // no label yet
+          if (!grown) return;
+          d += `M${f(xs[k] - r, y)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`; // drawn with its joints: one outline
+          if (k === root) d += neck(xs[k], y, r, ease(t));
+          else { const inner = k < root ? k + 1 : k - 1; d += bridge(xs[inner], R * grownAt(at(inner)), xs[k], r, y); }
         });
       }
       x += wide[i] + GAP;

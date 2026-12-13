@@ -35,12 +35,18 @@ export interface EnvField {
   /** Mound 隆起 (Shape tool phase 3, 2026-12-12): ground height in metres (0 = the flat bed, up to MOUND_MAX),
    *  raised and lowered with the Mound brush. Plants, shapes, grass and pebbles stand on it (groundAt). */
   height: Float32Array;
+  /** How often the Sun, Water and Feed brushes went over a spot (owner, 2026-12-13): −50 … +50, only for the color on the
+   *  ground. Unlike the values above it doesn't dry out and isn't used up; Clear takes it away. */
+  sunMark: Float32Array;
+  waterMark: Float32Array;
+  nutrMark: Float32Array;
   /** Bumped on every change (the arrays are changed in place). */
   v: number;
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), grassC: grid(), pebble: grid(), height: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), grassC: grid(), pebble: grid(), height: grid(), sunMark: grid(), waterMark: grid(), nutrMark: grid(), v: 0 });
+export const MARK = { sun: "sunMark", water: "waterMark", nutr: "nutrMark" } as const;
 
 /** Grid coordinate of a garden x or z (cell centres). */
 const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 0.5;

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Care brushes leave their color; chained bubbles; Grow under the plants
+- **Sun, Water, Feed**: the ground shows how often a spot was brushed, pale after one stroke, full orange / blue / green after several (Feed was brown). Put down, the colors stay, faint and slowly coming and going. They don't dry out or get used up, are saved with the garden, and Clear removes them. New grids `sunMark`, `waterMark`, `nutrMark` (`envField.ts`, `FieldOverlay.tsx`); what plants feel is unchanged. Plants' shadows under the Sun brush are paler.
+- **Bar bubbles**: only the middle one is joined to the bar, the others come out of it to both sides, each joined to the next.
+- **Grow** is bigger and hangs from the plants' strip; where it was stands "Brush" on a pale blue part of the frame.
+- Checked at 1440×900: strokes, colors with the brush in hand and put down, bubbles, menu. Not checked: the new Grow tab while a run is on (the test garden was fully grown), saving and loading the marks, phone.
+
 ## 2026-12-13 — Garden panels joined into one frame; menu entries come out one by one
 - **Frame** (`GardenFrame.tsx`, Haze garden): one white shape with one outer glow along the screen's edges; every panel is a thicker part of it (view, plants, menu, Grow, dial, bar, panel, tip), corners rounded inside and out. Worked out from where the panels stand, only when one changes. Painting is blocked under the frame.
 - The bar's bubbles are drawn together with their necks and grow out of the frame's edge.

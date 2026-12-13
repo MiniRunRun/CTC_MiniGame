@@ -94,6 +94,8 @@ export function GardenDial({ tool }: { tool: string | null }) {
   const up = () => { held.current = null; };
   const seeds = amounts[2];
   return (
+    <>
+    <div className="pl-dial-name">Brush</div>
     <div className={amounts[0] ? "pl-dial2" : "pl-dial2 off"}>
       <svg viewBox="0 0 200 200" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {RINGS.map((_, i) => (amounts[i] || i === 0) && <circle key={i} className={`disc d${i}`} cx={100} cy={100} r={size[i]} />)}
@@ -122,5 +124,6 @@ export function GardenDial({ tool }: { tool: string | null }) {
       </svg>
       <dl>{amounts.map((x) => x && <div key={x.label}><dt>{x.label}</dt><dd>{x.text}</dd></div>)}</dl>
     </div>
+    </>
   );
 }
