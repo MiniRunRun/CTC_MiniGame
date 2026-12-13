@@ -4,6 +4,7 @@
 // out behind it and stays joined by it; its label comes in last. Closing plays it backwards. The open piece gets as wide as
 // its bubbles need. All of it runs on one clock per piece, outside React: only while something moves.
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { reframe } from "./GardenFrame";
 
 export interface BarTool { id: string; label: string; hint: string }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
@@ -36,11 +37,14 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
   groups: BarGroup[]; open: string | null; onOpen: (id: string | null) => void; active: string | null; onTool: (id: string) => void;
 }) {
   const path = useRef<SVGPathElement>(null), names = useRef<(HTMLButtonElement | null)[]>([]), boxes = useRef<(HTMLDivElement | null)[]>([]);
+  const span = useRef<HTMLElement>(null); // how wide the bar is now, for the frame it is part of
   const clocks = useRef(groups.map(() => 0));
   const end = (i: number) => TIME + STEP * groups[i].tools.length;
   const paint = () => {
     const wide = groups.map((g, i) => SHUT + (Math.max(SHUT, g.tools.length * PITCH) - SHUT) * ease(clocks.current[i] / TIME));
-    let x = -(wide.reduce((a, b) => a + b) + GAP * (groups.length - 1)) / 2, d = "";
+    const all = wide.reduce((a, b) => a + b) + GAP * (groups.length - 1);
+    let x = -all / 2, d = "";
+    if (span.current) { span.current.style.left = `${x}px`; span.current.style.width = `${all}px`; }
     groups.forEach((g, i) => {
       const name = names.current[i], box = boxes.current[i], clock = clocks.current[i];
       if (name) { name.style.translate = `${x}px 0`; name.style.width = `${wide[i]}px`; }
@@ -53,12 +57,14 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
           b.style.translate = `${cx - R}px ${cy - R}px`;
           b.style.scale = `${grown}`;
           b.classList.toggle("bare", t < 0.75); // no label yet
-          if (grown) d += neck(cx, cy, R * grown, out);
+          const r = R * grown; // the bubble is drawn with its neck: one outline
+          if (grown) d += neck(cx, cy, r, out) + `M${f(cx - r, cy)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
         });
       }
       x += wide[i] + GAP;
     });
     path.current?.setAttribute("d", d);
+    reframe();
   };
   const latest = useRef(paint);
   latest.current = paint;
@@ -85,6 +91,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <nav className="pl-bar" style={{ height: H }} aria-label="Tools">
+      <i className="pl-bar-span" ref={span} />
       <svg className="pl-bar-necks" width={1} height={H} aria-hidden><path ref={path} /></svg>
       {groups.map((g, i) => (
         <div key={g.id} className="pl-con-tools" ref={(el) => { boxes.current[i] = el; }} inert={open !== g.id}>

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden panels joined into one frame; menu entries come out one by one
+- **Frame** (`GardenFrame.tsx`, Haze garden): one white shape with one outer glow along the screen's edges; every panel is a thicker part of it (view, plants, menu, Grow, dial, bar, panel, tip), corners rounded inside and out. Worked out from where the panels stand, only when one changes. Painting is blocked under the frame.
+- The bar's bubbles are drawn together with their necks and grow out of the frame's edge.
+- **Menu entries**: slide out at the length of the one before, stretch to their own, then the word, then the next one.
+- Checked at 1440×900 and 1000×700. Not checked: while Grow is running, phone.
+
 ## 2026-12-13 — Cover: fog, cat eye, pressed word, entrance; white UI; pulled-out menu
 - **Cover word** (`glowWord.ts`, numbers in `title.json`, sliders in #motion → Cover): fog range, piece size, 1–6 layers, lines, gradient near → far, own colors, glow inside the fog; "cat eye" (bulge, blur and distortion growing from the word's middle); material Light or **Pressed 压凹腐蚀** (a live version of the owner's RELIEF tool: depth, corrosion, light direction); entrance (none / from the center / left to right / patches / out of the mist, with time, delay, softness, distortion, Replay). New defaults: entrance from the center in 3 s, a light cat eye.
 - Unsaved values in #motion → Cover stay in this browser (`ctc-title-draft`) until Save or Revert; a dot marks what differs from the saved ones.

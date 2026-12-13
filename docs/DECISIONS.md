@@ -16,6 +16,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — The garden's frame is one computed outline
+**Choice:** one SVG path behind the panels, the union of a band along the edges and the panels' boxes, with rounded corners (`GardenFrame.tsx`); the panels draw no box.
+**Why:** the owner wants all panels joined as a frame, and panels change size (tools, menu, plants); a computed outline follows them and has one glow with no seams.
+**Alternatives considered:** necks between the panels like on the bar (long thin pipes across the empty stretches); a fixed drawn frame (breaks when a panel grows).
+
 ## 2026-12-13 — Gallery pictures live in the browser, without background
 **Choice:** Save image draws the garden once more without sky and bed and keeps the PNG in IndexedDB; export happens from the Gallery (PNG, or ZIP for several).
 **Why:** Owner's request. localStorage holds about 5 MB, one picture is about 1 MB. Several downloads at once would make the browser ask each time, so they leave as one ZIP, written in 40 lines instead of a new dependency.

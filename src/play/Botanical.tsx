@@ -32,6 +32,7 @@ import { GardenDial } from "./GardenDial";
 import { GrowBar, SaveButton, useGrowing } from "./GrowRun";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
+import { GardenFrame } from "./GardenFrame";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -917,6 +918,7 @@ export function Botanical() {
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} />{!haze && <ShapesToggle />}</div>
         {haze ? (
           <>
+            <GardenFrame />
             <YourPlants open onPick={holdPlant} />
             <GardenMenu />
             <GardenDial tool={tool} />

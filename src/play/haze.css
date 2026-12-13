@@ -137,7 +137,17 @@
 /* joints: nothing drawn across them, and only a thin light in the pockets between two necks, so they read as white too
    (owner, 2026-12-13) */
 .pl-app.haze :is(.pl-bar, .pl-pull-row) { filter: drop-shadow(0 0 0.8px rgba(120, 138, 180, 0.5)) drop-shadow(0 0 3.5px rgba(146, 163, 200, 0.5)); }
-.pl-app.gloss.haze .pl-pull-row .ed-menu, .pl-app.gloss.haze .pl-pull-row .ed-menu:hover { border-radius: var(--r); box-shadow: none !important; }
+.pl-app.gloss.haze .pl-pull .pl-pull-row .ed-menu.ed-menu { border-radius: var(--r); box-shadow: none !important; }
 /* white type on slate: the rim would blur it */
 .pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .pl-guide button.on, .pl-grow-go, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
 .pl-app.haze .pl-grow .pl-grow-go { background: var(--ink); color: #fff; box-shadow: 0 0 2.5px 1px var(--rim), 0 0 12px 2px var(--aura); }
+
+/* ── The garden's frame (GardenFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
+.pl-app.haze .pl-frame { filter: var(--glow-f); }
+.pl-app.gloss.haze .pl-screen.laid :is(.pl-axes, .pl-strip .pl-plants-body, .pl-dial2, .pl-grow, .pl-dock > *, .pl-tip) { background: none; box-shadow: none; }
+.pl-app.haze .pl-screen.laid :is(.pl-bar, .pl-pull-row) { filter: none; }
+/* the bubbles and their necks: lit outside the frame only, so nothing is drawn across where they leave it */
+.pl-app.haze .pl-bar-necks { filter: drop-shadow(0 0 0.8px rgba(120, 138, 180, 0.5)) drop-shadow(0 0 3.5px rgba(146, 163, 200, 0.5)); clip-path: inset(-160px -900px 48px -900px); }
+.pl-app.haze .pl-con-name { background: none; }
+.pl-app.haze .pl-con-tools button:not(.on, .asking) { background: none; }
+.pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }

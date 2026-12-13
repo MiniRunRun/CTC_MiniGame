@@ -1,11 +1,13 @@
 // The menu, top right in the garden and the editor: three bars, and on a click its entries are pulled out of the button
 // sideways, one out of the other, each joined to the next by a small neck like the garden bar's CARE · PLANT · BUILD
 // (owner, 2026-12-13). With no room for the row beside what stands in the top line (`beside`), they are pulled out downward.
-// One clock outside React, running only while something moves.
+// One after the other (owner, same day): an entry slides out from under the one before it at that one's length, then
+// stretches to its own, then its word comes in, and only then the next one starts. One clock outside React, running only while something moves.
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { reframe } from "./GardenFrame";
 import menuLine from "./figma/menu-line.svg";
 
-const GAP = 12, TIME = 0.45, STEP = 0.1, BACK = 1.6; // px between two pieces; seconds one takes, one after the other, closing this much quicker
+const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
 /** From a piece ending at `a` to the next one starting at `b`, around the line `m`. `down`: the same, turned by 90°. */
@@ -28,22 +30,26 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
     const W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
     // across: to the left of the button, read from left to right, so the last entry comes out first
     const order = down ? list : [...list].reverse();
-    const wide = down ? Math.max(...list.map((p) => p.offsetWidth)) : 0;
-    let at = down ? H : 0, d = ""; // the far edge of the piece before: from the button's top, or leftward from its left side
+    for (const p of list) p.style.width = ""; // their own widths, to measure
+    const own = order.map((p) => p.offsetWidth), widest = Math.max(...own);
+    let at = down ? H : 0, d = "", long = W; // the far edge and the length of the piece before: first the button's own
     order.forEach((p, k) => {
-      const t = (clock.current - k * STEP) / TIME, e = ease(t), size = down ? H : p.offsetWidth, gap = GAP * e;
-      const far = at + (size + GAP) * e;
-      // it starts right behind the piece before it and is pushed out from under it
-      p.style.translate = down ? `${W - wide}px ${far - size}px` : `${-far}px 0px`;
-      p.style.width = down ? `${wide}px` : "";
+      const t = clock.current - k * STEP, out = ease(t / OUT), w = long + ((down ? widest : own[k]) - long) * ease((t - OUT) / LONG);
+      const gap = GAP * out, far = at + gap + (down ? H : w) * out;
+      p.style.translate = down ? `${W - w}px ${far - H}px` : `${-far}px 0px`;
+      p.style.width = `${w}px`;
       p.style.visibility = t > 0 ? "" : "hidden";
       p.style.zIndex = `${-k - 1}`;
-      p.classList.toggle("bare", t < 0.7); // no label yet
-      if (gap > 1) d += down ? link(at, at + gap, W / 2, true) : link(-at - gap, -at, H / 2, false);
-      at = far;
+      p.classList.toggle("bare", t < OUT + LONG - 0.001); // its word comes last
+      if (t > 0 && gap > 1) d += down ? link(at, at + gap, W / 2, true) : link(-at - gap, -at, H / 2, false);
+      if (t > 0) { at = far; long = w; }
     });
     path.current?.setAttribute("d", d);
-    if (more.current) more.current.style.top = `${(down ? at : H) + 8}px`;
+    if (more.current) {
+      more.current.style.top = `${(down ? at : H) + 8}px`;
+      more.current.classList.toggle("wait", clock.current < STEP * n - 0.05);
+    }
+    reframe();
   };
   const latest = useRef(paint);
   latest.current = paint;
@@ -64,7 +70,7 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
   }, [open, beside, n]);
 
   useEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, end = TIME + STEP * (n - 1);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, end = STEP * n;
     let last = performance.now(), frame = 0;
     const tick = (now: number) => {
       const dt = still ? 9 : Math.min(0.1, (now - last) / 1000), c = Math.min(end, clock.current);
