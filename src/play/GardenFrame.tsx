@@ -53,7 +53,7 @@ function holes(boxes: Box[], w: number, h: number) {
 }
 
 export function GardenFrame() {
-  const svg = useRef<SVGSVGElement>(null), path = useRef<SVGPathElement>(null), clip = useRef<SVGPathElement>(null), tint = useRef<SVGRectElement>(null);
+  const svg = useRef<SVGSVGElement>(null), path = useRef<SVGPathElement>(null);
   useEffect(() => {
     const stage = svg.current!.parentElement!;
     let frame = 0, last = "";
@@ -70,8 +70,6 @@ export function GardenFrame() {
         if (b[2] > w - NEAR) b[2] = w;
         if (b[3] > h - NEAR) b[3] = h;
         boxes.push(b);
-        // the dial's name stands on a pale blue part of the frame, its rounded foot included
-        if (el.className === "pl-dial-name") Object.entries({ x: b[0], y: b[1], width: b[2] - b[0] + R, height: b[3] - b[1] }).forEach(([k, v]) => tint.current?.setAttribute(k, `${v}`));
       }
       // close the narrow slots between two panels beside or over each other
       const fill: Box[] = [];
@@ -82,10 +80,7 @@ export function GardenFrame() {
       }
       const band: Box[] = [[0, 0, w, BAND], [0, h - BAND, w, h], [0, 0, BAND, h], [w - BAND, 0, w, h]];
       const d = `M0 0H${w}V${h}H0Z${holes([...boxes, ...fill, ...band], w, h)}`;
-      if (d === last) return;
-      last = d;
-      path.current?.setAttribute("d", d);
-      clip.current?.setAttribute("d", d);
+      if (d !== last) path.current?.setAttribute("d", last = d);
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); paint(); }); };
     const watch = () => { for (const el of stage.querySelectorAll(PANELS)) sizes.observe(el); };
@@ -96,8 +91,5 @@ export function GardenFrame() {
     later();
     return () => { cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
   }, []);
-  return <svg ref={svg} className="pl-frame" aria-hidden><clipPath id="pl-frame-clip"><path ref={clip} clipRule="evenodd" /></clipPath>
-    <path ref={path} fillRule="evenodd" />
-    <rect ref={tint} className="pl-frame-tint" clipPath="url(#pl-frame-clip)" />
-  </svg>;
+  return <svg ref={svg} className="pl-frame" aria-hidden><path ref={path} fillRule="evenodd" /></svg>;
 }

@@ -620,7 +620,7 @@ export const useGarden = create<GardenState>((set, get) => ({
           const pick = exact ? twin.pick : pool[Math.floor(Math.random() * pool.length)];
           const cycle = kindInfo(pick.spec, s.env).cycle * (b.spread ?? 1);
           const a = Math.random() * Math.PI * 2;
-          const r = exact ? 0 : b.radius * Math.sqrt(Math.random());
+          const r = exact ? 0 : b.radius * (0.2 + 0.8 * (b.spread ?? 1)) * Math.sqrt(Math.random()); // Spread: from close together to the whole brush (owner, 2026-12-13)
           const x = ox + Math.cos(a) * r;
           const z = oz + Math.sin(a) * r;
           const room = hasRoom(living, kinds, pick.spec, x, z); // close is fine, on top of another is not

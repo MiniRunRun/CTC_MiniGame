@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Dial: Spread pulls the seeds together
+- The middle circle's dot is paler. The small dots in the inner circle draw together or apart with Spread, and the seeds really do so now: a dab covers 20 % (Spread 0) to 100 % of the brush. Before, Spread only staggered the sprouting; it still does that too. Area and Row: only the stagger.
+- No line of words under the dial; the number shows beside the circles while one is being changed.
+- "Brush" stands on white again (no pale blue).
+- Checked at 1440×900 with simulated drags; sowing at low Spread not tried by hand.
+
 ## 2026-12-13 — Care brushes leave their color; chained bubbles; Grow under the plants
 - **Sun, Water, Feed**: the ground shows how often a spot was brushed, pale after one stroke, full orange / blue / green after several (Feed was brown). Put down, the colors stay, faint and slowly coming and going. They don't dry out or get used up, are saved with the garden, and Clear removes them. New grids `sunMark`, `waterMark`, `nutrMark` (`envField.ts`, `FieldOverlay.tsx`); what plants feel is unchanged. Plants' shadows under the Sun brush are paler.
 - **Bar bubbles**: only the middle one is joined to the bar, the others come out of it to both sides, each joined to the next.

@@ -963,7 +963,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* ── Haze: the garden's layout (owner's sketch, 2026-12-13) ──
    view tile · your plants · Menu along the top; Grow over the dial bottom left, the bar of tools in the middle, what is
    left to say or choose bottom right. All of it stands on one line near the foot of the screen. */
-.pl-screen.laid { --above-bar: calc(var(--m) * 2); --side: 228px; --strip: 82px; }
+.pl-screen.laid { --above-bar: calc(var(--m) * 2); --side: 228px; --dial: 212px; --strip: 82px; }
 .pl-screen.laid .pl-strip { position: absolute; z-index: 3; left: 50%; top: var(--m); translate: -50% 0; max-width: min(840px, calc(100% - 310px)); height: var(--strip); }
 .pl-strip .pl-plants-body { box-sizing: border-box; width: auto; height: 100%; padding: 8px; border-radius: 22px; }
 .pl-strip .ed-class-row { gap: 6px; height: 66px; }
@@ -971,7 +971,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-strip .pl-plant-new { position: sticky; right: 0; }
 .pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
 .pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip) + 62px); }
-.pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: calc(var(--side) + 18px); padding: 11px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
+.pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: var(--dial); padding: 14px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
 .pl-dial2 svg { display: block; width: 184px; height: 184px; margin: 0 auto; overflow: visible; touch-action: none; }
 .pl-dial2 .disc { fill: #fff; }
 .pl-dial2 .d0 { fill: var(--picked); }
@@ -981,17 +981,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-dial2 .pic circle { fill: var(--ink); opacity: 0.7; }
 .pl-dial2 .dot { fill: var(--ink); outline: none; cursor: grab; transition: r var(--m-fade); }
 .pl-dial2 .dot:is(:hover, :focus-visible, :active) { r: 9.5px; }
-.pl-dial2 dl { margin: 8px 0 0; display: flex; justify-content: space-around; text-align: center; line-height: 1.15; height: 32px; }
-.pl-dial2 dt { opacity: 0.68; }
-.pl-dial2 dd { margin: 0; font-variant-numeric: tabular-nums; }
+.pl-dial2 .dot.p1 { fill: var(--dot-2, #a9b4cc); } /* the middle circle's dot (Spread, Strength) is paler */
+.pl-dial2 .num { fill: var(--ink); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity 0.4s ease-in-out 0.4s; }
+.pl-dial2 .num.leaving { opacity: 0; }
 .pl-dial2.off { opacity: 0.5; }
 /* Grow: the garden's main button, hanging from the plants' strip; the dial's name where it was (owner, 2026-12-13) */
 .pl-screen.laid .pl-grow { top: calc(var(--m) + var(--strip)); bottom: auto; padding: 4px 14px 12px; gap: 8px; }
 .pl-screen.laid .pl-grow button { height: 46px; padding: 0 20px; }
 .pl-app .pl-screen.laid .pl-grow .pl-grow-go { padding: 0 38px; font-size: 20px !important; letter-spacing: -0.02em; }
-.pl-dial-name { position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--side) + 18px); width: 118px; height: 46px; display: grid; place-items: center; font-weight: 500; transition: opacity 0.6s ease-in-out; }
+.pl-dial-name { position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--dial)); width: 118px; height: 46px; display: grid; place-items: center; font-weight: 500; transition: opacity 0.6s ease-in-out; }
 .pl-app .pl-dial-name { font-size: 20px !important; letter-spacing: -0.02em; }
-.pl-frame-tint { fill: #d3e4fb; }
 .pl-screen.laid .pl-grow-meter { width: 140px; }
 .pl-bar { position: absolute; z-index: 3; left: 50%; bottom: var(--above-bar); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }

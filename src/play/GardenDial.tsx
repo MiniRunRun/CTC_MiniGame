@@ -2,9 +2,10 @@
 // outward and its circle gets bigger and so does its value; push it in and both get smaller.
 //   outer    how big the tool works (Size, Width …)
 //   middle   the tool's second amount (Plant: Spread; Care: Strength; Grass: Density …)
-//   inner    Plant: Seeds in one dab, drawn as dots on the old brush picture's cross
+//   inner    Plant: Seeds in one dab, drawn as dots on the old brush picture's cross; Spread draws them together or apart
+// The number shows beside the circle only while it is being changed.
 // A circle the tool has no use for is not there. Arrow keys work on the dots too.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGarden } from "../garden/gardenStore";
 
 interface Amount { label: string; value: number; min: number; max: number; step: number; text: string; set: (v: number) => void }
@@ -26,7 +27,7 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
   switch (tool) {
     case "seeds": return [
       (b.how ?? "brush") === "brush" ? size(0.15, 2) : a("Spacing", b.space ?? 1.2, 0.8, 1.8, 0.1, (v) => `${v.toFixed(1)}×`, (space) => g.setBrush({ space })),
-      a("Spread", b.spread ?? 1, 0, 1, 0.05, (v) => (v === 0 ? "Together" : pc(v)), (spread) => g.setBrush({ spread })),
+      a("Spread", b.spread ?? 1, 0, 1, 0.05, pc, (spread) => g.setBrush({ spread })),
       (b.how ?? "brush") === "brush" ? a("Seeds", b.density, 1, 10, 1, String, (density) => g.setBrush({ density })) : undefined,
     ];
     case "grass": return [size(0.2, 2), density(0.6)];
@@ -64,6 +65,12 @@ const put = (x: Amount, t: number) => {
 export function GardenDial({ tool }: { tool: string | null }) {
   const amounts = useAmounts(tool);
   const [at, setAt] = useState(RINGS.map((r) => r.at)); // each dot stays where it was let go
+  const [shown, setShown] = useState<{ i: number; leaving: boolean } | null>(null); // whose number is shown
+  useEffect(() => {
+    if (!shown?.leaving) return;
+    const t = window.setTimeout(() => setShown(null), 900);
+    return () => window.clearTimeout(t);
+  }, [shown]);
   const held = useRef<{ i: number; from: number; t: number } | null>(null);
   const size = RINGS.map((r, i) => r.min + (r.max - r.min) * (amounts[i] ? part(amounts[i]) : 0.5));
   const dot = (i: number) => { const a = (at[i] * Math.PI) / 180; return [100 + Math.cos(a) * size[i], 100 + Math.sin(a) * size[i]]; };
@@ -83,6 +90,7 @@ export function GardenDial({ tool }: { tool: string | null }) {
     if (best < 0 || near > 14) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     held.current = { i: best, from: d, t: part(amounts[best]!) };
+    setShown({ i: best, leaving: false });
   };
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     const h = held.current, x = h && amounts[h.i];
@@ -91,7 +99,9 @@ export function GardenDial({ tool }: { tool: string | null }) {
     put(x, h.t + (Math.hypot(px - 100, py - 100) - h.from) / (r.max - r.min) / EASY);
     setAt((a) => a.map((v, i) => (i === h.i ? (Math.atan2(py - 100, px - 100) * 180) / Math.PI : v)));
   };
-  const up = () => { held.current = null; };
+  const up = () => { if (held.current) setShown({ i: held.current.i, leaving: true }); held.current = null; };
+  // the number stands in the corner of the tile nearest to the dot: beside the circles, never on them
+  const number = shown && amounts[shown.i], [nx, ny] = number ? dot(shown.i) : [0, 0];
   const seeds = amounts[2];
   return (
     <>
@@ -103,8 +113,8 @@ export function GardenDial({ tool }: { tool: string | null }) {
           <g className="pic">
             <path d={`M100 ${94 - size[2]}V${106 + size[2]}M${94 - size[2]} 100H${106 + size[2]}`} />
             {Array.from({ length: seeds.value }, (_, i) => { // golden-angle spread, as the seeds of one dab lie
-              const a = i * 2.39996, d = size[2] * 0.72 * Math.sqrt((i + 0.5) / seeds.value);
-              return <circle key={i} cx={100 + Math.cos(a) * d} cy={100 + Math.sin(a) * d} r={2.4} />;
+              const a = i * 2.39996, d = size[2] * 0.82 * (0.25 + 0.75 * (amounts[1] ? part(amounts[1]) : 1)) * Math.sqrt((i + 0.5) / seeds.value);
+              return <circle key={i} cx={100 + Math.cos(a) * d} cy={100 + Math.sin(a) * d} r={2.2} />;
             })}
           </g>
         )}
@@ -112,17 +122,18 @@ export function GardenDial({ tool }: { tool: string | null }) {
           if (!x) return null;
           const [hx, hy] = dot(i);
           return (
-            <circle key={i} className="dot" cx={hx} cy={hy} r={7.5} role="slider" tabIndex={0} aria-label={x.label} aria-valuemin={x.min} aria-valuemax={x.max} aria-valuenow={x.value} aria-valuetext={x.text}
+            <circle key={i} className={`dot p${i}`} cx={hx} cy={hy} r={7.5} role="slider" tabIndex={0} aria-label={x.label} aria-valuemin={x.min} aria-valuemax={x.max} aria-valuenow={x.value} aria-valuetext={x.text}
               onKeyDown={(e) => {
                 const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
                 if (!d) return;
                 e.preventDefault();
+                setShown({ i, leaving: true });
                 put(x, part(x) + (d * x.step) / (x.max - x.min));
               }}><title>{`${x.label}: pull out for more, push in for less`}</title></circle>
           );
         })}
+        {number && <text className={shown.leaving ? "num leaving" : "num"} x={nx < 100 ? -4 : 204} y={ny < 100 ? 10 : 198} textAnchor={nx < 100 ? "start" : "end"}>{number.text}</text>}
       </svg>
-      <dl>{amounts.map((x) => x && <div key={x.label}><dt>{x.label}</dt><dd>{x.text}</dd></div>)}</dl>
     </div>
     </>
   );
