@@ -11,7 +11,7 @@ export interface BarTool { id: string; label: string; hint: string }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
-const H = 48, GAP = 26, SHUT = 118, R = 29, PITCH = 69, OUT = 15 + R; // OUT: a bubble stands 15 px off the edge
+const H = 48, GAP = 26, SHUT = 118, R = 32, AIR = 8, PITCH = R * 2 + AIR, OUT = AIR + R; // AIR: 0.5rem round every bubble, to the next one and to the bar
 const TIME = 0.55, BACK = 1.6, STEP = 0.2; // seconds a bubble takes; closing is this much quicker; one after the other
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 const grownAt = (t: number) => (t <= 0 ? 0 : 0.2 + 0.8 * ease(t / 0.8));
@@ -29,8 +29,9 @@ function neck(x: number, y: number, r: number, pinch: number) {
   return `M${l.b}C${l.c} ${l.d} ${l.q}L${f(x, y)}L${m.q}C${m.d} ${m.c} ${m.b}Z`;
 }
 /** Between two bubbles side by side, at x = a and b, both at y: thin in the middle. */
-function bridge(a: number, ra: number, b: number, rb: number, y: number) {
-  const s = Math.sign(b - a), cos = Math.cos(0.6), sin = Math.sin(0.6), m = (a + s * ra + b - s * rb) / 2, thin = Math.max(0, 14 - Math.min(ra, rb) * sin);
+function bridge(a: number, ra: number, b: number, rb: number, y: number): string {
+  if (a > b) return bridge(b, rb, a, ra, y); // always drawn the same way round, or it would cut a hole where it meets a bubble
+  const s = 1, cos = Math.cos(0.6), sin = Math.sin(0.6), m = (a + s * ra + b - s * rb) / 2, thin = Math.max(0, 14 - Math.min(ra, rb) * sin);
   const p = a + s * ra * cos, q = b - s * rb * cos;
   return `M${f(p, y - ra * sin)}Q${f(m, y - thin)} ${f(q, y - rb * sin)}L${f(q, y + rb * sin)}Q${f(m, y + thin)} ${f(p, y + ra * sin)}Z`;
 }

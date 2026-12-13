@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — One cover, its word comes letter by letter; bubbles without seams
+- **Cover**: only the second version is left; the first (`Title.tsx`, plants climbing big letters) and the 1 / 2 switch are deleted (still in git). What both used is now in `Title2.tsx`.
+- **Entrance "Letters"** replaces "from the center" and is the default (4.5 s): each letter gathers as fog, then glows, then its white comes, one after the other. New slider Stagger in #motion → Cover.
+- **Bar bubbles**: the joints on the left side cut a hole where they met a bubble (seams); fixed. Bubbles are 64 px with 8 px (0.5rem) to each other and to the bar.
+- **Dial**: no cross behind the seed dots.
+- The look switch and lab links no longer float over Construct. They are in the garden's and the editor's menu (dev only); `?look=flat` etc. still works.
+- Checked at 1440×900: entrance, Construct, garden with the bubbles. No console errors.
+
 ## 2026-12-13 — Dial: Spread pulls the seeds together
 - The middle circle's dot is paler. The small dots in the inner circle draw together or apart with Spread, and the seeds really do so now: a dab covers 20 % (Spread 0) to 100 % of the brush. Before, Spread only staggered the sprouting; it still does that too. Area and Row: only the stagger.
 - No line of words under the dial; the number shows beside the circles while one is being changed.

@@ -48,8 +48,9 @@ const GROUPS: Group[] = [
     ["fogGlowReach", "Glow reach 发光范围", 0.05, 1.5, 0.01],
     ["tint", "Own colors 用下面的颜色", 0, 1, 0.01, pc],
   ] },
-  { title: "出场 Entrance", note: "改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Center 从中心扩散", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
+  { title: "出场 Entrance", note: "Letters：每个字母先成雾，再发光，最后出白字。改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Letters 一个个字母", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
     ["enterTime", "Time 时长", 0.3, 12, 0.1, s],
+    ["enterStagger", "Stagger 字母之间隔多久", 0, 1, 0.02],
     ["enterDelay", "Delay 先等多久", 0, 5, 0.1, s],
     ["enterSoft", "Soft front 边界多柔", 0.05, 1.5, 0.05],
     ["enterBend", "Distortion 出现时的扭曲", 0, 2, 0.05],
@@ -101,7 +102,7 @@ export default function CoverPanel() {
   };
   return (
     <>
-      <p className="mo-note">拖滑块，右边的封面马上变（封面版本 2）。没保存的改动会留在这个浏览器里。</p>
+      <p className="mo-note">拖滑块，右边的封面马上变。没保存的改动会留在这个浏览器里。</p>
       {GROUPS.filter((g) => !g.only || g.only(t)).map((g) => (
         <div key={g.title} className="mo-group">
           <h2>{g.title}</h2>

@@ -2,7 +2,7 @@
 // outward and its circle gets bigger and so does its value; push it in and both get smaller.
 //   outer    how big the tool works (Size, Width …)
 //   middle   the tool's second amount (Plant: Spread; Care: Strength; Grass: Density …)
-//   inner    Plant: Seeds in one dab, drawn as dots on the old brush picture's cross; Spread draws them together or apart
+//   inner    Plant: Seeds in one dab, drawn as dots; Spread draws them together or apart
 // The number shows beside the circle only while it is being changed.
 // A circle the tool has no use for is not there. Arrow keys work on the dots too.
 import { useEffect, useRef, useState } from "react";
@@ -111,7 +111,6 @@ export function GardenDial({ tool }: { tool: string | null }) {
         {RINGS.map((_, i) => (amounts[i] || i === 0) && <circle key={i} className={`disc d${i}`} cx={100} cy={100} r={size[i]} />)}
         {seeds && (
           <g className="pic">
-            <path d={`M100 ${94 - size[2]}V${106 + size[2]}M${94 - size[2]} 100H${106 + size[2]}`} />
             {Array.from({ length: seeds.value }, (_, i) => { // golden-angle spread, as the seeds of one dab lie
               const a = i * 2.39996, d = size[2] * 0.82 * (0.25 + 0.75 * (amounts[1] ? part(amounts[1]) : 1)) * Math.sqrt((i + 0.5) / seeds.value);
               return <circle key={i} cx={100 + Math.cos(a) * d} cy={100 + Math.sin(a) * d} r={2.2} />;

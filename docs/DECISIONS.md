@@ -16,6 +16,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — One cover: the word in the haze
+**Choice:** the second title only; the first is deleted.
+**Why:** the owner picked it.
+**Alternatives considered:** keeping the first behind `?title=1` (unused code to keep working; git has it).
+
 ## 2026-12-13 — Brush color counts strokes, apart from what is in the soil
 **Choice:** three extra grids remember how much was brushed; the overlay draws them, always. The real water and food keep drying and being used.
 **Why:** the owner wants color by number of strokes that doesn't vanish; the real values fade when the garden grows.

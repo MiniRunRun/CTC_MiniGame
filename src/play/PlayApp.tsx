@@ -3,7 +3,6 @@
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
 import { lookClass, useLook } from "./look";
-import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import "./play.css";
 import "./haze.css";
 import "./motion";
@@ -185,7 +184,6 @@ export default function PlayApp() {
   useEnglishOnly(root);
   const look = useLook();
   const laid = screen === "garden" && look === "haze"; // has these in its menu
-  const owner = OWNER && !laid && screen !== "title" && screen !== "edit";
   return (
     <div className={`pl-app${lookClass(look)}`} ref={root}>
       {screen === "title" && <TitleScreen />}
@@ -194,8 +192,6 @@ export default function PlayApp() {
       {screen === "garden" && <Botanical />}
       {screen === "gallery" && <Gallery />}
       {screen !== "title" && screen !== "gallery" && !laid && <Help />}
-      {owner && <LookSwitch />}
-      {owner && screen !== "gallery" && <LabLinks className="pl-labs pl-labs-float" />}
     </div>
   );
 }

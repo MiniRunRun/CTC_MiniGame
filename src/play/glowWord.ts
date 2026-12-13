@@ -53,7 +53,9 @@ export function wordField(text: string, font: string) {
   const texture = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
-  return { texture, w: w / CAP, h: h / CAP, word: wide / CAP };
+  // where one letter ends and the next begins, from the word's middle
+  const cuts = [...text].slice(1).map((_, i) => (g.measureText(text.slice(0, i + 1)).width + m.actualBoundingBoxLeft - wide / 2) / CAP);
+  return { texture, w: w / CAP, h: h / CAP, word: wide / CAP, cuts };
 }
 
 /** How far the sheet reaches past the field on every side, in capitals' heights: room for a fog that goes far. */
@@ -64,13 +66,13 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
     uniforms: {
-      uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uHalf: { value: f.word / 2 }, uT: { value: 0 }, uIn: { value: 1 },
+      uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uHalf: { value: f.word / 2 }, uT: { value: 0 }, uIn: { value: 1 }, uCuts: { value: f.cuts },
       uNear: { value: new THREE.Color() }, uFar: { value: new THREE.Color() },
       ...Object.fromEntries(Object.keys(NUMBERS).map((k) => [k, { value: 0 }])),
     },
     vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform vec2 uSize; uniform vec3 uNear, uFar; uniform float uHalf, uT, uIn, ${Object.keys(NUMBERS).join(", ")}; varying vec2 vP;
+      uniform sampler2D uMap; uniform vec2 uSize; uniform vec3 uNear, uFar; uniform float uHalf, uT, uIn, ${Object.keys(NUMBERS).join(", ")}; uniform float uCuts[${f.cuts.length}]; varying vec2 vP;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y) - 0.5; }
@@ -90,19 +92,30 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         return t * t * (3.0 - 2.0 * t) * (1.0 - uCorrode * (1.1 * (1.0 - worn) + pits));
       }
       void main() {
-        // ── the entrance: a front runs over the word; what it has not reached is bent, soft and unseen
-        float order = uEnter < 1.5 ? length(vP * vec2(1.0, 1.25)) / (uHalf + 0.6) // from the middle
-          : uEnter < 2.5 ? (vP.x + uHalf + 0.5) / (uHalf * 2.0 + 1.0)             // left to right
-          : uEnter < 3.5 ? n(vP * 1.9 + 5.0) + 0.5 + n(vP * 6.0) * 0.25           // in patches
-          : 0.5;                                                                   // all at once, out of the mist
-        float front = uIn * (1.0 + uEnterSoft) , here = 1.0 - smoothstep(front - uEnterSoft, front, order);
-        if (uEnter > 3.5) here = uIn;
-        if (uEnter < 0.5 || uIn >= 1.0) here = 1.0;
-        float early = 1.0 - here;
-
         // ── the eye: calm and sharp around the middle, bulging, bent and soft toward the ends
         float r = length(vP) / uHalf, out_ = smoothstep(uClear, 1.08, r);
         vec2 L = vP * (1.0 - uEye * 0.42 * (1.0 - min(r * r, 1.0)));
+
+        // ── the entrance. What has not come yet is bent, soft and unseen; it comes as fog, then light, then the word itself
+        float here = 1.0, mist = 1.0, glow = 1.0;
+        if (uEnter > 0.5 && uIn < 1.0) {
+          if (uEnter < 1.5) { // letter by letter
+            // the border between two letters wanders and is wide, so no letter's fog ends in a straight line
+            float letter = 0.0, x = L.x + 0.42 * n(L * 2.6 + vec2(uT * 0.15, 7.0)) + 0.2 * n(L * 7.0 + 31.0);
+            for (int i = 0; i < ${f.cuts.length}; i++) letter += smoothstep(uCuts[i] - 0.24, uCuts[i] + 0.24, x);
+            float t = clamp(uIn * (1.0 + uEnterStagger * ${f.cuts.length}.0) - letter * uEnterStagger, 0.0, 1.0);
+            // the fog gathers: thin and ragged at first, far from the strokes last
+            mist = smoothstep(0.0, 0.55, t - 0.3 * smoothstep(0.0, 0.5, sd(L)) * (1.0 - t) + 0.3 * n(L * 3.7 - uT * 0.2) * (1.0 - t)) * smoothstep(0.0, 0.12, t); glow = smoothstep(0.32, 0.72, t); here = smoothstep(0.6, 1.0, t);
+          } else {
+            float order = uEnter < 2.5 ? (vP.x + uHalf + 0.5) / (uHalf * 2.0 + 1.0) // left to right
+              : n(vP * 1.9 + 5.0) + 0.5 + n(vP * 6.0) * 0.25;                      // in patches
+            float front = uIn * (1.0 + uEnterSoft);
+            here = uEnter > 3.5 ? uIn : 1.0 - smoothstep(front - uEnterSoft, front, order); // or all at once, out of the mist
+            mist = smoothstep(0.0, 0.7, here);
+          }
+        }
+        float early = uEnter < 1.5 ? 1.0 - 0.5 * (glow + here) : 1.0 - here;
+
         vec2 wob = vec2(n(vP * 2.3 + vec2(uT * 0.13, 3.0)), n(vP * 2.3 + vec2(9.0, -uT * 0.13))) + 0.4 * vec2(n(vP * 6.1 + 1.0), n(vP * 6.1 + 23.0));
         L += wob * (out_ * uEdgeBend * 0.5 + early * uEnterBend * 0.7);
         float soft = out_ * uEdgeBlur * 0.17 + early * uEnterSoft * 0.2;
@@ -111,7 +124,7 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         float e = sd(L + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2))) - uWeight;
         float aa = fwidth(e) * 0.8 + uSoft + soft;
         float inside = 1.0 - smoothstep(-aa, aa, e + soft * 0.35);
-        float lit = exp(-max(e, 0.0) / max(uGlow + soft * 0.4, 0.001)) * min(1.0, uGlow * 200.0) * (1.0 - 0.4 * min(soft * 6.0, 1.0));
+        float lit = exp(-max(e, 0.0) / max(uGlow + soft * 0.4, 0.001)) * glow * min(1.0, uGlow * 200.0) * (1.0 - 0.4 * min(soft * 6.0, 1.0));
 
         // ── the fog: the word's aura, not bent at the letters, strongly far out, drawn up and down into long threads;
         //    every further layer lies over the one before, larger, bent more and thinner
@@ -132,10 +145,10 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
           fa = all;
         }
         // light in the fog itself, around the whole word
-        float bloom = uFogGlow * exp(-max(d0, 0.0) / uFogGlowReach);
+        float bloom = glow * uFogGlow * exp(-max(d0, 0.0) / uFogGlowReach);
         float white = 1.0 - (1.0 - clamp(lit * 0.95 + fe, 0.0, 1.0)) * (1.0 - bloom);
         vec3 fog = mix(haze(fd * (1.0 - white)), mix(mix(uNear, uFar, fg), vec3(1.0), white), uTint);
-        float fogA = clamp(max(max(fa, lit), bloom * 0.95), 0.0, 1.0) * smoothstep(0.0, 0.7, here);
+        float fogA = clamp(max(max(fa, lit), bloom * 0.95), 0.0, 1.0) * mist;
 
         // ── the word's material: light (or smoke, by its darkness), or pressed into the paper
         vec3 word = haze(uDark);
@@ -150,7 +163,7 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
           float b = (dot(N, S) - S.z) * 0.85 + (pow(max(dot(N, H), 0.0), 26.0) - pow(H.z, 26.0)) * 0.22 - shade * 0.2 * min(uDepth, 1.0) - m * 0.07 * abs(uDepth);
           word = clamp(haze(0.16 + uDark * 0.84) + b * vec3(0.9, 0.94, 1.0), 0.0, 1.0);
         }
-        gl_FragColor = vec4(mix(fog, word, inside), mix(fogA, here, inside));
+        gl_FragColor = vec4(mix(fog, word, inside * here), mix(fogA, 1.0, inside * here));
       }`,
   });
 }
@@ -161,7 +174,7 @@ const NUMBERS = {
   uEye: "eye", uClear: "clear", uEdgeBlur: "edgeBlur", uEdgeBend: "edgeBend",
   uAura: "aura", uAuraDark: "auraDark", uAuraFar: "auraFar", uFade: "fade", uReach: "auraReach", uBend: "bend", uRange: "range", uBlob: "blob", uLayers: "layers",
   uEcho: "echo", uRings: "rings", uFogGlow: "fogGlow", uFogGlowReach: "fogGlowReach", uTint: "tint",
-  uEnter: "enter", uEnterSoft: "enterSoft", uEnterBend: "enterBend",
+  uEnter: "enter", uEnterSoft: "enterSoft", uEnterBend: "enterBend", uEnterStagger: "enterStagger",
 } as const;
 export function tuneWord(mat: THREE.ShaderMaterial, t: TitleTune) {
   for (const [u, k] of Object.entries(NUMBERS)) mat.uniforms[u].value = t[k];

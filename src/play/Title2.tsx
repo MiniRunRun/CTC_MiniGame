@@ -1,4 +1,5 @@
-// Second title (owner, 2026-12-13; the first one, Title.tsx, is kept): one small word in the middle that glows and bends
+// The title screen (the second version; the first, plants climbing big letters, was dropped by the owner 2026-12-13 and is
+// in git as Title.tsx): one small word in the middle that glows and bends
 // away into the haze (glowWord.ts). Nothing grows by itself: where the mouse has passed, the owner's plant "6" grows
 // along the line it drew, one plant after another: the stem keeps up with the mouse (owner, 2026-12-13: "it should reach
 // the mouse sooner"), then a small bud opens slowly, stays, dries, and crumbles away where it stands, from the root toward the flower. Nothing is scaled down. A fine, quiet film grain
@@ -20,8 +21,42 @@ import { PageBackground } from "./haze";
 import { usePlay } from "./playStore";
 import STARTERS from "./starters.json";
 import { glowMaterial, SHEET, tuneWord, wordField } from "./glowWord";
-import { climber, Frame, still } from "./Title";
 import { entrance, titleTune, useTitleTune } from "./titleTune";
+
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A plant on a given line: its own look and proportions, its flowers and leaves scaled to the sizes asked for. */
+function climber(spec: PlantSpec, vine: VineSkeleton, big?: { head: number; leaf: number; stem: number }): PlantSpec {
+  const p = spec.parts, petals = p.petals.shape;
+  const head = Math.max(petals.size * (1 + 0.35 * (petals.layers - 1)), p.center.shape.size, 0.05);
+  return {
+    ...spec,
+    parts: { ...p, stem: { ...p.stem, shape: { ...p.stem.shape, thickness: big?.stem ?? THREE.MathUtils.clamp(p.stem.shape.thickness, 0.011, 0.016) } } },
+    vine,
+    look: { flower: (big?.head ?? 0.12) / head, leaf: (big?.leaf ?? 0.14) / Math.max(0.03, p.leaves.shape.size), open: 1, thick: 1, height: 1, leafDroop: 0, lean: 0, leanDir: 0, sunDir: 0, face: 0, vigor: 1 },
+    plantAnimation: { ...spec.plantAnimation, wind: 0.12 },
+    growth: { ...spec.growth, on: true, auto: false, day: 0, underground: false },
+  };
+}
+
+/** Keeps the word almost as wide as the window, and lets the view follow the pointer a little, so the depth shows. */
+function Frame({ sheet, fill = { w: 0.93, h: 0.66 } }: { sheet: { wordW: number; wordH: number }; fill?: { w: number; h: number } }) {
+  const at = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const move = (e: PointerEvent) => { at.current = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 }; };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
+  const { camera, size } = useThree();
+  useFrame((_, dt) => {
+    const cam = camera as THREE.PerspectiveCamera, tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const z = Math.max(sheet.wordW / fill.w / (2 * tan * (size.width / size.height)), sheet.wordH / fill.h / (2 * tan));
+    const k = still() ? 1 : 1 - Math.exp(-dt * 2.5), to = still() ? { x: 0, y: 0 } : at.current;
+    cam.position.set(THREE.MathUtils.lerp(cam.position.x, to.x * z * 0.07, k), THREE.MathUtils.lerp(cam.position.y, -to.y * z * 0.05, k), z);
+    cam.lookAt(0, 0, 0);
+  });
+  return null;
+}
 
 const FOV = 24;
 const TALL = 1.44; // the word's width (titleTune size, × the window) is this much more in a tall window: a phone
@@ -200,7 +235,7 @@ function Word({ font }: { font: string }) {
     if (round.current !== entrance) { round.current = entrance; since.current = 0; }
     if (!still()) { u.uT.value += dt * t.speed; since.current += Math.min(dt, 0.1); } // the plants being built doesn't swallow it
     const x = still() ? 1 : THREE.MathUtils.clamp((since.current - t.enterDelay) / Math.max(0.05, t.enterTime), 0, 1);
-    u.uIn.value = x * x * (3 - 2 * x); // slow in, slow out
+    u.uIn.value = t.enter === 1 ? x : x * x * (3 - 2 * x); // slow in, slow out; letter by letter each has its own
   });
   const { camera, size } = useThree();
   const view = 2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)) * distanceFor(size); // height of the view, m

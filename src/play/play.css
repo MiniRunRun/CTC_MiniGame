@@ -847,13 +847,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app:not(.gloss) .ed-save { background: var(--ink); color: #fff; border-radius: 999px; }
 .pl-app:not(.gloss) .ed-save:hover { background: #333; color: #fff; }
 /* Owner labs, reachable from the player (Construct / Garden next to the look switch, and the editor's ☰ menu). */
-.pl-labs { display: flex; gap: 4px; align-items: center; font-size: 11px; }
-.pl-labs a { color: var(--ink-off, #999); text-decoration: none; padding: 4px 6px; border-radius: 999px; }
-.pl-labs a:hover { color: var(--ink); background: var(--ed-on, #eee); }
 .ed-menu-labs { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ed-on); }
 .ed-menu-labs a { flex: 1; text-align: center; padding: 6px 4px; border-radius: var(--r); font-size: 11px; color: var(--ink-soft); text-decoration: none; }
 .ed-menu-labs a:hover { background: var(--ed-on); color: var(--ink); }
-.pl-labs-float { position: fixed; z-index: 6; right: calc(var(--m) * 2 + var(--block)); bottom: calc(var(--above-bar) + var(--block) + 6px); }
 
 /* Classification hover (Construct.tsx / Thumbs.tsx): the turning flower over the tile (on <body>, outside the zoomed
    editor UI) and the name bubble following the pointer. */
@@ -977,7 +973,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-dial2 .d0 { fill: var(--picked); }
 .pl-dial2 .d1 { fill: var(--surface); }
 .pl-dial2 .pic { pointer-events: none; }
-.pl-dial2 .pic path { fill: none; stroke: var(--ink); opacity: 0.35; }
 .pl-dial2 .pic circle { fill: var(--ink); opacity: 0.7; }
 .pl-dial2 .dot { fill: var(--ink); outline: none; cursor: grab; transition: r var(--m-fade); }
 .pl-dial2 .dot:is(:hover, :focus-visible, :active) { r: 9.5px; }
@@ -996,7 +991,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
 .pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: 20px !important; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; font-weight: 500; }
-.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: 13px !important; line-height: 1; white-space: nowrap; }
+.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: 64px; height: 64px; padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: 13px !important; line-height: 1; white-space: nowrap; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }

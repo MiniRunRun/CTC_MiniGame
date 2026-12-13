@@ -40,7 +40,7 @@
 /* ── Bubbles: every button Gloss draws as a glossy pill ── */
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .ed-drawer-tab,
   .ed-grid button.on, .choice button.on, .pl-tools button.on, .ed-navpill button.on, .ed-menu-list button.on, .pl-look button.on, .ed-menu-look button.on, .pl-con-tools button.on,
-  .pl-shape button.on, .ss-chips button.on, .ed-locks button.on, .pl-brush-opts button.on, .pl-grow-spans button.on, .pl-view button.on, .pl-chip.on, .pl-title-pick button.on) {
+  .pl-shape button.on, .ss-chips button.on, .ed-locks button.on, .pl-brush-opts button.on, .pl-grow-spans button.on, .pl-view button.on, .pl-chip.on) {
   background: var(--bubble); color: var(--ink); box-shadow: var(--lift) !important; }
 .pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: 0 0 8px 1px rgba(146, 163, 200, 0.45); }
 .pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
@@ -98,14 +98,6 @@
 .pl-app.gloss.haze .pl-con-tools button.asking.asking { background: #b3261e !important; color: #fff !important; }
 .pl-app.haze .pl-guide-in { background: var(--silver); box-shadow: var(--glow); }
 .pl-app.haze .pl-guide button.on { background: var(--ink); color: #fff; }
-
-/* an open tool panel stands where the owner's links are: they step aside */
-.pl-app.haze:has(.pl-screen.garden .pl-float) .pl-labs-float { display: none; }
-
-/* the switch between the two titles */
-.pl-title-pick { position: fixed; z-index: 5; left: 50%; top: 10px; translate: -50% 0; display: flex; gap: 2px; }
-.pl-app .pl-title-pick button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: #24141a; font: inherit; cursor: pointer; }
-.pl-app .pl-title-pick button.on { background: #fff; }
 
 /* the axes and the views in the background's own blues (owner, 2026-12-13) */
 .pl-app.haze { --ax-near: #6d7fa8; --ax-far: #b9c5dd; }
