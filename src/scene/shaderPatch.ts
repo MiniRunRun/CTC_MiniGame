@@ -14,12 +14,27 @@ export function patternTime(material: THREE.Material): { value: number } {
   return (material.userData.patternTime ??= { value: 0 });
 }
 
-export function patchShader(material: THREE.Material, key: string, patch: (shader: Shader) => void) {
-  const prev = material.onBeforeCompile;
-  material.onBeforeCompile = (shader, renderer) => {
-    prev.call(material, shader, renderer);
-    patch(shader);
-  };
+const runs = new WeakMap<THREE.Material, { first: ((s: Shader) => void)[]; late: ((s: Shader) => void)[] }>();
+
+/**
+ * `last`: the patch runs after every other patch of the material, even ones added later (copyState.ts must see every
+ * per-copy attribute declaration the other layers add).
+ */
+export function patchShader(material: THREE.Material, key: string, patch: (shader: Shader) => void, last = false) {
+  let run = runs.get(material);
+  if (!run) {
+    // one compile hook per material: the patches in order, then the `last` ones
+    const first: ((s: Shader) => void)[] = [], late: ((s: Shader) => void)[] = [];
+    const prev = material.onBeforeCompile;
+    run = { first, late };
+    runs.set(material, run);
+    material.onBeforeCompile = (shader, renderer) => {
+      prev.call(material, shader, renderer);
+      for (const p of first) p(shader);
+      for (const p of late) p(shader);
+    };
+  }
+  (last ? run.late : run.first).push(patch);
   const keys: string[] = (material.userData.patchKeys ??= []);
   keys.push(key);
   material.customProgramCacheKey = () => keys.join("|");

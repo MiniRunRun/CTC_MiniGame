@@ -417,7 +417,7 @@ Plants affect each other.
 | --- | --- | --- |
 | Competition | for water, nutrients and space | **built** (crowding, shading, soil used at their foot; water shared where roots overlap, `waterTakenMap`, 2026-12-10: each grown neighbour takes up to 6 of a plant's water, 30 at most; thinning gives it back) |
 | Shading | tall plants shade others | **done** (`shadeMap`): a plant's shadow falls away from the garden's Sun direction, about as long as it is tall; a shorter plant in it loses up to 55 sun and grows sparse; the Sun brush shows the shadows in grey |
-| Reproduction | mature plants make seed | **built** (self-sowing, `selfSow`) |
+| Reproduction | mature plants make seed | **removed** 2026-12-12 (owner: a Grow adds no plants; the player's planting is the composition) |
 | Seed dispersal | seeds spread and form new communities | **built** (3 × spacing, by chance) |
 | Decomposition | dead plants break down and feed the soil | **done**: litter darkens, flattens and shrinks away over 60 days (`ROT_DAYS`), feeding the soil as it goes; Clean takes it away before it can |
 

@@ -2,13 +2,14 @@
 // (gardenStore startGrowth: each gets its fate from the conditions where it stands); the garden then grows, played
 // live once, until every plant has reached its final state (growthLeft) — a seed that never came up, a seedling that
 // withered and faded, one that stayed small, or a plant in flower and fruit, which holds there — and stops on that
-// picture. No days, no repeated flowering, no seeding itself, no ageing. Seeds sown after that start at the next
+// picture. No days, no repeated flowering, no seeding itself (removed 2026-12-12), no ageing; a plant that died
+// before is not started again (gardenStore toStart). Seeds sown after that start at the next
 // Grow; plants already done stay as they are.
 // Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
 // curve and the state it reaches is recorded, so Replay shows the same growth again without growing it twice.
 // Reset puts the garden back as it was before that Grow.
 import { useEffect, useSyncExternalStore } from "react";
-import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
+import { growthLeft, startGrowth, toStart, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 
 const ease = (t: number) => t * t * (3 - 2 * t); // slow in, slow out, no overshoot
@@ -80,7 +81,7 @@ function saveImage() {
 export function GrowBar({ onStart }: { onStart: () => void }) {
   const r = useRun();
   // something still to grow: a seed not started yet, or plants not at their final state
-  const has = useGarden((s) => s.plants.some((p) => !p.fate && s.kinds[p.kind]) || growthLeft(s) > 0.01);
+  const has = useGarden((s) => s.plants.some((p) => toStart(s, p)) || growthLeft(s) > 0.01);
   // leaving the garden mid-cycle: finish it at once, so the garden isn't left half way
   useEffect(() => () => {
     if (run?.phase === "grow") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }

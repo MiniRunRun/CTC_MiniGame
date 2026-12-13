@@ -20,8 +20,8 @@ import { echoOf, type ShapeMat } from "./shapeMaterials";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
-import { rootsOf, spreadOf } from "../plant/roots";
-import { addCare, careSeed, pulse, type Care } from "./care";
+import { rootsOf } from "../plant/roots";
+import { addCare, pulse, type Care } from "./care";
 
 export interface GardenPlant {
   id: number;
@@ -786,7 +786,7 @@ function stepGarden(days: number) {
       const spread = spreadWater(s.field.water, s.field.chan, dryDays, false);
       if (spread) field = { ...s.field, v: s.field.v + 1 };
       dryDays = 0;
-      plants = selfSow(plants, s, day); // also every quarter day
+      // no self-sowing (owner, 2026-12-12): the player's planting is the composition; a Grow adds no plants
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
@@ -820,11 +820,17 @@ export function fateEnd(t: GrowthTiming, fate: Fate): number {
  *  of the soil-and-seed marks): up, its seed leaves open and its first true leaves out. Grow carries on from there. */
 export const sproutAge = (t: GrowthTiming) => t.germinate + t.vegetative * 0.14;
 /** Start every plant Grow hasn't started yet: all from today (on from its sprout), each with its fate. */
+/** A plant the next Grow starts: no fate yet, a known kind, and standing now or still to come up. A plant that died
+ *  before (an old save's earlier seasons, the self-sown) stays gone: starting it brought it back from the dead, ~90 at
+ *  once in the owner's playtest (2026-12-12: 63 plants → 152 after one Grow, past the 150 cap). */
+export function toStart(s: Pick<GardenState, "kinds" | "env" | "day" | "field">, p: GardenPlant): boolean {
+  return !p.fate && !!s.kinds[p.kind] && (p.sowDay > s.day || isAlive(s, p, s.day));
+}
 export function startGrowth(): void {
   const s = useGarden.getState();
   let changed = false;
   const plants = s.plants.map((p) => {
-    if (p.fate || !s.kinds[p.kind]) return p;
+    if (!toStart(s, p)) return p;
     changed = true;
     // its care quality (comfort × tending, careQuality) with a little luck of its own, ±0.08
     const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
@@ -1055,58 +1061,9 @@ export function waterTakenMap(s: Pick<GardenState, "plants" | "kinds" | "env" | 
   return map;
 }
 
-// ── Self-sowing 自播 (care as the picture, layer 2, 2026-12-10) ──────────────────────────────────────────────────
-// A plant that flowered and set seed drops 3–6 seeds around it when it dies; each comes up by the same chance as a
-// sown seed (sproutChance, the water there), 5–30 days later. Left alone, a patch fills in and goes wild; Clean over
-// it before they come up sweeps the seed away (erase takes plants still to come). Only played time sows (not timeline
-// jumps), only plants that died in the last SOW_WINDOW days (so older gardens don't all sow at once), and only while
-// the garden has room (MAX_PLANTS, the same spacing as sowing).
-const SOW_WINDOW = 30;
-
-function selfSow(plants: GardenPlant[], s: Pick<GardenState, "kinds" | "env" | "field">, day: number): GardenPlant[] {
-  const ready = plants.filter((p) => {
-    if (p.sowed || p.fate || !s.kinds[p.kind]) return false; // one growth cycle: no seeding itself
-    const end = endOf(s, p);
-    if (end > day || end < day - SOW_WINDOW) return false;
-    const t = kindInfo(s.kinds[p.kind], s.env).timing;
-    return end - p.sowDay >= t.germinate + t.vegetative + t.flowering * 0.5; // it flowered and set seed
-  });
-  if (!ready.length) return plants;
-  const living = plants.filter((p) => isAlive(s, p, day) || p.sowDay > day);
-  const added: GardenPlant[] = [];
-  for (const parent of ready) {
-    const spec = s.kinds[parent.kind];
-    const gap = spacingOf(spec), end = endOf(s, parent);
-    // how it spreads comes from its form (plant/roots.ts): wind-blown seed, dropped seed, offsets, spores
-    const how = spreadOf(spec);
-    const drops = how.count[0] + Math.floor(Math.random() * (how.count[1] - how.count[0] + 1));
-    const wind = windAt(s.env, s.field, parent.x, parent.z);
-    const wa = (wind.windDir * Math.PI) / 180, blow = Math.min(1, wind.wind / 60);
-    for (let i = 0; i < drops && living.length < MAX_PLANTS; i++) {
-      const r = gap * (how.reach[0] + Math.random() * (how.reach[1] - how.reach[0]));
-      // carried downwind: the stronger the wind, the more of them land on its lee side, and further
-      let a = how.downwind && Math.random() < 0.4 + 0.5 * blow ? wa + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
-      let far = how.downwind ? 1 + 0.6 * blow : 1;
-      // Wind care (care.ts): a plant combed by the wind throws its seed further, that way
-      const carried = careSeed(parent.care);
-      if (carried && Math.random() < 0.5 + 0.4 * carried.far) { far *= 1 + carried.far; a = carried.dir + (Math.random() - 0.5) * 0.9; }
-      const x = parent.x + Math.cos(a) * r * far, z = parent.z + Math.sin(a) * r * far;
-      if (Math.abs(x) > GROUND_HALF - 0.2 || Math.abs(z) > GROUND_HALF - 0.2) continue;
-      // offsets grow in a clump, closer than seed would
-      const closest = how.mode === "offsets" ? SOW_CLOSEST * 0.6 : SOW_CLOSEST;
-      if (!living.every((p) => (p.x - x) ** 2 + (p.z - z) ** 2 >= (Math.max(gap, spacingOf(s.kinds[p.kind] ?? spec)) * closest) ** 2)) continue;
-      const wet = s.env.water + waterAt(s.field, x, z);
-      if (how.wet && wet < 55) continue; // spores need wet ground
-      if (Math.random() >= Math.min(1, sproutChance(wet) * how.sprout)) continue;
-      const p: GardenPlant = { id: nextId++, kind: parent.kind, x, z, rot: Math.random() * Math.PI * 2, scale: 0.85 + Math.random() * 0.25,
-        sowDay: end + 5 + Math.random() * 25, staggered: true, wild: true };
-      added.push(p);
-      living.push(p);
-    }
-  }
-  const ids = new Set(ready.map((p) => p.id));
-  return [...plants.map((p) => (ids.has(p.id) ? { ...p, sowed: true } : p)), ...added];
-}
+// ── Self-sowing 自播: removed (owner, 2026-12-12). A Grow adds no plants: the player's planting and spacing are the
+// composition, and the conditions only decide how far each sown plant gets. (Was: a plant that set seed dropped 3–6
+// seeds around it when it died.)
 
 // ── Nutrients 养分 (Ecosystem design §3 / §5, 2026-12-10) ──────────────────────────────────────────────────────────
 // Every standing plant draws nutrients from the soil around its foot (more when grown); litter rotting away gives

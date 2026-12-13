@@ -121,6 +121,24 @@ coming up.
 | Noise baked to textures | Not measured; worth checking per look. |
 | Weather sim, particles, per-part post, per-plant lights | Not present. |
 
+## Round 4 — P0 fixes (same day)
+
+- Shader attributes: copies now carry `cpAnchor` (anchor + tint) and `iCp` (four states) on every path
+  (scene/copyState.ts). The highest garden program is 13 of 16 slots (was 15; growing copies could reach 18).
+  instanceColor is gone from plant parts.
+- Grow stutter: conditions are staggered (GardenView `useStaggered`, LOOK_QUEUE, 4 ms a frame;
+  `PERF.staggerLooks`). Full garden restarted, 30 days in 150 frames, 1.5 DPR:
+
+| | off | on |
+|---|---|---|
+| frame mean (ms) | 65.7 | 43.5 |
+| frame median | 56.4 | 41.5 |
+| frame p95 | 123.4 | 65.6 |
+| render + useFrame p95 | 105.8 | 47.8 |
+| frames > 50 ms | 91 / 150 | 28 / 150 |
+
+- What is left: the first two frames of a Grow (every plant takes its fate and re-renders, ~150–270 ms).
+
 ## Not done (follow-ups)
 
 - Merge the 194 stems into batches (one draw call each today).
@@ -130,4 +148,3 @@ coming up.
 - Per-batch frustum culling: batches span the whole bed, so it needs per-region batches.
 - On-demand rendering: the garden animates wind all the time, so it would only help a paused editor.
 - The Construct row's side flowers at lower detail.
-- The "Too many attributes (aPiece)" warning seen once on a non-garden screen.

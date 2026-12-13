@@ -11,6 +11,26 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-12 — A Grow adds no plants; dead plants stay dead; per-copy data packed
+
+**Choice:**
+- Self-sowing is removed. The player's planting (where and how dense) is the composition; the conditions only
+  decide how far each sown plant gets.
+- Grow starts only plants standing now or still to come up. A plant that died before is never started again.
+- Copies carry their per-copy data in two vec4 attributes (anchor + tint, and the four states). three's
+  instanceColor is no longer used for plant parts.
+- Plants whose conditions change take turns over frames (LOOK_QUEUE, 4 ms a frame) instead of all rebuilding at
+  once.
+
+**Why:**
+- Owner's playtest: 63 → 152 plants after one Grow, and "Too many attributes (aPiece)" twice.
+- Packing keeps every part well under WebGL's 16 slots, whatever Styling it has, without dropping the care tint.
+
+**Alternatives considered:**
+- A better slot count to decide when to drop the tint (still loses the tint on busy parts).
+- Capping startGrowth at 150 (the dead would still come back).
+- Lowering petal, leaf or stamen detail (the owner said not to).
+
 ## 2026-12-12 — Performance: per-plant data rides in the batch, not in materials
 
 - Anything that differs from plant to plant (wind now, like the clock, dissolve and fade before) goes in the batch's

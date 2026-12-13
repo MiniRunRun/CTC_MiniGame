@@ -7,7 +7,7 @@
 // BatchContext (the garden); the Builder draws plants as before.
 import { createContext } from "react";
 import * as THREE from "three";
-import { tintRGB } from "./tint";
+import { writeCopyState } from "./copyState";
 import { tickMaterials, type PartMaterials } from "./partMaterial";
 import { applyGardenBatch } from "./batchPatch";
 
@@ -43,14 +43,13 @@ export interface BatchSlice {
 
 // per copy: anchor, the packed states (wither, unfold, bloom, gone) and the row of its plant in the plant texture
 const PER_COPY = [
-  ["anchor", 3],
+  ["cpAnchor", 4],
   ["iCp", 4],
   ["iSl", 1],
 ] as const;
 /** Texels per plant row: 4 matrix columns, then (rate, offset, dissolve, look fade), then (wind, wind dir x, z, –). */
 const ROW = 6;
 
-const tintColor = new THREE.Color();
 /** The garden's shared clock (seconds): one for every batcher, since a material's patch keeps the first it gets. */
 const GARDEN_TIME = { value: 0 };
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -133,32 +132,21 @@ class Batch {
     const g = this.geometry;
     if (this.dirty) {
       this.dirty = false;
-      let i = 0, shadow = false, order = 0, tinted = false;
+      let i = 0, shadow = false, order = 0;
       for (const s of this.slices) {
         shadow ||= s.castShadow;
         order = s.renderOrder;
-        // flower-center tips (aTip) go without the per-copy tint: with a busy Styling their program would pass WebGL's
-        // 16 vertex attributes ("Too many attributes", 2026-12-12)
-        tinted ||= !this.base.getAttribute("aTip") && s.tint.some((v) => v !== 0);
       }
-      if (tinted && !mesh.instanceColor) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 3).fill(1), 3);
-      const anchor = g.getAttribute("anchor").array as Float32Array;
+      // per copy, packed (copyState.ts): anchor + tint, and wither / unfold / bloom / gone
+      const anchor = g.getAttribute("cpAnchor").array as Float32Array;
       const state = g.getAttribute("iCp").array as Float32Array;
       const row = g.getAttribute("iSl").array as Float32Array;
       let r = 0;
       for (const s of this.slices) {
         for (let k = 0; k < s.matrices.length; k++, i++) {
           mesh.setMatrixAt(i, s.matrices[k]);
-          s.anchors[k].toArray(anchor, i * 3);
-          state[i * 4] = s.wither[k] ?? 0;
-          state[i * 4 + 1] = s.unfold[k] ?? 0;
-          state[i * 4 + 2] = s.bloom[k] ?? 0;
-          state[i * 4 + 3] = s.gone[k] ?? 0;
+          writeCopyState(anchor, state, i, s.anchors[k], s.tint[k] ?? 0, s.wither[k] ?? 0, s.unfold[k] ?? 0, s.bloom[k] ?? 0, s.gone[k] ?? 0);
           row[i] = r;
-          if (mesh.instanceColor) {
-            const v = s.tint[k] ?? 0;
-            mesh.setColorAt(i, tintRGB(v, tintColor));
-          }
         }
         r++;
       }
@@ -166,7 +154,6 @@ class Batch {
       mesh.castShadow = shadow;
       mesh.renderOrder = order;
       mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       for (const [name] of PER_COPY) g.getAttribute(name).needsUpdate = true;
     }
     // per plant (one texture row per slice): matrix (breeze lean moves it every frame), clock, dissolve

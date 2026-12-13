@@ -11,4 +11,6 @@ export const PERF = {
   lightShadows: true,
   /** Construct row: only the flower in the middle at full detail. */
   previewDetail: true,
+  /** Garden: plants whose conditions changed take turns over several frames (GardenView LOOK_QUEUE). */
+  staggerLooks: true,
 };

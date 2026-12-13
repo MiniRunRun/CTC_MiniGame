@@ -8,6 +8,7 @@ import * as THREE from "three";
 export function packTint(b: number, h: number): number {
   return Math.max(-0.45, Math.min(0.45, b)) + Math.round(Math.max(-1, Math.min(1, h)) * 10);
 }
+/** The care tint as a colour (copyState.ts does the same in the shader). */
 export function tintRGB(v: number, out: THREE.Color): THREE.Color {
   const k = Math.round(v), b = v - k, h = k / 10;
   return out.setRGB(1 + b + 0.1 * h, 1 + b * 0.9 + 0.015 * h, 1 + b * 0.6 - 0.13 * h);

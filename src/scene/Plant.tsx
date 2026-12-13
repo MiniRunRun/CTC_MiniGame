@@ -7,7 +7,7 @@
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { tintRGB } from "./tint";
+import { applyCopyState, writeCopyState } from "./copyState";
 import { usePlant } from "../state/store";
 import { clipLayout, disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
 import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
@@ -78,8 +78,6 @@ function useDisposeOnChange(items: { dispose: () => void }[]) {
   useEffect(() => () => items.forEach((x) => x.dispose()), [items]);
 }
 
-const tintColor = new THREE.Color();
-
 /** Per-copy data of one list (assemble.ts), as Instances and the batches take it. */
 interface CopyData { matrices: THREE.Matrix4[]; anchors: THREE.Vector3[]; wither: number[]; unfold: number[]; bloom: number[]; tint: number[]; gone: number[] }
 type CopyUpdate = (d: CopyData) => boolean;
@@ -88,23 +86,12 @@ type CopyUpdate = (d: CopyData) => boolean;
 function writeCopies(mesh: THREE.InstancedMesh, geometry: THREE.BufferGeometry, { matrices, anchors, wither, unfold, bloom, tint, gone }: CopyData) {
   matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
   mesh.instanceMatrix.needsUpdate = true;
-  // Per-copy anchor attribute (each geometry is drawn with one list of copies, so it can live on the geometry).
-  const a = new Float32Array(anchors.length * 3);
-  anchors.forEach((p, i) => p.toArray(a, i * 3));
-  geometry.setAttribute("anchor", new THREE.InstancedBufferAttribute(a, 3));
-  geometry.setAttribute("aWither", new THREE.InstancedBufferAttribute(Float32Array.from(wither), 1));
-  geometry.setAttribute("aUnfold", new THREE.InstancedBufferAttribute(Float32Array.from(unfold), 1));
-  geometry.setAttribute("aBloom", new THREE.InstancedBufferAttribute(Float32Array.from(bloom), 1));
-  geometry.setAttribute("aGone", new THREE.InstancedBufferAttribute(Float32Array.from(gone), 1));
-  // Per-copy variation: a slight brightness / warmth shift (multiplies the part's color; white = unchanged).
-  // Only while there is a free vertex slot (WebGL has 16; the matrix takes 4): a part with many attributes of its own
-  // (Pieces with along / across / organ …) goes without, or its program fails to link ("Too many attributes",
-  // 2026-12-11, seen once Sun care tinted plants that had no tint before).
-  const slots = Object.keys(geometry.attributes).length + 4 + (geometry.getAttribute("aPiece") ? 0 : 1);
-  if ((tint.some((v) => v !== 0) || mesh.instanceColor) && (mesh.instanceColor || slots < 16)) {
-    tint.forEach((v, i) => mesh.setColorAt(i, tintRGB(v, tintColor)));
-    mesh.instanceColor!.needsUpdate = true;
-  }
+  // Per-copy data, packed (copyState.ts): anchor + tint, and the four states. Each geometry is drawn with one list of
+  // copies, so it can live on the geometry.
+  const a = new Float32Array(anchors.length * 4), s = new Float32Array(anchors.length * 4);
+  anchors.forEach((p, i) => writeCopyState(a, s, i, p, tint[i] ?? 0, wither[i] ?? 0, unfold[i] ?? 0, bloom[i] ?? 0, gone[i] ?? 0));
+  geometry.setAttribute("cpAnchor", new THREE.InstancedBufferAttribute(a, 4));
+  geometry.setAttribute("iCp", new THREE.InstancedBufferAttribute(s, 4));
 }
 
 /** Draws `geometry` once per matrix, as a single InstancedMesh. */
@@ -502,6 +489,9 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
             applyFusedRig(m, rig);
             if (m.userData.dsDepth) applyFusedRig(m.userData.dsDepth, rig); // the shadow follows the petals too
           }
+        // copies: anchor, tint and states packed into two attributes (copyState.ts, WebGL's 16 vertex slots); after every
+        // patch that declares them (center growth …)
+        if (list) applyCopyState([pm.material, pm.mix, pm.halo]);
         return pm;
       });
   const sharedM = useMemo(

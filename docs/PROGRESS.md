@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-12 — P0 fixes: shader attribute overflow, plants returning after Grow, daily Grow stutter
+
+- **"Too many attributes (aPiece)":** parts drawn as copies outside the batches (growing plants, Construct) used up
+  to 18 of WebGL's 16 vertex slots. Shader declarations count even when the geometry lacks them, and the old slot
+  check only counted the geometry. Now every copy carries two packed attributes (scene/copyState.ts): `cpAnchor`
+  (anchor + care tint, in place of three's instanceColor) and `iCp` (wither, unfold, bloom, gone), in the batches and
+  in `<Instances>` alike. The highest program in the garden is now 13 slots (was 15); no failed programs in Construct,
+  the garden or a whole Grow. `patchShader` gained a "run last" option so this patch sees every declaration.
+- **63 → 152 plants after Grow:** `startGrowth` started every plant without a fate, including ones that had died
+  long before (old saves' earlier seasons, self-sown seedlings). They were neither drawn nor counted, came back all at
+  once, and the 150 cap never saw them. Grow now starts only plants standing now or still to come up
+  (`gardenStore toStart`). Self-sowing is removed (owner: a Grow adds no plants). Checked: 5 injected dead plants
+  stay dead; 110 → 109 after a Grow (one seed didn't come up).
+- **Grow stutter:** the conditions a plant reads (sun, water, crowding, nutrients, steady watering, stress) go
+  through `useStaggered` (GardenView): a plant whose conditions changed waits in LOOK_QUEUE, and plants take turns
+  within 4 ms a frame instead of all rebuilding in one frame each whole day. Same garden, all 108 plants restarted,
+  30 days in 150 frames, staggering off → on: frame p95 123 → 66 ms, average 66 → 44 ms, frames over 50 ms 91 → 28.
+  Apart from the first two frames of a Grow (every plant takes its fate: ~150–270 ms), the worst frame is ~29 ms in
+  the store.
+- **Not done:** the first-frame cost when Grow starts; the P1/P2 items in the owner's list.
+
 ## 2026-12-12 — Perf round 3: owner's system-level list checked against measurements
 
 - Grow at real pace: simulation 2.1 ms a frame; the stutter is React spikes (p95 114 ms) once per whole day, when

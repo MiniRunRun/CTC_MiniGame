@@ -13,7 +13,8 @@
 //   dissolve   the plant's scatter-death dissolve (uDsAll, dissolve.ts)
 //   wind       the plant's local wind, amount and direction (uWdAmt, uWdDir, animation.ts): painted wind differs from
 //              plant to plant, and as a uniform it gave every plant its own materials, so nothing batched (2026-12-12)
-// The per-copy states aWither / aUnfold / aBloom / aGone come packed in one attribute (iCp) for the same reason.
+// The per-copy states aWither / aUnfold / aBloom / aGone come packed in one attribute (iCp) for the same reason
+// (copyState.ts, shared with Plant.tsx <Instances>; it also carries the anchor and the care tint).
 // The patch runs after every other patch: it renames those uniforms to <name>_k, declares a plain variable with
 // the old name and sets it at the start of main(), in the vertex shader and (through varyings) the fragment shader.
 import type * as THREE from "three";
@@ -22,7 +23,6 @@ import { patchFadeShader } from "./fade";
 
 const VERT_HEAD = /* glsl */ `
 attribute float iSl;
-attribute vec4 iCp;
 uniform sampler2D uBkPlants;
 uniform float uBT;
 varying float vbT;
@@ -60,8 +60,6 @@ function redeclare(src: string, names: Set<string>): { src: string; found: strin
 }
 
 const MAIN = /void\s+main\s*\(\s*\)\s*\{/;
-const STATE = { aWither: "x", aUnfold: "y", aBloom: "z", aGone: "w" } as Record<string, string>;
-const STATE_DECL = /attribute\s+float\s+(aWither|aUnfold|aBloom|aGone)\s*;/g;
 
 function patchOne(material: THREE.Material, times: Set<object>, dissolve: object | undefined, globalTime: { value: number }, plants: { value: unknown }) {
   if (material.userData.gardenBatched) return;
@@ -78,11 +76,7 @@ function patchOne(material: THREE.Material, times: Set<object>, dissolve: object
     const all = new Set([...timeNames, ...dsNames]);
 
     const v = redeclare(shader.vertexShader, all);
-    const states: string[] = [];
-    const vSrc = v.src.replace(STATE_DECL, (_m, n: string) => {
-      states.push(`${n} = iCp.${STATE[n]};`);
-      return `float ${n};`;
-    });
+    const vSrc = v.src;
     const vSet = v.found.map((n) => (timeNames.has(n) ? `${n} = ${n}_k * bkT;` : `${n} = bkPc.z;`)).join("\n  ");
     // the plant's own wind (animation.ts reads uWdAmt and the world direction uWdDir through anWd())
     let vW = vSrc, windSet = "";
@@ -103,7 +97,6 @@ function patchOne(material: THREE.Material, times: Set<object>, dissolve: object
   vbT = bkT;
   vbDs = bkPc.z;
   vbFd = bkPc.w; // the plant's look cross-fade (fade.ts)
-  ${states.join("\n  ")}
   bkModel = bkRealModel() * mat4(texelFetch(uBkPlants, ivec2(0, bkRow), 0), texelFetch(uBkPlants, ivec2(1, bkRow), 0), texelFetch(uBkPlants, ivec2(2, bkRow), 0), texelFetch(uBkPlants, ivec2(3, bkRow), 0));
   bkModelView = viewMatrix * bkModel;
   bkNormal = inverse(transpose(mat3(bkModelView)));

@@ -39,7 +39,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
+import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant, type GardenState } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -103,6 +103,53 @@ function useBuildTurn() {
     return () => { const i = BUILD_QUEUE.indexOf(go); if (i >= 0) BUILD_QUEUE.splice(i, 1); };
   }, []);
   return ready;
+}
+
+// 6. Conditions in turns (P0, 2026-12-12): the conditions a plant reads from the garden (useStaggered) change for
+//    many plants in the same store update (every whole day in Grow the neighbour maps move on), and each change lays
+//    its plant out again. Rather than all in that frame, a changed plant waits in LOOK_QUEUE and the plants take
+//    turns, a couple at a time with flushSync, until LOOK_BUDGET ms are spent in the frame (all at once while catchUp).
+const LOOK_QUEUE: (() => void)[] = [];
+const LOOK_BUDGET = 4; // ms per frame
+function LookQueue() {
+  useFrame(() => {
+    if (!LOOK_QUEUE.length) return;
+    const t0 = performance.now();
+    const budget = catchUp.on || !PERF.staggerLooks ? Infinity : LOOK_BUDGET;
+    while (LOOK_QUEUE.length && performance.now() - t0 < budget) {
+      const jobs = LOOK_QUEUE.splice(0, 2);
+      flushSync(() => { for (const j of jobs) j(); });
+    }
+  });
+  return null;
+}
+/** A value read from the garden store that, when it changes, takes its turn (LOOK_QUEUE) before the component sees it.
+ *  `read` may close over props; it is read again when the turn comes, so the newest value is the one shown. */
+function useStaggered<T extends string | number | boolean>(read: (s: GardenState) => T): T {
+  const readRef = useRef(read);
+  readRef.current = read;
+  const [value, setValue] = useState(() => read(useGarden.getState()));
+  const shown = useRef(value);
+  useEffect(() => {
+    let job: (() => void) | null = null;
+    const check = (s: GardenState) => {
+      if (job || readRef.current(s) === shown.current) return;
+      job = () => {
+        job = null;
+        const v = readRef.current(useGarden.getState());
+        shown.current = v;
+        setValue(v);
+      };
+      LOOK_QUEUE.push(job);
+    };
+    check(useGarden.getState()); // changed between the first render and now
+    const off = useGarden.subscribe(check);
+    return () => {
+      off();
+      if (job) { const i = LOOK_QUEUE.indexOf(job); if (i >= 0) LOOK_QUEUE.splice(i, 1); }
+    };
+  }, []);
+  return value;
 }
 
 // 4. Shaders ahead of time (owner, 2026-12-09, "yes, pre-compile"): the first time a flower kind appeared, its
@@ -272,27 +319,34 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
-  const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
-  const localSun = useGarden((s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
-  // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
-  // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
-  // every plant every quarter day (2026-12-11, lag)
-  const localWater = useGarden((s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
-  // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useGarden((s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
-  // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
-  const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
-  // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
-  const steady = useGarden((s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
+  // The conditions where it stands, in steps (rounded, so small moves don't redraw it), read through useStaggered:
+  // when they change for many plants at once (the neighbour maps are worked out again every whole day as plants grow,
+  // ~1 frame of 100+ ms in Grow, docs/PERF_AUDIT.md round 3) the plants take turns over the next frames.
+  //   sun      painted sun, less in taller neighbours' shade (gardenStore shadeMap)
+  //   water    painted water, less where neighbours' roots share it (waterTakenMap, Resource Competition); whole
+  //            numbers: the share moves a little every day as neighbours grow (2026-12-11, lag)
+  //   crowd    hemmed in by neighbours (crowdMap, layer 2), steps of 0.1
+  //   nutr     nutrients at its foot, steps of 5
+  //   steady   regular watering: a steady plant blooms nearer its best (gardenStore steady), steps of 0.1
+  //   stress   wilting (stressStep): below WILT_FROM it doesn't change the look; above, steps of 0.1 (each step lays
+  //            the whole plant out again: 2026-12-10, lag)
+  // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf).
+  const conditions = useStaggered((s) => {
+    const inShape = isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z);
+    const sun = Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
+    const water = Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0));
+    const crowd = inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10;
+    const nutr = 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5;
+    const steady = Math.round((s.steady[p.id] ?? 0) * 10) / 10;
+    const v = s.stress[p.id] ?? 0, stress = v < WILT_FROM ? 0 : Math.round(v * 10) / 10;
+    return `${sun}|${water}|${crowd}|${nutr}|${steady}|${stress}`;
+  });
+  const [localSun, localWater, crowd, nutr, steady, stress] = useMemo(() => conditions.split("|").map(Number), [conditions]);
   // Care (care.ts, 2026-12-11): the Sun, Water and Wind it was brushed with, in steps of 0.1
   const careKey = JSON.stringify(careStep(p.care) ?? null);
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const bloom = Math.min(1, genes.bloom + STEADY_BLOOM * steady + careBloom(care));
   const look = useMemo(() => bloomLook(variedLook(careLook(nutrientLook(crowdLook(lookOf(here, p.rot, { sun: localSun, water: localWater }, resp), crowd), nutr), care, p.rot), genes), bloom), [here, p.rot, localSun, localWater, resp, crowd, nutr, genes, bloom, care]);
-  // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
-  // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
-  // (each step lays the whole plant out again: 2026-12-10, lag)
-  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   // Care quality at Grow (gardenStore careVigor): smaller and sparser with little care, taller and lusher with a lot
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
@@ -543,6 +597,7 @@ function Plants() {
     <BatchContext.Provider value={batcher}>
       <BuildQueue />
       <GrowthScheduler />
+      <LookQueue />
       {plants.map((p) => (
         <GardenPlantView key={p.id} p={p} />
       ))}
