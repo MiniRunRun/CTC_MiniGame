@@ -1,0 +1,268 @@
+# 玩家端用户架构（重画 UI 用）
+
+2026-12-13 按当前代码和运行中的游戏整理。按钮文字都是界面上的英文原文。只写玩家能看到的部分，作者工具（Builder / Lab / Digital / Motion）不在内。
+
+`GARDEN_UX.md` 是 12 月 8 日的提案，已经和现状不同。**现状以这份为准。**
+
+- 第 1–3 节：用户要做什么、怎么走。先看这里。
+- 第 4–7 节：每个画面上必须有的东西，画图时当清单核对。
+- 第 8 节：现在的架构问题，以及我建议的新分组。
+
+---
+
+## 1. 核心循环
+
+**造花 → 布置花园 → 按 Grow 看它长 → 调整 → 再按 Grow**
+
+玩家有两种身份：
+- **设计师**（Construct、Editor）：决定一朵花长什么样。
+- **园丁**（Garden）：决定花种在哪里、环境怎么样。环境决定花能长到什么程度。
+
+时间平时是停的，只有按 Grow 才走。所以花园有两种节奏：**布置**（慢，玩家在动手）和**观看**（5–10 秒，玩家不操作）。UI 应该让这两种状态看起来明显不同。
+
+## 2. 画面地图
+
+```mermaid
+flowchart LR
+  T[Title] -->|点任意处| C[Construct<br/>我的花]
+  C -->|Edit / 点中间的花| E[Editor<br/>造花]
+  C -->|+ New flower → 选科| E
+  C -->|Garden →| G[Garden<br/>植物园]
+  E -->|Save Your Preset<br/>存好并拿在手上| G
+  E -->|← Back| C
+  E -->|Garden| G
+  G -->|← Construct| C
+  G -->|Your plants：✎| E
+  G -->|Your plants：+| C
+```
+
+- 每次打开网页都从 Title 开始。
+- Editor 的 ← Back 和 Garden 会先弹出询问：Save / Don't save / Cancel。
+- 花和花园自动保存在这个浏览器里，没有账号。
+
+## 3. 用户任务
+
+| 任务 | 路径 | 现在几步 |
+|---|---|---|
+| 第一次进来，种出第一朵 | Title → Construct → Garden → 在地上拖 → Grow | 4 |
+| 造一朵自己的花 | Construct → + New flower → 选科 → 改 → Save | 5 |
+| 随机出一朵 | Editor → Mild / Medium / Wild → Randomizer → Save | 3 |
+| 混种几种花 | Garden → Your plants → 点一种，Shift 点其他 → 拖 | 4 |
+| 让花长得更好 | Sun / Water / Feed 刷 → Grow | 3 |
+| 不满意，重来 | Reset → 改 → Grow | 3 |
+| 留下作品 | Grow 完 → Save image | 1 |
+| 清掉枯萎的残骸 | Clean → 拖 | 2 |
+
+## 4. 画面内容
+
+### 4.1 Title
+标题 Cyber Garden，副文字 Click to start。整个画面是一个按钮。
+
+### 4.2 Construct：我的花
+一排 3D 的花，中间那朵最大。
+
+| 元素 | 内容 / 行为 | 现在的位置 |
+|---|---|---|
+| 花的名字 | 中间那朵的名字 | 上中 |
+| Garden → | 去花园，没有花时不可用 | 右上 |
+| 3D 花列 | 拖：转中间的花。滚轮：换花。点中间：编辑。点旁边：换到它 | 中 |
+| ◀ ▶ | 上一朵 / 下一朵，首尾相接。少于 2 朵时不可用 | 左右两侧 |
+| ✎ Edit〔名字〕 | 进 Editor | 下 |
+| + New flower | 打开 Pick a species，从植物科里选一个开始 | 下 |
+| Duplicate | 复制一朵，名字加 copy | 下 |
+| Delete | 弹出询问，删除后不能恢复 | 下 |
+| 第几朵 / 共几朵 | 例如 2 / 16 | 下 |
+
+### 4.3 Editor：造花
+左边管**形状**，右边管**外观**，中间是 3D 花。鼠标停在花的某个部位会发亮，点一下就选中；点空白处选回整株。**选中哪个部位，左右两边的内容都跟着变。**
+
+**上方**
+
+| 元素 | 内容 |
+|---|---|
+| 视角块 | 拖动转视角 |
+| 植物信息 | 科名、喜好（如 Sun-loving）、两个按钮 |
+| ↳ Adjust | 6 个滑杆：Best sun、Sun range、Best water、Water range、Wind bend、Sun tracking，加 Auto |
+| ↳ Try | 在阳光、水、风里试看，不保存：5 个滑杆加 Reset |
+| Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
+| 名字 | 输入框 Name your Flower |
+| 导航 | ← Back、Garden、Tips |
+| ☰ 菜单 | 同样的导航，加 Flat / Glass / Gloss |
+
+**左：Plant Form**
+
+| 区块 | 内容 |
+|---|---|
+| Parts | Whole、Leaves、Petals、Stem、Center、Buds、Fruit |
+| Structure | Single、Branches、Spike、Cluster、None、Tree、Crown |
+| Advanced | 选中部位的形状参数，见下表 |
+| Keep | 随机时保留：Structure、Stem、Leaves、Flower |
+| 随机形状 | Mild、Medium、Wild |
+
+| 选中的部位 | 滑杆数 | 主要内容 |
+|---|---|---|
+| Whole | 约 6 | 高度、倾斜、叶数、叶大小、花大小（随 Structure 变） |
+| Leaves | 15 | 10 种叶形（含手绘）、数量、排列、角度、姿态 |
+| Petals | 5 | 4 种瓣形（含手绘）、数量、对称、层数、弯曲、展开 |
+| Stem | 6 | 直 / 弯 / 螺旋、长、粗、倾斜、分枝 |
+| Center | 14 | 类型、花心主体 10 种、雄蕊排列 13 种、花丝 10 种、花药 15 种、雌蕊 |
+| Buds | 14 | 萼片、12 种花苞形（含手绘）、层叠 |
+| Fruit | 6 | 数量、3 种果形、大小、弯曲、下垂、果壳 |
+
+每个部位还有颜色和 Build（Smooth / Pieces / Fused）。
+
+**右：Styling**
+
+| 区块 | 内容 |
+|---|---|
+| Editing | 现在改的是整株还是哪个部位 |
+| Looks | 一键外观，先显示 6 个，All looks 展开全部（现在 26 个） |
+| Color | 8 个配色；各部位色块；Solid / Gradient 和方向；Saturation、Contrast、Light map；Shuffle colors |
+| Surface | 7 个光感滑杆；4 个边缘滑杆；Start from 8 种材质；Pattern 花纹；Effects 6 种 |
+| Drawing | 画风：Tone steps、Screen、Outline、Wobble，8 个起点。**作用于所有植物，不只这一朵** |
+| Advanced | 只在选中部位时有：全部材质、花纹、第二材质和混合 |
+| Keep | 随机时保留：Color、Material |
+| Randomizer | 随机外观 |
+
+**下方**：Save Your Preset（保存，然后直接进花园，花已拿在手上）。
+
+### 4.4 Garden：植物园
+中间是一块 8 × 8 米的白色花床。
+
+**一直在的元素**
+
+| 元素 | 内容 | 现在的位置 |
+|---|---|---|
+| 日期、标题、时间 | 真实的日期和时间，只是显示 | 上中 |
+| 视角块 | 拖动转视角 | 左上 |
+| 视角 | 3D、Top、Front、45°、Low | 左上 |
+| Shapes / Hidden | 显示或隐藏摆的形状。有形状时才出现 | 左上 |
+| 工具栏 | 11 个工具，见第 5 节。再点一次放下 | 左 |
+| Clear all | 清空花园。变成 Sure?，3 秒内再点才执行 | 左 |
+| Your plants | 抽屉：我的花。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 左下 |
+| Species、Scene、Light | 三个侧面板，见下 | 右上 |
+| 工具面板 | 当前工具的设置 | 右下 |
+| Grow 条 | 见第 6 节 | 下中 |
+| ← Construct | 回到我的花 | 左下 |
+| 植物数 | Plants 24 / 150，满了显示 Garden full。只在 Seeds 面板里 | 右下 |
+
+**侧面板**
+
+| 面板 | 内容 |
+|---|---|
+| Species | 花园里有哪些种、各几株。选一种可改花瓣色、叶色、风格、材质，同种全部一起变。然后 Overwrite the flower 或 Save as a new flower |
+| Scene | Plants can die 开 / 关；Drawing 画风（和 Editor 里是同一个） |
+| Light | Soft / Cinema；Environment；Cinema 时多一个 Darkness |
+
+### 4.5 所有画面共用
+- **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
+- **?**：重新显示所有提示。Title 没有。
+- **Flat / Glass / Gloss**：界面风格。
+- **Builder、Lab、Digital、Motion**：作者工具的链接，玩家现在也看得到。
+
+## 5. 花园工具
+
+鼠标规则：**左键 = 使用工具，右键拖 = 转视角，滚轮 = 远近**。手上没有工具时，左键也是转视角。选中 Sun、Water、Feed、Wind 时，视角自动变成 Top，放下后转回来。
+
+| 工具 | 在地上怎么用 | 面板设置 | 结果 |
+|---|---|---|---|
+| **Plant · Seeds** | 拖 = 撒种。Area：画一圈填满。Rows：拖出一行行 | Brush / Area / Rows、Size、Seeds、Spread、Grid、Mirror；Area 和 Rows 用 Spacing | 种下手上的花。Brush 种的是种子，要 Grow；Area 和 Rows 直接种下长好的植物 |
+| **Plant · Grass** | 拖 = 刷草，刷在旧草上就替换 | Density、Height、Size、颜色、Color all、Clear grass | 地被 |
+| **Plant · Vines** | 从形状上开始拖，藤沿着它长。有形状后才出现 | Plant / Edit vines、Branches、Branch length、Wildness、Leaves、Flowers；选中后 Regrow、换花、Delete | 藤蔓 |
+| **Path** | 拖 = 画路 | Draw / Erase、Width、Clear paths | 路上不长东西，路上原有的植物被清掉 |
+| **Thin** | 拖 = 拔掉最弱的苗 | Size | 剩下的长得更大 |
+| **Clean** | 拖 = 扫掉枯萎残骸 | Size | 活植物不受影响 |
+| **Topiary** | 点 = 放造型；Draw：画一圈；拖 = 移动；点中 = 修改 | Sphere、Cube、Cone、Arch、Draw、Size、Height；选中后 Width、Depth、Height、Turn、Delete、Done；Clear shapes | 灌木长成这个形状 |
+| **Select** | 拖过植物 = 选中，Shift = 加选 | 一株：名字、科、天数、寿命、根、健康状况。多株：数量。Remove、✕ | 查看或移除 |
+| **Sun** | 拖 | More sun / Shade、Size、Strength、Clear sun | 光照 |
+| **Water** | 拖 | Wetter / Drier / Channel / Rub out、Size、Strength、Clear water、Clear channels | 水分、水渠 |
+| **Feed** | 拖 | Fertilize / Deplete、Size、Strength、Clear soil | 养分 |
+| **Wind** | 拖，方向就是风向 | Blow / Calm、Size、Strength、Clear wind | 倾斜和摇摆 |
+| **Shape** | 点 = 放；拖 = 连续放或画墙；Pebble、Mound：拖着刷 | 见下 | 石头、墙、拱门、地形 |
+
+**Shape 的内容**
+- 种类：Rock（One / Group of 3）、Pebble、Mound（Raise / Lower）、Wall、Pillar、Arch、Frame（Grid / Tower / Draw）。
+- 材质：Plaster、Stone、Bronze、Glaze、Frosted、Coral、Terrazzo。
+- Echo a flower：从花园里的一种花取颜色。Terrazzo 没有。
+- Place / Edit：Edit 时点中一个，可改大小、高度、材质、颜色、方向，或删除。Pebble 和 Mound 没有 Edit。
+
+## 6. Grow 条的状态
+
+| 状态 | 显示 | 其他界面 |
+|---|---|---|
+| 没有可长的 | ▶ Grow（不可用） | 正常 |
+| 有新种子 | ▶ Grow | 正常 |
+| 正在长（5–10 秒） | Growing、进度条、Skip | 工具和面板变淡、不能点 |
+| 长完 | ▶ Grow、Replay、Reset、Save image | 正常 |
+| 重播 | Replaying、进度条、Skip | 工具和面板变淡、不能点 |
+
+- **Reset**：回到上一次 Grow 之前的样子。
+- **Save image**：只存 3D 花园，不含界面。
+- 按 Grow 会放下工具、关掉侧面板和抽屉。
+
+**每颗种子的四种结局**（由它所在位置的条件决定）：没发芽 · 长成苗后枯萎，残骸留在地上 · 一直是小苗 · 开花结果。
+
+## 7. 容易漏画的状态
+
+- [ ] Construct：一朵花都没有（No flowers yet）
+- [ ] Construct：选科面板、删除询问
+- [ ] Editor：整株 / 选中部位（右边多一个 Advanced）
+- [ ] Editor：各部位数值不同时显示 Mixed
+- [ ] Editor：离开前的保存询问
+- [ ] Editor：Classification 打开 / 收起、Undo 出现
+- [ ] Editor：手绘叶子、花瓣、花苞时的绘图板
+- [ ] Garden：空花园、满 150 株
+- [ ] Garden：没选工具（没有面板）
+- [ ] Garden：抽屉打开 / 收起、正在混种
+- [ ] Garden：选中 0 株 / 1 株 / 多株
+- [ ] Garden：选中形状、藤、造型后的面板
+- [ ] Garden：侧面板和工具面板同时打开
+- [ ] Garden：正在长、长完、重播
+- [ ] 按钮：普通、悬停、选中、不可用
+- [ ] 最矮的窗口（现在按 1280 × 800 检查）
+
+## 8. 现在的问题和建议
+
+### 8.1 问题
+
+1. **花园工具平铺了 11 个**，种植、环境、整理混在一起。
+2. **两个 Advanced 意思不同**：左边是形状，右边是材质。
+3. **同一件事出现在几个地方**：Outline 有两处，在 Surface 和 Drawing 里；Drawing 在 Editor 和 Garden 里各有一份；Editor 的导航在 ☰ 里又重复一次。
+4. **Drawing 放错了层级**：它改的是所有植物，却放在一朵花的面板里。
+5. **Save Your Preset 名字不准**：它会直接离开 Editor 进花园。
+6. **Vines 藏得太深**：要先放形状才出现，之前没有任何提示。
+7. **植物数只在 Seeds 面板里看得到。**
+8. **Select 没选中时只有一个标题**，没说怎么用。它的笔刷大小沿用上一个工具的，面板里也改不了。
+9. **作者工具链接玩家看得到**，而且在花园里压在右下面板上。
+10. **两套尺寸**：Editor 按 1728 × 1117 整体缩放，Construct 和 Garden 不缩放，同样的按钮在不同画面大小不一样。
+11. **没有手机布局**：转视角要右键，混种要 Shift，触屏做不到。
+12. **只有 Reset，没有撤销**。刷错一笔没法退回。
+13. **Plants can die 容易误解**：关着时，Grow 里条件太差的苗照样会枯萎。
+14. **改花不影响已种下的**：在 Editor 里改好一朵花再保存，花园里已经种下的那些不会变，界面也没说明。12 月 10 日定的是会一起变，所以要先定下来哪种才对，再画界面。
+
+### 8.2 建议的新分组
+
+花园的 11 个工具收成 4 组，按玩家的目的分：
+
+| 组 | 玩家在想 | 包含 |
+|---|---|---|
+| **Plant** | 种什么 | Seeds、Grass、Vines |
+| **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Objects（Rock、Wall、Pillar、Arch、Frame） |
+| **Care** | 让它长好 | Sun、Water、Feed、Wind、Thin |
+| **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
+
+其他：
+- **View** 合成一处：视角、Shapes / Hidden、Light、Drawing、Flat / Glass / Gloss。它们都只改看法，不改花园。
+- **植物数**放到 Grow 旁边，一直看得到。
+- **Editor 右边**按常用程度分三层：Looks 和配色 → Surface 和 Pattern → 全部参数。
+- **Save Your Preset** 改成 **Save & plant**。
+- **触屏**：一指用工具，两指转视角；混种改成抽屉里的多选。
+
+### 8.3 重画时可以放心改的
+
+位置、分组、名字、外形都可以改。下面这些牵涉玩法，改之前先告诉我：
+- 时间只在 Grow 时走
+- 150 株上限
+- Grow 期间不能操作
+- 左键用工具、右键转视角
+- 选中部位时左右两边一起变

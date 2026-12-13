@@ -1,5 +1,7 @@
 # Garden 花园 — 用户架构、信息架构与工作流 (UX 文档)
 
+> The player site as it is now, screen by screen, for redrawing the UI: [`UI_ARCHITECTURE.md`](UI_ARCHITECTURE.md) (2026-12-13).
+
 Written 2026-12-08. Status: **proposal（提案）**, updated with the owner's sketches in §8 (§8 wins where they differ). No code has changed yet.
 
 The owner asked for this before building the real Garden UI: "我现在要做真正garden的uiux interface，需要user

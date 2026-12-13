@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Fireflies out; the player site's architecture written down
+- The fireflies (45 wandering warm lights) are gone from the garden (`garden/Motes.tsx`); the fine, faint dust stays.
+- **`docs/UI_ARCHITECTURE.md`** (new, in Chinese, for the owner to redraw the UI): the core loop, screen map, player tasks, every control on every screen, the garden's tools, the Grow bar's states, states that are easy to miss, and the present problems with a proposed grouping (Plant · Build · Care · Arrange). Taken from the code and checked in the running game. `GARDEN_UX.md` (the proposal of 2026-12-08) points to it.
+- **Found, not changed:** editing a flower in Construct doesn't change the ones already planted, though DECISIONS 2026-12-10 says it does. The owner's lab links lie over the garden's tool panel.
+
 ## 2026-12-13 — New grass replaces old grass, in any color
 - Grass can be painted over with another color (owner: blue before, red after): where the brush passes, the old grass takes the new color, density and height; the rest keeps its own. Before, all grass shared one color, so picking a swatch recolored everything.
 - Where two colors meet, single blades of both mingle; the colors don't mix. **Color all** (new button in the Grass panel) gives all the grass the picked color at once, as picking a swatch used to.
