@@ -6,10 +6,19 @@ import saved from "./motion.json";
 /** The hover pill's slide between items (owner, 2026-12-09: design the curve on #motion). Missing from an older
  *  motion.json → these defaults; #motion's Save writes them into the file. x1 y1 x2 y2 = a CSS cubic-bezier. */
 export const SLIDE_DEFAULT = { slideTime: 0.18, slideX1: 0.2, slideY1: 0.8, slideX2: 0.2, slideY2: 1 };
-export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT>;
+/** Type and the room inside buttons, for the whole player site (owner, 2026-12-13). typeSize, leading, padX: × the
+ *  design's own; kerning: em added between letters; padY: px added above and below a button's word. */
+export const TYPE_DEFAULT = { typeSize: 1, leading: 1, kerning: 0, padX: 1, padY: 0 };
+export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT>;
 export const SAVED: Motion = saved;
-/** A motion with every slide value filled in. */
-export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT;
+/** A motion with every value filled in. */
+export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...TYPE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT;
+
+/** The garden bar's sizes (GardenBar.tsx) with the type and padding as they are now, px: a bubble's radius, a closed name. */
+let now = withSlide(SAVED);
+export const barSizes = () => ({ bubble: Math.round(25 * now.typeSize + 11 * now.padX), name: Math.round(70 * now.typeSize + 48 * now.padX) });
+const listeners = new Set<() => void>();
+export const onMotion = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
 /** No bounce anywhere (owner, 2026-12-13): nothing overshoots, swells under the pointer or squashes when pressed. Light,
  *  leaning and the sliding pill stay. The old numbers are still in motion.json, unused. */
@@ -30,7 +39,10 @@ export function applyMotion(m: Motion, el: HTMLElement = document.documentElemen
     "--m-spot-a": `${m.spotAlpha}`,
     "--m-lean": `${m.lean}`,
   };
+  now = sl;
+  Object.assign(v, { "--m-type": `${sl.typeSize}`, "--m-lead": `${sl.leading}`, "--m-kern": `${sl.kerning}em`, "--m-pad-x": `${sl.padX}`, "--m-pad-y": `${sl.padY}px`, "--m-bubble": `${barSizes().bubble * 2}px` });
   for (const k in v) el.style.setProperty(k, v[k]);
+  listeners.forEach((f) => f());
 }
 
 applyMotion(SAVED);

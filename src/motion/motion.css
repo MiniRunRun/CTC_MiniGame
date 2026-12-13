@@ -12,11 +12,15 @@
 .pl-app.mo-stage { position: relative; inset: auto; min-height: 100%; padding: 32px 48px 64px; box-sizing: border-box; display: grid; gap: 36px; align-content: start; }
 .mo-stage h3 { margin: 0 0 14px; }
 .mo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
-.mo-stage .pl-arrow, .mo-stage .pl-help { position: relative; top: auto; left: auto; right: auto; bottom: auto; }
+.pl-app.mo-stage.mo-stage :is(.pl-arrow, .pl-help) { position: relative !important; top: auto; left: auto; right: auto; bottom: auto; }
 .mo-stage .pl-tools { position: static; transform: none; }
 .mo-split { display: flex; gap: 48px; align-items: start; flex-wrap: wrap; }
 .mo-grow { flex: 1; min-width: 280px; max-width: 420px; }
 .mo-slider { max-width: 320px; }
+.mo-text { max-width: 300px; margin: 0 0 18px; }
+.pl-app .mo-garden.pl-screen { position: relative; inset: auto; display: block; height: 250px; min-height: 0; }
+.pl-app .mo-garden .pl-grow { top: 0; left: 0; transform: none; }
+.pl-app .mo-garden .pl-bar { bottom: 0; left: 180px; }
 
 
 .mo-actions.mo-replay { margin: 6px 0 4px; }

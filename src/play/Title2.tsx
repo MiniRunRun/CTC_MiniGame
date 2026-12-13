@@ -226,7 +226,7 @@ function Trail({ onMove }: { onMove: () => void }) {
 /** The word: lit inside and out, its aura bending away into the haze (glowWord.ts). */
 function Word({ font }: { font: string }) {
   const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
-  useEffect(() => () => { mat.dispose(); field.texture.dispose(); }, [mat, field]);
+  useEffect(() => () => { mat.dispose(); field.texture.dispose(); field.ink.dispose(); field.fog.dispose(); }, [mat, field]);
   const tune = useTitleTune();
   const since = useRef(0), round = useRef(entrance);
   useFrame((_, dt) => {
@@ -235,7 +235,7 @@ function Word({ font }: { font: string }) {
     if (round.current !== entrance) { round.current = entrance; since.current = 0; }
     if (!still()) { u.uT.value += dt * t.speed; since.current += Math.min(dt, 0.1); } // the plants being built doesn't swallow it
     const x = still() ? 1 : THREE.MathUtils.clamp((since.current - t.enterDelay) / Math.max(0.05, t.enterTime), 0, 1);
-    u.uIn.value = t.enter === 1 ? x : x * x * (3 - 2 * x); // slow in, slow out; letter by letter each has its own
+    u.uIn.value = t.enter === 1 ? x : x * x * (3 - 2 * x); // slow in, slow out; written letters each have their own
   });
   const { camera, size } = useThree();
   const view = 2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)) * distanceFor(size); // height of the view, m

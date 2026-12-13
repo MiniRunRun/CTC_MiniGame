@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-13 — Written cover, type sliders, big plants in the frame, 300 plants
+- **Cover**: all letters come at about the same time (a little offset), each written along its strokes; nothing is bent any more. The strokes are in `letterStrokes.ts` (Michaux, and any sans for where that font is missing). The fog comes with the pen. Enter time 3.6 s, offset 0.025, in #motion → Cover.
+- **#motion → Buttons**: new sliders on top: Size, Leading, Kerning for all type; button padding at the sides and above / below (the garden's round bubbles follow). Saved to `motion.json`; until then the defaults in `motion.ts` keep the look as it was.
+- **Big plants** are measured as drawn (`fit.ts`): in Construct a too big one is drawn smaller so all of it is inside the frame; in the editor the camera backs off until it fits the free middle.
+- **Fixed**: the editor's Classification tab was cut off from its drawer by a shadow and had lost its round corners.
+- The editor's menu always pulls out sideways. Grow looks like the other bubbles (white, 16 px; paler when nothing is left to grow).
+- **Plant limit 150 → 300.** Measured with grown mixed plants on a fully grassed bed (heaviest case, with a read-back): 73 ms a frame at 150, 91 ms at 300, about 65 MB more memory.
+- Checked at 1440×900 in Haze. Not checked: phone, Save of the new sliders, the fallback font's strokes in motion.
+
 ## 2026-12-13 — The editor's sections keep their original form
 - Owner (with a picture of the left column): "I want to keep this form". The flower editor no longer uses `PanelFrame`: tabs stand on their bodies, the curved necks join them, Advanced runs to the bottom, as before the frame. The frame (`PanelFrame`) is for the garden and Construct only; its `loose` mode is gone.
 - **Fixed** in Gloss too: Save Your Preset, Construct's ◀ ▶ and the "?" button are back in the picture (`haze.css`, position with !important).

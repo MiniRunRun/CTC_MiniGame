@@ -11,6 +11,16 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — The cover's strokes are drawn by hand, per font
+**Choice:** every letter of the title has its strokes as short lists of points; each spot of the word gets the moment the pen first touches it, stored in a small texture.
+**Why:** the owner wants the letters written stroke by stroke; a font file only has outlines, no order or direction.
+**Alternatives considered:** thinning the letter shapes by program (no writing order, breaks at crossings); a wipe from left to right (not writing). A new title font needs its own points.
+
+## 2026-12-13 — Plant limit 300
+**Choice:** `MAX_PLANTS` 150 → 300.
+**Why:** the owner asked for more; plants farther away are drawn simpler and batched, so twice as many cost about a quarter more per frame.
+**Alternatives considered:** no limit (memory, saving and sharing grow without end).
+
 ## 2026-12-13 — The flower editor keeps its sections' form, no frame
 **Choice:** the garden and Construct stand in one closed white frame; the editor keeps tab-on-body sections joined by curved necks.
 **Why:** the owner saw both a closed frame and joined boxes in the editor and asked to keep the original form.

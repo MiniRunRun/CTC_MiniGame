@@ -7,6 +7,7 @@
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
 import { PanelFrame } from "./PanelFrame";
+import { roomOf } from "./fit";
 import { useLook } from "./look";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -84,6 +85,20 @@ function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
   const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
   // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
   return <group scale={seedling ? 2.2 : 1}><PlantView spec={shown} /></group>;
+}
+/** A plant too tall or too wide for the view is drawn smaller, so all of it stays inside the frame (owner, 2026-12-13);
+ *  the others keep their size. ROOM: what the frame leaves free above and below the ground and to the side, m. */
+const ROOM = { top: 1.32, bottom: 0.4, side: 0.78 };
+function InFrame({ children }: { children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null), inner = useRef<THREE.Group>(null), n = useRef(0);
+  useFrame(({ size }) => {
+    if (n.current++ % 12 || !g.current || !inner.current) return; // a plant is built in its own time: look again now and then
+    const room = roomOf(inner.current);
+    if (!room) return;
+    const side = Math.min(ROOM.side, (2.35 / 2) * (size.width / size.height) * 0.85); // a phone is narrower
+    g.current.scale.setScalar(Math.min(1, ROOM.top / Math.max(0.01, room.top), ROOM.bottom / Math.max(0.01, -room.bottom), side / Math.max(0.01, room.side)));
+  });
+  return <group ref={g}><group ref={inner}>{children}</group></group>;
 }
 /** The flower row's sliding position (see ConstructRow). */
 type RowView = { v: number; from: number; to: number; t: number };
@@ -219,7 +234,7 @@ export function ConstructRow() {
             return (
               <RowItem key={f.id} i={i} n={n} view={view}
                 onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
-                <Spin spin={spin} active={i === current}><RowPlant spec={f.spec} day={i === current ? day : null} /></Spin>
+                <Spin spin={spin} active={i === current}><InFrame><RowPlant spec={f.spec} day={i === current ? day : null} /></InFrame></Spin>
               </RowItem>
             );
           })}
@@ -379,28 +394,39 @@ function CrownForm({ spec }: { spec: PlantSpec }) {
   );
 }
 
-/** Big plants (palms, 3 m) don't fit the camera set for a flower: when the plant's size changes a lot, the editor
- *  camera backs off (or comes closer) along its own direction and aims at the plant's middle. */
-function FitBig({ spec }: { spec: PlantSpec }) {
+/** A plant that doesn't fit what the editor's panels leave free (the middle, under Classification and the name) makes the
+ *  camera back off along its own direction: when a flower is opened, and when the plant's size changes a lot (then it may
+ *  also come closer). Measured from the plant as it is drawn (owner, 2026-12-13: "big flowers stay within the frame"). */
+const FREE = { top: 0.21, bottom: 0.13, wide: 0.5 }; // shares of the window
+function FitBig({ spec, plant }: { spec: PlantSpec; plant: React.RefObject<THREE.Group | null> }) {
   const { camera, controls } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3; update: () => void } | null };
   const s = spec.parts, h = s.stem.shape.length;
   // rough height of the whole plant: a crown's leaves rise above the trunk
-  // Seedling only (reveal.ts): framed close on the seedling (about 0.3 tall) instead
   const seedling = useReveal((st) => st.seedling);
   const size = seedling ? 0.42 : Math.max(0.6, bigCrown(spec) ? h + s.leaves.shape.size * 0.75 : h);
-  const last = useRef<number | null>(null);
+  const last = useRef(size), look = useRef<{ always: boolean; n: number; seen: number } | null>({ always: seedling, n: 0, seen: 0 });
   useEffect(() => {
-    if (!controls) return;
-    const was = last.current;
+    const k = size / last.current;
+    if (k < 1.35 && k > 1 / 1.35) return;
     last.current = size;
-    if (!seedling && (was === null ? size < 1.6 : size / was < 1.35 && was / size < 1.35)) return; // the first flower keeps its view
-    if (seedling && was === size) return;
-    const target = new THREE.Vector3(0, size * 0.5, 0);
-    const dir = camera.position.clone().sub(controls.target).normalize();
-    camera.position.copy(target).addScaledVector(dir, size * 1.7 + 0.5);
-    controls.target.copy(target);
+    look.current = { always: true, n: 0, seen: 0 };
+  }, [size]);
+  useFrame((st) => {
+    const l = look.current;
+    if (!l || !controls || !plant.current || ++l.n % 5) return;
+    const room = roomOf(plant.current);
+    if (!room) return;
+    const tall = room.top - room.bottom;
+    if (Math.abs(tall - l.seen) > 0.01) { l.seen = tall; return; } // still being built
+    look.current = null;
+    const view = Math.max(tall / (1 - FREE.top - FREE.bottom), (2 * room.side) / (FREE.wide * (st.size.width / st.size.height))); // height of the view it needs, m
+    const far = view / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) + room.side * 0.5;
+    const dir = camera.position.clone().sub(controls.target), was = dir.length();
+    if (!l.always && far < was) return; // it fits: the first flower keeps its view
+    controls.target.set(0, (room.top + room.bottom) / 2 + ((FREE.top - FREE.bottom) / 2) * view, 0);
+    camera.position.copy(controls.target).addScaledVector(dir.normalize(), Math.min(8.8, far));
     controls.update();
-  }, [size, controls]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
   return null;
 }
 
@@ -487,7 +513,7 @@ function EditorNav({ save }: { save: () => void }) {
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className="ed-nav">
-      <PullMenu open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} beside=".ed-drawer" extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+      <PullMenu open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
         <button type="button" title="Show tips again" onClick={() => { setOpen(false); tips(); }}>Tips</button>
@@ -815,6 +841,7 @@ export function FlowerEditor() {
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
+  const plant = useRef<THREE.Group>(null);
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
   const [moreLooks, setMoreLooks] = useState(false);
@@ -825,11 +852,11 @@ export function FlowerEditor() {
         <PageBackground kind="edit" />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
-          <EditorPlant />
+          <group ref={plant}><EditorPlant /></group>
           <PartFocus />
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
-        <FitBig spec={spec} />
+        <FitBig spec={spec} plant={plant} />
         <ViewBridge />
       </Canvas>
 

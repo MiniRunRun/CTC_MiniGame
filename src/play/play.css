@@ -23,11 +23,11 @@
   --pill-shadow: none;
   /* Type and spacing after the owner's reference (2026-12-08, a portfolio page): one text size everywhere,
      40 px blocks, 13 px between blocks (about a third of a block). */
-  --fs: 14px;
+  --fs: calc(14px * var(--m-type, 1)); /* --m-type, --m-lead, --m-kern, --m-pad-x, --m-pad-y: #motion's Type and Button padding */
   --block: 40px;
   position: fixed; inset: 0; background: #fff; color: var(--ink);
   font-family: "Focal Trial", "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
-  -webkit-font-smoothing: antialiased; line-height: 1.25; letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased; line-height: calc(1.25 * var(--m-lead, 1)); letter-spacing: calc(0.02em + var(--m-kern, 0em));
 }
 .pl-app :is(button, input, select, textarea) { font-family: inherit; }
 /* One text size on the player site, the shared editors included (only the title-screen logo and the garden's
@@ -51,7 +51,7 @@
 .pl-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
 .pl-title { flex: 1; text-align: center; font-size: var(--fs); font-weight: 500; }
 .pl-pill, .pl-arrow, .pl-help {
-  position: relative; font: inherit; font-size: var(--fs); font-weight: 500; line-height: 1.14; color: var(--ink); cursor: pointer;
+  position: relative; font: inherit; font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1)); color: var(--ink); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
   min-height: var(--block); padding: 0 26px; border: 0; border-radius: var(--r); background: var(--surface); box-shadow: none;
   transition: scale var(--m-spring) var(--m-ease), background-color var(--m-fade);
@@ -138,16 +138,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-day { font-size: var(--fs); font-weight: 500; color: var(--ink); min-width: 150px; font-variant-numeric: tabular-nums; }
 
 /* ── Tips ── */
-.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: var(--r); font-size: var(--fs); line-height: 1.5; box-shadow: none; }
+.pl-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; max-width: 460px; display: flex; gap: 14px; align-items: center; background: var(--surface); color: var(--ink); padding: 12px 14px 12px 18px; border-radius: var(--r); font-size: var(--fs); line-height: calc(1.5 * var(--m-lead, 1)); box-shadow: none; }
 .pl-screen.garden .pl-tip { top: 128px; }
 .pl-tip button { flex: none; border: 0; border-radius: var(--r); padding: 6px 12px; cursor: pointer; font: inherit; font-size: var(--fs); font-weight: 500; background: var(--picked); color: var(--ink); }
 .pl-help { position: fixed; right: 16px; bottom: 96px; z-index: 6; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; }
 
 /* ── The shared builder controls, flat ── */
 .pl-app .pl-editor { display: grid; gap: 12px; }
-.pl-app .hint { font-size: var(--fs); line-height: 1.4; color: var(--ink-3); }
+.pl-app .hint { font-size: var(--fs); line-height: calc(1.4 * var(--m-lead, 1)); color: var(--ink-3); }
 .pl-app .ctl { gap: 6px 10px; }
-.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: var(--fs); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pl-app .ctl-label, .pl-app .adjust { color: var(--ink); font-size: var(--fs); font-weight: 500; text-transform: none; letter-spacing: var(--m-kern, 0); }
 .pl-app .ctl-value { color: var(--ink-3); font-size: var(--fs); min-width: 52px; }
 .pl-app .zh, .pl-app .ctl-label .dim { color: var(--ink-3); font-weight: 400; }
 
@@ -160,7 +160,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Option buttons: flat on the panel, the chosen one #d9d9d9 (like the design's Parts / Structure grids) */
 .pl-app .choice { background: none; border-radius: var(--r); padding: 0; gap: 4px; }
-.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: var(--r); padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: 1.25; box-shadow: none; }
+.pl-app .choice button { color: var(--ink); background: none; border: 0; border-radius: var(--r); padding: 7px 4px; font-size: var(--fs); font-weight: 500; line-height: calc(1.25 * var(--m-lead, 1)); box-shadow: none; }
 .pl-app .choice button.on { color: var(--ink); background: var(--picked); box-shadow: none; }
 /* Secondary buttons: the design's Randomizer (#d9d9d9, 11 px corners) */
 .pl-app .ghost { color: var(--ink); background: var(--picked); border: 0; border-radius: var(--r); padding: 5px 12px; font-weight: 500; box-shadow: none; transition: scale var(--m-spring) var(--m-ease); }
@@ -251,6 +251,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-save { bottom: var(--panel-bot); }
 
 /* Navigation (top right) */
+.ed-nav:has([aria-expanded="true"]) { z-index: 7 !important; } /* its entries may reach over Classification */
 .ed-nav { position: absolute; right: var(--m); top: var(--m); z-index: 4; display: flex; gap: var(--m); }
 .ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: var(--r); background: var(--ed-bg); }
 .ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: var(--r); }
@@ -267,7 +268,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-panel.left { left: var(--m); width: var(--col-l); }
 .ed-panel.right { right: var(--m); width: var(--col-r); } /* as wide as the nav above it */
 .ed-head { flex: none; position: relative; background: var(--ed-bg); border-radius: var(--ed-r); height: var(--block); display: grid; place-items: center; font-size: var(--fs); font-weight: 500; }
-.ed-rand { flex: 1; min-width: 0; height: 46px; border: 0; border-radius: var(--r); background: var(--ed-on); font-size: 18px !important; font-weight: 500; }
+.ed-rand { flex: 1; min-width: 0; height: calc(46px + 2 * var(--m-pad-y, 0px)); border: 0; border-radius: var(--r); background: var(--ed-on); font-size: calc(18px * var(--m-type, 1)) !important; font-weight: 500; }
 /* Randomizer locks: "Keep" chips under each Randomizer (Construct.tsx LockRow) */
 .ed-locks { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 10px 0 0; font-size: 11px; color: var(--ink-soft); }
 .ed-locks button { height: 22px; padding: 0 8px; border: 0; border-radius: 11px; background: var(--ed-on); font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; transition: background-color 0.2s ease-in-out; }
@@ -302,8 +303,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Advanced: the design's sliders — label left, a 10 px grey track, a thin black tick for the knob */
 .ed-adv { gap: calc(var(--m) * 2); }
 .ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 74px 1fr; align-items: center; column-gap: calc(var(--m) * 2); }
-.ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: 1.14; }
-.ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: #000; text-transform: none; letter-spacing: 0; }
+.ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: calc(1.14 * var(--m-lead, 1)); }
+.ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: #000; text-transform: none; letter-spacing: var(--m-kern, 0); }
 .ed .ed-adv .ctl > .ctl-value { display: none; }
 .ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: var(--r); }
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
@@ -332,7 +333,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-timeline:is(:hover, .active, :focus-within) .ed-mark { opacity: 1; }
 .ed-needle { position: absolute; top: 4px; bottom: 4px; width: 1.5px; border-radius: 1px; background: #000; pointer-events: none; }
 .ed-info { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; white-space: nowrap; pointer-events: none;
-  font-size: var(--fs); font-weight: 500; line-height: 1.14; color: #000; transition: bottom 0.3s var(--ease-dial); }
+  font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1)); color: #000; transition: bottom 0.3s var(--ease-dial); }
 /* hovered: the bar grows up around the info, which stays put (it would hit the buttons above if it rose), and the
    ticks and needle step down under it; the names take the bottom row */
 .ed-timeline:is(:hover, .active, :focus-within) .ed-info { bottom: calc(100% + var(--bar) - 24px); }
@@ -370,7 +371,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-name, .ed-save { text-align: center; padding: 0 var(--inset); }
 .ed-data { padding: 0 14px; }
 .ed-navpill { justify-content: space-between; padding: 0 var(--half); box-sizing: border-box; }
-.pl-pill, .pl-arrow { justify-content: center; padding: 0 var(--inset); }
+.pl-pill, .pl-arrow { justify-content: center; padding: 0 calc(var(--inset) * var(--m-pad-x, 1)); }
+.pl-pill { min-height: calc(var(--block) + 2 * var(--m-pad-y, 0px)); }
 .pl-arrow, .pl-help { justify-content: center; padding: 0; }
 .pl-name { text-align: center; padding: 0 var(--inset); }
 .pl-float, .pl-side { padding: var(--inset); gap: var(--half); }
@@ -383,7 +385,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-tab { height: 30px; }
 .ed-body { padding: var(--tight); }
 .ed-grid { gap: var(--tight); }
-.ed-grid button { height: 34px; }
+.ed-grid button { height: calc(34px + 2 * var(--m-pad-y, 0px)); }
 /* Sections after the owner's close-up (2026-12-09): dark grey
    text for the title and the picked button; the other choices in light grey until hovered; semibold. */
 .pl-app { --ink-soft: #333; --ink-off: #c4c4c4; }
@@ -524,7 +526,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Garden header and Global tile in the editor's look (owner, 2026-12-09): the header is one 40 px #f6f6f6 block
    (date, name, time in the one text size), and Global is the editor's data tile (bars for sun, irrigation, wind). */
 .pl-header { height: var(--block); box-sizing: border-box; padding: 0 var(--inset); align-items: center; gap: calc(var(--m) * 3); }
-.pl-header b { font: inherit; font-size: var(--fs) !important; font-weight: 500; letter-spacing: inherit; line-height: 1.14; color: var(--ink); background: none; }
+.pl-header b { font: inherit; font-size: var(--fs) !important; font-weight: 500; letter-spacing: inherit; line-height: calc(1.14 * var(--m-lead, 1)); color: var(--ink); background: none; }
 .pl-global { width: 131px; height: var(--tile); border: 0; padding: 0 16px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
   transition: background-color var(--m-fade); }
 .pl-global.on { background: var(--picked); }
@@ -859,7 +861,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* the name bubble: a pill like the others (flat here; Gloss below), following the pointer a little below-right
    of it, inside the zoomed .ed-ui */
 .ed-ui > .ed-tile-name { position: absolute; z-index: 61; pointer-events: none; white-space: nowrap; translate: 18px 22px;
-  padding: 8px 16px; border-radius: var(--r); color: var(--ink); font-size: var(--fs); font-weight: 500; line-height: 1.14;
+  padding: 8px 16px; border-radius: var(--r); color: var(--ink); font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1));
   animation: ed-bubble 0.28s cubic-bezier(0.25, 0.4, 0.4, 1) both; }
 :where(.ed-tile-name) { background: var(--surface); } /* zero specificity, so the Gloss look above wins */
 @keyframes ed-bubble { from { opacity: 0; transform: translateY(-6px); } }
@@ -982,15 +984,15 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-dial2.off { opacity: 0.5; }
 /* Grow: the garden's main button, hanging from the plants' strip; the dial's name where it was (owner, 2026-12-13) */
 .pl-screen.laid .pl-grow { top: calc(var(--m) + var(--strip)); bottom: auto; padding: 4px 14px 12px; gap: 8px; }
-.pl-screen.laid .pl-grow button { height: 46px; padding: 0 20px; }
-.pl-app .pl-screen.laid .pl-grow .pl-grow-go { padding: 0 38px; font-size: 20px !important; letter-spacing: -0.02em; }
+.pl-screen.laid .pl-grow button { height: calc(46px + 2 * var(--m-pad-y, 0px)); padding: 0 calc(20px * var(--m-pad-x, 1)); }
+.pl-app .pl-screen.laid .pl-grow .pl-grow-go { padding: 0 calc(26px * var(--m-pad-x, 1)); font-size: calc(16px * var(--m-type, 1)) !important; font-weight: 500; line-height: 1; }
 .pl-dial-name { position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--dial)); width: 118px; height: 46px; display: grid; place-items: center; font-weight: 500; transition: opacity 0.6s ease-in-out; }
 .pl-screen.laid .pl-grow-meter { width: 140px; }
 .pl-bar { position: absolute; z-index: 3; left: 50%; bottom: var(--above-bar); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
-.pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: 20px !important; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; font-weight: 500; }
-.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: 72px; height: 72px; padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: 16px !important; line-height: 1; white-space: nowrap; }
+.pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(20px * var(--m-type, 1)) !important; line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
+.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: var(--m-bubble, 72px); height: var(--m-bubble, 72px); padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: calc(16px * var(--m-type, 1)) !important; line-height: 1; white-space: nowrap; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }
@@ -1011,7 +1013,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-guide.bottom .pl-guide-in::before { left: calc(var(--tx) - 9px); top: -6px; }
 .pl-guide.left .pl-guide-in::before { top: calc(var(--ty) - 9px); right: -6px; }
 .pl-guide.right .pl-guide-in::before { top: calc(var(--ty) - 9px); left: -6px; }
-.pl-guide p { position: relative; margin: 0 0 12px; line-height: 1.25; }
+.pl-guide p { position: relative; margin: 0 0 12px; line-height: calc(1.25 * var(--m-lead, 1)); }
 .pl-guide-in > div { position: relative; display: flex; align-items: center; gap: 4px; }
 .pl-guide-in span { flex: 1; opacity: 0.55; font-variant-numeric: tabular-nums; }
 .pl-guide button { border: 0; border-radius: 999px; padding: 7px 14px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
@@ -1041,7 +1043,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shot .pic { width: 100%; height: 100%; padding: 14px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--gloss-shadow, none); cursor: pointer; }
 .pl-shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pl-shot.on .pic { background: var(--picked); outline: 2px solid var(--ink); outline-offset: -2px; }
-.pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 18px !important; line-height: 1; cursor: pointer; }
+.pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: calc(18px * var(--m-type, 1)) !important; line-height: 1; cursor: pointer; }
 .pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }
 
 /* ── The menu that is pulled out of its button (PullMenu.tsx, 2026-12-13) ── */
@@ -1049,7 +1051,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-pull-row { position: relative; isolation: isolate; }
 .pl-pull-necks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--ed-bg)); z-index: -20; }
 .pl-pull-item { position: absolute; left: 0; top: 0; }
-.pl-pull-item button { position: relative; isolation: isolate; --mx: 50%; --my: 30%; display: block; width: 100%; height: var(--block); padding: 0 14px; border: 0; border-radius: var(--r); background: var(--con, var(--ed-bg)); color: var(--ink); font: inherit; font-size: var(--fs); font-weight: 500; white-space: nowrap; text-align: center; cursor: pointer; }
+.pl-pull-item button { position: relative; isolation: isolate; --mx: 50%; --my: 30%; display: block; width: 100%; height: var(--block); padding: 0 calc(14px * var(--m-pad-x, 1)); border: 0; border-radius: var(--r); background: var(--con, var(--ed-bg)); color: var(--ink); font: inherit; font-size: var(--fs); font-weight: 500; white-space: nowrap; text-align: center; cursor: pointer; }
 .pl-pull-item button:disabled { color: var(--ink-off); cursor: default; }
 .pl-pull-item button:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .pl-pull-item:not(.bare) button { animation: con-label 0.25s ease-out; }

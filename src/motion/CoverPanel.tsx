@@ -48,12 +48,12 @@ const GROUPS: Group[] = [
     ["fogGlowReach", "Glow reach 发光范围", 0.05, 1.5, 0.01],
     ["tint", "Own colors 用下面的颜色", 0, 1, 0.01, pc],
   ] },
-  { title: "出场 Entrance", note: "Letters：每个字母先成雾，再发光，最后出白字。改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Letters 一个个字母", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
+  { title: "出场 Entrance", note: "Written：所有字母几乎同时，按笔画一笔笔写出来。改了会自动重播", pick: { key: "enter", label: "怎么出现", options: ["None 没有", "Written 按笔画写", "Left 从左到右", "Patches 一块块", "Mist 从雾里变清楚"] }, defs: [
     ["enterTime", "Time 时长", 0.3, 12, 0.1, s],
-    ["enterStagger", "Stagger 字母之间隔多久", 0, 1, 0.02],
+    ["enterStagger", "Offset 字母之间差多少", 0, 0.5, 0.005],
     ["enterDelay", "Delay 先等多久", 0, 5, 0.1, s],
-    ["enterSoft", "Soft front 边界多柔", 0.05, 1.5, 0.05],
-    ["enterBend", "Distortion 出现时的扭曲", 0, 2, 0.05],
+    ["enterSoft", "Soft front 笔尖多柔", 0.05, 1.5, 0.05],
+    ["enterBend", "Distortion 出现时的扭曲（Written 不用）", 0, 2, 0.05],
   ] },
   { title: "植物 Plants", note: "在右边移动鼠标试。大小和变化从下一株开始", defs: [
     ["follow", "Follow 跟手快慢", 2, 40, 1],

@@ -5,6 +5,7 @@
 // thin echoes of the outline in it, until nothing is left.
 import * as THREE from "three";
 import type { TitleTune } from "./titleTune";
+import { penOf, strokesOf } from "./letterStrokes";
 
 const CAP = 190; // height of a capital on the field, px
 const PAD = 1.35; // field around the word, × a capital's height
@@ -24,6 +25,55 @@ function distances(grid: Float64Array, w: number, h: number) {
   const m = Math.max(w, h), f = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
   for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = grid[y * w + x]; pass(f, h, d, v, z); for (let y = 0; y < h; y++) grid[y * w + x] = d[y]; }
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = grid[y * w + x]; pass(f, w, d, v, z); for (let x = 0; x < w; x++) grid[y * w + x] = d[x]; }
+}
+
+/** When each spot of the word is written: red = when along its letter's strokes (0 – 1), green = which letter. `ink` holds
+ *  the moment the pen first touches a spot, `fog` the same spread softly over the letters' surroundings. `at` is where each
+ *  letter stands on the field, px. */
+function writing(text: string, font: string, at: { x0: number; x1: number; y0: number; y1: number }[], w: number, h: number) {
+  const PEN = penOf(font), dots: { x: number; y: number; s: number; i: number }[] = [];
+  [...text].forEach((ch, i) => {
+    const b = at[i], half = CAP * 0.07, strokes = strokesOf(ch, font);
+    const px = strokes.map((l) => l.map(([x, y]) => [b.x0 + half + x * (b.x1 - b.x0 - half * 2), b.y0 + half + y * (b.y1 - b.y0 - half * 2)]));
+    const step = 3, mine: typeof dots = [];
+    let gone = 0;
+    for (const l of px) {
+      for (let k = 1; k < l.length; k++) {
+        const [ax, ay] = l[k - 1], [bx, by] = l[k], len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(len / step));
+        for (let j = 0; j <= n; j++) mine.push({ x: ax + ((bx - ax) * j) / n, y: ay + ((by - ay) * j) / n, s: gone + (len * j) / n, i });
+        gone += len;
+      }
+      gone += CAP * 0.12; // the pen is lifted
+    }
+    const last = gone - CAP * 0.12;
+    for (const d of mine) { d.s /= Math.max(1, last); dots.push(d); }
+  });
+  const map = (cell: number, of: (x: number, y: number) => [number, number]) => {
+    const mw = Math.ceil(w / cell), mh = Math.ceil(h / cell), data = new Uint16Array(mw * mh * 2);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      const [s, i] = of(((x + 0.5) * w) / mw, ((y + 0.5) * h) / mh), o = (y * mw + x) * 2;
+      data[o] = THREE.DataUtils.toHalfFloat(s); data[o + 1] = THREE.DataUtils.toHalfFloat(i);
+    }
+    const t = new THREE.DataTexture(data, mw, mh, THREE.RGFormat, THREE.HalfFloatType);
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  };
+  const pen = (PEN * CAP) ** 2;
+  const ink = map(3, (x, y) => {
+    let near = Infinity, best = dots[0], first: typeof best | null = null;
+    for (const d of dots) { const q = (d.x - x) ** 2 + (d.y - y) ** 2; if (q < near) { near = q; best = d; } }
+    if (near < pen) for (const d of dots) if (d.i === best.i && (!first || d.s < first.s) && (d.x - x) ** 2 + (d.y - y) ** 2 < pen) first = d;
+    // the pen's round tip: a spot at the stroke's side is reached as soon as one on its middle beside it
+    return [first ? Math.min(best.s, first.s + PEN * 0.25) : best.s, best.i];
+  });
+  const few = dots.filter((_, k) => k % 4 === 0), soft = (CAP * 0.06) ** 2;
+  const fog = map(14, (x, y) => {
+    let sum = 0, s = 0, i = 0;
+    for (const d of few) { const k = 1 / ((d.x - x) ** 2 + (d.y - y) ** 2 + soft) ** 2; sum += k; s += k * d.s; i += k * d.i; }
+    return [s / sum, i / sum];
+  });
+  return { ink, fog };
 }
 
 /** The word's distance field, in capitals' heights (inside negative); `w`, `h` its size and `word` the word's width, in
@@ -53,9 +103,12 @@ export function wordField(text: string, font: string) {
   const texture = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
   texture.minFilter = texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
-  // where one letter ends and the next begins, from the word's middle
-  const cuts = [...text].slice(1).map((_, i) => (g.measureText(text.slice(0, i + 1)).width + m.actualBoundingBoxLeft - wide / 2) / CAP);
-  return { texture, w: w / CAP, h: h / CAP, word: wide / CAP, cuts };
+  const left = pad + m.actualBoundingBoxLeft, foot = h - pad - CAP; // the base line, from below
+  const at = [...text].map((ch, i) => {
+    const x = left + g.measureText(text.slice(0, i + 1)).width - g.measureText(ch).width, b = g.measureText(ch); // kerning counted
+    return { x0: x - b.actualBoundingBoxLeft, x1: x + b.actualBoundingBoxRight, y0: foot - b.actualBoundingBoxDescent, y1: foot + b.actualBoundingBoxAscent };
+  });
+  return { texture, ...writing(text, font, at, w, h), letters: text.length, w: w / CAP, h: h / CAP, word: wide / CAP };
 }
 
 /** How far the sheet reaches past the field on every side, in capitals' heights: room for a fog that goes far. */
@@ -66,13 +119,13 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
     uniforms: {
-      uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uHalf: { value: f.word / 2 }, uT: { value: 0 }, uIn: { value: 1 }, uCuts: { value: f.cuts },
+      uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uHalf: { value: f.word / 2 }, uT: { value: 0 }, uIn: { value: 1 }, uInk: { value: f.ink }, uMist: { value: f.fog },
       uNear: { value: new THREE.Color() }, uFar: { value: new THREE.Color() },
       ...Object.fromEntries(Object.keys(NUMBERS).map((k) => [k, { value: 0 }])),
     },
     vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform vec2 uSize; uniform vec3 uNear, uFar; uniform float uHalf, uT, uIn, ${Object.keys(NUMBERS).join(", ")}; uniform float uCuts[${f.cuts.length}]; varying vec2 vP;
+      uniform sampler2D uMap, uInk, uMist; uniform vec2 uSize; uniform vec3 uNear, uFar; uniform float uHalf, uT, uIn, ${Object.keys(NUMBERS).join(", ")}; varying vec2 vP;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y) - 0.5; }
@@ -99,13 +152,15 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         // ── the entrance. What has not come yet is bent, soft and unseen; it comes as fog, then light, then the word itself
         float here = 1.0, mist = 1.0, glow = 1.0;
         if (uEnter > 0.5 && uIn < 1.0) {
-          if (uEnter < 1.5) { // letter by letter
-            // the border between two letters wanders and is wide, so no letter's fog ends in a straight line
-            float letter = 0.0, x = L.x + 0.42 * n(L * 2.6 + vec2(uT * 0.15, 7.0)) + 0.2 * n(L * 7.0 + 31.0);
-            for (int i = 0; i < ${f.cuts.length}; i++) letter += smoothstep(uCuts[i] - 0.24, uCuts[i] + 0.24, x);
-            float t = clamp(uIn * (1.0 + uEnterStagger * ${f.cuts.length}.0) - letter * uEnterStagger, 0.0, 1.0);
-            // the fog gathers: thin and ragged at first, far from the strokes last
-            mist = smoothstep(0.0, 0.55, t - 0.3 * smoothstep(0.0, 0.5, sd(L)) * (1.0 - t) + 0.3 * n(L * 3.7 - uT * 0.2) * (1.0 - t)) * smoothstep(0.0, 0.12, t); glow = smoothstep(0.32, 0.72, t); here = smoothstep(0.6, 1.0, t);
+          if (uEnter < 1.5) { // written: every letter along its strokes, all of them nearly together
+            vec2 at = clamp(L / uSize + 0.5, 0.002, 0.998), ink = texture2D(uInk, at).rg, fog = texture2D(uMist, at).rg;
+            float one = 1.0 + uEnterStagger * ${f.letters - 1}.0, edge = 0.012 + uEnterSoft * 0.05;
+            float t = clamp(uIn * one - floor(ink.g + 0.5) * uEnterStagger, 0.0, 1.0), tf = clamp(uIn * one - fog.g * uEnterStagger, 0.0, 1.0);
+            t = mix(t, t * t * (3.0 - 2.0 * t), 0.6); tf = mix(tf, tf * tf * (3.0 - 2.0 * tf), 0.6); // the hand starts and ends softly
+            here = 1.0 - smoothstep(t * (1.0 + edge) - edge, t * (1.0 + edge), ink.r);
+            // the fog comes with the pen, a little ahead, so the white has something to stand on
+            float pen = tf * 1.55 - fog.r;
+            mist = smoothstep(-0.32, 0.08, pen) * smoothstep(0.0, 0.06, tf); glow = smoothstep(-0.1, 0.35, pen);
           } else {
             float order = uEnter < 2.5 ? (vP.x + uHalf + 0.5) / (uHalf * 2.0 + 1.0) // left to right
               : n(vP * 1.9 + 5.0) + 0.5 + n(vP * 6.0) * 0.25;                      // in patches
@@ -114,7 +169,7 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
             mist = smoothstep(0.0, 0.7, here);
           }
         }
-        float early = uEnter < 1.5 ? 1.0 - 0.5 * (glow + here) : 1.0 - here;
+        float early = uEnter < 1.5 ? 0.0 : 1.0 - here; // written letters are never bent
 
         vec2 wob = vec2(n(vP * 2.3 + vec2(uT * 0.13, 3.0)), n(vP * 2.3 + vec2(9.0, -uT * 0.13))) + 0.4 * vec2(n(vP * 6.1 + 1.0), n(vP * 6.1 + 23.0));
         L += wob * (out_ * uEdgeBend * 0.5 + early * uEnterBend * 0.7);

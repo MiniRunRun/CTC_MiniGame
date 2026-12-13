@@ -1,6 +1,7 @@
 // The menu, top right in the garden and the editor: three bars, and on a click its entries are pulled out of the button
 // sideways, one out of the other, each joined to the next by a small neck like the garden bar's CARE · PLANT · BUILD
-// (owner, 2026-12-13). With no room for the row beside what stands in the top line (`beside`), they are pulled out downward.
+// (owner, 2026-12-13). With no room for the row beside what stands in the top line (`beside`), they are pulled out downward;
+// without `beside` always sideways (the editor: owner, same day).
 // One after the other (owner, same day): an entry slides out from under the one before it at that one's length, then
 // stretches to its own, then its word comes in, and only then the next one starts. One clock outside React, running only while something moves.
 import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -17,7 +18,7 @@ function link(a: number, b: number, m: number, down: boolean) {
 }
 
 export function PullMenu({ open, onOpen, beside, children, extra }: {
-  open: boolean; onOpen: (open: boolean) => void; beside: string; children: ReactNode; extra?: ReactNode;
+  open: boolean; onOpen: (open: boolean) => void; beside?: string; children: ReactNode; extra?: ReactNode;
 }) {
   const items = Children.toArray(children), n = items.length;
   const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), path = useRef<SVGPathElement>(null);
@@ -58,6 +59,7 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
   useLayoutEffect(() => {
     if (!open) return;
     const measure = () => {
+      if (!beside) { setDown(false); latest.current(); return; }
       const left = button.current!.getBoundingClientRect().left, screen = root.current!.closest(".pl-screen, .ed") ?? document;
       const edge = Math.max(0, ...[...screen.querySelectorAll(beside)].map((el) => el.getBoundingClientRect().right));
       const need = pieces.current.slice(0, n).reduce((sum, p) => { if (!p) return sum; p.style.width = ""; return sum + p.offsetWidth + GAP; }, 0);

@@ -6,12 +6,13 @@
 // its bubbles need. All of it runs on one clock per piece, outside React: only while something moves.
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { reframe } from "./PanelFrame";
+import { barSizes, onMotion } from "./motion";
 
 export interface BarTool { id: string; label: string; hint: string }
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
-const H = 48, GAP = 26, SHUT = 118, R = 36, AIR = 8, PITCH = R * 2 + AIR, OUT = AIR + R; // AIR: 0.5rem round every bubble, to the next one and to the bar
+const H = 48, GAP = 26, AIR = 8; // AIR: 0.5rem round every bubble, to the next one and to the bar; bubbles and names: barSizes
 const TIME = 0.55, BACK = 1.6, STEP = 0.2; // seconds a bubble takes; closing is this much quicker; one after the other
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 const grownAt = (t: number) => (t <= 0 ? 0 : 0.2 + 0.8 * ease(t / 0.8));
@@ -52,6 +53,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
   const clocks = useRef(groups.map(() => 0));
   const end = (i: number) => TIME + STEP * (groups[i].tools.length - 1 - rootOf(groups[i].tools.length));
   const paint = () => {
+    const { bubble: R, name: SHUT } = barSizes(), PITCH = R * 2 + AIR, OUT = AIR + R;
     const wide = groups.map((g, i) => SHUT + (Math.max(SHUT, g.tools.length * PITCH) - SHUT) * ease(clocks.current[i] / TIME));
     const all = wide.reduce((a, b) => a + b) + GAP * (groups.length - 1);
     let x = -all / 2, d = "";
@@ -87,6 +89,7 @@ export function GardenBar({ groups, open, onOpen, active, onTool }: {
   };
   const latest = useRef(paint);
   latest.current = paint;
+  useEffect(() => onMotion(() => latest.current()), []);
   useLayoutEffect(paint); // React rewrites a button's class when it is picked: put the rest of it back
   const at = groups.findIndex((g) => g.id === open);
   useEffect(() => {

@@ -126,7 +126,7 @@ export interface GardenLight {
 
 /** Plant cap (owner, 2026-12-09: a square bed with a limit, to keep memory bounded; was no cap since 2026-12-08).
  * Counts plants standing now and seeds still to come up; sowing stops when the garden is full. */
-export const MAX_PLANTS = 150;
+export const MAX_PLANTS = 300;
 
 /** Who a sown kind (= a species in the player garden) came from: its name and the player's flower id, if any. */
 export interface KindMeta {

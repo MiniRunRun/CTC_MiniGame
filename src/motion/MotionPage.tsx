@@ -9,13 +9,23 @@ import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
 import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
 import { lookClass, saveLook, useLook, type Look } from "../play/look";
+import { GardenBar } from "../play/GardenBar";
 import CoverPanel, { CoverStage } from "./CoverPanel";
 import "../play/play.css";
 import "./motion.css";
 
-type Key = keyof typeof SAVED;
+type Key = keyof ReturnType<typeof withSlide>;
 interface Def { k: Key; label: string; min: number; max: number; step: number; unit?: string }
 const GROUPS: { title: string; note: string; defs: Def[] }[] = [
+  { title: "文字 Type", note: "整个玩家网站的字（封面大字除外，在 Cover 里调）", defs: [
+    { k: "typeSize", label: "Size 整体大小", min: 0.7, max: 1.6, step: 0.01, unit: "×" },
+    { k: "leading", label: "Leading 行距", min: 0.7, max: 1.8, step: 0.01, unit: "×" },
+    { k: "kerning", label: "Kerning 字距", min: -0.06, max: 0.12, step: 0.002, unit: "em" },
+  ] },
+  { title: "按钮留白 Button padding", note: "按钮里的字离边缘多远，花园的圆泡泡也跟着变", defs: [
+    { k: "padX", label: "Sides 左右", min: 0.3, max: 2.5, step: 0.05, unit: "×" },
+    { k: "padY", label: "Top & bottom 上下", min: -8, max: 16, step: 1, unit: "px" },
+  ] },
   { title: "速度 Speed", note: "展开和渐变的快慢（不再有回弹和放大）", defs: [
     { k: "spring", label: "Move time 动作时长", min: 0.1, max: 1.5, step: 0.01, unit: "s" },
     { k: "fade", label: "Fade 光影渐变", min: 0.05, max: 1, step: 0.01, unit: "s" },
@@ -32,10 +42,13 @@ const GROUPS: { title: string; note: string; defs: Def[] }[] = [
 
 const fmt = (d: Def) => (v: number) => (d.unit ? `${v} ${d.unit}` : `${v}`);
 
+const BAR = [{ id: "plant", title: "Plant", tools: ["Brush", "Area", "Row"].map((t) => ({ id: t.toLowerCase(), label: t, hint: "" })) }];
+
 function Samples({ look }: { look: Look }) {
   const [chip, setChip] = useState(1);
   const [tool, setTool] = useState(0);
   const [val, setVal] = useState(0.4);
+  const [bar, setBar] = useState("brush");
   return (
     <div className={`pl-app mo-stage${lookClass(look)}`}>
       <section>
@@ -47,6 +60,14 @@ function Samples({ look }: { look: Look }) {
           <button type="button" className="pl-arrow">◀</button>
           <button type="button" className="pl-arrow">▶</button>
           <button type="button" className="pl-help">?</button>
+        </div>
+      </section>
+      <section>
+        <h3>文字和花园按钮 Type and garden buttons</h3>
+        <p className="mo-text">Start on an object and it climbs it as a vine. Shift-click more plants to mix them. How far each seed gets depends on the sun, water, soil, wind and room where it lands.</p>
+        <div className="pl-screen laid mo-garden">
+          <div className="pl-grow"><button type="button" className="pl-grow-go">▶ Grow</button><button type="button">Replay</button></div>
+          <GardenBar groups={BAR} open="plant" onOpen={() => {}} active={bar} onTool={setBar} />
         </div>
       </section>
       <section>
@@ -123,6 +144,16 @@ export default function MotionPage() {
   };
   const copy = () => { navigator.clipboard.writeText(JSON.stringify(m, null, 2)); setMsg("已复制 JSON"); };
 
+  const group = (g: (typeof GROUPS)[number]) => (
+    <div key={g.title} className="mo-group">
+      <h2>{g.title}</h2>
+      <p className="mo-note">{g.note}</p>
+      {g.defs.map((d) => (
+        <Slider key={d.k} label={d.label + (sl[d.k] !== slSaved[d.k] ? " •" : "")} value={sl[d.k]} min={d.min} max={d.max} step={d.step}
+          format={fmt(d)} onChange={(v) => set(d.k, v)} />
+      ))}
+    </div>
+  );
   return (
     <div className="app">
       <aside className="panel mo-panel">
@@ -135,6 +166,7 @@ export default function MotionPage() {
           options={[{ value: "haze", label: "Haze 雾" }, { value: "flat", label: "Flat 平面" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
+        {GROUPS.slice(0, 2).map(group)}
         <div className="mo-group">
           <h2>划动 Slide{(["slideTime", "slideX1", "slideY1", "slideX2", "slideY2"] as const).some((k) => sl[k] !== slSaved[k]) ? " •" : ""}</h2>
           <p className="mo-note">悬停高亮在按钮之间滑过去的曲线：拖两个圆点改形状，点下面的轨道播放。右边的小标签、工具方块马上用新曲线。</p>
@@ -143,16 +175,7 @@ export default function MotionPage() {
           <Slider label="Slide time 滑动时长" value={sl.slideTime} min={0.05} max={0.8} step={0.01} format={(v) => `${v} s`}
             onChange={(v) => { setM({ ...sl, slideTime: v }); setMsg(""); }} />
         </div>
-        {GROUPS.map((g) => (
-          <div key={g.title} className="mo-group">
-            <h2>{g.title}</h2>
-            <p className="mo-note">{g.note}</p>
-            {g.defs.map((d) => (
-              <Slider key={d.k} label={d.label + (sl[d.k] !== slSaved[d.k] ? " •" : "")} value={sl[d.k]} min={d.min} max={d.max} step={d.step}
-                format={fmt(d)} onChange={(v) => set(d.k, v)} />
-            ))}
-          </div>
-        ))}
+        {GROUPS.slice(2).map(group)}
         <div className="mo-actions">
           <button type="button" className="mo-save" disabled={!dirty || !import.meta.env.DEV} onClick={save}>保存 Save</button>
           <button type="button" disabled={!dirty} onClick={() => { setM(SAVED); setMsg("已恢复到保存的值"); }}>恢复 Revert</button>
