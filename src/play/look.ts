@@ -12,6 +12,7 @@ const KEY = "ctc-look-2"; // a new key with Haze, so a look saved before it does
 export function readLook(): Look {
   const q = new URLSearchParams(location.search).get("look");
   if (q === "haze" || q === "flat" || q === "gloss") return q;
+  if (!import.meta.env.DEV) return "haze"; // the website has no switch, so no saved look either
   try {
     const v = localStorage.getItem(KEY);
     return v === "gloss" || v === "flat" ? v : "haze";

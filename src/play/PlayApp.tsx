@@ -3,7 +3,7 @@
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef } from "react";
 import { lookClass, useLook } from "./look";
-import { LabLinks, LookSwitch } from "./LookSwitch";
+import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import "./play.css";
 import "./haze.css";
 import "./motion";
@@ -22,7 +22,7 @@ function Help() {
 
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
 // (play.css "Hover light").
-const GLASS = ".pl-con-tools button, .pl-shell-close, .pl-con-name, .pl-con-orb, .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button, .ed-ask-row button";
+const GLASS = ".pl-con-tools button, .pl-con-name, .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button, .ed-ask-row button";
 // Tilt (owner, 2026-12-09: "on hover, a button leans left when the mouse goes left and right when it goes right:
 // it tilts toward the mouse"). The side of the button under the pointer dips away (3D, with perspective), so the
 // button leans toward wherever the pointer is, left/right and up/down. The angle is eased toward its target every
@@ -184,6 +184,8 @@ export default function PlayApp() {
   useHoverPill();
   useEnglishOnly(root);
   const look = useLook();
+  const laid = screen === "garden" && look === "haze"; // has these in its menu
+  const owner = OWNER && !laid && screen !== "title" && screen !== "edit";
   return (
     <div className={`pl-app${lookClass(look)}`} ref={root}>
       {screen === "title" && <TitleScreen />}
@@ -191,9 +193,9 @@ export default function PlayApp() {
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}
       {screen === "gallery" && <Gallery />}
-      {screen !== "title" && screen !== "gallery" && <Help />}
-      {screen !== "title" && screen !== "edit" && <LookSwitch />}
-      {screen !== "title" && screen !== "edit" && screen !== "gallery" && <LabLinks className="pl-labs pl-labs-float" />}
+      {screen !== "title" && screen !== "gallery" && !laid && <Help />}
+      {owner && <LookSwitch />}
+      {owner && screen !== "gallery" && <LabLinks className="pl-labs pl-labs-float" />}
     </div>
   );
 }

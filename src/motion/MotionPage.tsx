@@ -9,6 +9,7 @@ import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
 import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
 import { lookClass, saveLook, useLook, type Look } from "../play/look";
+import CoverPanel, { CoverStage } from "./CoverPanel";
 import "../play/play.css";
 import "./motion.css";
 
@@ -102,6 +103,7 @@ export default function MotionPage() {
   const [m, setM] = useState<Motion>(SAVED);
   const [slow, setSlow] = useState<"1" | "3" | "6">("1");
   const [msg, setMsg] = useState("");
+  const [what, setWhat] = useState<"buttons" | "cover">("buttons");
   const look = useLook();
   useGlassPointer();
   // SAVED is in the deps: when motion.json changes (a save, or an edit by hand), its module re-applies the file
@@ -126,9 +128,11 @@ export default function MotionPage() {
       <aside className="panel mo-panel">
         <ModeTabs />
         <div className="panel-head"><h1>Motion <span className="zh">动效</span></h1></div>
+        <Choice label="调什么" value={what} onChange={setWhat} options={[{ value: "buttons", label: "Buttons 按钮" }, { value: "cover", label: "Cover 封面" }]} />
+        {what === "cover" ? <CoverPanel /> : <>
         <p className="mo-note">拖滑块，右边的真实按钮马上变。鼠标移上去、按住试手感。</p>
         <Choice label="Look 外观（玩家页，存在这个浏览器）" value={look} onChange={(v: Look) => saveLook(v)}
-          options={[{ value: "flat", label: "Flat 平面" }, { value: "gloss", label: "Gloss 光面" }]} />
+          options={[{ value: "haze", label: "Haze 雾" }, { value: "flat", label: "Flat 平面" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
         <div className="mo-group">
@@ -156,8 +160,9 @@ export default function MotionPage() {
         </div>
         {!import.meta.env.DEV && <p className="mo-note">线上页面不能保存，只能预览和复制。</p>}
         {msg && <p className="mo-msg">{msg}</p>}
+        </>}
       </aside>
-      <main className="viewport mo-view"><Samples look={look} /></main>
+      <main className="viewport mo-view">{what === "cover" ? <CoverStage /> : <Samples look={look} />}</main>
     </div>
   );
 }

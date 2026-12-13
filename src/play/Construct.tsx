@@ -4,7 +4,7 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
 //           it glows, click → selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
-import { LabLinks, LookSwitch } from "./LookSwitch";
+import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
@@ -496,8 +496,7 @@ function EditorNav({ save }: { save: () => void }) {
           <button type="button" onClick={() => leave("construct")}>← Construct</button>
           <button type="button" onClick={() => leave("garden")}>Garden</button>
           <button type="button" onClick={() => { setOpen(false); tips(); }}>Show tips again</button>
-          <LookSwitch className="ed-menu-look" />
-          <LabLinks className="ed-menu-labs" />
+          {OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}
         </div>
       )}
       {ask && (

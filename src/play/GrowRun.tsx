@@ -80,7 +80,7 @@ async function saveImage(): Promise<"Saved" | "Nothing to save" | "Couldn't save
     return "Saved";
   } catch { return "Couldn't save"; } // no room left, or storage blocked (private window)
 }
-function SaveButton() {
+export function SaveButton() {
   const [note, setNote] = useState("");
   const save = async () => {
     setNote("Saving");
@@ -90,7 +90,8 @@ function SaveButton() {
   return <button type="button" disabled={!!note} title="Into the Gallery, without background" onClick={() => void save()}>{note || "Save image"}</button>;
 }
 
-export function GrowBar({ onStart }: { onStart: () => void }) {
+/** `save`: Save image stands here too (in Haze it is in the menu). */
+export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: boolean }) {
   const r = useRun();
   // something still to grow: a seed not started yet, or plants not at their final state
   const has = useGarden((s) => s.plants.some((p) => !p.fate && s.kinds[p.kind]) || growthLeft(s) > 0.01);
@@ -156,7 +157,7 @@ export function GrowBar({ onStart }: { onStart: () => void }) {
             title={has ? "Grow the garden once: every seed starts together and grows as far as its conditions allow" : "The garden has finished growing. Sow more seeds to grow them"}>▶ Grow</button>
           {r && <button type="button" onClick={replay} title="Play the last growth again">Replay</button>}
           {r && <button type="button" onClick={reset} title="Put the garden back as it was before the last Grow">Reset</button>}
-          {stands && <SaveButton />}
+          {save && stands && <SaveButton />}
         </>
       )}
     </div>

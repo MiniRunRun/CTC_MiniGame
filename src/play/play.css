@@ -960,82 +960,52 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-tools .pl-clear-all { margin-top: 0; }
 /* Your plants pulled up: the tool list makes room for it */
 .pl-screen.garden:has(.pl-plants.open) .pl-tools:not(.right) { --low: calc(var(--above-bar) + var(--block) * 2 + var(--m) * 4 + 80px); margin-block: auto 0; }
-/* Haze: garden tools (Console.tsx, 2026-12-13): a free-form console, left; the Your plants strip rises under it */
-.pl-console { --up: 0px; position: absolute; z-index: 3; left: calc(var(--m) + 30px); bottom: calc(var(--above-bar) + var(--up)); width: 370px; height: 400px; pointer-events: none;
-  transition: bottom var(--m-spring) var(--m-ease), opacity 0.6s ease-in-out; }
-.pl-console.up { --up: calc(78px + var(--m)); }
-@media (max-height: 880px) { .pl-console { zoom: 0.88; } }
-@media (max-height: 760px) { .pl-console { zoom: 0.74; } }
-.pl-console > * { position: absolute; }
-.pl-console :is(button) { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
-.pl-con-body, .pl-con-light, .pl-con-glass { position: absolute; inset: 0; width: 370px; height: 400px; }
-.pl-con-glass { pointer-events: auto; background: var(--con, var(--surface)); }
-.pl-con-glass.fin { background: var(--con-fin, var(--picked)); }
-.pl-con-light { pointer-events: none; overflow: visible; }
-.pl-con-group { position: static !important; pointer-events: none; }
-.pl-app .pl-con-name { position: absolute; padding: 7px 13px; border-radius: 999px; background: none; font-size: 19px !important; line-height: 1; letter-spacing: -0.04em; font-weight: 500; translate: -50% -50%; }
-.pl-con-group.build .pl-con-name { left: 108px; top: 120px; }
-.pl-con-group.plant .pl-con-name { left: 260px; top: 192px; }
-.pl-con-group.care .pl-con-name { left: 138px; top: 254px; }
-.pl-con-group.clean .pl-con-name { left: 282px; top: 52px; }
-.pl-app .pl-con-name.on { background: var(--bubble, var(--picked)); }
-/* a group's tools: round bubbles that come out of its side of the console and stand along its edge, outside it */
-.pl-app .pl-con-tools button { position: absolute !important; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 13px !important; line-height: 1; white-space: nowrap; }
-.pl-app .pl-con-tools button:disabled { color: var(--ink-off) !important; cursor: default; }
-.pl-con-group.build .pl-con-tools button:nth-child(1) { left: -33px; top: 71px; --dx: 39px; --dy: 21px; }
-.pl-con-group.build .pl-con-tools button:nth-child(2) { left: 5px; top: 19px; --dx: 31px; --dy: 31px; }
-.pl-con-group.build .pl-con-tools button:nth-child(3) { left: 57px; top: -20px; --dx: 21px; --dy: 39px; }
-.pl-con-group.build .pl-con-tools button:nth-child(4) { left: 117px; top: -41px; --dx: 8px; --dy: 43px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(1) { left: 376px; top: 135px; --dx: -43px; --dy: 9px; }
-.pl-con-group.plant .pl-con-tools button:nth-child(2) { left: 374px; top: 199px; --dx: -42px; --dy: -13px; }
-.pl-con-group.care .pl-con-tools button:nth-child(1) { left: 130px; top: 337px; --dx: -16px; --dy: -41px; }
-.pl-con-group.care .pl-con-tools button:nth-child(2) { left: 191px; top: 321px; --dx: -10px; --dy: -43px; }
-.pl-con-group.care .pl-con-tools button:nth-child(3) { left: 253px; top: 304px; --dx: -14px; --dy: -42px; }
-.pl-con-group.care .pl-con-tools button:nth-child(4) { left: 312px; top: 277px; --dx: -24px; --dy: -37px; }
-.pl-con-group.care .pl-con-tools button:nth-child(5) { left: 358px; top: 232px; --dx: -37px; --dy: -24px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(1) { left: 305px; top: -38px; --dx: -24px; --dy: 37px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(2) { left: 352px; top: 8px; --dx: -36px; --dy: 25px; }
-.pl-con-group.clean .pl-con-tools button:nth-child(3) { left: 378px; top: 67px; --dx: -43px; --dy: 9px; }
-/* 15 px off the outline (consoleShape.ts), --dx / --dy straight back to it: computed from the outline, so measure again if
-   it changes. They come out of the edge and stay joined to it by a neck (Spread.tsx); the label shows last */
-.pl-con-necks { position: absolute; inset: 0; z-index: -1; width: 370px; height: 400px; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
-.pl-con-group.clean .pl-con-necks { fill: var(--con-fin, var(--picked)); }
+/* ── Haze: the garden's layout (owner's sketch, 2026-12-13) ──
+   view tile · your plants · Menu along the top; Grow over the dial bottom left, the bar of tools in the middle, what is
+   left to say or choose bottom right. All of it stands on one line near the foot of the screen. */
+.pl-screen.laid { --above-bar: calc(var(--m) * 2); --side: 228px; --strip: 82px; }
+.pl-screen.laid .pl-strip { position: absolute; z-index: 3; left: 50%; top: var(--m); translate: -50% 0; max-width: min(840px, calc(100% - 310px)); height: var(--strip); }
+.pl-strip .pl-plants-body { box-sizing: border-box; width: auto; height: 100%; padding: 8px; border-radius: 22px; }
+.pl-strip .ed-class-row { gap: 6px; height: 66px; }
+.pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 66px; height: 66px; }
+.pl-strip .pl-plant-new { position: sticky; right: 0; }
+.pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
+.pl-menu .ed-menu-list { top: calc(100% + 8px); }
+.pl-menu .pl-clear-all.asking { color: #b3261e; }
+.pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip)); }
+.pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: calc(var(--side) + 18px); padding: 11px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
+.pl-dial2 svg { display: block; width: 184px; height: 184px; margin: 0 auto; overflow: visible; touch-action: none; }
+.pl-dial2 .disc { fill: #fff; }
+.pl-dial2 .d0 { fill: var(--picked); }
+.pl-dial2 .d1 { fill: var(--surface); }
+.pl-dial2 .pic { pointer-events: none; }
+.pl-dial2 .pic path { fill: none; stroke: var(--ink); opacity: 0.35; }
+.pl-dial2 .pic circle { fill: var(--ink); opacity: 0.7; }
+.pl-dial2 .dot { fill: var(--ink); outline: none; cursor: grab; transition: r var(--m-fade); }
+.pl-dial2 .dot:is(:hover, :focus-visible, :active) { r: 9.5px; }
+.pl-dial2 dl { margin: 8px 0 0; display: flex; justify-content: space-around; text-align: center; line-height: 1.15; height: 32px; }
+.pl-dial2 dt { opacity: 0.68; }
+.pl-dial2 dd { margin: 0; font-variant-numeric: tabular-nums; }
+.pl-dial2.off { opacity: 0.5; }
+.pl-screen.laid .pl-grow { left: var(--m); bottom: calc(var(--above-bar) + var(--side) + 18px + var(--m)); transform: none; }
+.pl-screen.laid .pl-grow-meter { width: 80px; }
+.pl-bar { position: absolute; z-index: 3; left: 50%; bottom: var(--above-bar); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
+.pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+.pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
+.pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: 20px !important; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; font-weight: 500; }
+.pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: 58px; height: 58px; padding: 0; margin: 0; border-radius: 50%; background: var(--con, var(--surface)); font-size: 13px !important; line-height: 1; white-space: nowrap; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
 .pl-con-tools button.bare { -webkit-text-fill-color: transparent; }
-/* Your plants: a string of bubbles out of the orb (Spread.tsx Chain): the picture in a lighter disc */
-.pl-chain-scroll { position: absolute; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
-.pl-chain-scroll::-webkit-scrollbar { display: none; }
-.pl-chain-scroll.fades { mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); } /* more to the right */
-.pl-chain-scroll .pl-con-necks { left: 0; top: 0; }
-.pl-chain-row { position: absolute; left: 0; height: 66px; }
-.pl-chain-head { position: absolute; width: 66px; height: 66px; }
-.pl-chain-head.bare button { color: transparent; }
-.pl-bead { position: absolute; width: 66px; height: 66px; border-radius: 50%; background: var(--con, var(--surface)); }
-.pl-bead > button:first-child { position: absolute; inset: 6px; padding: 0; border-radius: 50%; overflow: hidden; background: #edf1f8; font-size: 24px !important; line-height: 1; }
-.pl-bead.on { background: var(--ink); }
-.pl-bead.on.mixed { background: var(--con-fin, var(--picked)); }
-.pl-bead img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.25s ease-out; }
-.pl-bead.bare img { opacity: 0; }
-.pl-bead > .edit { position: absolute; right: -2px; top: -2px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--con-fin, var(--picked)); opacity: 0; transition: opacity 0.2s ease-in-out; }
-.pl-bead:hover > .edit, .pl-bead > .edit:focus-visible { opacity: 1; }
-/* Haze: the tool panel's free-form body (ToolShell.tsx). The outline's line is the band, its inside the lighter screen */
-.pl-shell { position: relative; display: flex; flex-direction: column; width: 344px; box-sizing: border-box; padding: 26px 34px 30px 36px; margin: 0 9px 49px 0;
-  animation: shell-in 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
-@keyframes shell-in { from { clip-path: circle(0 at calc(100% - 38px) calc(100% + 6px)); } to { clip-path: circle(800px at calc(100% - 38px) calc(100% + 6px)); } }
-.pl-shell-body { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.pl-shell-body path { fill: #edf1f8; stroke: var(--con); pointer-events: auto; transition: d 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
-.pl-shell-body circle { fill: var(--con); }
-.pl-shell-in { position: relative; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; animation: ed-morph-content 0.3s ease-out 0.3s both; }
-.pl-app.gloss.haze .pl-shell-in > * { position: static; flex: none; width: auto; max-height: none; padding: 0; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
-.pl-shell-close { position: absolute; right: 18px; bottom: -26px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #edf1f8; color: var(--ink); font-size: 20px !important; line-height: 1; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .pl-shell, .pl-shell-in { animation: none; } }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }
-.pl-con-orb { left: 16px; top: 320px; width: 70px; height: 70px; padding: 0; border-radius: 50%; overflow: hidden; background: #fff; transition: scale var(--m-spring) var(--m-ease), box-shadow var(--m-fade); }
-.pl-console button:active:not(:disabled) { scale: var(--m-press-x) var(--m-press-y); transition: scale var(--m-press) ease-out; }
-.pl-con-orb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pl-screen.growing .pl-console { opacity: 0.3; }
-.pl-screen.growing .pl-console * { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .pl-console, .pl-console * { transition: none; animation: none !important; } }
+.pl-screen.garden.laid .pl-dock { bottom: var(--above-bar); top: calc(var(--m) * 2 + var(--strip)); }
+.pl-screen.laid .pl-dock > * { width: 300px; min-height: calc(var(--side) + 18px); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: thin; align-content: start; flex: 0 1 auto !important; }
+.pl-screen.laid .pl-dock > .pl-brush { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: calc(var(--m) * 2); }
+.pl-screen.laid .pl-brush-rows { align-content: start; }
+.pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-strip) { opacity: 0.3; }
+.pl-screen.laid.growing :is(.pl-bar, .pl-dial2, .pl-strip) * { pointer-events: none; }
+@media (max-width: 1240px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-grow, .pl-dock > *) { zoom: 0.8; } }
+@media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-grow, .pl-dock > *) { zoom: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .pl-con-tools button { animation: none !important; } }
 /* Guide bubbles (Guide.tsx): one short step at a time, with a tail toward what it is about */
 .pl-guide { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; visibility: hidden; pointer-events: none; transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
 .pl-guide-in { position: relative; pointer-events: auto; padding: 16px 18px 12px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(40, 44, 62, 0.2); animation: pl-guide-in 0.35s ease-out both; }

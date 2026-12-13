@@ -1,12 +1,13 @@
 // Second title (owner, 2026-12-13; the first one, Title.tsx, is kept): one small word in the middle that glows and bends
 // away into the haze (glowWord.ts). Nothing grows by itself: where the mouse has passed, the owner's plant "6" grows
-// along the line it drew, one plant after another, slowly: the stem follows the line, a small bud opens, stays, dries,
-// and crumbles away where it stands, from the root toward the flower. Nothing is scaled down. A fine, quiet film grain
+// along the line it drew, one plant after another: the stem keeps up with the mouse (owner, 2026-12-13: "it should reach
+// the mouse sooner"), then a small bud opens slowly, stays, dries, and crumbles away where it stands, from the root toward the flower. Nothing is scaled down. A fine, quiet film grain
 // lies over all of it, so plants, word and haze read as one picture. On a touch screen a finger draws the line; a tap
 // starts the game.
 //
 // The plants are built once and take turns, so nothing has to be built while others grow: a turn only gives a plant a
-// new line (the vine skeleton is filled in again, always with the same number of parts).
+// new line (the vine skeleton is filled in again, always with the same number of parts). No two look alike (owner,
+// 2026-12-13): every turn has its own sizes of leaves, flower and stem, and every plant its own petals and center.
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -20,76 +21,108 @@ import { usePlay } from "./playStore";
 import STARTERS from "./starters.json";
 import { glowMaterial, wordField } from "./glowWord";
 import { climber, Frame, still } from "./Title";
+import { titleTune, useTitleTune } from "./titleTune";
 
 const FOV = 24;
-const WORD = 0.64, WORD_TALL = 0.92; // width of the word, × the window (a tall window: a phone)
+const TALL = 1.44; // the word's width (titleTune size, × the window) is this much more in a tall window: a phone
 const STAGE = { wordW: 2.7, wordH: 0.62 }, FILL = { w: 1, h: 0.36 }; // set how far the camera stands (Frame)
 const distanceFor = (s: { width: number; height: number }) => Math.max(STAGE.wordW / FILL.w / (s.width / s.height), STAGE.wordH / FILL.h) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
 const PLANT = "6"; // the owner's flower (starters.json)
 const HEAD = 0.35; // width of a flower, × the window's shorter side
-const POOL = 7; // plants at most at a time
-const IN = 12, STAY = 1.5, OUT = 12; // s
-const STEM = 0.4; // birth (0 – 1) of the end of the stem: it keeps up with the hand, the flower takes its time
-const LINE = 0.5, SHORT = 0.16; // length of a stem, and the shortest one if the mouse stops, × the window's height
-const STEPS = 60, LEAVES = 7;
+const POOL = 8; // plants at most at a time
+const HURRY = 2.5; // s a plant takes to leave when its place is needed (the other times: titleTune)
+const STEM = 0.3; // growth (0 – 1) at the end of a full stem: until there it follows the hand, then the flower takes its time
+const FIRST = 0.04, SHORT = 0.14; // line needed to begin, and the least before a pause ends it, × the window's height
+const STEPS = 60, LEAVES = 8;
 
-interface Plant { vine: VineSkeleton; spec: PlantSpec; driver: PlantDriver; from: number; up: THREE.Vector3; last: number }
+interface Plant {
+  vine: VineSkeleton; spec: PlantSpec; driver: PlantDriver; up: THREE.Vector3;
+  turn: number; on: boolean; grown: number; tip: number; stood: number; gone: number; hurry: boolean; age: number;
+  last: number; redo: boolean;
+}
+/** Evenly mixed numbers, 0 – 1: neighbors in a row always differ a lot. */
+const mix = (n: number, k: number) => (n * 0.618034 + k * 0.754878 + ((n * 7 + k * 13) % 5) * 0.11) % 1;
+const between = (lo: number, hi: number, t: number) => (lo * (hi / lo) ** t) ** titleTune().variation;
+
+/** One of the pool's plants: the owner's flower with other proportions. */
+function variant(spec: PlantSpec, i: number): PlantSpec {
+  const p = spec.parts, pe = p.petals.shape, ce = p.center.shape;
+  return { ...spec, parts: { ...p,
+    petals: { ...p.petals, shape: { ...pe, count: Math.round(3 * (11 / 3) ** mix(i, 1)), layers: 1 + Math.floor(mix(i, 2) * 4), spread: pe.spread * between(0.45, 1.1, mix(i, 3)), curvature: pe.curvature * between(0.3, 1.15, mix(i, 4)) } },
+    center: { ...p.center, shape: { ...ce, size: ce.size * between(0.25, 1.1, mix(i, 5)) } },
+  } };
+}
 const arr = (v: THREE.Vector3) => v.toArray() as [number, number, number];
 
-/** Gives a plant its line: the path the mouse took, smoothed, waving a little over and under the others. */
-function lay(vine: VineSkeleton, line: THREE.Vector3[], turn: number, unit: number) {
+const lengthOf = (l: THREE.Vector3[]) => { let n = 0; for (let i = 1; i < l.length; i++) n += l[i].distanceTo(l[i - 1]); return n; };
+/** Gives a plant its line: the path the mouse took, smoothed, waving a little over and under the others. Called again as
+ *  the line gets longer: what has grown stays where it is. `far`: how far the camera stands, so the line lies under the
+ *  mouse although the plant stands in front of the word. Returns where the stem ends, as growth (0 – STEM). */
+function lay(p: Pick<Plant, "vine" | "turn" | "up">, line: THREE.Vector3[], unit: number, far: number) {
+  const { vine, turn } = p, { stem, plant } = titleTune();
   const curve = new THREE.CatmullRomCurve3(line.filter((_, i) => i % 3 === 0 || i === line.length - 1), false, "centripetal");
-  const z = 0.2 + (turn % 4) * 0.11, phase = turn * 2.4;
+  const z = 0.2 + (turn % 4) * 0.11, phase = turn * 2.4, part = lengthOf(line) / (stem * unit); // of a full stem
   const pts = Array.from({ length: STEPS + 1 }, (_, k) => {
-    const u = k / STEPS;
-    return curve.getPointAt(u).setZ(z + Math.sin(u * 8 + phase) * unit * 0.05 * (1 - u));
+    const u = k / STEPS, at = curve.getPointAt(u), zk = z + Math.sin(u * part * 8 + phase) * unit * 0.03;
+    return at.multiplyScalar(1 - zk / far).setZ(zk);
   });
-  const born = pts.map((_, k) => (k / STEPS) * STEM);
-  vine.paths = [{ pts: pts.flatMap(arr), born, depth: 0, segs: 90 }];
+  const end = Math.min(1, part) * STEM;
+  vine.paths = [{ pts: pts.flatMap(arr), born: pts.map((_, k) => (k / STEPS) * end), depth: 0, segs: 90, thick: plant * between(0.5, 2.4, mix(turn, 6)) }];
+  const count = 2 + Math.floor(mix(turn, 7) * (LEAVES - 1)), big = between(0.3, 2.3, mix(turn, 8));
   vine.leaves = Array.from({ length: LEAVES }, (_, i): VineOrgan => {
-    const k = Math.round(STEPS * (0.08 + (0.78 * i) / (LEAVES - 1))), s = (i + turn) % 2 ? 1 : -1;
+    const at = 0.1 + (0.8 * (i + 0.5 * mix(turn * 3 + i, 9))) / count; // along a full stem
+    const there = i < count && at < part, k = there ? THREE.MathUtils.clamp(Math.round((STEPS * at) / part), 1, STEPS - 1) : 1, s = (i + turn) % 2 ? 1 : -1;
     const along = pts[k + 1].clone().sub(pts[k - 1]).normalize();
-    return { p: arr(pts[k]), n: [0, 0.2, 1], d: arr(new THREE.Vector3(-along.y * s, along.x * s, 0.25).addScaledVector(along, 0.7).normalize()), born: born[k] + 0.03 };
+    return {
+      p: arr(pts[k]), n: [0, 0.2, 1], d: arr(new THREE.Vector3(-along.y * s, along.x * s, 0.25).addScaledVector(along, 0.2 + mix(turn + i * 2, 10)).normalize()),
+      born: there ? at * STEM + 0.01 : 9, size: plant * THREE.MathUtils.clamp(big * between(0.45, 1.8, mix(turn * 5 + i, 11)), 0.18, 2.8),
+    };
   });
-  const up = pts[STEPS].clone().sub(pts[STEPS - 8]).setZ(0).normalize();
-  vine.flowers = [{ p: arr(pts[STEPS]), n: arr(new THREE.Vector3(up.x * 0.35, up.y * 0.35 - 0.5, 1).normalize()), d: [0, 1, 0], born: 0.34, open: 0.66 }];
+  p.up = pts[STEPS].clone().sub(pts[STEPS - 8]).setZ(0).normalize();
+  vine.flowers = [{ p: arr(pts[STEPS]), n: arr(new THREE.Vector3(p.up.x * 0.35, p.up.y * 0.35 - 0.5, 1).normalize()), d: [0, 1, 0], born: end + 0.02, open: 0.66, size: plant * between(0.35, 1.7, mix(turn, 12)) }];
   vine.gone = 0;
-  return up;
+  return end;
 }
 
 function Trail({ onMove }: { onMove: () => void }) {
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
   const [plants, setPlants] = useState<Plant[] | null>(null);
   const groups = useRef<(THREE.Group | null)[]>([]);
   const clock = useRef(0), frames = useRef(0), turn = useRef(0), unit = useRef(1);
-  const line = useRef<THREE.Vector3[]>([]), moved = useRef(0);
+  const line = useRef<THREE.Vector3[]>([]), moved = useRef(0), fresh = useRef(false), held = useRef<Plant | null>(null);
   const ray = useMemo(() => new THREE.Raycaster(), []);
 
   useEffect(() => {
     const flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), at = new THREE.Vector3(), ndc = new THREE.Vector2();
     const move = (e: PointerEvent) => {
-      ray.setFromCamera(ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+      const box = gl.domElement.getBoundingClientRect(); // not always the whole window (the #motion page)
+      ray.setFromCamera(ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera);
       if (!ray.ray.intersectPlane(flat, at)) return;
       const l = line.current, end = l[l.length - 1];
       // a jump (the mouse came back from outside, or the next finger): a new line
-      if (end && end.distanceTo(at) > unit.current * 0.35) l.length = 0;
-      else if (end && end.distanceTo(at) < unit.current * 0.012) return;
+      if (end && end.distanceTo(at) > unit.current * 0.35) { l.length = 0; held.current = null; }
+      else if (end && end.distanceTo(at) < unit.current * 0.006) return;
       l.push(at.clone());
       moved.current = clock.current;
+      fresh.current = true;
       onMove();
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, [camera, ray, onMove]);
+  }, [camera, ray, gl, onMove]);
 
-  const start = (l: THREE.Vector3[]) => {
-    const i = plants!.findIndex((p) => p.from < 0);
-    if (i < 0 || l.length < 4) return false;
+  /** A plant that is free to grow along a new line; if that was the last one, the oldest makes room for the next. */
+  const take = () => {
+    const i = plants!.findIndex((p) => !p.on);
+    if (plants!.filter((p) => !p.on).length < 2) {
+      const old = plants!.filter((p) => p.on && !p.hurry && p !== held.current).sort((a, b) => a.age - b.age)[0];
+      if (old && !plants!.some((p) => p.hurry)) old.hurry = true;
+    }
+    if (i < 0) return null;
     const p = plants![i];
-    p.up = lay(p.vine, l, turn.current++, unit.current);
-    p.from = clock.current; p.last = -1;
+    Object.assign(p, { on: true, turn: turn.current++, grown: 0, tip: 0, stood: 0, gone: 0, hurry: false, age: clock.current, last: -1, redo: true });
     if (groups.current[i]) groups.current[i]!.visible = true;
-    return true;
+    return p;
   };
 
   useFrame((_, dt) => {
@@ -103,41 +136,53 @@ function Trail({ onMove }: { onMove: () => void }) {
       if (!spec) return;
       setPlants(Array.from({ length: POOL }, (_, i) => {
         const vine: VineSkeleton = { paths: [], leaves: [], flowers: [] };
-        const up = lay(vine, [0, 1, 2, 3].map((k) => new THREE.Vector3(0, k * 0.1 * h, 0)), i, h);
-        return { vine, up, spec: climber(spec, vine, { head, leaf: head * 1.05, stem: head * 0.045 }), driver: { day: 0 }, from: -1, last: -1 };
+        const p: Plant = { vine, up: new THREE.Vector3(), turn: i, spec: climber(variant(spec, i), vine, { head, leaf: head * 1.05, stem: head * 0.045 }), driver: { day: 0 }, on: false, grown: 0, tip: 0, stood: 0, gone: 0, hurry: false, age: 0, last: -1, redo: false };
+        lay(p, [0, 1, 2, 3].map((k) => new THREE.Vector3(0, k * 0.1 * h, 0)), h, cam.position.length());
+        return p;
       }));
       return;
     }
     // only what grows is drawn (a plant of specks costs the graphics card as much as a grown one); all of them are drawn
     // for a moment at the start, so the card has everything ready when the first one is needed
-    if (frames.current < 12 && ++frames.current === 12) plants.forEach((p, i) => { if (p.from < 0 && groups.current[i]) groups.current[i]!.visible = false; });
-    const now = (clock.current += Math.min(dt, 0.1)), h = unit.current, l = line.current;
+    if (frames.current < 12 && ++frames.current === 12) plants.forEach((p, i) => { if (!p.on && groups.current[i]) groups.current[i]!.visible = false; });
+    const step = Math.min(dt, 0.1), now = (clock.current += step), h = unit.current, l = line.current, tune = titleTune(), far = camera.position.length();
     if (still() && !turn.current) { // no motion wanted: one plant stands there
-      start([[-0.5, -0.5], [-0.38, -0.3], [-0.34, -0.15], [-0.25, -0.02], [-0.2, 0.1]].map(([x, y]) => new THREE.Vector3(x * h, y * h, 0)));
+      const p = take()!;
+      lay(p, [[-0.5, -0.5], [-0.38, -0.3], [-0.34, -0.15], [-0.25, -0.02], [-0.2, 0.1]].map(([x, y]) => new THREE.Vector3(x * h, y * h, 0)), h, far);
+      p.grown = 1;
     }
-    let len = 0;
-    for (let i = 1; i < l.length; i++) len += l[i].distanceTo(l[i - 1]);
-    if (len > LINE * h || (len > SHORT * h && now - moved.current > 0.25)) {
-      if (start(l)) l.splice(0, l.length - 1); // the next one grows on from here
+    if (!still()) {
+      const len = lengthOf(l);
+      if (!held.current && len > FIRST * h && l.length >= 4 && now - moved.current < 0.3) { held.current = take(); fresh.current = true; }
+      const p = held.current;
+      if (p && fresh.current && l.length >= 4) { p.tip = lay(p, l, h, far); p.redo = true; fresh.current = false; }
+      // the stem is done: full length, or the mouse rests. The next one grows on from here
+      if (p ? len >= tune.stem * h || (len > SHORT * h && now - moved.current > 0.15) : false) { held.current = null; l.splice(0, l.length - 1); }
+      if (!p) while (l.length > 4 && lengthOf(l) > SHORT * h) l.shift(); // none free: keep the newest stretch
     }
-    while (len > LINE * h && l.length > 4) { len -= l[1].distanceTo(l[0]); l.shift(); } // all growing: keep the newest stretch
     plants.forEach((p, i) => {
-      if (p.from < 0) return;
-      const t = still() ? IN : now - p.from, u = Math.min(1, t / IN), off = THREE.MathUtils.clamp((t - IN - STAY) / OUT, 0, 1);
-      const day = u * (1.5 - 0.5 * u) * VINE_DAYS;
-      // always on its way up: hardly while it opens, more as it goes
-      const rise = 0.03 * THREE.MathUtils.smoothstep(t, IN * 0.4, IN + STAY + OUT) + 0.12 * off * off;
-      const g = groups.current[i];
-      if (g) { g.position.set(p.up.x * rise * h * 0.5, Math.abs(p.up.y * 0.5 + 0.5) * rise * h, 0); g.rotation.z = Math.sin(now * 0.5 + i * 1.7) * 0.012; }
-      const state = off >= 1 ? -2 : day + off * 1000;
-      if (Math.abs(state - p.last) >= 0.05) {
-        p.last = state;
-        p.vine.gone = off;
-        const d = off >= 1 ? 0 : day + off * 0.5; // a day of its own for every state, so the plant is drawn again
-        if (p.driver.apply) flushSync(() => p.driver.apply!(d));
-        else p.driver.day = d;
+      if (!p.on) return;
+      if (!still()) {
+        if (p.hurry || p.stood >= tune.stay) p.gone = Math.min(1, p.gone + step / (p.hurry ? HURRY : tune.leave));
+        else if (p.grown < p.tip - 0.002) p.grown += (p.tip - p.grown) * (1 - Math.exp(-step * tune.follow));
+        else if (p === held.current) { /* waits for the hand */ }
+        else if (p.grown < 1) p.grown = Math.min(1, p.grown + step / tune.grow);
+        else p.stood += step;
       }
-      if (off >= 1) { p.from = -1; if (g) g.visible = false; }
+      const off = p.gone, rise = 0.03 * THREE.MathUtils.smoothstep(p.grown, 0.4, 1) + 0.12 * off * off; // always on its way up
+      const g = groups.current[i];
+      if (g) { g.position.set(p.up.x * rise * h * 0.5, Math.abs(p.up.y * 0.5 + 0.5) * rise * h, 0); g.rotation.z = p === held.current ? 0 : Math.sin((now - p.age) * 0.5) * 0.012; }
+      const day = p.grown * VINE_DAYS, state = off >= 1 ? -2 : day + off * 1000;
+      if (p.redo || Math.abs(state - p.last) >= 0.05) {
+        p.last = state;
+        p.redo = false;
+        p.vine.gone = off;
+        // a day of its own for every state, so the plant is drawn again (also when only its line got longer)
+        const d = off >= 1 ? 0 : day + off * 0.5 + (p.driver.day === day ? 1e-4 : 0);
+        if (p.driver.apply) flushSync(() => p.driver.apply!(d));
+        p.driver.day = d;
+      }
+      if (off >= 1) { p.on = false; if (g) g.visible = false; }
     });
   });
   return <>{plants?.map((p, i) => <group key={i} ref={(g) => { groups.current[i] = g; }}><PlantView spec={p.spec} driver={p.driver} /></group>)}</>;
@@ -147,10 +192,16 @@ function Trail({ onMove }: { onMove: () => void }) {
 function Word({ font }: { font: string }) {
   const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
   useEffect(() => () => { mat.dispose(); field.texture.dispose(); }, [mat, field]);
-  useFrame(({ clock }) => { mat.uniforms.uT.value = still() ? 0 : clock.elapsedTime; });
+  const tune = useTitleTune();
+  useFrame((_, dt) => {
+    const u = mat.uniforms, t = titleTune();
+    if (!still()) u.uT.value += dt * t.speed;
+    u.uWeight.value = t.weight; u.uSoft.value = t.soft; u.uDark.value = t.dark; u.uGlow.value = t.glow;
+    u.uAura.value = t.aura; u.uAuraDark.value = t.auraDark; u.uReach.value = t.auraReach; u.uBend.value = t.bend;
+  });
   const { camera, size } = useThree();
   const view = 2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov / 2)) * distanceFor(size); // height of the view, m
-  const k = (view * (size.width / size.height) * (size.width < size.height ? WORD_TALL : WORD)) / field.word;
+  const k = (view * (size.width / size.height) * (size.width < size.height ? Math.min(0.95, tune.size * TALL) : tune.size)) / field.word;
   return <mesh material={mat} scale={k}><planeGeometry args={[field.w, field.h]} /></mesh>;
 }
 
@@ -177,10 +228,10 @@ function Beat() {
 function Grain() {
   const mat = useMemo(() => new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-    uniforms: { uT: { value: 0 }, uPx: { value: 1 } },
+    uniforms: { uT: { value: 0 }, uPx: { value: 1 }, uGrain: { value: 0.2 } },
     vertexShader: "void main() { gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform float uT, uPx;
+      uniform float uT, uPx, uGrain;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main() {
         // two patterns, one fading into the other: it simmers, it doesn't jump
@@ -188,7 +239,7 @@ function Grain() {
         float k = floor(uT), f = smoothstep(0.0, 1.0, uT - k);
         float g = mix(h(p + k * 17.0), h(p + k * 17.0 + 17.0), f) - 0.5;
         g /= sqrt(f * f + (1.0 - f) * (1.0 - f)); // as strong halfway between two as at each
-        float a = abs(g) * 0.2, veil = 0.04;
+        float a = abs(g) * uGrain, veil = min(0.04, uGrain * 0.2);
         vec3 c = g > 0.0 ? vec3(0.97, 0.98, 1.0) : vec3(0.2, 0.18, 0.25);
         gl_FragColor = vec4(mix(c, vec3(0.8, 0.83, 0.9), veil / (a + veil)), a + veil);
       }`,
@@ -196,16 +247,18 @@ function Grain() {
   useEffect(() => () => mat.dispose(), [mat]);
   useFrame(({ clock, gl }) => {
     mat.uniforms.uPx.value = gl.getPixelRatio();
+    mat.uniforms.uGrain.value = titleTune().grain;
     mat.uniforms.uT.value = still() ? 0 : (clock.elapsedTime * 3) % 64;
   });
   return <mesh material={mat} renderOrder={999} frustumCulled={false}><planeGeometry /></mesh>;
 }
 
-export function Title2({ font }: { font: string }) {
+/** `demo`: on the #motion page, where a click starts nothing. */
+export function Title2({ font, demo }: { font: string; demo?: boolean }) {
   const [moved, setMoved] = useState(false);
   const onMove = useMemo(() => () => setMoved(true), []);
   return (
-    <button type="button" className="pl-title-screen two" onClick={() => usePlay.getState().go("construct")}>
+    <button type="button" className="pl-title-screen two" onClick={() => { if (!demo) usePlay.getState().go("construct"); }}>
       <h1>Phytopia</h1>
       <Canvas frameloop="never" camera={{ fov: FOV, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 1.5]} aria-hidden>
         <Beat />

@@ -59,7 +59,7 @@
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: var(--glow) !important; }
 
 /* ── Panels ── */
-.pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
+.pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body, .pl-strip .pl-plants-body, .pl-dial2) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
 .pl-app.gloss.haze :is(.ed-navpill, .pl-look, .pl-grow) { background: var(--haze); box-shadow: var(--gloss-shadow-sm); border-radius: 999px; }
 .pl-app.gloss.haze :is(.ed-head, .ed-tab, .ed-drawer-body) { background: var(--silver); box-shadow: none; }
 .pl-app.gloss.haze :is(.ed-body, .ed-bar) { background: var(--silver); box-shadow: none; }
@@ -74,12 +74,10 @@
 .pl-app.haze .ss-color input[type="color"] { box-shadow: none; }
 .pl-app.haze .pl-grow-meter { background: rgba(36, 20, 26, 0.14); }
 
-/* sliders: a hairline and a small bead */
-.pl-app.haze :is(.ctl input[type="range"], .ed .ed-adv .ctl input[type="range"], .pl-brush-row input[type="range"]) { -webkit-appearance: none; appearance: none; height: 14px !important; border-radius: 0 !important; box-shadow: none;
-  background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat !important; }
-.pl-app.haze input[type="range"]::-webkit-slider-runnable-track { height: 14px; background: none; box-shadow: none; border: 0; }
-.pl-app.haze input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px !important; height: 14px !important; margin: 0 !important; border: 0; border-radius: 50% !important; background: var(--ink) !important; box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.5), 0 0 2px 1.5px var(--rim), 0 0 9px 3px var(--aura) !important; }
-.pl-app.haze input[type="range"]::-moz-range-thumb { width: 3px; height: 14px; border: 0; border-radius: 0; background: var(--ink); }
+/* sliders: Gloss's shape, a thick round bar with an upright line (owner, 2026-12-13; play.css has it) */
+.pl-app.haze :is(.ctl input[type="range"], .ed .ed-adv .ctl input[type="range"], .pl-brush-row input[type="range"]) { background: var(--bubble); }
+.pl-app.haze :is(.ctl, .pl-brush-row) input[type="range"]::-webkit-slider-thumb { width: 3px; background: var(--ink); }
+.pl-app.haze :is(.ctl, .pl-brush-row) input[type="range"]::-moz-range-thumb { width: 3px; background: var(--ink); }
 
 /* ── Picked or not ── paler until it is picked, hovered or reached by keyboard */
 .pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
@@ -92,14 +90,14 @@
 
 /* ── The tool console (Console.tsx) ── */
 .pl-app.haze { --con: #ced7ea; --con-fin: #b3bfd9; }
-.pl-app.haze .pl-con-light { fill: #edf1f8; }
 .pl-app.haze .pl-con-name, .pl-app.haze .pl-con-tools button { color: var(--ink) !important; }
 .pl-app.haze .pl-con-tools button { background: var(--con); } /* the color of the piece they come out of */
-.pl-app.haze .pl-con-group.clean .pl-con-tools button { background: var(--con-fin); }
+.pl-app.haze .pl-dial2 .disc { stroke: rgba(255, 255, 255, 0.85); stroke-width: 2; filter: drop-shadow(0 0 2px #fff); }
+.pl-app.haze .pl-dial2 .d0 { fill: var(--con-fin); }
+.pl-app.haze .pl-dial2 .d1 { fill: var(--silver); }
+.pl-app.haze .pl-dial2 .d2 { fill: #f7f9fd; }
 .pl-app.gloss.haze .pl-con-tools button.on.on { background: var(--ink) !important; color: #fff !important; }
 .pl-app.gloss.haze .pl-con-tools button.asking.asking { background: #b3261e !important; color: #fff !important; }
-.pl-app.haze .pl-con-orb { background: #edf1f8; }
-.pl-app.haze .pl-con-orb.on { background: var(--bubble-2); }
 .pl-app.haze .pl-guide-in { background: var(--silver); box-shadow: var(--glow); }
 .pl-app.haze .pl-guide button.on { background: var(--ink); color: #fff; }
 
@@ -119,7 +117,6 @@
 
 /* the view: the axes at half size, the fixed views in a column beside them (2026-12-13) */
 /* back to Construct: top right (owner, 2026-12-13) */
-.pl-app.gloss.haze .pl-ways { left: auto; bottom: auto; right: var(--m); top: var(--m); }
 .pl-app.haze .pl-axes { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
 .pl-app.haze .pl-axes .ed-axes { zoom: 0.5; background: none; box-shadow: none; }
 .pl-app.haze .pl-axes .ax-label { font-size: 24px !important; }
@@ -137,12 +134,16 @@
 .pl-app.haze { --glow-f: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1.5px var(--rim)) drop-shadow(0 0 9px var(--aura));
   text-shadow: 0 0 1px var(--rim), 0 0 2px var(--rim), 0 0 3px var(--rim), 0 0 9px var(--aura); }
 .pl-app.haze :is(button, input, output, h2, h3, h4, h5, p, b, a, label, span) { text-shadow: inherit; }
-.pl-app.haze :is(.pl-console, .pl-shell, .ed-drawer) { filter: var(--glow-f); }
+.pl-app.haze :is(.pl-bar, .ed-drawer) { filter: var(--glow-f); }
 .pl-app.gloss.haze .ed-drawer :is(.ed-drawer-tab, .ed-drawer-body), .pl-app.gloss.haze .ed-panel :is(.ed-head, .ed-tab, .ed-body) { box-shadow: none; }
-.pl-app.haze .pl-con-light > *, .pl-app.haze .pl-shell-body path { paint-order: stroke; }
-.pl-app.haze .pl-con-light > * { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 2px #fff); }
-.pl-app.haze :is(.pl-con-orb, .pl-shell-close, .pl-bead > button:first-child) { box-shadow: 0 0 3px 1px #fff; }
 .pl-app.haze .pl-con-name.on { box-shadow: inset 0 0 5px 1px rgba(255, 255, 255, 0.75), 0 0 2.5px 1px var(--rim); }
 /* white type on slate: the rim would blur it */
 .pl-app.haze :is(.pl-con-tools button.on, .pl-con-tools .asking, .pl-guide button.on, .pl-grow-go, .ss-start button:hover) { text-shadow: 0 0 5px rgba(255, 255, 255, 0.45); }
 .pl-app.haze .pl-grow .pl-grow-go { background: var(--ink); color: #fff; box-shadow: 0 0 2.5px 1px var(--rim), 0 0 12px 2px var(--aura); }
+
+/* ── Panels ── (owner, 2026-12-13: "the inside of every panel goes from white to the color it has now")
+   White in the middle, the panel's own silver at its edges, so pieces that are joined still meet in one color. */
+.pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-brush, .pl-tip, .pl-axes, .pl-dial2, .pl-strip .pl-plants-body, .pl-guide-in, .pl-grow, .pl-look,
+  .ed-body, .ed-tile:not(.ed-axes), .ed-info, .ed-drawer-body, .ed-menu-list, .ed-ask, .ed-navpill) {
+  background: radial-gradient(ellipse at center, #fff 28%, var(--silver) 78%); }
+.pl-app.gloss.haze .pl-dial2 .d1 { fill: #fff; }

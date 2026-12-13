@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 // values become the site's real settings once committed. configureServer runs only under `vite` (dev),
 // so the built site has no such endpoints.
 //   /__motion   — the #motion page's tuned numbers  → src/play/motion.json
+//   /__title    — the #motion page's Cover numbers   → src/play/title.json
 //   /__starters — Builder "My presets" → the player's first Construct flowers → src/play/starters.json
 //   /__classification — Builder "My presets" → the editor's Classification thumbnails → src/play/classification.json
 //   /__presets  — every Builder "My presets" save, automatically → src/play/presets.json (player Classification)
@@ -27,6 +28,7 @@ const isNumbers = (d: unknown) =>
 function devSave(): Plugin {
   const routes: Record<string, { file: string; ok: (d: unknown) => boolean }> = {
     "/__motion": { file: "./src/play/motion.json", ok: isNumbers },
+    "/__title": { file: "./src/play/title.json", ok: isNumbers },
     "/__starters": { file: "./src/play/starters.json", ok: isFlowerList },
     "/__classification": { file: "./src/play/classification.json", ok: isFlowerList },
     "/__presets": { file: "./src/play/presets.json", ok: isFlowerList },

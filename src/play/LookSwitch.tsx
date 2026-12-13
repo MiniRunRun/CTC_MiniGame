@@ -1,5 +1,9 @@
 import { LOOKS, saveLook, useLook } from "./look";
 
+/** The owner's own controls (look switch, links to the labs) show only when the page runs on the owner's computer, not
+ *  on the published website (owner, 2026-12-13). The labs' addresses (#builder …) still open there. */
+export const OWNER = import.meta.env.DEV;
+
 /** Flat / Glass / Gloss: the player site's look, switchable on every screen (owner, 2026-12-09). Saved in this browser. */
 export function LookSwitch({ className = "pl-look" }: { className?: string }) {
   const look = useLook();

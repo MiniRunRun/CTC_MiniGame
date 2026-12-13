@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-13 — New garden layout, pull-out dial, white cover word, Cover panel in #motion
+- **Garden (Haze)** after the owner's sketch: view tile, the player's plants and Menu along the top; Grow over the brush dial bottom left; CARE · PLANT · BUILD in the middle (`GardenBar.tsx`); every other setting and text bottom right. Gone: the free-form console, its tool panel (`Console`, `Spread`, `ToolShell`, `consoleShape`). Clean moved into Care; Topiary and Select into Build; Save image, Clear all, Construct, Gallery and tips into Menu.
+- The bar's tools come out as the old console's round bubbles on liquid necks; the open piece gets as wide as they need.
+- **Dial** (`GardenDial.tsx`): up to three circles, pull a dot outward for more. Outer = size, middle = Spread / Strength / Density …, inner = Seeds, with the old brush picture in it.
+- No Vines tool in Haze: a Brush stroke that starts on an object already grows a vine. (Vine settings and Edit vines are only in Flat / Gloss now.)
+- **Website**: the look switch and the links to the labs show only on the dev server (`LookSwitch.tsx` `OWNER`); the website is always Haze.
+- **Cover (title 2)**: the word is as white as its glow. The stem now grows right behind the mouse (before: only after half a window of line, then 3 s). Plants differ a lot: leaves, flower, stem, petals, center, number of leaves. If all plants are in use the oldest leaves quickly.
+- **#motion → Cover**: all of the cover's numbers with the real title beside them; Save writes `src/play/title.json` (dev endpoint `/__title`).
+- Haze panels go from white inside to their silver at the edges; sliders have Gloss's shape again.
+- Checked at 1440 × 900 in a background tab: title, editor, garden (all groups, dial), #motion → Cover; production build. Not checked: phone, Save in #motion (not pressed), a real mouse on the cover.
+
 ## 2026-12-13 — Haze drifts on every screen, title word twice as big
 - The haze behind Construct, the editor, the garden and the Gallery drifts slowly like on the title (`haze.tsx` `useHaze`; one shared clock, 15 pictures a second, about 3 ms each on the CPU). It stands still with "reduce motion".
 - The word on title 2 is twice as wide (64 % of the window; 92 % on a tall one), and its field is finer so it stays sharp.

@@ -1,7 +1,7 @@
 // The word of the second title (owner, 2026-12-13: "glow inside the letters and outside them, the outermost part
 // distorted so it blends into the background; alien"). The word becomes a distance field once (how far every point is
-// from the letters' edge), and the shader draws everything from that distance: a dark core, light standing inside the
-// strokes, light around them, then an aura in the haze's own smoke color that is bent more the farther out it is, with
+// from the letters' edge), and the shader draws everything from that distance: strokes of pure light, as white as the glow around them (owner,
+// 2026-12-13; they had a dark core before), then an aura in the haze's own smoke color that is bent more the farther out it is, with
 // thin echoes of the outline in it, until nothing is left.
 import * as THREE from "three";
 
@@ -58,10 +58,11 @@ export function wordField(text: string, font: string) {
 export function glowMaterial(f: ReturnType<typeof wordField>) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uT: { value: 0 } },
+    uniforms: { uMap: { value: f.texture }, uSize: { value: new THREE.Vector2(f.w, f.h) }, uT: { value: 0 },
+      uWeight: { value: 0 }, uSoft: { value: 0.004 }, uDark: { value: 0 }, uGlow: { value: 0.02 }, uAura: { value: 0.85 }, uAuraDark: { value: 0.46 }, uReach: { value: 0.29 }, uBend: { value: 1 } }, // titleTune.ts
     vertexShader: "uniform vec2 uSize; varying vec2 vP; void main() { vP = (uv - 0.5) * uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: /* glsl */ `
-      uniform sampler2D uMap; uniform vec2 uSize; uniform float uT; varying vec2 vP;
+      uniform sampler2D uMap; uniform vec2 uSize; uniform float uT, uWeight, uSoft, uDark, uGlow, uAura, uAuraDark, uReach, uBend; varying vec2 vP;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y) - 0.5; }
@@ -78,23 +79,21 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         // the aura is bent: not at all at the letters, strongly far out, and drawn up and down into long threads
         vec2 q = vP * 1.3 + vec2(0.0, uT * 0.09);
         vec2 bend = vec2(n(q + 3.1), n(q * 1.2 + 17.0)) + 0.5 * vec2(n(q * 2.7 - uT * 0.11), n(q * 2.9 + 41.0));
-        vec2 p = vP + far * bend * vec2(1.0, 0.8);
-        p.y *= 1.0 - far * 0.55 * smoothstep(0.0, 0.4, n(vec2(vP.x * 3.0 + bend.x * 1.4, uT * 0.1)));
-        float d = max(sd(p), 0.0), e = sd(vP + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2)));
-        float aa = fwidth(e) * 0.8 + 0.004;
+        vec2 p = vP + far * bend * uBend * vec2(1.0, 0.8);
+        p.y *= 1.0 - far * 0.55 * min(uBend, 1.4) * smoothstep(0.0, 0.4, n(vec2(vP.x * 3.0 + bend.x * 1.4, uT * 0.1)));
+        float d = max(sd(p), 0.0), e = sd(vP + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2))) - uWeight;
+        float aa = fwidth(e) * 0.8 + uSoft;
         float inside = 1.0 - smoothstep(-aa, aa, e);
         // every color is one of the haze's own (haze.tsx STOPS): how dark it is, 0 white light to 1 smoke
-        float lit = exp(-max(e, 0.0) * 30.0);
+        float lit = exp(-max(e, 0.0) / max(uGlow, 0.001));
         float away = 1.0 - smoothstep(0.1, 1.15 + bend.x * 0.5, d0);
-        float aura = exp(-d * 3.4) * away * away;
+        float aura = exp(-d / uReach) * away * away;
         float echo = smoothstep(0.6, 1.0, sin(d * 40.0 - uT * 0.6)) * far;
         // outside: white light on the letters' edge, then smoke that thins out, with the outline's echoes in it
-        float outD = mix(0.42, 0.2, smoothstep(0.0, 0.35, d)) * (1.0 - clamp(lit * 0.95 + echo * 0.45, 0.0, 1.0));
-        float outA = clamp(max(aura * 0.85, lit), 0.0, 1.0);
-        // inside: light standing along the walls of every stroke, dark in the middle
-        float inD = mix(0.86, 0.04, exp(min(e, 0.0) * 26.0));
+        float outD = mix(uAuraDark, uAuraDark * 0.43, smoothstep(0.0, 0.35, d)) * (1.0 - clamp(lit * 0.95 + echo * 0.45, 0.0, 1.0));
+        float outA = clamp(max(aura * uAura, lit), 0.0, 1.0);
         vec2 rim = smoothstep(vec2(0.5), vec2(0.36), abs(vP / uSize)); // nothing reaches the sheet's own edge
-        gl_FragColor = vec4(haze(mix(outD, inD, inside)), mix(outA * rim.x * rim.y, 0.96, inside));
+        gl_FragColor = vec4(haze(mix(outD, uDark, inside)), mix(outA * rim.x * rim.y, 1.0, inside));
       }`,
   });
 }
