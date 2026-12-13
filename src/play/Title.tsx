@@ -255,7 +255,7 @@ export function Title({ font }: { font: string }) {
     <button type="button" className="pl-title-screen" onClick={() => usePlay.getState().go("construct")}>
       <h1>Phytopia</h1>
       <Canvas key={tall ? "tall" : "wide"} camera={{ fov: 24, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 2]} aria-hidden>
-        <PageBackground kind="title" drift />
+        <PageBackground kind="title" always />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <mesh>
           <planeGeometry args={[sheet.w, sheet.h]} />

@@ -22,7 +22,7 @@ import { glowMaterial, wordField } from "./glowWord";
 import { climber, Frame, still } from "./Title";
 
 const FOV = 24;
-const WORD = 0.32, WORD_TALL = 0.62; // width of the word, × the window (a tall window: a phone)
+const WORD = 0.64, WORD_TALL = 0.92; // width of the word, × the window (a tall window: a phone)
 const STAGE = { wordW: 2.7, wordH: 0.62 }, FILL = { w: 1, h: 0.36 }; // set how far the camera stands (Frame)
 const distanceFor = (s: { width: number; height: number }) => Math.max(STAGE.wordW / FILL.w / (s.width / s.height), STAGE.wordH / FILL.h) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
 const PLANT = "6"; // the owner's flower (starters.json)
@@ -209,7 +209,7 @@ export function Title2({ font }: { font: string }) {
       <h1>Phytopia</h1>
       <Canvas frameloop="never" camera={{ fov: FOV, position: [0, 0, 8], near: 0.1, far: 60 }} dpr={[1, 1.5]} aria-hidden>
         <Beat />
-        <PageBackground kind="title" drift />
+        <PageBackground kind="title" always />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <Frame sheet={STAGE} fill={FILL} />
         <Word font={font} />

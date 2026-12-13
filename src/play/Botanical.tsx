@@ -24,7 +24,7 @@ import { ENV_DEFAULT } from "../plant/environment";
 import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
 import { lookOf, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
 import { usePlay } from "./playStore";
-import { hazeTexture } from "./haze";
+import { useHaze } from "./haze";
 import { readLook, useLook } from "./look";
 import { Tip } from "./Tip";
 import { plantKey, usePlantThumbs } from "./Thumbs";
@@ -843,8 +843,8 @@ export function Botanical() {
   // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
   const growing = useGrowing();
   const haze = useLook() === "haze";
-  const sky = useMemo(() => (haze ? hazeTexture("garden") : undefined), [haze]);
-  useEffect(() => () => sky?.dispose(), [sky]);
+  const { tex } = useHaze("garden", haze);
+  const sky = haze ? tex : undefined;
   const toolPanel = (
     <>
         {tool === "select" && <Inspector />}

@@ -2,7 +2,7 @@
 // click pictures to pick them, then export: one as a PNG, several as a ZIP. Nothing picked = everything shown.
 import { useEffect, useMemo, useState } from "react";
 import { useGallery, type Shot } from "./galleryStore";
-import { hazeTexture } from "./haze";
+import { HazeBackdrop } from "./haze";
 import { useLook } from "./look";
 import { usePlay } from "./playStore";
 import { zip } from "./zip";
@@ -41,12 +41,6 @@ export function Gallery() {
   const [picked, setPicked] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
   const haze = useLook() === "haze";
-  const back = useMemo(() => {
-    if (!haze) return undefined;
-    const t = hazeTexture("garden"), url = (t.image as HTMLCanvasElement).toDataURL();
-    t.dispose();
-    return { backgroundImage: `url(${url})` };
-  }, [haze]);
   const flowers = useMemo(() => [...new Set((shots ?? []).flatMap((s) => s.flowers))].sort(), [shots]);
   const shown = (shots ?? []).filter((s) => (!filter.star || s.star) && (!filter.flower || s.flowers.includes(filter.flower)));
   // only what is in sight counts as picked, so nothing hidden by a filter is exported or deleted
@@ -54,7 +48,8 @@ export function Gallery() {
   const show = (f: typeof filter) => { setFilter(f); setAsking(false); };
   const pick = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]); setAsking(false); };
   return (
-    <div className="pl-screen gallery" style={back}>
+    <div className="pl-screen gallery">
+      {haze && <HazeBackdrop kind="garden" />}
       <header className="pl-gal-top">
         <nav className="pl-look" aria-label="Filter">
           <button type="button" className={!filter.star && !filter.flower ? "on" : ""} onClick={() => show({})}>All</button>

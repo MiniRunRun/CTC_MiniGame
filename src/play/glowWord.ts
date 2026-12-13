@@ -5,7 +5,7 @@
 // thin echoes of the outline in it, until nothing is left.
 import * as THREE from "three";
 
-const CAP = 130; // height of a capital on the field, px
+const CAP = 190; // height of a capital on the field, px
 const PAD = 1.35; // field around the word, × a capital's height
 
 /** Squared distance to the nearest marked cell along one row or column (Felzenszwalb & Huttenlocher). */

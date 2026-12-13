@@ -1063,7 +1063,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-ways { position: absolute; z-index: 4; left: var(--m); bottom: var(--above-bar); display: flex; gap: 8px; }
 
 /* ── Gallery (Gallery.tsx) ── */
-.pl-screen.gallery { display: flex; flex-direction: column; background: #fff center / cover; }
+.pl-screen.gallery { isolation: isolate; display: flex; flex-direction: column; }
+.pl-backdrop, .pl-backdrop canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .pl-gal-top { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: var(--m); }
 .pl-gal-top .pl-look { position: static; max-width: none; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .pl-gal-top .pl-look button { flex: none; }
