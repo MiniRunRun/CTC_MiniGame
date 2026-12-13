@@ -333,7 +333,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   poor → never comes up or withers and falls; poor → stays a seedling; ordinary → plain flowers; good → partly
   styled (some petals); excellent → as designed, taller and with more, bigger flowers.
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
-  **Reset** (the garden as before that Grow) and **Save image** (PNG). The result is kept by default (no Keep).
+  **Reset** (the garden as before that Grow) and **Save image** (PNG without background, into the Gallery, from where pictures are exported). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
   time (× 1.6) and a shorter decay (× 0.35).

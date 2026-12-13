@@ -82,10 +82,10 @@
 .pl-app.haze input[type="range"]::-moz-range-thumb { width: 3px; height: 14px; border: 0; border-radius: 0; background: var(--ink); }
 
 /* ── Picked or not ── paler until it is picked, hovered or reached by keyboard */
-.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
+.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
   .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button) {
   color: var(--ink-off) !important; transition: color 0.2s ease-in-out, background-color 0.2s ease-in-out; }
-.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button,
+.pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
   .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
   color: var(--ink) !important; }
 .pl-app.haze .pl-tools .pl-clear-all.asking { color: #b3261e !important; }
@@ -120,7 +120,7 @@
 
 /* the view: the axes at half size, the fixed views in a column beside them (2026-12-13) */
 /* back to Construct: top right (owner, 2026-12-13) */
-.pl-app.gloss.haze .pl-stage > .pl-pill.back { position: absolute; z-index: 4; left: auto; bottom: auto; right: var(--m); top: var(--m); }
+.pl-app.gloss.haze .pl-ways { left: auto; bottom: auto; right: var(--m); top: var(--m); }
 .pl-app.haze .pl-axes { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
 .pl-app.haze .pl-axes .ed-axes { zoom: 0.5; background: none; box-shadow: none; }
 .pl-app.haze .pl-axes .ax-label { font-size: 24px !important; }

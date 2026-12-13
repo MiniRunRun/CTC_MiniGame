@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery, pictures without background, Arizona Text
+- **Save image** now puts the picture into a new **Gallery** screen instead of downloading it (`garden/picture.tsx`): a PNG with a transparent background, without sky, bed and shadows, cut to its edges; what is under the ground stays hidden. The button shows whenever plants stand in the garden, not only right after a Grow.
+- **Gallery** (`play/Gallery.tsx`, "Gallery →" in the garden): filter All / Starred / by flower, click pictures to pick them, Clear, Delete (asks once more), Export: one as a PNG, several as a ZIP (`play/zip.ts`). Nothing picked = all shown. Pictures are kept in this browser only (IndexedDB, `galleryStore.ts`).
+- Replay / Reset / Save image had the browser's own button border; now like the other buttons.
+- **Type:** body text is ABC Arizona Text (Medium). Title: Petit Frère Wide is the default; it had been missed in the first pass over the font folder (accent in its file names). The button on the title still goes through 15 fonts. Both are trial fonts and stay out of git.
+- Checked at 1440 × 900 in a background tab, with a separate test database: saving, star, pick, export of one and of three (files made, not opened by the browser's download), transparency, Delete. The ZIP opens with `unzip`. Not checked: phone layout.
+
 ## 2026-12-13 — Sliders without lag, random textures, plants on one string, title fonts
 - **Slider lag fixed.** Cause: every step freed the old material before the new one was drawn, so the graphics card compiled the same programs again, and Saturation, Light map, Glow, Edge and Drawing wrote their numbers into the program itself. Now freed one second later, numbers are uniforms, the editor has all slider effects in the program from the start, and small pictures wait while something is dragged. One step in the test tab: 1.6 – 5.5 s → 12 – 30 ms. Still 0.1 – 0.25 s once, the first time Edge fade, Grain, Tone steps or Wobble is touched.
 - **Editor:** both Randomizers are first in their panel, in large buttons. Styling: Mix parts (another texture on every part), Whole plant (one texture), and the picked part. Textures are made up on the spot like in the Texture Lab (`labStore.ts` `randomLook`), never a preset. Looks are shown as material balls. Adjust and Try removed.

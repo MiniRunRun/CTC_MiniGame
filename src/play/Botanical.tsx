@@ -909,7 +909,10 @@ export function Botanical() {
         </div>
         {!haze && <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={holdPlant} />}
         <GrowBar onStart={() => { setTool(null); setPlace(null); setSide(null); setPlantsOpen(false); }} />
-        <button type="button" className="pl-pill back" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
+        <div className="pl-ways">
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
+        </div>
         <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />
       </div>
     </div>

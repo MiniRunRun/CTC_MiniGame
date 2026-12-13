@@ -10,6 +10,7 @@ import "./motion";
 import { usePlay } from "./playStore";
 import { TitleScreen } from "./TitleScreen";
 import { ConstructRow, FlowerEditor } from "./Construct";
+import { Gallery } from "./Gallery";
 import { Botanical } from "./Botanical";
 
 /** "?" shows every tip again. */
@@ -189,9 +190,10 @@ export default function PlayApp() {
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}
-      {screen !== "title" && <Help />}
+      {screen === "gallery" && <Gallery />}
+      {screen !== "title" && screen !== "gallery" && <Help />}
       {screen !== "title" && screen !== "edit" && <LookSwitch />}
-      {screen !== "title" && screen !== "edit" && <LabLinks className="pl-labs pl-labs-float" />}
+      {screen !== "title" && screen !== "edit" && screen !== "gallery" && <LabLinks className="pl-labs pl-labs-float" />}
     </div>
   );
 }

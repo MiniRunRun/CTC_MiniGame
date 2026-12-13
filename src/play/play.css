@@ -1,3 +1,6 @@
+/* Body text (owner, 2026-12-13): ABC Arizona Text, a trial font: the copy installed on this computer, or public/fonts/,
+   which git ignores (see titleFont.ts). Without either, the grotesk that was there before. */
+@font-face { font-family: "Arizona Text"; font-weight: 400 700; font-display: swap; src: local("ABCArizonaTextTrial-Medium"), url("/fonts/ABCArizonaTextTrial-Medium.otf") format("opentype"); }
 /* Player site (src/play/) look, after the owner's sketches (GARDEN_UX.md §8):
    since 2026-12-08 the flat look of the owner's Figma (NewlyFormed 482:160): white page, #f6f6f6 shapes,
    #d9d9d9 for what is picked, black medium labels, no shadows. The shared builder controls (sliders, option buttons, colors, folds) are
@@ -23,9 +26,10 @@
   --fs: 14px;
   --block: 40px;
   position: fixed; inset: 0; background: #fff; color: var(--ink);
-  font-family: "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
+  font-family: "Arizona Text", "ABC Favorit", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif; font-size: var(--fs);
   -webkit-font-smoothing: antialiased; line-height: 1.25; letter-spacing: 0.02em;
 }
+.pl-app :is(button, input, select, textarea) { font-family: inherit; }
 /* One text size on the player site, the shared editors included (only the title-screen logo and the garden's
    striped title are bigger). */
 .pl-app *:not(h1) { font-size: var(--fs) !important; }
@@ -59,7 +63,6 @@
 .pl-pill.quiet { background: none; color: var(--ink-3); }
 .pl-pill.quiet:hover { background: none; color: var(--ink); }
 .pl-pill.save { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; min-width: 209px; }
-.pl-pill.back { position: absolute; left: 24px; bottom: 16px; }
 .pl-name {
   flex: 1; max-width: 300px; margin: 0 auto; text-align: center; font: inherit; font-size: var(--fs); font-weight: 500; height: var(--block); padding: 0 18px;
   border: 0; border-radius: var(--r); background: var(--surface); outline: none; color: var(--ink);
@@ -496,7 +499,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-arrow.right { right: var(--m); }
 .pl-row-actions { bottom: var(--above-bar); gap: var(--m); }
 .pl-templates { bottom: calc(var(--above-bar) + var(--block) + var(--m)); }
-.pl-pill.back { left: var(--m); bottom: var(--above-bar); }
 .pl-help { right: var(--m); bottom: var(--above-bar); width: var(--block); height: var(--block); }
 .pl-axes { position: absolute; left: var(--m); top: var(--m); z-index: 3; }
 /* 3D | Top under the axes tile (care as the picture, 2026-12-10) */
@@ -929,7 +931,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Set up, then let it grow (GrowRun.tsx, 2026-12-10): bottom centre, over the timeline */
 .pl-grow { position: absolute; left: 50%; bottom: var(--above-bar); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: var(--edge, 4px); background: var(--surface); border-radius: 999px; white-space: nowrap; }
-.pl-grow button { height: 32px; padding: 0 14px; border-radius: 999px; background: none; font: inherit; cursor: pointer; }
+.pl-grow button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: inherit; cursor: pointer; }
 .pl-grow button:hover { background: var(--picked); }
 .pl-grow-spans { display: flex; gap: 2px; }
 .pl-grow-spans button.on { background: var(--picked); }
@@ -1056,3 +1058,20 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-species button:hover { background: #fff; }
 .pl-species img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pl-recipe i { background: var(--ed-on); }
+
+/* ── Ways out of the garden ── */
+.pl-ways { position: absolute; z-index: 4; left: var(--m); bottom: var(--above-bar); display: flex; gap: 8px; }
+
+/* ── Gallery (Gallery.tsx) ── */
+.pl-screen.gallery { display: flex; flex-direction: column; background: #fff center / cover; }
+.pl-gal-top { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: var(--m); }
+.pl-gal-top .pl-look { position: static; max-width: none; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.pl-gal-top .pl-look button { flex: none; }
+.pl-gal-top .pl-pill { flex: none; }
+.pl-gal-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 230px; gap: 18px; padding: 18px 24px 110px; }
+.pl-shot { position: relative; }
+.pl-shot .pic { width: 100%; height: 100%; padding: 14px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: var(--gloss-shadow, none); cursor: pointer; }
+.pl-shot .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pl-shot.on .pic { background: var(--picked); outline: 2px solid var(--ink); outline-offset: -2px; }
+.pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 18px !important; line-height: 1; cursor: pointer; }
+.pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }

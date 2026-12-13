@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Gallery pictures live in the browser, without background
+**Choice:** Save image draws the garden once more without sky and bed and keeps the PNG in IndexedDB; export happens from the Gallery (PNG, or ZIP for several).
+**Why:** Owner's request. localStorage holds about 5 MB, one picture is about 1 MB. Several downloads at once would make the browser ask each time, so they leave as one ZIP, written in 40 lines instead of a new dependency.
+**Alternatives considered:** Leaving the ground in (it counts as background); cutting the background out by color (frays grass and petals).
+
 ## 2026-12-13 — Slider values are uniforms; old materials are freed late
 **Choice:** No number may be written into shader text or its cache key, only on / off switches. In the editor (`PartInfo.tune`) all slider effects are compiled in from the start. Geometry and materials that were replaced are freed about a second later.
 **Why:** three.js deletes a program with its last material, and a new number in the text is a new program: each slider step compiled up to 44 programs and took seconds.

@@ -7,7 +7,9 @@
 // Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
 // curve and the state it reaches is recorded, so Replay shows the same growth again without growing it twice.
 // Reset puts the garden back as it was before that Grow.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { takePicture } from "../garden/picture";
+import { useGallery } from "./galleryStore";
 import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 
@@ -67,20 +69,32 @@ function play(r: Run) {
   requestAnimationFrame(step);
 }
 
-/** Download what the garden view shows now (its canvas keeps its drawing buffer for this). */
-function saveImage() {
-  const canvas = document.querySelector<HTMLCanvasElement>(".pl-stage canvas");
-  if (!canvas) return;
-  const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = `garden-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
-  a.click();
+/** The garden as it stands, without background, into the Gallery (Gallery.tsx). */
+async function saveImage(): Promise<"Saved" | "Nothing to save" | "Couldn't save"> {
+  try {
+    const pic = await takePicture();
+    if (!pic) return "Nothing to save";
+    const g = useGarden.getState();
+    const flowers = [...new Set(g.plants.map((p) => g.kindMeta[p.kind]?.name).filter((n): n is string => !!n))];
+    await useGallery.getState().add({ ...pic, flowers });
+    return "Saved";
+  } catch { return "Couldn't save"; } // no room left, or storage blocked (private window)
+}
+function SaveButton() {
+  const [note, setNote] = useState("");
+  const save = async () => {
+    setNote("Saving");
+    setNote(await saveImage());
+    setTimeout(() => setNote(""), 1800);
+  };
+  return <button type="button" disabled={!!note} title="Into the Gallery, without background" onClick={() => void save()}>{note || "Save image"}</button>;
 }
 
 export function GrowBar({ onStart }: { onStart: () => void }) {
   const r = useRun();
   // something still to grow: a seed not started yet, or plants not at their final state
   const has = useGarden((s) => s.plants.some((p) => !p.fate && s.kinds[p.kind]) || growthLeft(s) > 0.01);
+  const stands = useGarden((s) => s.plants.length > 0); // something to make a picture of
   // leaving the garden mid-cycle: finish it at once, so the garden isn't left half way
   useEffect(() => () => {
     if (run?.phase === "grow") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }
@@ -142,7 +156,7 @@ export function GrowBar({ onStart }: { onStart: () => void }) {
             title={has ? "Grow the garden once: every seed starts together and grows as far as its conditions allow" : "The garden has finished growing. Sow more seeds to grow them"}>▶ Grow</button>
           {r && <button type="button" onClick={replay} title="Play the last growth again">Replay</button>}
           {r && <button type="button" onClick={reset} title="Put the garden back as it was before the last Grow">Reset</button>}
-          {r && <button type="button" onClick={saveImage}>Save image</button>}
+          {stands && <SaveButton />}
         </>
       )}
     </div>

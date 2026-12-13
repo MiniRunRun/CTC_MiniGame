@@ -50,7 +50,7 @@ flowchart LR
 | 混种几种花 | Garden → Your plants → 点一种，Shift 点其他 → 拖 | 4 |
 | 让花长得更好 | Sun / Water / Feed 刷 → Grow | 3 |
 | 不满意，重来 | Reset → 改 → Grow | 3 |
-| 留下作品 | Grow 完 → Save image | 1 |
+| 留下作品 | Garden → Save image → Gallery → 筛选、挑选 → Export | 4 |
 | 清掉枯萎的残骸 | Clean → 拖 | 2 |
 
 ## 4. 画面内容
@@ -196,7 +196,8 @@ flowchart LR
 | 重播 | Replaying、进度条、Skip | 工具和面板变淡、不能点 |
 
 - **Reset**：回到上一次 Grow 之前的样子。
-- **Save image**：只存 3D 花园，不含界面。
+- **Save image**：园子里有植物就能存。透明背景 PNG（不含天空、地面、阴影、界面），进 Gallery。
+- **Gallery**（花园右上角 Gallery →）：筛选 All / Starred / 按花；点图挑选；Clear、Delete、Export（一张 = PNG，多张 = ZIP；没挑 = 当前显示的全部）。图只存在这个浏览器里。
 - 按 Grow 会放下工具、关掉侧面板和抽屉。
 
 **每颗种子的四种结局**（由它所在位置的条件决定）：没发芽 · 长成苗后枯萎，残骸留在地上 · 一直是小苗 · 开花结果。

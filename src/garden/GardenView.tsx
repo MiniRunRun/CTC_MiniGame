@@ -6,6 +6,7 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
+import { PictureTaker } from "./picture";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -1001,17 +1002,18 @@ export default function GardenView({ realSun = false, sky, children }: { realSun
           <directionalLight position={[-4, 1.5, 3]} color="#d6e4ff" intensity={0.3 * (1 - 0.6 * night)} />
         </>
       )}
-      <Bed />
+      <PictureTaker />
+      <group userData={{ picture: "hole" }}><Bed /></group>
       <DrawPen />
       <BreezeDecay />
-      <Motes night={night} radius={GROUND_RADIUS} />
+      <group userData={{ picture: "hide" }}><Motes night={night} radius={GROUND_RADIUS} /></group>
       <Plants />
       <Litter />
       <Grass />
       <Pebbles />
       <TopiaryShapes />
       <Shapes />
-      <FieldOverlay />
+      <group userData={{ picture: "hide" }}><FieldOverlay /></group>
       <Props />
       <SeedWarmup />
       {children}

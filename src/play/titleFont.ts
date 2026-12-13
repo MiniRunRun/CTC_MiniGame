@@ -1,4 +1,4 @@
-// The title's typeface (owner, 2026-12-13: "use this font on the cover", a folder with ten families of Plain Form test
+// The title's typeface (owner, 2026-12-13: "use this font on the cover", a folder with twelve families of Plain Form test
 // fonts). The button beside 1 / 2 on the title goes through them, until the owner picks one.
 // They are TRIAL fonts: the files are in public/fonts/, which git ignores, and must not be published. Where they are
 // missing, the title has the grotesk it had before.
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const FALLBACK = '"ABC Favorit", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
 /** Name, file in public/fonts/. */
 export const TITLE_FONTS: [string, string][] = [
+  ["Petit Frère Wide", "PetitFrereWideTest-Medium"], ["Petit Frère Narrow", "PetitFrereNarrowTest-Medium"],
   ["Ferro III", "FerroTest-RegularIII"], ["Ferro I", "FerroTest-RegularI"], ["Ferro Mono", "FerroMonoTest-RegularI"], ["Keyframe", "KeyframeTest-Regular"],
   ["Michaux", "MichauxTest-Regular"], ["Nostra Stream", "NostraTest-Stream"], ["Nostra Sett", "NostraTest-Sett"], ["Ready Active", "ReadyActiveTest-Regular"],
   ["Ready Bygone", "ReadyBygoneTest-Regular"], ["Ready Clouded", "ReadyCloudedTest-Regular"], ["Paraiso", "ParaisoTest-Regular"], ["Paraiso Sans", "ParaisoTest-Sans"],
