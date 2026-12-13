@@ -74,7 +74,8 @@ if (uNmTime > 0.0) {
   vec3 nmR1 = cross(nmSy, normal), nmR2 = cross(normal, nmSx);
   float nmDet = dot(nmSx, nmR1) * faceDirection;
   vec3 nmGrad = sign(nmDet) * (dFdx(nmH) * nmR1 + dFdy(nmH) * nmR2);
-  normal = normalize(abs(nmDet) * normal - nmGrad);
+  vec3 nmDetN = abs(nmDet) * normal - nmGrad; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
+  if (dot(nmDetN, nmDetN) > 1e-30) normal = normalize(nmDetN);
 }
 `;
 

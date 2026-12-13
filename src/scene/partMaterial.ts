@@ -334,7 +334,23 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   // the global Drawing (drawing.ts): last, on the lit color of plain Natural parts (a part with its own look keeps it)
   else if (m.drawing) applyDrawing(material, m.drawing);
+  keepFinite(material);
   return { material, halo: null, mix: null, disposables: image ? [material, image] : [material] };
+}
+
+/**
+ * A pixel whose maths broke (NaN or infinite: a surface seen exactly edge-on, a zero-long normal at a blade's tip)
+ * shows its plain color instead. One such pixel is enough to black out every glass part for a frame: Glass reads a
+ * blurred copy of the picture, and the blur spreads it over the whole copy (2026-12-12, the flashing in Construct).
+ */
+function keepFinite(material: THREE.Material) {
+  patchShader(material, "finite", (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `#include <opaque_fragment>
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) {
+    vec3 okC = diffuseColor.rgb;
+    gl_FragColor = vec4(any(isnan(okC)) || any(isinf(okC)) ? diffuse : okC, 1.0);
+  }`);
+  }, true);
 }
 
 /**

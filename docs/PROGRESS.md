@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-12 — Fixed the flashing in Construct (Glass flowers turning black or see-through)
+
+- The flashing the owner kept seeing was in Construct, not from the garden changes: flower 1 (Glass) lost its stem, leaves and center for single frames, about one frame in five.
+- Cause: the petal shader sometimes made an invalid pixel (NaN) where a petal is seen edge-on: a zero-long relief normal was normalized. Glass reads a blurred copy of the picture, and the blur spread that one pixel over all Glass parts.
+- Fix: the relief normals keep the old normal when the new one is zero long (petal, leaf, blade form, surface, wear, natural motion); the petal's velvet glow never raises a negative number to a power; every Natural material replaces an invalid final pixel with its plain color (`partMaterial.ts` keepFinite).
+- Checked in a background tab: 240 frames, 0 bad frames, 0 invalid pixels in the glass copy. Looks unchanged otherwise.
+
 ## 2026-12-12 — Removed the contact shading under garden plants
 
 - The soft dark spots at plant feet (added in P2) read as grey blotches under seedlings and dead sprouts. The owner asked to remove them; plants keep their real sun shadows.

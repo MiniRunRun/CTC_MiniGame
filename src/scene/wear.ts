@@ -100,7 +100,8 @@ const FRAG_BUMP = /* glsl */ `
   vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
   float det = dot(sx, r1) * faceDirection;
   vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-  normal = normalize(abs(det) * normal - grad);
+  vec3 detN = abs(det) * normal - grad; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
+  if (dot(detN, detN) > 1e-30) normal = normalize(detN);
 }
 `;
 

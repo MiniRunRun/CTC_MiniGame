@@ -166,7 +166,8 @@ const FRAG_BUMP = /* glsl */ `
   vec3 sfR1 = cross(sfSy, normal), sfR2 = cross(normal, sfSx);
   float sfDet = dot(sfSx, sfR1) * faceDirection;
   vec3 sfGrad = sign(sfDet) * (dFdx(sfH) * sfR1 + dFdy(sfH) * sfR2);
-  normal = normalize(abs(sfDet) * normal - sfGrad);
+  vec3 sfDetN = abs(sfDet) * normal - sfGrad; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
+  if (dot(sfDetN, sfDetN) > 1e-30) normal = normalize(sfDetN);
 }
 #endif
 `;

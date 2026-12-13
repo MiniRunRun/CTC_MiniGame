@@ -280,7 +280,8 @@ if (uBfE.x > 0.5) {
   vec3 bfR1 = cross(bfSy, normal), bfR2 = cross(normal, bfSx);
   float bfDet = dot(bfSx, bfR1) * faceDirection;
   vec3 bfGr = sign(bfDet) * (dFdx(bfHm) * bfR1 + dFdy(bfHm) * bfR2);
-  normal = normalize(abs(bfDet) * normal - bfGr);
+  vec3 bfDetN = abs(bfDet) * normal - bfGr; // edge-on or tiny triangles make it zero long: keep the normal then (NaN = black flashes)
+  if (dot(bfDetN, bfDetN) > 1e-30) normal = normalize(bfDetN);
 }
 `;
 
