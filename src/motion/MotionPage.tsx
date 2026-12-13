@@ -2,13 +2,14 @@
 // player site's button motion (liquid-glass hover / press). Right: the real player controls, live.
 // Values are CSS variables (src/play/motion.ts). "保存" writes them to src/play/motion.json through a
 // dev-only endpoint (vite.config.ts), so the saved values become the site's real settings once committed.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ModeTabs from "../ui/ModeTabs";
 import { Slider, Choice } from "../ui/controls";
 import { SAVED, applyMotion, withSlide, type Motion } from "../play/motion";
 import BezierEditor from "./BezierEditor";
 import { useGlassPointer } from "../play/PlayApp";
 import { useHoverGlow } from "../play/hoverGlow";
+import { useRelief } from "../play/relief";
 import { lookClass, saveLook, useLook, type Look } from "../play/look";
 import { GardenBar } from "../play/GardenBar";
 import CoverPanel, { CoverStage } from "./CoverPanel";
@@ -41,6 +42,16 @@ const GROUPS: { title: string; note: string; defs: Def[] }[] = [
   ] },
 ];
 
+const RELIEF: (typeof GROUPS)[number] = { title: "压凹 Pressed in", note: "选中的按钮：高度 → 法线 → 打光。右边选中的按钮马上变（Haze 外观）", defs: [
+  { k: "reliefDepth", label: "Depth 深度", min: 0, max: 1, step: 0.01, unit: "×" },
+  { k: "reliefWall", label: "Wall 坡面宽度", min: 0.1, max: 1, step: 0.01, unit: "×" },
+  { k: "reliefSoft", label: "Softness 边缘柔软", min: 0, max: 1, step: 0.01 },
+  { k: "reliefLight", label: "Light 光的强度", min: 0, max: 2, step: 0.01, unit: "×" },
+  { k: "reliefAngle", label: "Light from 光的方向", min: 0, max: 360, step: 1, unit: "°" },
+  { k: "reliefSheen", label: "Sheen 反光", min: 0, max: 3, step: 0.05, unit: "×" },
+  { k: "reliefWord", label: "Word depth 字压多深", min: 0, max: 2, step: 0.05, unit: "×" },
+] };
+
 const fmt = (d: Def) => (v: number) => (d.unit ? `${v} ${d.unit}` : `${v}`);
 
 const BAR = [{ id: "plant", title: "Plant", tools: ["Brush", "Area", "Row"].map((t) => ({ id: t.toLowerCase(), label: t, hint: "" })) }];
@@ -50,8 +61,10 @@ function Samples({ look }: { look: Look }) {
   const [tool, setTool] = useState(0);
   const [val, setVal] = useState(0.4);
   const [bar, setBar] = useState("brush");
+  const root = useRef<HTMLDivElement>(null);
+  useRelief(root, look === "haze");
   return (
-    <div className={`pl-app mo-stage${lookClass(look)}`}>
+    <div className={`pl-app mo-stage${lookClass(look)}`} ref={root}>
       <section>
         <h3>胶囊 Pills</h3>
         <div className="mo-row">
@@ -168,6 +181,7 @@ export default function MotionPage() {
           options={[{ value: "haze", label: "Haze 雾" }, { value: "flat", label: "Flat 平面" }, { value: "gloss", label: "Gloss 光面" }]} />
         <Choice label="Slow-mo 慢放（只预览，不保存）" value={slow} onChange={setSlow}
           options={[{ value: "1", label: "×1" }, { value: "3", label: "×3 慢" }, { value: "6", label: "×6 很慢" }]} />
+        {group(RELIEF)}
         {GROUPS.slice(0, 2).map(group)}
         <div className="mo-group">
           <h2>划动 Slide{(["slideTime", "slideX1", "slideY1", "slideX2", "slideY2"] as const).some((k) => sl[k] !== slSaved[k]) ? " •" : ""}</h2>

@@ -22,9 +22,14 @@ Template:
 **Alternatives considered:** a grid with numbers (built first, owner: no grid); made-up plants by "other people" (not honest).
 
 ## 2026-12-13 — What is picked is pressed into the white, everywhere
-**Choice:** one look for "picked" in Haze: a soft hollow with light from the top left, the same as Grow, its depth by the button's size; also the tool bubbles. Exception (owner): CARE · PLANT · BUILD · CLEAR, where the open one is only darker type.
-**Why:** the owner's wish: one material, one way to show a choice.
-**Alternatives considered:** the dark slate bubble (stronger contrast, but a second language beside the pressed Grow button).
+**Choice:** one look for "picked" in Haze: a hollow computed as a height map and lit (`relief.ts`, a small picture per button size), its word printed into the paper. CARE · PLANT · BUILD · CLEAR: the printed word only. Its numbers are on #motion.
+**Why:** the owner's wish: one material, and real relief as in their RELIEF tool, not shadows.
+**Alternatives considered:** CSS inset shadows (built twice: read as a gradient, or had a hard edge); the dark slate bubble; a white glowing word (it floats).
+
+## 2026-12-13 — Plants page: living plants with fewer triangles, only there
+**Choice:** all plants turn live in one WebGL view; points closer than about a pixel are merged on a copy.
+**Why:** some plants have over five million triangles; 15 of them ran at 2 – 11 fps. On this page each is about 300 px, so the loss can't be seen. The garden and the editor keep every petal as it is.
+**Alternatives considered:** still pictures (the owner wants them to turn); turning only under the mouse; films of a turn (hundreds of MB).
 
 ## 2026-12-13 — Garden stems of a kind as one instanced mesh
 **Choice:** stems with the same tubes are one plain mesh over an instanced geometry; each plant's values come from small textures. All stems are drawn after the ground's shadows.

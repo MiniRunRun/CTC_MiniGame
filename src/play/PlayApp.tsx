@@ -10,6 +10,7 @@ import { usePlay } from "./playStore";
 import { TitleScreen } from "./TitleScreen";
 import { ConstructRow, FlowerEditor } from "./Construct";
 import { useHoverGlow } from "./hoverGlow";
+import { useRelief } from "./relief";
 import { Gallery } from "./Gallery";
 import { Botanical } from "./Botanical";
 
@@ -30,6 +31,8 @@ const GLASS = ".pl-con-tools button, .pl-con-name, .pl-pill, .pl-arrow, .pl-help
 // so their ends don't swing far. Off under reduced motion. Inline transform only; nothing in play.css sets transform
 // on these buttons (their hover grow uses the separate `scale` property).
 const TILT = { deg: 12, follow: 0.09, settle: 0.22, perspective: 520 };
+/** Haze: what is picked lies in the paper, so it doesn't lean (owner, 2026-12-13: its hollow and its word came apart). */
+const PRESSED = ".pl-app.haze .on";
 type Tilt = { x: number; y: number; tx: number; ty: number };
 const tilts = new Map<HTMLElement, Tilt>();
 let tiltFrame = 0, tiltLast = 0;
@@ -37,6 +40,7 @@ function tiltStep(now: number) {
   const dt = Math.min(0.05, (now - (tiltLast || now)) / 1000);
   tiltLast = now;
   for (const [el, t] of tilts) {
+    if (el.matches(PRESSED)) { t.tx = 0; t.ty = 0; }
     const k = 1 - Math.exp(-dt / (t.tx === 0 && t.ty === 0 ? TILT.settle : TILT.follow));
     t.x += (t.tx - t.x) * k;
     t.y += (t.ty - t.y) * k;
@@ -71,7 +75,7 @@ export function useGlassPointer() {
       el.style.setProperty("--mx", `${((x / r.width) * 100).toFixed(1)}%`);
       el.style.setProperty("--my", `${((y / r.height) * 100).toFixed(1)}%`);
       el.style.setProperty("--px", (x / r.width).toFixed(3));
-      if (still.matches || e.pointerType === "touch" || (el as HTMLButtonElement).disabled) return;
+      if (still.matches || e.pointerType === "touch" || (el as HTMLButtonElement).disabled || el.matches(PRESSED)) return;
       const nx = Math.max(-1, Math.min(1, (x / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, (y / r.height) * 2 - 1));
       const fit = (size: number) => Math.min(1, 130 / Math.max(size, 1)); // wide or tall boxes lean less
       tiltTo(el, -ny * TILT.deg * fit(r.height) * 0.8, nx * TILT.deg * fit(r.width));
@@ -185,6 +189,7 @@ export default function PlayApp() {
   useHoverGlow();
   useEnglishOnly(root);
   const look = useLook();
+  useRelief(root, look === "haze");
   const laid = screen === "garden" && look === "haze"; // has these in its menu
   return (
     <div className={`pl-app${lookClass(look)}`} ref={root}>

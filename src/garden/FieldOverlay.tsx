@@ -25,46 +25,69 @@ function shade(which: keyof typeof MARK, v: number): [number, number, number, nu
 }
 const CHANNEL = [176, 182, 192], CHANNEL_WET = [30, 100, 230];
 
-/** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), as long and dark as it is
- *  strong. One LineSegments of 400 arrows (3 lines each), rewritten after each dab. */
+/** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), longer and clearer the stronger it is.
+ *  Drawn like the type of Haze: a round ink stroke with a white rim that melts into a blue-grey glow, over everything, so
+ *  it also shows where plants stand (owner, 2026-12-13). One instanced square per arrow. */
 const ARROWS = 20;
 function WindArrows() {
   const env = useGarden((s) => s.env);
   const field = useGarden((s) => s.field);
   const props = useGarden((s) => s.props); // walls and rocks calm the wind in their lee (shapeEffects.ts)
-  const lines = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ARROWS * ARROWS * 6 * 3), 3));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(ARROWS * ARROWS * 6 * 3), 3));
-    const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, toneMapped: false }));
-    l.renderOrder = 6;
-    l.frustumCulled = false;
-    l.raycast = () => {};
-    return l;
+  const mesh = useMemo(() => {
+    const g = new THREE.InstancedBufferGeometry(), n = ARROWS * ARROWS;
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5], 3));
+    g.setIndex([0, 2, 1, 0, 3, 2]);
+    g.setAttribute("spot", new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); // where it stands
+    g.setAttribute("blow", new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); // direction (x, z), length
+    g.instanceCount = n;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      vertexShader: `attribute vec3 spot, blow; varying vec2 at; varying float len;
+        const float WIDE = 0.62;
+        void main() {
+          len = blow.z;
+          at = position.xz * WIDE;
+          vec2 p = at.x * blow.xy + at.y * vec2(-blow.y, blow.x);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(spot + vec3(p.x, 0.0, p.y), 1.0);
+        }`,
+      fragmentShader: `varying vec2 at; varying float len;
+        float line(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / max(dot(d, d), 1e-6), 0.0, 1.0)); }
+        void main() {
+          float strong = smoothstep(0.02, 0.16, len);
+          if (strong <= 0.0) discard;
+          float h = min(0.085, len * 0.4);
+          vec2 tip = vec2(len * 0.5, 0.0), wing = vec2(tip.x - h, h * 0.72);
+          float d = min(line(at, vec2(-len * 0.5, 0.0), tip), line(vec2(at.x, abs(at.y)), tip, wing));
+          float aa = fwidth(d), R = 0.0095 + 0.003 * strong;
+          float ink = 1.0 - smoothstep(R - aa, R + aa, d), rim = 1.0 - smoothstep(R + 0.008, R + 0.026, d), aura = exp(-pow(max(0.0, d - R) / 0.05, 2.0)) * 0.62;
+          aura *= 1.0 - smoothstep(0.2, 0.3, max(abs(at.x), abs(at.y)));
+          vec3 c = vec3(0.573, 0.639, 0.784);
+          float a = aura;
+          c = mix(c, vec3(1.0), rim); a = mix(a, 0.95, rim);
+          c = mix(c, vec3(0.27, 0.306, 0.376), ink); a = mix(a, 1.0, ink);
+          gl_FragColor = vec4(pow(c, vec3(2.2)), a * strong);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    m.renderOrder = 40;
+    m.frustumCulled = false;
+    m.raycast = () => {};
+    return m;
   }, []);
-  useEffect(() => () => { lines.geometry.dispose(); (lines.material as THREE.Material).dispose(); }, [lines]);
+  useEffect(() => () => { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }, [mesh]);
   useEffect(() => {
-    const pos = lines.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const col = lines.geometry.getAttribute("color") as THREE.BufferAttribute;
-    const step = (GROUND_HALF * 2) / ARROWS, y = 0.01;
-    let k = 0;
-    const put = (x: number, z: number, c: number) => { pos.setXYZ(k, x, y, z); col.setXYZ(k, c, c, c); k++; };
-    for (let j = 0; j < ARROWS; j++)
-      for (let i = 0; i < ARROWS; i++) {
-        const cx = -GROUND_HALF + (i + 0.5) * step, cz = -GROUND_HALF + (j + 0.5) * step;
-        const w = windAt(env, field, cx, cz);
-        const a = (w.windDir * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a);
-        const len = step * 0.85 * Math.min(1, w.wind / 100), h = Math.min(0.08, len * 0.35);
-        // darker = stronger; white (invisible on white ground) when still
-        const c = 1 - 0.85 * Math.min(1, w.wind / 70);
-        const tx = cx + dx * len * 0.5, tz = cz + dz * len * 0.5;
-        put(cx - dx * len * 0.5, cz - dz * len * 0.5, c); put(tx, tz, c);
-        put(tx, tz, c); put(tx - dx * h - dz * h * 0.6, tz - dz * h + dx * h * 0.6, c);
-        put(tx, tz, c); put(tx - dx * h + dz * h * 0.6, tz - dz * h - dx * h * 0.6, c);
+    const spot = mesh.geometry.getAttribute("spot") as THREE.InstancedBufferAttribute, blow = mesh.geometry.getAttribute("blow") as THREE.InstancedBufferAttribute;
+    const step = (GROUND_HALF * 2) / ARROWS;
+    for (let j = 0, k = 0; j < ARROWS; j++)
+      for (let i = 0; i < ARROWS; i++, k++) {
+        const x = -GROUND_HALF + (i + 0.5) * step, z = -GROUND_HALF + (j + 0.5) * step;
+        const w = windAt(env, field, x, z), a = (w.windDir * Math.PI) / 180;
+        spot.setXYZ(k, x, 0.01, z);
+        blow.setXYZ(k, Math.cos(a), Math.sin(a), step * 0.85 * Math.min(1, w.wind / 100));
       }
-    pos.needsUpdate = col.needsUpdate = true;
-  }, [env, field, props, lines]);
-  return <primitive object={lines} />;
+    spot.needsUpdate = blow.needsUpdate = true;
+  }, [env, field, props, mesh]);
+  return <primitive object={mesh} />;
 }
 
 export default function FieldOverlay() {

@@ -1,13 +1,16 @@
 // Gallery → Plants (owner, 2026-12-13, after a picture of many flowers laid side by side): every plant that was made, whole,
-// on one sheet. No grid: each lies where its own outline leaves room, so big and thin ones fit into each other. A small
-// number stands at each foot. Under the mouse a plant closes and blooms again (Thumbs.tsx PlantBloom) and its name follows
-// the mouse. A click opens it in Construct.
+// on one sheet. No grid: each lies where its own outline leaves room, so big and thin ones fit into each other. A white
+// shape follows their outlines and runs together where two come close (outline.ts), like everything in Haze. They turn and
+// sway by themselves (PlantStage.tsx). A small number stands at each foot; the name of the one under the mouse follows the
+// mouse; a click opens it in Construct.
 // For now "everyone" is this browser: the plants in the Construct row. The site has no server, so plants other people made
 // can't reach it yet; `useMade` is the one place to add them.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlantSpec } from "../plant/spec";
 import { usePlay } from "./playStore";
-import { plantKey, PlantBloom, usePlantThumbs } from "./Thumbs";
+import { plantKey } from "./Thumbs";
+import { N, PlantStage, type Outline, type Place } from "./PlantStage";
+import { outlinePath } from "./outline";
 
 interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
 function useMade(): Made[] {
@@ -15,41 +18,16 @@ function useMade(): Made[] {
   return useMemo(() => flowers.map((f, i) => ({ key: plantKey(f), name: f.name, spec: f.spec, open: () => { const p = usePlay.getState(); p.setCurrent(i); p.go("construct"); } })), [flowers]);
 }
 
-const PICTURE = 640; // px of a picture, whole square
+const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
-const GAP = 10; // px free around every plant
+const GAP = 22; // px free around every plant; two keep twice that
 const TAG = { w: 22, h: 14 }; // the number
+const BORN = 1.1; // s a new one takes to grow to its size
+const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
-/** A picture's outline: the part of the square that has something in it (0 – 1), and which of 64 × 64 fields do. */
-interface Outline { x: number; y: number; w: number; h: number; full: Uint8Array }
-const N = 64;
-const outlines = new Map<string, Outline>(); // by picture
-function outline(url: string): Promise<Outline> {
-  const had = outlines.get(url);
-  if (had) return Promise.resolve(had);
-  return new Promise((ok, no) => {
-    const img = new Image();
-    img.onerror = no;
-    img.onload = () => {
-      const c = document.createElement("canvas"), S = N * 4;
-      c.width = c.height = S;
-      const g = c.getContext("2d", { willReadFrequently: true })!;
-      g.drawImage(img, 0, 0, S, S);
-      const px = g.getImageData(0, 0, S, S).data, full = new Uint8Array(N * N);
-      let x0 = S, y0 = S, x1 = 0, y1 = 0;
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (px[(y * S + x) * 4 + 3] > 24) {
-        full[(y >> 2) * N + (x >> 2)] = 1;
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
-      }
-      const o = x1 > x0 ? { x: x0 / S, y: y0 / S, w: (x1 - x0) / S, h: (y1 - y0) / S, full } : { x: 0, y: 0, w: 1, h: 1, full: full.fill(1) };
-      outlines.set(url, o);
-      ok(o);
-    };
-    img.src = url;
-  });
-}
+const outlines = new Map<string, Outline>(); // by plant key, kept for the visit
 
-/** Where a plant lies, px: the picture's square (its empty edges may reach past the sheet), and its number. */
+/** Where a plant lies, px: its square (the empty edges may reach past the sheet), and its number. */
 interface Spot { left: number; top: number; size: number; tagX: number; tagY: number }
 /** Lays plants on a sheet one after the other: each as high up as its outline fits between the ones before it. */
 class Sheet {
@@ -60,7 +38,7 @@ class Sheet {
   private row(y: number) { while (this.used.length <= y) this.used.push(new Uint8Array(this.cols)); return this.used[y]; }
   add(o: Outline, i: number): Spot {
     // about the same area for every plant, so a thin one is tall and a round one wide; sizes differ a little
-    const vary = 0.86 + 0.34 * ((i * 0.618034) % 1), size = Math.min((this.unit * vary) / Math.sqrt(Math.max(0.12, o.w * o.h)), (this.unit * 1.75) / o.h, (this.width - 2 * GAP) / o.w, PICTURE);
+    const vary = 0.86 + 0.34 * ((i * 0.618034) % 1), size = Math.min((this.unit * vary) / Math.sqrt(Math.max(0.12, o.w * o.h)), (this.unit * 1.75) / o.h, (this.width - 2 * GAP) / o.w, MAX);
     const w = o.w * size, h = o.h * size, cw = Math.ceil((w + 2 * GAP) / CELL), ch = Math.ceil((h + 2 * GAP) / CELL), mask = new Uint8Array(cw * ch);
     const reach = Math.ceil(GAP / CELL);
     let foot = 0; // the right end of its lowest part
@@ -90,68 +68,97 @@ class Sheet {
 }
 
 export function PlantGallery() {
-  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null);
+  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null), shape = useRef<SVGPathElement>(null), sheetEl = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const see = new ResizeObserver(([e]) => setRoom({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) }));
     see.observe(box.current!);
     return () => see.disconnect();
   }, []);
-  const { thumb, baker } = usePlantThumbs(made, PICTURE);
-  // They come one by one, in their order, each when its picture is there: those that lie there never move
-  const urls = made.map((m) => thumb(m.key)), ready = urls.findIndex((u) => !u), known = ready < 0 ? urls.length : ready;
+  // They come one by one, in their order, each when its outline is known: those that lie there never move
   const [, measured] = useState(0);
-  useEffect(() => { urls.slice(0, known).forEach((u) => { if (!outlines.has(u!)) outline(u!).then(() => measured((v) => v + 1), () => {}); }); }); // eslint-disable-line react-hooks/exhaustive-deps
-  const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null);
-  const unit = Math.min(300, Math.max(room.w < 600 ? 96 : 130, Math.sqrt((room.w * room.h * 0.6) / Math.max(1, made.length))));
+  const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null), born = useRef(new Map<string, number>());
+  const unit = Math.min(300, Math.max(room.w < 600 ? 104 : 150, Math.sqrt((room.w * room.h * 0.46) / Math.max(1, made.length))));
   if (room.w) {
     const l = laid.current;
     if (!l || l.sheet.width !== room.w || l.sheet.unit !== unit || l.keys.some((k, i) => made[i]?.key !== k)) laid.current = { sheet: new Sheet(room.w, unit), keys: [], spots: [] };
     const to = laid.current!;
-    while (to.spots.length < known && outlines.has(urls[to.spots.length]!)) {
-      const i = to.spots.length;
-      to.spots.push(to.sheet.add(outlines.get(urls[i]!)!, i));
+    for (let i = to.spots.length; i < made.length && outlines.has(made[i].key); i++) {
+      to.spots.push(to.sheet.add(outlines.get(made[i].key)!, i));
       to.keys.push(made[i].key);
     }
   }
-  const spots = laid.current?.spots ?? [];
+  const spots = laid.current?.spots ?? [], high = laid.current?.sheet.height ?? 0;
+  const grown = (key: string) => { const t = born.current.get(key); return t === undefined ? 0 : ease((performance.now() - t) / 1000 / BORN); };
 
-  const [hover, setHover] = useState<{ i: number; box: { left: number; top: number; size: number }; live: boolean } | null>(null);
+  // the white shape; drawn again while a new one grows
+  useEffect(() => {
+    const now = performance.now();
+    spots.forEach((_, i) => { if (!born.current.has(made[i].key)) born.current.set(made[i].key, now); });
+    let frame = 0;
+    const draw = () => {
+      let growing = false;
+      const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
+        const g = grown(made[i].key), o = outlines.get(made[i].key)!;
+        if (g < 1) growing = true;
+        if (g < 0.02) return;
+        const cx = s.left + (o.x + o.w / 2) * s.size, cy = s.top + (o.y + o.h / 2) * s.size, at = (v: number, m: number) => m + (v - m) * g, one = s.size / N;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (o.full[y * N + x]) {
+          const x0 = x; // a row at a time
+          while (x + 1 < N && o.full[y * N + x + 1]) x++;
+          put(at(s.left + x0 * one, cx), at(s.top + y * one, cy), at(s.left + (x + 1) * one, cx), at(s.top + (y + 1) * one, cy));
+        }
+        if (g > 0.6) put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h);
+      }));
+      shape.current?.setAttribute("d", d);
+      frame = growing ? requestAnimationFrame(draw) : 0;
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [spots.length, room.w, high, made]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [hover, setHover] = useState(-1), hoverKey = useRef<string | null>(null);
+  hoverKey.current = made[hover]?.key ?? null;
+  const place: Place = (key) => {
+    const i = laid.current?.keys.indexOf(key) ?? -1, s = laid.current?.spots[i], o = outlines.get(key);
+    if (!s || !o || !sheetEl.current || !box.current) return null;
+    const a = sheetEl.current.getBoundingClientRect(), b = box.current.getBoundingClientRect(), g = grown(key);
+    const cx = (o.x + o.w / 2) * s.size, cy = (o.y + o.h / 2) * s.size;
+    return { left: a.left - b.left + s.left + cx * (1 - g), top: a.top - b.top + s.top + cy * (1 - g), size: s.size * g };
+  };
   /** The plant under the mouse, by its outline: squares overlap, plants don't. */
   const under = (x: number, y: number) => spots.findIndex((s, i) => {
-    const u = (x - s.left) / s.size, v = (y - s.top) / s.size, o = outlines.get(urls[i]!)!;
-    if (u < 0 || v < 0 || u >= 1 || v >= 1) return false;
+    const u = (x - s.left) / s.size, v = (y - s.top) / s.size, o = outlines.get(made[i]?.key);
+    if (!o || u < 0 || v < 0 || u >= 1 || v >= 1) return false;
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (o.full[Math.min(N - 1, Math.max(0, Math.floor(v * N) + b)) * N + Math.min(N - 1, Math.max(0, Math.floor(u * N) + a))]) return true;
     return false;
   });
   const at = (e: React.PointerEvent | React.MouseEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return { i: under(e.clientX - r.left, e.clientY - r.top), r };
+    return under(e.clientX - r.left, e.clientY - r.top);
   };
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "touch") return;
     if (name.current) name.current.style.translate = `${Math.min(innerWidth - 150, e.clientX + 16)}px ${e.clientY + 14}px`;
-    const { i, r } = at(e);
-    if (i === (hover?.i ?? -1)) return;
-    const s = spots[i];
-    setHover(s ? { i, box: { left: r.left + s.left, top: r.top + s.top, size: s.size }, live: false } : null);
+    setHover(at(e));
   };
-  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   return (
-    <div className="pl-index" ref={box} onScroll={() => setHover(null)}>
-      <div className={hover ? "pl-sheet over" : "pl-sheet"} style={{ height: laid.current?.sheet.height }} onPointerMove={move} onPointerLeave={() => setHover(null)} onClick={(e) => { const { i } = at(e); if (i >= 0) made[i].open(); }}>
-        {spots.map((s, i) => (
-          <div key={made[i].key}>
-            <button type="button" aria-label={`${made[i].name}: open in Construct`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }}>
-              <img src={urls[i]} alt="" className={hover?.live && hover.i === i ? "away" : ""} />
-            </button>
-            <span style={{ left: s.tagX, top: s.tagY }}>{String(i + 1).padStart(2, "0")}</span>
-          </div>
-        ))}
+    <div className="pl-index-page">
+      <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
+        <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
+          <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
+          {spots.map((s, i) => (
+            <div key={made[i].key}>
+              <button type="button" aria-label={`${made[i].name}: open in Construct`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }} />
+              <span style={{ left: s.tagX, top: s.tagY }}>{String(i + 1).padStart(2, "0")}</span>
+            </div>
+          ))}
+        </div>
       </div>
-      {baker}
-      {hover && !still && <PlantBloom key={made[hover.i].key} spec={made[hover.i].spec} box={hover.box} onReady={() => setHover((h) => h && { ...h, live: true })} />}
-      <div className={hover ? "pl-sheet-name show" : "pl-sheet-name"} ref={name} aria-hidden>{hover ? made[hover.i].name : ""}</div>
+      <div className="pl-index-live" aria-hidden>
+        <PlantStage plants={made} place={place} hover={hoverKey} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); measured((v) => v + 1); }} />
+      </div>
+      <div className={hover >= 0 ? "pl-sheet-name show" : "pl-sheet-name"} ref={name} aria-hidden>{made[hover]?.name}</div>
     </div>
   );
 }

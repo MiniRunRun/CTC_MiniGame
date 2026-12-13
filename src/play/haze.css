@@ -39,6 +39,16 @@
 .pl-t.br { right: 16px; bottom: 14px; }
 .pl-t.start { left: 50%; bottom: 14px; translate: -50% 0; }
 
+/* ── The mouse ── (owner, 2026-12-13: "the cursor should look like the UI") a white rounded arrow with the same outer glow;
+   over anything that can be clicked or dragged it turns ink with a white rim. Type fields keep the text cursor. */
+.pl-app.haze {
+  --cur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cfilter id='g' x='-1' y='-1' width='3' height='3'%3E%3CfeGaussianBlur stdDeviation='2.3'/%3E%3C/filter%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%237388bb' stroke='%237388bb' stroke-width='7' opacity='0.95' filter='url%28%23g%29'/%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%23a9b6d4' stroke='%23a9b6d4' stroke-width='4'/%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%23ffffff' stroke='%23ffffff' stroke-width='2.6'/%3E%3C/g%3E%3C/svg%3E") 8 6, default;
+  --cur-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cfilter id='g' x='-1' y='-1' width='3' height='3'%3E%3CfeGaussianBlur stdDeviation='2.3'/%3E%3C/filter%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%237f93c2' stroke='%237f93c2' stroke-width='7' opacity='0.85' filter='url%28%23g%29'/%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%23ffffff' stroke='%23ffffff' stroke-width='4.8'/%3E%3Cpath d='M9 7.5V21.6L13 18L18.6 17.4Z' fill='%235b6579' stroke='%235b6579' stroke-width='2.6'/%3E%3C/g%3E%3C/svg%3E") 8 6, pointer; }
+.pl-app.haze, .pl-app.haze * { cursor: var(--cur) !important; }
+.pl-app.haze :is(button, a, summary, label, select, .pl-chip, .pl-title-screen, .ed-tab, .ed-axes, .dot, [role="button"], [role="slider"], .pl-sheet.over, input:not([type="text"], [type="search"])):not(:disabled),
+.pl-app.haze :is(button, a, summary, label, .pl-chip, .pl-title-screen, .ed-tab, .ed-axes, [role="button"], [role="slider"], .pl-sheet.over):not(:disabled) * { cursor: var(--cur-on) !important; }
+.pl-app.haze :is(textarea, input[type="text"], input[type="search"], input:not([type])) { cursor: text !important; }
+
 /* ── Bubbles: every button Gloss draws as a glossy pill ── */
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go) {
   background: var(--bubble); color: var(--ink); box-shadow: var(--lift) !important; }
@@ -146,36 +156,29 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-con-name { background: none; }
 .pl-app.haze .pl-con-tools button:not(.on, .asking) { background: none; }
 .pl-app.haze .pl-con-name:not(.on, :hover, :focus-visible) { color: var(--ink-off) !important; }
-/* ── Pressed in ── (owner, 2026-12-13: Grow first, then "everything that has been clicked gets this") what is picked lies in
-   the white, light from the top left, as soft as in the owner's RELIEF tool: the wall slopes in gently (several wide, faint
-   shadows over each other, no line at the edge), only the wall is shaded and the floor stays almost as white as the paper.
-   --d is how deep, by the size of the button, so a small pill doesn't turn into a gradient (owner, same day).
-   Not pressed: CARE · PLANT · BUILD · CLEAR, where the open one is only darker. */
+/* ── Picked ── (owner, 2026-12-13) what is picked is pressed into the white, for real: relief.ts works out the hollow's
+   height, its slopes and the light on them, as in the owner's RELIEF tool, and hands it over as --relief (its two lists are
+   the same as here). Its word is printed
+   into the paper too, it doesn't float: a dark floor, its upper left edge in the shade, a light lip at the lower right (the
+   light lies over the letter's floor, moved by its depth). CARE · PLANT · BUILD · CLEAR get the word only, not the hollow. */
 .pl-app.gloss.haze.haze.haze :is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button,
   .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on,
 .pl-app.gloss.haze.haze.haze .pl-plant.on > button:first-child, .pl-app.gloss.haze.haze.haze .pl-shot.on .pic, .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go {
-  --d: 1; --shade: 1; background: #f0f2f8 !important; color: var(--ink) !important; outline-color: transparent; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade), color var(--m-fade);
-  box-shadow: inset calc(0.6px * var(--d)) calc(0.8px * var(--d)) calc(1.8px * var(--d)) rgba(104, 120, 160, calc(0.3 * var(--shade))),
-    inset calc(1.4px * var(--d)) calc(1.9px * var(--d)) calc(3.6px * var(--d)) rgba(104, 120, 160, calc(0.3 * var(--shade))),
-    inset calc(2.4px * var(--d)) calc(3.2px * var(--d)) calc(6.5px * var(--d)) rgba(120, 138, 180, calc(0.26 * var(--shade))),
-    inset calc(-1.2px * var(--d)) calc(-1.6px * var(--d)) calc(2.6px * var(--d)) rgba(255, 255, 255, 0.95),
-    inset calc(-2.2px * var(--d)) calc(-2.8px * var(--d)) calc(5px * var(--d)) rgba(255, 255, 255, 0.7),
-    calc(0.6px * var(--d)) calc(0.9px * var(--d)) calc(1.8px * var(--d)) rgba(255, 255, 255, 0.9) !important; }
-/* small: the pills in the panels */
-.pl-app.gloss.haze.haze.haze :is(.ed-grid button, .choice button, .ed-locks button, .ss-chips button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-shape button, .pl-chip, .pl-guide button, .ed-menu-look button).on { --d: 0.7; }
-/* large: the bubbles over the garden, Grow, pictures */
-.pl-app.gloss.haze.haze.haze .pl-con-tools button.on, .pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go { --d: 1.5; }
-.pl-app.gloss.haze.haze.haze .pl-plant.on > button:first-child, .pl-app.gloss.haze.haze.haze .ed-class-row button.on { --d: 1.6; }
-.pl-app.gloss.haze.haze.haze .pl-shot.on .pic { --d: 2.6; }
-.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:hover:not(:disabled) { background: #eaeef6 !important; }
-/* any button while it is held down */
+  background: var(--relief, none) center / 100% 100% no-repeat border-box !important; box-shadow: none !important; color: var(--ink) !important; outline-color: transparent; transition: color var(--m-fade), text-shadow var(--m-fade); }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-grow-go, .ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .pl-view button, .pl-shape button, .pl-brush-opts button, .ss-chips button):active:not(:disabled) {
-  background: #eaeef6 !important; box-shadow: inset 1px 1.4px 3px rgba(104, 120, 160, 0.4), inset 2.4px 3.2px 6px rgba(104, 120, 160, 0.36), inset 3.6px 5px 10px rgba(120, 138, 180, 0.3), inset -1.6px -2px 4px #fff !important; }
-.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { --d: 0.9; --shade: 0.6; opacity: 1; color: var(--ink-off) !important; background: #f6f7fb !important; }
-/* a bubble keeps a thin white edge round its hollow; the light spot stays off what is picked, it read as a gradient */
-.pl-app.gloss.haze.haze.haze .pl-con-tools button:is(.on, .asking) { border: 3px solid transparent; background-clip: padding-box !important; }
+  background: var(--relief, none) center / 100% 100% no-repeat border-box #fff !important; box-shadow: none !important; }
+.pl-app.haze { --print: linear-gradient(#69718a, #69718a); }
+.pl-app.gloss.haze.haze.haze :is(button, .pl-chip, .pl-pill, .pl-global).on:not(.asking) { background: var(--print) text, var(--relief, none) center / 100% 100% no-repeat border-box !important; }
+.pl-app.gloss.haze.haze.haze .pl-con-name.on { background: var(--print) text !important; }
+.pl-app.gloss.haze.haze.haze :is(button, .pl-chip, .pl-pill, .pl-global).on:not(.asking) { -webkit-text-fill-color: transparent;
+  /* from top: the light on the letter's floor, the soft rise of its walls (the edge of the type itself is hard), the lip */
+  --p: var(--m-print, 1); --s: var(--m-soft, 1);
+  text-shadow: calc(0.9px * var(--p)) calc(1.1px * var(--p)) calc(1.7px * var(--s)) rgba(246, 248, 252, 0.4), 0 0 calc(1.3px * var(--s)) rgba(128, 138, 164, 0.6), calc(-0.5px * var(--p)) calc(-0.6px * var(--p)) calc(2.4px * var(--s)) rgba(128, 142, 178, 0.4), calc(1.3px * var(--p)) calc(1.6px * var(--p)) calc(2.2px * var(--s)) rgba(255, 255, 255, 0.95); }
+.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: var(--ink-off) !important; }
+.pl-app.gloss.haze .hover-group:has(> .on:hover) > .hover-pill { opacity: 0; } /* nor does the sliding pill lie under it */
+/* the light spot stays off what is picked, it read as a gradient */
 .pl-app.gloss.haze.haze.haze :is(button, .pl-chip, .pl-pill).on::after { opacity: 0 !important; }
-.pl-app.gloss.haze.haze.haze .pl-con-tools button.asking { background-color: #b3261e !important; color: #fff !important; box-shadow: none !important; }
+.pl-app.gloss.haze.haze.haze .pl-con-tools button.asking { border: 3px solid transparent; background: #b3261e padding-box !important; color: #fff !important; box-shadow: none !important; }
 /* Construct stands in the same frame (owner, 2026-12-13). The editor doesn't: its sections keep their own shapes, tab on
    body, joined by the curved necks (owner: "I want to keep this form"). */
 .pl-app.gloss.haze .framed .pl-templates { background: none !important; box-shadow: none !important; }

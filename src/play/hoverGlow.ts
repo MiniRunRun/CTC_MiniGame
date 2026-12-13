@@ -1,6 +1,7 @@
 // Haze: the part of a button's word that is under the mouse glows like the title: white type that melts into the blue-grey
 // haze; the rest of the word stays ink (owner, 2026-12-13: "not the whole word, the mouse is the center"). The light spot,
 // the leaning and the sliding pill are untouched.
+// What is picked is printed into the paper (haze.css, "Picked") and stays so.
 // The word is laid over itself once more, in white with its aura, and a round soft mask at the mouse shows only a part of
 // it. It is a child of the button, so it leans with it. React never touches it (a plain node at the end, like the hover
 // pill); if React rewrites the button's text it is simply made again.
@@ -83,14 +84,14 @@ export function useHoverGlow() {
       const { el, glow, text, wide, high } = on;
       const r = el.getBoundingClientRect(), inside = mx >= r.left - 2 && mx <= r.right + 2 && my >= r.top - 2 && my <= r.bottom + 2;
       const same = glow.isConnected && el.offsetWidth === wide && el.offsetHeight === high && says(el) === text;
-      if (!el.isConnected || !inside || el.matches(".asking, .bare")) off(!same);
+      if (!el.isConnected || !inside || el.matches(".asking, .bare, .on")) off(!same);
       else if (!same) { off(true); start(el, true); } else aim();
       if (on) frame = requestAnimationFrame(follow);
     };
     const move = (e: PointerEvent) => {
       mx = e.clientX; my = e.clientY;
       const el = (e.target as Element | null)?.closest?.(".pl-app.haze :is(button, a):not(.pl-title-screen)") as HTMLElement | null;
-      if (!el || e.pointerType === "touch" || (el as HTMLButtonElement).disabled || el.matches(".asking, .bare")) return off();
+      if (!el || e.pointerType === "touch" || (el as HTMLButtonElement).disabled || el.matches(".asking, .bare, .on")) return off();
       if (on && on.el !== el) off();
       if (!on) start(el, false);
       if (on && !frame) frame = requestAnimationFrame(follow);

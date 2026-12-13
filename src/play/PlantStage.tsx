@@ -1,0 +1,159 @@
+// The living plants of Gallery → Plants (PlantGallery.tsx): all of them in one WebGL view over the page, each with a camera
+// of its own, drawn one after the other into its own square. They turn slowly by themselves and sway a little (owner,
+// 2026-12-13: "no bloom animation, they just turn, with a little movement"); the one under the mouse turns a bit faster.
+// They are built one by one. A new one is first looked at from all sides: its outline is what it covers through a whole
+// turn, so it never leaves the white shape round it.
+import { useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { PlantView } from "../scene/Plant";
+import { SceneLights } from "../scene/SceneLights";
+import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
+import { FRAMES, fitCamera } from "./Thumbs";
+
+/** What a plant covers in its square: the part that has something in it (0 – 1), and which of N × N fields do. */
+export interface Outline { x: number; y: number; w: number; h: number; full: Uint8Array }
+export const N = 96;
+const SIDES = 10; // looks from this many sides
+const TURN = 0.32, TURN_HOVER = 1.15, SWAY = 0.035; // rad per s, rad
+
+/** Where a plant is drawn now, px in the view; null = not there (yet) or out of sight. */
+export type Place = (key: string) => { left: number; top: number; size: number } | null;
+
+interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
+
+function Director({ live, place, hover, onOutline }: { live: Map<string, Live>; place: Place; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+  const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  useFrame(({ gl, scene, clock, size }, dt) => {
+    const only = (g: THREE.Group | null) => { for (const l of live.values()) l.group.visible = l.group === g; };
+    gl.autoClear = false;
+    for (const [key, l] of live) {
+      if (!l.group.parent) { live.delete(key); continue; } // no longer on the page
+      if (l.ready) continue;
+      l.n += 1;
+      if (l.n === 3) {
+        const tip = l.group, turn = tip.children[0], plant = turn.children[0];
+        fitCamera(l.cam, plant);
+        const c = new THREE.Box3().setFromObject(plant).getCenter(new THREE.Vector3()); // it turns about its own middle
+        tip.position.copy(c);
+        plant.position.copy(c).negate();
+        only(l.group);
+        void gl.compileAsync(l.group, l.cam, scene).catch(() => {}).then(() => { l.compiled = true; }); // in the background: the others go on turning
+      }
+      if (l.n >= FRAMES && l.compiled) {
+        lighten(l.group, (l.cam.far / 10) * Math.tan(THREE.MathUtils.degToRad(18)) * 2 / 250); // far = 10 × the distance (fitCamera); a square is about 300 px
+        const o = look(gl, scene, l, () => only(l.group));
+        l.ready = true;
+        onOutline(key, o);
+      }
+    }
+    gl.setRenderTarget(null);
+    gl.setViewport(0, 0, size.width, size.height);
+    gl.clear();
+    for (const [key, l] of live) {
+      const p = l.ready ? place(key) : null;
+      if (!p || p.size < 2 || p.top > size.height || p.top + p.size < 0) continue;
+      if (!still) {
+        const t = clock.elapsedTime, step = Math.min(dt, 0.05);
+        l.speed += ((hover.current === key ? TURN_HOVER : TURN) - l.speed) * (1 - Math.exp(-step * 2.2));
+        l.angle += l.speed * step;
+        l.group.children[0].rotation.y = l.angle;
+        l.group.rotation.set(SWAY * 0.6 * Math.sin(t * 0.53 + l.phase), 0, SWAY * Math.sin(t * 0.71 + l.phase * 1.7));
+      }
+      only(l.group);
+      gl.setViewport(p.left, size.height - p.top - p.size, p.size, p.size);
+      gl.clearDepth();
+      gl.render(scene, l.cam);
+    }
+    gl.setViewport(0, 0, size.width, size.height);
+  }, 1);
+  return null;
+}
+
+/** Plants are small here, and some have millions of triangles, most smaller than a pixel. Points that fall on the same spot
+ *  (`cell`, about a pixel) and face the same way become one, and the triangles that shrink to nothing go. Only the order of
+ *  points is new, on a copy: the plant itself, as the editor and the garden show it, stays as it is. */
+function lighten(group: THREE.Object3D, cell: number) {
+  const done = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), m4 = new THREE.Matrix4();
+  group.updateWorldMatrix(true, true);
+  group.traverse((o) => {
+    const mesh = o as THREE.InstancedMesh;
+    if (!mesh.isMesh) return;
+    const g = mesh.geometry, at = g.getAttribute("position"), nor = g.getAttribute("normal"), old = g.getIndex(), many = mesh.isInstancedMesh ? mesh.count : 1, n = old ? old.count : at.count;
+    if (!nor || (n / 3) * many < 12_000 || g.drawRange.count < n || g.groups.length || Array.isArray(mesh.material)) return;
+    let light = done.get(g);
+    if (!light) {
+      let scale = 0;
+      if (mesh.isInstancedMesh) for (let i = 0; i < many; i += Math.ceil(many / 64)) { mesh.getMatrixAt(i, m4); scale = Math.max(scale, m4.getMaxScaleOnAxis()); }
+      const c = cell / ((scale || 1) * mesh.matrixWorld.getMaxScaleOnAxis()), first = new Map<number, number>(), to = new Uint32Array(at.count);
+      for (let i = 0; i < at.count; i++) {
+        const way = (nor.getX(i) > 0 ? 1 : 0) + (nor.getY(i) > 0 ? 2 : 0) + (nor.getZ(i) > 0 ? 4 : 0);
+        const key = ((Math.round(at.getX(i) / c) & 0xffff) * 0x10000 + (Math.round(at.getY(i) / c) & 0xffff)) * 0x80000 + (Math.round(at.getZ(i) / c) & 0xffff) * 8 + way;
+        const f = first.get(key);
+        if (f === undefined) first.set(key, to[i] = i); else to[i] = f;
+      }
+      const index: number[] = [];
+      for (let i = 0; i < n; i += 3) {
+        const a = to[old ? old.getX(i) : i], b = to[old ? old.getX(i + 1) : i + 1], d = to[old ? old.getX(i + 2) : i + 2];
+        if (a !== b && b !== d && d !== a) index.push(a, b, d);
+      }
+      light = new THREE.BufferGeometry();
+      Object.assign(light.attributes, g.attributes);
+      light.setIndex(new THREE.Uint32BufferAttribute(index, 1));
+      light.boundingBox = g.boundingBox; light.boundingSphere = g.boundingSphere;
+      light.name = g.name; light.userData = g.userData;
+      done.set(g, light);
+    }
+    mesh.geometry = light;
+  });
+}
+
+/** Looks at the plant from all sides, every look over the one before. */
+let sheet: THREE.WebGLRenderTarget | null = null;
+function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () => void): Outline | null {
+  if (!sheet) {
+    sheet = new THREE.WebGLRenderTarget(N, N);
+    // drawn with the same shaders as on screen, or every plant's would be compiled a second time only for this look
+    sheet.texture.colorSpace = THREE.SRGBColorSpace;
+    (sheet as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true;
+  }
+  alone();
+  const turn = l.group.children[0], was = gl.getClearAlpha();
+  gl.setRenderTarget(sheet);
+  gl.setClearAlpha(0);
+  gl.clear();
+  for (let k = 0; k < SIDES; k++) {
+    turn.rotation.y = (k / SIDES) * Math.PI * 2;
+    gl.clearDepth();
+    gl.render(scene, l.cam);
+  }
+  turn.rotation.y = 0;
+  const px = new Uint8Array(N * N * 4), full = new Uint8Array(N * N);
+  gl.readRenderTargetPixels(sheet, 0, 0, N, N, px);
+  gl.setClearAlpha(was);
+  gl.setRenderTarget(null);
+  let x0 = N, y0 = N, x1 = 0, y1 = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (px[((N - 1 - y) * N + x) * 4 + 3] > 30) {
+    full[y * N + x] = 1;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+  }
+  return x1 > x0 ? { x: x0 / N, y: y0 / N, w: (x1 - x0) / N, h: (y1 - y0) / N, full } : null;
+}
+
+export function PlantStage({ plants, place, hover, onOutline }: { plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+  const live = useRef(new Map<string, Live>()).current;
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+  const first = plants.findIndex((p) => !seen.has(p.key)), shown = first < 0 ? plants : plants.slice(0, first + 1);
+  return (
+    <Canvas gl={{ alpha: true }} dpr={[1, 1.5]}>
+      {/* more light from all around than elsewhere: they turn, so their shaded side is seen too */}
+      <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
+      {shown.map((p, i) => (
+        <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { group: g, cam: new THREE.PerspectiveCamera(36, 1), n: 0, compiled: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
+          <group><group><PlantView spec={p.spec} /></group></group>
+        </group>
+      ))}
+      <Director live={live} place={place} hover={hover} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
+    </Canvas>
+  );
+}

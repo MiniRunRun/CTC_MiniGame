@@ -9,15 +9,20 @@ export const SLIDE_DEFAULT = { slideTime: 0.18, slideX1: 0.2, slideY1: 0.8, slid
 /** Type and the room inside buttons, for the whole player site (owner, 2026-12-13). typeSize, leading, padX: × the
  *  design's own; kerning: em added between letters; padY: px added above and below a button's word. */
 export const TYPE_DEFAULT = { typeSize: 1, leading: 1, kerning: 0, padX: 1, padY: 0 };
-export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT>;
+/** The hollow of what is picked (relief.ts; owner, 2026-12-13). Depth and Wall: × half the button's smaller side; Soft: how
+ *  gently the wall leaves the paper (0 = a straight slope with an edge); Light: how strong; Angle: where it comes from, °
+ *  (0 = right, 90 = below, 225 = top left); Sheen: the gleam on the lit side; Word: how deep the word is printed. */
+export const RELIEF_DEFAULT = { reliefDepth: 0.27, reliefWall: 0.7, reliefSoft: 1, reliefLight: 0.85, reliefAngle: 222, reliefSheen: 1, reliefWord: 1 };
+export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT & typeof RELIEF_DEFAULT>;
 export const SAVED: Motion = saved;
 /** A motion with every value filled in. */
-export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...TYPE_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT;
+export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...TYPE_DEFAULT, ...RELIEF_DEFAULT, ...m }) as typeof saved & typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT & typeof RELIEF_DEFAULT;
 
 /** The garden bar's sizes (GardenBar.tsx) with the type and padding as they are now, px: half a bubble's width and height, the radius
  *  of its corners, a closed name. Bubbles are rounded rectangles, not circles (owner, 2026-12-13). */
 let now = withSlide(SAVED);
 export const barSizes = () => ({ wide: Math.round(32 * now.typeSize + 11 * now.padX), tall: Math.round(15 * now.typeSize + 13 + now.padY), corner: 13, name: Math.round(70 * now.typeSize + 48 * now.padX) });
+export const reliefNow = () => now;
 const listeners = new Set<() => void>();
 export const onMotion = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
@@ -41,7 +46,7 @@ export function applyMotion(m: Motion, el: HTMLElement = document.documentElemen
     "--m-lean": `${m.lean}`,
   };
   now = sl;
-  Object.assign(v, { "--m-type": `${sl.typeSize}`, "--m-lead": `${sl.leading}`, "--m-kern": `${sl.kerning}em`, "--m-pad-x": `${sl.padX}`, "--m-pad-y": `${sl.padY}px`, "--m-bubble": `${barSizes().wide * 2}px`, "--m-bubble-h": `${barSizes().tall * 2}px`, "--m-bubble-r": `${barSizes().corner}px` });
+  Object.assign(v, { "--m-type": `${sl.typeSize}`, "--m-lead": `${sl.leading}`, "--m-kern": `${sl.kerning}em`, "--m-pad-x": `${sl.padX}`, "--m-pad-y": `${sl.padY}px`, "--m-print": `${sl.reliefWord}`, "--m-soft": `${0.25 + 0.75 * sl.reliefSoft}`, "--m-bubble": `${barSizes().wide * 2}px`, "--m-bubble-h": `${barSizes().tall * 2}px`, "--m-bubble-r": `${barSizes().corner}px` });
   for (const k in v) el.style.setProperty(k, v[k]);
   listeners.forEach((f) => f());
 }

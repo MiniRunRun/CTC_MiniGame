@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — Real pressed-in relief, printed words, wind over plants, living Plants page, own cursor
+- **Picked = a real hollow** (`relief.ts`), after the owner's RELIEF tool: shape → height → normals → three soft lamps. No painted shadows. It fills the whole button (no rim left round it). **Its word is printed into the paper**, light grey, as soft as the hollow (the same Softness), not floating; CARE · PLANT · BUILD · CLEAR get the word only. Picked buttons no longer lean, and the sliding pill doesn't lie under them (hollow and word came apart there).
+- **#motion → Pressed in**: Depth, Wall, Softness, Light, Light from, Sheen, Word depth (`RELIEF_DEFAULT` in `motion.ts`; Save writes them to `motion.json`).
+- **Wind arrows** are drawn over the plants, like the type: ink stroke, white rim, blue-grey glow (`FieldOverlay.tsx`).
+- **Gallery → Plants**: a white shape follows the plants' outlines and runs together where two come close (`outline.ts`). The plants are alive and turn and sway slowly, the one under the mouse a bit faster; no bloom (`PlantStage.tsx`, one WebGL view, one camera each). An outline is what a plant covers through a whole turn. Only on this page, details smaller than about a pixel are merged (`lighten`), shaders are compiled in the background. 14 plants: all there after 13 s, then about 32 fps in a background tab (was 2 – 11).
+- **Cursor** (Haze): a white rounded arrow with the outer glow, ink over what can be clicked.
+- Checked at 1440×900: Plants page, garden with the Wind brush, #motion, hover on a picked tab; no console errors. Not checked: phone, editor and Construct with the new hollows. The cursor itself can't be seen in test pictures, only its drawing. A clear glass plant is almost invisible on the white shape.
+
 ## 2026-12-13 — Gallery: everyone's plants, and back to a saved garden; CLEAR in the bar; softer hollow
 - **Gallery → Plants** (`PlantGallery.tsx`): all plants that were made, whole, on one sheet without a grid. Each is laid where its own outline leaves room (`Sheet`, measured from its picture), with a small number at its foot. Under the mouse it closes to a bud and blooms again (`PlantBloom` in `Thumbs.tsx`, real growth with a driver, from the same camera as its picture) and its name follows the mouse. Click = Construct. **"Everyone" is only this browser for now**: the site has no server. `useMade` is the one place to add other people's.
 - **Gallery → Gardens**: every picture saved from now on keeps its garden with it. "Open garden" on the picture goes back to it. The garden that stands then is kept in the Gallery first (a tile with its date), unless it is there already. Pictures saved before have no garden, so no button.
