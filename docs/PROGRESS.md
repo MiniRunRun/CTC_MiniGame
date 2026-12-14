@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — CARE · PLANT · BUILD · CLEAR lower
+- Owner: the same margin as the flowers along the top, half of what it was. The bar stands 13 px (`--m`) from the bottom edge instead of 26, at every size. Its bubbles and the white frame come down with it.
+
 ## 2026-12-13 — Garden menu: a row of bubbles from the button to the flowers
 - Owner, with a picture of the hanging bubbles over a broken frame: pull out sideways, and join the flower panel on the left. Construct · Gallery · Save · Tips are a row of bubbles now, stuck to the white round the menu button, to each other and to the strip of flowers (`PullMenu.tsx`).
 - The chain always reaches: with too little room the strip gets shorter while the menu is open (Grow moves along if it must), with more room the bubbles get longer (40 px at most), then the strip. Closed, everything is as before. Under about 650 px of width the bubbles hang down, as before.

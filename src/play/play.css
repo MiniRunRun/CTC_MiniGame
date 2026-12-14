@@ -1000,7 +1000,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app .pl-screen.laid .pl-grow .pl-grow-go { padding: 0 calc(26px * var(--m-pad-x, 1)); font-size: calc(16px * var(--m-type, 1)) !important; font-weight: 500; line-height: 1; }
 .pl-dial-name { position: absolute; z-index: 3; left: var(--m); bottom: calc(var(--above-bar) + var(--dial)); width: 118px; height: 46px; display: grid; place-items: center; font-weight: 500; transition: opacity 0.6s ease-in-out; }
 .pl-screen.laid .pl-grow-meter { width: 140px; }
-.pl-bar { position: absolute; z-index: 3; left: 50%; bottom: var(--above-bar); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
+/* as far from the edge as the flowers along the top (owner, 2026-12-13); --zoomed: it is drawn smaller on small screens */
+.pl-bar { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--m) / var(--zoomed, 1)); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
 .pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(20px * var(--m-type, 1)) !important; line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
@@ -1013,8 +1014,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-screen.laid .pl-dock > * { width: 300px; min-height: calc(var(--side) + 18px); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: thin; align-content: start; flex: 0 1 auto !important; }
 .pl-screen.laid .pl-dock > .pl-brush { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: calc(var(--m) * 2); }
 .pl-screen.laid .pl-brush-rows { align-content: start; }
-@media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; } }
-@media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; } }
+@media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; --zoomed: 0.8; } }
+@media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; --zoomed: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .pl-con-tools button { animation: none !important; } }
 /* Guide bubbles (Guide.tsx): one short step at a time, with a tail toward what it is about */
 .pl-guide { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; visibility: hidden; pointer-events: none; transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
