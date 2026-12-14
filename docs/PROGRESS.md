@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Petals open slowly, like real flowers; tips in the middle
+- Owner: the opening was too fast and careless. In Grow it lasted one day of ~200 (a twentieth of a second) with a spring. Now about 3 – 4 s per flower; the bud swells first, outer petals go before inner ones, and in each petal the edges flatten, then the foot leans out, then the tip unbends. No overshoot. GROWTH_RESEARCH §12 (new). Grow runs 11 – 18 s (was 5 – 10).
+- Plants that had already flowered in saved gardens stay in full flower (`gardenSave.ts`).
+- The flower Builder's own growth preview still uses real days, so opening is short there.
+- The tip in the garden stands in the middle of the screen.
+
 ## 2026-12-13 — XYZ dots turn the view; no part highlight on hover in the editor
 - XYZ tile (editor and garden, `AxisTile.tsx`): click a dot and the view eases there. The dot looked from, or the one under the mouse, becomes a circle with its letter glowing inside (slow fade). Click it again: the opposite side. In the garden X, Y, Z are the same as Side, Front, Top (a second click lets go, like the buttons). Dragging the tile still turns the view.
 - Editor: hovering a part no longer fades the others (owner: too slow). `scene/PartFocus.tsx` removed; the mouse's moves are no longer ray-cast against the plant. Clicking a part still selects it.

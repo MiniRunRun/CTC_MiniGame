@@ -17,16 +17,6 @@ export function hash01(seed: number, k: number): number {
   return x - Math.floor(x);
 }
 
-/**
- * Opening "pop": an underdamped spring's step response (VegetationGeneratorThreeJS bloom spring), written out so the
- * day slider can jump anywhere. Rises fast, overshoots ~12% at x ≈ 0.35, settles by x ≈ 1.
- */
-export function springIn(x: number): number {
-  if (x <= 0) return 0;
-  const k = 6, w = 9;
-  return 1 - Math.exp(-k * x) * (Math.cos(w * x) + (k / w) * Math.sin(w * x));
-}
-
 /** Organ size from its bud: a fast burst, then a slow settle, 1 − (1 − x)³ (VegetationGeneratorThreeJS growEase). */
 export function easeOut(x: number): number {
   if (x <= 0) return 0;
@@ -251,13 +241,15 @@ function growerAt(t: GrowthTiming, day: number, stemLength: number): Grower {
   };
   const flower = (rank: number, delay = 0): FlowerState => {
     const o = F + rank * t.flowering + delay; // opening starts
-    const budStart = o - t.bud;
+    const budDays = Math.max(0.1, t.bud, t.open * 0.5), budStart = o - budDays; // a flower that opens slowly swells slowly too
     // A plant whose life ends first (a short-lived one in a poor garden, plant/environment.ts) never opens this one.
     if (day < budStart || budStart >= t.life) return { size: 0, open: 0, petals: 1, wither: 0, born: budStart };
-    // The bud swells to ~half size; on opening the flower pops to full size (spring overshoot) as it opens.
+    // Opening (owner, 2026-12-13: "too fast, too careless"; docs/GROWTH_RESEARCH.md §12): the bud swells slowly, and the
+    // petals go on growing nearly until the flower is open. No pop, no overshoot. `open` runs evenly: each petal
+    // has its own slow start and slow end within it (assemble.ts, scene/bloom.ts).
     const x = (day - o) / Math.max(0.05, t.open);
-    const size = 0.2 + 0.3 * easeOut((day - budStart) / Math.max(0.1, t.bud)) + 0.5 * springIn(x * 0.8);
-    const open = Math.min(1.08, springIn(x * 0.7) * 0.6 + beta(x) * 0.4);
+    const size = 0.2 + 0.35 * beta((day - budStart) / budDays) + 0.45 * beta(x / 0.9);
+    const open = Math.min(1, Math.max(0, x));
     const fade = o + t.open + t.bloom;
     // hold: an opened flower stays open (one growth cycle: what has bloomed doesn't wither)
     const w = t.hold ? 0 : late(fade - t.bloom * 0.15, Math.max(0.5, t.bloom * 0.4));

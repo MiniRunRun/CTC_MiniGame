@@ -53,6 +53,8 @@ class Trimmed extends THREE.Curve<THREE.Vector3> {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** A flower opens evenly: each petal eases by itself (assemble.ts). */
+const even = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const curves = new WeakMap<VinePath, THREE.CatmullRomCurve3>();
 
@@ -118,7 +120,7 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
       flowers.push({
         position: new THREE.Vector3().fromArray(o.p), quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
         scale: Math.max(1e-4, 0.75 * flowerK * (o.size ?? 1) * smooth(t * 5)),
-        petals: 0.1 + 0.9 * smooth((t - 0.08) / 0.72), openness: smooth((t - 0.22) / 0.78) * openK,
+        petals: 0.1 + 0.9 * smooth((t - 0.08) / 0.72), openness: even((t - 0.22) / 0.78) * openK,
         wither: dry(1), gone: away(1), blow: 0, tint: 0, seed,
       });
       return;
@@ -127,7 +129,7 @@ export function vineLayout(spec: PlantShapes, vine: VineSkeleton, day: number, l
       position: new THREE.Vector3().fromArray(o.p),
       quaternion: new THREE.Quaternion().setFromUnitVectors(UP, dir),
       scale: t > 0 && hash01(seed, 5) < 0.3 + 0.7 * fullK ? (0.35 + 0.4 * smooth(t)) * (0.85 + 0.3 * hash01(seed, 2)) * flowerK : 1e-4,
-      openness: smooth((t - 0.3) / 0.7) * openK,
+      openness: even((t - 0.3) / 0.7) * openK,
       petals: 1, blow: 0, wither: 0, tint: (hash01(seed, 3) - 0.5) * 0.12, seed,
     });
   });

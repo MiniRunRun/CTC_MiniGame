@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — A garden flower takes a third of the Grow to open
+- **Choice:** garden timing stretches `open` to 0.55 × (leafy growth + flowering) days instead of the family's real 1 – 3 days; per-petal phases replace the spring.
+- **Why:** owner: "too fast, too careless". In real days an opening is gone in three frames.
+- **Alternatives considered:** slowing the whole Grow (minutes of waiting); slowing time only while flowers open (plants of different families don't flower together).
+
 ## 2026-12-13 — Mixed relief only on Gallery → Plants, made by a screen pass
 - **Choice:** the raised / pressed mix of the owner's RELIEF tool is on the Plants page only: a canvas for the white shape, a shader pass over the picture of all plants.
 - **Why:** the owner wants it there and nowhere else. The plants move, so their relief must be made every frame; one pass for all costs little and leaves the materials alone.

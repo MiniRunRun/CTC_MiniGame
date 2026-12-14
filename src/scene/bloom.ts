@@ -1,7 +1,8 @@
 // Growing State: petals bend while they open and wilt (花瓣开放时弯曲、翻卷，凋谢时卷缩).
 // A real opening flower is not a ring of flat petals turning outward: in the bud each petal is cupped (its edges
-// curve in) and its tip is hooked in over the center; as it opens, a ripple runs through the blade and the tip
-// flicks slightly back past flat at full bloom; when it wilts the edges roll in, the tip curls back and down and
+// curve in) and its tip is hooked in over the center; as it opens (2026-12-13, docs/GROWTH_RESEARCH.md §12) the parts of
+// the blade let go one after another: first the edges flatten, then its foot leans out (assemble.ts), and the tip
+// unbends last, each with a slow start and a slow end; when it wilts the edges roll in, the tip curls back and down and
 // the blade crinkles. (The Codrops "Still" flowers get this from a Blender bloom baked to a vertex-animation texture;
 // here it is done procedurally in the vertex shader, so it works on every petal shape the player draws.)
 // Per copy: `aBloom` (the petal's own openness, 0 closed → 1 open, up to 1.08 overshoot, set by Plant.tsx
@@ -24,28 +25,30 @@ attribute float aWither;
 #define ATTR_BLOOM
 attribute float aBloom;
 #endif
-// closed (1 in the bud → 0 open), overshoot (0 → 1 at the 1.08 peak), wilt (0 → 1)
-vec3 blState() {
+// edges still curled in (1 in the bud → 0), opened past the design (0 → 1 at 1.08), wilt (0 → 1), tip still hooked in (1 → 0)
+vec4 blState() {
 #ifdef USE_INSTANCING
-  return vec3(1.0 - clamp(aBloom, 0.0, 1.0), clamp((aBloom - 1.0) * 12.5, 0.0, 1.0), clamp(aWither, 0.0, 1.0));
+  // a tip that curls back (lily) lets go earlier
+  return vec4(1.0 - smoothstep(0.02, 0.8, aBloom), clamp((aBloom - 1.0) * 12.5, 0.0, 1.0), clamp(aWither, 0.0, 1.0),
+    1.0 - smoothstep(0.22, 1.0 - 0.08 * min(uBlHabit.z, 3.0), aBloom));
 #else
-  return vec3(0.0);
+  return vec4(0.0);
 #endif
 }
 // Cup across the width: edges lift toward the front, more toward the tip.
-float blCup(vec3 st) { return st.x * 2.2 * uBlHabit.x + st.z * 1.6; }
+float blCup(vec4 st) { return st.x * 2.2 * uBlHabit.x + st.z * 1.6; }
 // Bend along the length: the angle at distance a (0 base → 1 tip) is blBend·a², so the blade's own direction turns
 // by blBend + atan(2·blBend) at the tip: ≈ 70° inward in the bud (tips meet over the center), ≈ 20° back at
 // full-bloom overshoot, ≈ 75° back and down when wilting.
-float blBend(vec3 st) { return st.x * 0.55 * uBlHabit.y - st.y * 0.15 * uBlHabit.z - st.z * 0.6; }
+float blBend(vec4 st) { return st.w * 0.55 * uBlHabit.y - st.y * 0.15 * uBlHabit.z - st.z * 0.6; }
 vec2 blRot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 `;
 
 // Normals: tilt by the cup's slope across the width, then turn with the bend's tangent (θ + atan(2θ) for θ = k·a²).
 const NORMAL_MAIN = /* glsl */ `
 {
-  vec3 st = blState();
-  if (st.x + st.y + st.z > 0.001) {
+  vec4 st = blState();
+  if (st.x + st.y + st.z + st.w > 0.001) {
     float L = max(uBlLen, 1e-4);
     float a = clamp(position.x / L, 0.0, 1.2);
     float zs = position.z / L;
@@ -59,8 +62,8 @@ const NORMAL_MAIN = /* glsl */ `
 
 const VERT_MAIN = /* glsl */ `
 {
-  vec3 st = blState();
-  if (st.x + st.y + st.z > 0.001) {
+  vec4 st = blState();
+  if (st.x + st.y + st.z + st.w > 0.001) {
     float L = max(uBlLen, 1e-4);
     float a = clamp(transformed.x / L, 0.0, 1.2);
     float zs = transformed.z / L;
@@ -81,7 +84,7 @@ const VERT_MAIN = /* glsl */ `
     }
     // Unfurling: a ripple runs from base to tip while the petal opens, gone once it is open.
     float o = 1.0 - st.x;
-    transformed.y += 4.0 * o * st.x * 0.05 * L * sin(a * 9.0 - o * 6.0) * abs(zs) * 2.5;
+    transformed.y += 4.0 * o * st.x * 0.025 * L * sin(a * 9.0 - o * 6.0) * abs(zs) * 2.5;
     // Wilting: the blade crinkles.
     transformed.y += st.z * 0.04 * L * sin(a * 23.0 + zs * 31.0) * sin(zs * 17.0 + a * 7.0);
     // Bend about the base, more toward the tip (a spiral curl that keeps the length).

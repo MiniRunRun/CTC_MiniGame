@@ -135,7 +135,8 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-axes .ax-in { font-size: 27px !important; }
 .pl-app.haze .pl-axes .pl-view { flex-direction: column; margin: 0; padding: 0; background: none; }
 .pl-app.haze .pl-axes .pl-view button { height: 24px; min-width: 0; padding: 0 12px; border: 0; border-radius: 999px; text-align: left; cursor: pointer; }
-.pl-app.haze .pl-screen.garden .pl-tip { top: var(--m); }
+/* tips stand in the middle of the screen (owner, 2026-12-13) */
+.pl-app.haze .pl-screen.pl-screen.pl-screen .pl-tip { top: 50%; translate: 0 -50%; z-index: 30; width: max-content; max-width: min(460px, calc(100% - 2 * var(--m))); }
 /* the opened strip stands where its tab was */
 .pl-app.haze .pl-plants-body { border-bottom-left-radius: var(--r) !important; }
 @media (max-width: 700px) { .pl-t.tr { width: auto; display: grid; justify-items: end; justify-content: end; } }

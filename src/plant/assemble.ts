@@ -154,6 +154,8 @@ function petalLag(order: FlowerHabit["order"], i: number, n: number, perRing: nu
   }
 }
 
+const ease = (x: number) => THREE.MathUtils.smoothstep(x, 0, 1);
+
 /** A copy's own seed, 1 – 997, packed as the integer part of `gone` (its fraction is how far it has dissolved): the
  *  blade's natural form (scene/bladeForm.ts) and its dissolve crumbs vary with it, the same every frame. */
 const copySeed = (seed: number, k: number) => 1 + Math.floor(hash01(seed, k) * 996);
@@ -214,7 +216,14 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     return r;
   };
 
-  const ring32 = (o: number) => ringsFor(Math.round(o * 32) / 32); // growing flowers: a few cached ring layouts
+  // growing flowers: a few cached ring layouts, blended, so a slow opening never moves in steps
+  const ringAt = (list: "petals" | "sepals", o: number, i: number): THREE.Matrix4 => {
+    const x = o * 32, n = Math.floor(x + 1e-6), f = x - n, a = ringsFor(n / 32)[list][i];
+    if (f < 1e-3) return a;
+    const b = ringsFor((n + 1) / 32)[list][i].elements, m = a.clone();
+    for (let e = 0; e < 16; e++) m.elements[e] += (b[e] - m.elements[e]) * f;
+    return m;
+  };
   // Fused flower rig: each petal's move = its current ring matrix × the inverse of the open one the shape was melted at.
   const rigOn = fusedFlower && layout.growing;
   const restInv = rigOn ? ringsFor(1).petals.map((m) => m.clone().invert()) : [];
@@ -228,7 +237,9 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
     // Habit: some flowers turn about their axis while they open (orchids end up upside down).
     if (layout.growing && habit.turn !== 0 && f.openness < 1)
       m.multiply(new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(habit.turn) * (1 - THREE.MathUtils.smoothstep(f.openness, 0, 1))));
-    const r = layout.growing ? ring32(f.openness) : ringsFor(f.openness); // finished plant: exact, as designed
+    const r = ringsFor(layout.growing ? 1 : f.openness); // finished plant: exact, as designed
+    // the green leaves under the flower fold back ahead of the petals
+    const sepals = layout.growing ? r.sepals.map((_, i) => ringAt("sepals", f.openness < 1 ? ease(f.openness * 1.25) : f.openness, i)) : r.sepals;
     const w = f.wither ?? 0;
     const c = f.tint ?? 0;
     // Styling by care: the flower's level when its bud formed. Its head, cup and sepals are styled from any of it;
@@ -258,9 +269,13 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
         // Habit order: a later petal starts later and catches up, so all are open at full bloom.
         const lag = petalLag(habit.order, i, n, perRing, layers, h);
         const oi = THREE.MathUtils.clamp(f.openness * (1 + s) - lag * s + (h - 0.5) * 0.06 * Math.min(1, f.openness * 4), 0, 1.08);
-        // Habit cup stage: the petals spread late (ring spread follows oi^p), while bloom.ts still relaxes the bud bend.
-        const spread = oi < 1 ? Math.pow(oi, 1 + habit.cupHold * 2) : oi;
-        let p = ring32(Math.min(1.35, spread + di * 0.45)).petals[i];
+        // Its foot leans out with a slow start and a slow end, a little after its edges let go (bloom.ts); habit cup
+        // stage: later still, so the flower stands as a cup for a while.
+        const from = 0.06 + 0.3 * habit.cupHold;
+        const spread = oi < 1 ? ease((oi - from) / (1 - from)) : oi;
+        let p = ringAt("petals", Math.min(1.35, spread + di * 0.45), i);
+        // The petal goes on getting longer while it opens.
+        if (oi < 1) p = p.clone().multiply(new THREE.Matrix4().makeScale(0.78 + 0.22 * ease(oi / 0.85), 1, 1));
         // Habit twist: in the bud each petal is rolled about its length (pinwheel), unrolling as it opens.
         if (habit.twist > 0 && oi < 1) p = p.clone().multiply(new THREE.Matrix4().makeRotationAxis(X, habit.twist * 1.2 * (1 - THREE.MathUtils.smoothstep(oi, 0, 1))));
         const k = 1 - di;
@@ -290,7 +305,7 @@ export function assemble(spec: PlantShapes, layout: PlantLayout, petalWind: Peta
       r.petals.forEach((p, i) => { flag = petalOn(i); add("petals", m.clone().multiply(p), f.position, w, 1, 0, 1, copySeed(f.seed ?? fi * 7919 + 13, 10 + i)); });
     }
     flag = level > 0;
-    r.sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i) + own));
+    sepals.forEach((s, i) => add("sepals", m.clone().multiply(s), f.position, w * 0.6, 1, c, 1, copySeed(f.seed ?? fi * 7919 + 13, 60 + i) + own));
   }
 
   // Buds carry their own sepals, laid on their outline (plant/bud.ts). Each bud its own size, lean, turn and nod,

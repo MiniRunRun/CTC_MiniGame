@@ -114,7 +114,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
     const g = useGarden.getState();
     const span = growthLeft(g);
     if (span <= 0) return;
-    run = { from: g.day, to: g.day + span, seconds: Math.min(10, Math.max(5, 4 + span / 40)), phase: "grow", at: 0, frames: [], setup, cycle: ++cycles };
+    run = { from: g.day, to: g.day + span, seconds: Math.min(18, Math.max(11, 10 + span / 40)), phase: "grow", at: 0, frames: [], setup, cycle: ++cycles };
     g.select([]);
     useGarden.setState({ playing: false });
     onStart();

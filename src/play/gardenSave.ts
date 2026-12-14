@@ -1,6 +1,6 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
 // on the next visit, at the day it was left: it only grows while the player runs it (owner, 2026-12-10).
-import { kindInfo, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
+import { fateEnd, kindInfo, timingOf, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
@@ -35,6 +35,12 @@ function putGarden(s: any) {
     if (p.staggered || !kinds[p.kind]) return p;
     const r = Math.abs(Math.sin(p.id * 12.9898 + 78.233) * 43758.5453) % 1;
     return { ...p, sowDay: p.sowDay + r * kindInfo(kinds[p.kind], env).cycle * 0.24, cut: undefined, staggered: true };
+  });
+  // A plant that had flowered stays in full flower, also when flowers take another time to open now (2026-12-13).
+  plants.forEach((p, i) => {
+    if (p.fate !== "bloom" || p.endAge === undefined || !kinds[p.kind] || day - p.sowDay < p.endAge - 0.01) return;
+    const end = fateEnd(timingOf({ kinds, env }, p), "bloom");
+    plants[i] = { ...p, sowDay: day - end, endAge: end };
   });
   if (Array.isArray(s.shapes)) useGarden.setState({ shapes: s.shapes });
   if (Array.isArray(s.props)) useGarden.setState({ props: s.props });

@@ -304,6 +304,7 @@ export function needsInfo(spec: PlantSpec): { classId: ClassId; needs: PlantNeed
 }
 
 /** Family, needs and lifespan of a kind in this environment (cached per spec object and environment). */
+const OPEN_SHARE = 0.55;
 const MATURE_K = 1.6, DECAY_K = 0.35;
 export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
   const c = infoCache.get(spec);
@@ -320,6 +321,11 @@ export function kindInfo(spec: PlantSpec, env: Environment): KindInfo {
     const F = base.germinate + base.vegetative + base.bud;
     // hold: one growth cycle (2026-12-11), flowers stay open and leaves green; each plant stops at its final state
     const timing = { ...base, life: F + (base.life - F) * MATURE_K, flowering: base.flowering * MATURE_K, bloom: base.bloom * MATURE_K, decline: base.decline * DECAY_K, hold: true };
+    // A flower takes its time (owner, 2026-12-13): opening is about a third of what a Grow plays (GrowRun.tsx), some
+    // 3 – 4 s, not the one day of 200 it is in nature, which was a twentieth of a second.
+    const open = Math.max(base.open, OPEN_SHARE * (base.vegetative * 0.86 + timing.flowering));
+    timing.life += open - base.open;
+    timing.open = open;
     timingCache.set(spec, (t = { timing, cycle: cycleDays(timing) }));
   }
   const info = { classId, needs, fit, timing: t.timing, cycle: t.cycle };
