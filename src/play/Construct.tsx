@@ -557,7 +557,7 @@ const NECK_KF: Keyframe[] = [
 const CONTENT_KF: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1, offset: 1 }];
 // Haze: nothing is cut. What folds away gets softer the further it is, and fades out towards its lower end
 // (owner, 2026-12-13: "the later, the blurrier; no crisp cut"). The white round it is the frame's (PanelFrame.tsx).
-const SOFT_KF: Keyframe[] = [{ filter: "blur(10px)", opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { filter: "blur(0px)", opacity: 1, offset: 1 }];
+const SOFT_KF: Keyframe[] = [{ filter: "blur(10px)", opacity: 0, offset: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.97 }, { filter: "blur(0px)", opacity: 1, offset: 1 }];
 const EDGE_KF: Keyframe[] = [{ "--soft": "90px", offset: 0 }, { "--soft": "90px", offset: 0.8 }, { "--soft": "0px", offset: 1 }];
 function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   const [fold, setFold] = useState<Fold>("open"), haze = useLook() === "haze";
@@ -577,6 +577,7 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
       at = last.effect?.getTiming().direction === "reverse" ? 1 - t / d : t / d;
     }
     anims.current.forEach((a) => a.cancel());
+    f.dataset.full = `${Math.round(f.getBoundingClientRect().height)}`;
     const h = f.offsetHeight; // layout is open in both states; offsetHeight is in the zoomed UI's own px (the rect is not)
     const o: KeyframeAnimationOptions = { duration: opening ? FOLD.open : FOLD.close, easing: FOLD.easing, direction: opening ? "normal" : "reverse", fill: "both" };
     const list = [
@@ -594,6 +595,7 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
       if (!live) return;
       flushSync(() => setFold(opening ? "open" : "shut")); // first the resting state, then let go, or it shows open for a frame
       list.forEach((a) => a.cancel());
+      delete f.dataset.full;
       reframe();
     }, () => {});
     return () => { live = false; cancelAnimationFrame(frame); };

@@ -88,8 +88,9 @@ export function PanelFrame() {
       for (const el of root.querySelectorAll(WIDE)) {
         const b = toEdge(at(el)), tall = b[3] - b[1];
         if (tall < 1) continue;
-        if (tall < 64 && el.matches(".ed-fold")) { // folding away: it draws in to its title instead of vanishing at full width
-          const t = at(el.previousElementSibling!), k = tall / 64, o = k * k * (3 - 2 * k);
+        const full = Number((el as HTMLElement).dataset.full); // set while it folds (Sec): its open height
+        if (full) { // it draws in to its title from the first step on, and is as narrow before it gets thin: never a strip
+          const t = at(el.previousElementSibling!), k = Math.min(1, Math.max(0, (tall - 14) / Math.max(1, full - 14))), o = k * k * (3 - 2 * k);
           b[0] = Math.round(t[0] + (b[0] - t[0]) * o); b[2] = Math.round(t[2] + (b[2] - t[2]) * o);
         }
         fine.push(b);
