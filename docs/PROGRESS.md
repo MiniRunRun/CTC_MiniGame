@@ -21,15 +21,14 @@ Template:
 - **Topiary removed** everywhere: tool, panel, dial, shapes (`topiary.ts`, `TopiaryShapes.tsx` deleted), cutting of plants (`clipLayout`), its crowding exception, and its part of the attachment check. Gardens saved with shapes still open: the shapes are gone and their plants stand uncut.
 **Checked:** `npm run build`; in an own Chrome, 1440 × 900 and 390 × 844, with a saved garden that had a shape: new flower, randomize, guide steps, save, Gallery, Garden, Build. No errors.
 **Not finished / known issues:** not tried on a real phone. `motion.json` (the owner's button tuning) stays uncommitted, as agreed.
-**Next:** update week 9's copy on the class site.
+**Week 9's copy** on the class site has this version and the two entries below (`CTC_Graphics---Interface`, commit f4296a6).
+**Next:** try it on a real phone and in Safari.
 
 ## 2026-12-14 — Browser tab icon: a glow circle
 
 - Owner: make the favicon a glow circle. There was none before (the browser's default showed).
 - `public/favicon.svg` (and `favicon.png`, 64 px, for browsers without SVG icons), linked in `index.html`: the garden's own green glow (`GLOW_GREEN` in `garden/brushGlow.ts`), spread wider so it still reads at 16 px.
 **Checked:** 16 to 128 px on white, light grey and dark; a Vite build in a scratch folder links both files relatively.
-**Not finished / known issues:** Week 9's copy on the class site does not have it yet.
-**Next:** update week 9's copy with the next version.
 
 ## 2026-12-14 — Phone layouts, Hide panels, the cover word starts at once
 
@@ -40,7 +39,6 @@ Template:
 - One finger paints in the garden, two fingers turn and zoom.
 **Checked** in an own Chrome with touch at 390 × 844 (row, editor, sowing, growing, Hide, Save, Gallery), 844 × 390 and 820 × 1180 (editor, garden), 1440 × 900 (garden): no errors.
 **Not finished / known issues:** not tried on a real phone or in Safari. One earlier phone run stopped answering while growing 16 heavy flowers; the cause was not found, and two later runs with fewer seeds went through.
-**Next:** update week 9's copy on the class site.
 
 ## 2026-12-15 — Less work for the graphics card: editor, sowing, growing
 
