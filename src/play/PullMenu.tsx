@@ -1,7 +1,7 @@
 // The menu, top right in the garden and the editor: three bars, and on a click its entries are pulled out of the button
 // sideways, one out of the other, each joined to the next by a small neck like the garden bar's CARE · PLANT · BUILD
-// (owner, 2026-12-13). In the garden (`bubbles`) every entry is a bubble of its own in a row from the white round the button
-// to the strip of flowers, stuck to both and to each other (owner, same day): the strip gives way, or the bubbles get longer,
+// (owner, 2026-12-13). In Haze (`bubbles`) every entry is a bubble of its own in a row from the white round the button
+// to the strip along the top (your flowers; in the editor Classification), stuck to both and to each other (owner, same day): the strip gives way, or the bubbles get longer,
 // so the chain always reaches. Where a screen is too narrow for that, the bubbles hang down from the button instead.
 // One after the other, but in one movement (owner, same day): each swells out of the one before it, the next one starting
 // before it is done, so nothing stops on the way; the pace is that of the whole: very slow, fast, very slow. One clock
@@ -52,18 +52,24 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     const out = ease(clock.current / TIME);
     const W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
     const strip = bubbles ? root.current!.closest(".laid")?.querySelector<HTMLElement>(".pl-strip") : null, grow = strip?.parentElement?.querySelector<HTMLElement>(".pl-grow");
+    // the editor: drawn zoomed, so what is measured on the screen is divided by `z`; pulled up, Classification is out of reach
+    const drawer = bubbles ? root.current!.closest(".whole")?.querySelector<HTMLElement>(".ed-drawer-body") : null, z = b.getBoundingClientRect().width / W || 1;
     for (const el of [strip, grow]) if (el) { el.style.width = el.style.maxWidth = el.style.marginLeft = ""; }
+    if (drawer) drawer.style.marginRight = "";
     for (const p of list) p.style.width = ""; // their own widths, to measure
     let own = list.map((p) => p.offsetWidth), reach = 0, give = 0, down = bubbles;
-    if (strip) {
-      const q = strip.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = x - q.right, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
+    const beside = strip ?? drawer, up = !!drawer && drawer.getBoundingClientRect().bottom < 10;
+    if (up) { down = false; reach = 900; }
+    else if (beside) {
+      const q = beside.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = (x - q.right) / z, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
       const longer = Math.min(MORE, Math.max(0, (free - need) / n));
       reach = need + n * longer;
-      if (x - reach >= q.left + KEEP) {
+      if (x - reach * z >= q.left + KEEP) {
         down = false;
         own = own.map((w) => w + longer);
         give = (reach - free) * out;
-        if (give) { strip.style.maxWidth = "none"; strip.style.width = `${q.width - give}px`; strip.style.marginLeft = `${-give / 2}px`; }
+        if (give && drawer) drawer.style.marginRight = `${give}px`;
+        if (give && strip) { strip.style.maxWidth = "none"; strip.style.width = `${q.width - give}px`; strip.style.marginLeft = `${-give / 2}px`; }
         const g = grow?.getBoundingClientRect(), over = g ? g.right + 24 - (q.right - give) : 0;
         if (grow && give > 0 && over > 0) grow.style.marginLeft = `${-over}px`; // Grow goes on hanging from the strip
         reach = free + give; // where the strip ends now

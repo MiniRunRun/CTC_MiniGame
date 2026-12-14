@@ -509,13 +509,13 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
 type Leave = "construct" | "garden" | "gallery";
 function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState<Leave | null>(null);
+  const [ask, setAsk] = useState<Leave | null>(null), haze = useLook() === "haze";
   const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
   const tips = () => { setAsk(null); usePlay.setState({ seen: {} }); };
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className="ed-nav">
-      <PullMenu open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+      <PullMenu bubbles={haze} open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
         <button type="button" onClick={() => leave("gallery")}>Gallery</button>

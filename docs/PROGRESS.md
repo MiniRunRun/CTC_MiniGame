@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — The editor's menu is the garden's
+- Owner: the same animation as in the garden. Back · Garden · Gallery · Tips are the same row of bubbles now, coming out of each other and sticking to the Classification strip, which gives way for them (`PullMenu.tsx`, `bubbles` in Haze). With Classification pulled up the row ends free. Flat and Gloss keep the old pieces.
+- Checked at 1440 and 1000 wide, Classification open and pulled up.
+
 ## 2026-12-13 — The menu: one bubble out of the other, at one pace
 - Owner: the whole movement very slow in, fast, very slow out. First built as one finished row sliding out; the owner wants the entries to come one by one. Now each swells out of the one before it, the next starts before that one is done, and one quartic ease over 1.8 s sets the pace of all of them, so nothing stops and starts on the way (`PullMenu.tsx`). Closing plays it backwards, quicker. The white round the button grows first, then the first bubble leaves it (a sliver showed at its corner, owner's picture). A neck is drawn only once two pieces come apart; drawn earlier it left spikes. Checked frame by frame in the garden. The strip of flowers makes room meanwhile. The editor's menu does the same.
 
