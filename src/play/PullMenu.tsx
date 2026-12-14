@@ -8,7 +8,9 @@ import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { reframe } from "./PanelFrame";
 import menuLine from "./figma/menu-line.svg";
 
-const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2, NEAR = 3, LOW = 8; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker; px between two entries in the garden and how much lower they are there: its words stand half as far apart (owner, 2026-12-13; sideways: the padding in play.css)
+const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2, NEAR = 3, HEAD = 4, FOOT = 12; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker
+// In the garden (owner, 2026-12-13): sideways NEAR px between two entries; downward the words are the lines of one text, at
+// the leading of all other text, with HEAD px over the first and FOOT px under the last.
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
 /** From a piece ending at `a` to the next one starting at `b`, around the line `m`. `down`: the same, turned by 90°. */
@@ -29,18 +31,21 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
     const b = button.current;
     if (!b) return;
     root.current!.classList.toggle("down", down);
-    const laid = !!root.current!.closest(".laid"), tall = down && laid ? -LOW : 0, W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
+    const laid = !!root.current!.closest(".laid"), lines = down && laid, W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
     // across: to the left of the button, read from left to right, so the last entry comes out first
     const order = down ? list : [...list].reverse();
     for (const p of list) p.style.width = ""; // their own widths, to measure
     const own = order.map((p) => p.offsetWidth), widest = Math.max(...own);
+    const line = lines ? parseFloat(getComputedStyle(list[0].firstElementChild!).lineHeight) || 13 : H;
     let at = down ? H : 0, d = "", long = W; // the far edge and the length of the piece before: first the button's own
     order.forEach((p, k) => {
       const t = clock.current - k * STEP, out = ease(t / OUT), w = long + ((down ? widest : own[k]) - long) * ease((t - OUT) / LONG);
-      const gap = (laid ? NEAR : GAP) * out, h = H + tall * out, far = at + gap + (down ? h : w) * out;
+      const head = lines && !k ? HEAD : 0, foot = lines && k === n - 1 ? FOOT : 0;
+      const gap = (lines ? 0 : laid ? NEAR : GAP) * out, h = H + (line + head + foot - H) * out, far = at + gap + (down ? h : w) * out;
       p.style.translate = down ? `${W - w}px ${far - h}px` : `${-far}px 0px`;
       p.style.width = `${w}px`;
       p.style.height = `${h}px`;
+      p.style.padding = `${head * out}px 0 ${foot * out}px`;
       p.style.visibility = t > 0 ? "" : "hidden";
       p.style.zIndex = `${-k - 1}`;
       p.classList.toggle("bare", t < OUT + LONG - 0.001); // its word comes last

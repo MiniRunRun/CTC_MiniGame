@@ -24,10 +24,12 @@ const lamps = (angle: number) => [0, 1, -1].map((k) => {
   const h = Math.hypot(x, y, z + 1);
   return { x, y, z, hx: x / h, hy: y / h, hz: (z + 1) / h, flat: ((z + 1) / h) ** GLOSS, power: k ? 0.25 : 0.5 };
 });
-const PAPER = 250, SHADE = [96, 112, 154]; // the paper's brightness; what its shaded side turns to
+// What the shaded side turns to, how dark the light's model makes it there, how much darker the floor is. Owner, 2026-12-13:
+// the white and the blue shade of the brush circles, everywhere but on Gallery → Plants, which keeps the greyer one.
+const BLUE = { shade: [146, 163, 200], full: 72, floor: 0, rim: 9 }, GREY = { shade: [96, 112, 154], full: 129, floor: 12, rim: 0 };
 
 /** One hollow, w × h px with corners r: the whole button, up to its edge (owner: no room round it). */
-function draw(w: number, h: number, r: number, strength: number): string {
+function draw(w: number, h: number, r: number, strength: number, { shade, full, floor, rim }: typeof BLUE): string {
   const set = reliefNow(), LAMPS = lamps(set.reliefAngle * DEG), light = set.reliefLight * strength;
   const px = Math.min(2.5, Math.max(1.5, devicePixelRatio || 1), 1100 / Math.max(w, h)), W = Math.max(1, Math.round(w * px)), H = Math.max(1, Math.round(h * px));
   const c = document.createElement("canvas");
@@ -47,10 +49,12 @@ function draw(w: number, h: number, r: number, strength: number): string {
     const x = (i + 0.5) / px - w / 2, y = (j + 0.5) / px - h / 2, at = height(x, y);
     const dx = (height(x + e, y) - height(x - e, y)) / (2 * e), dy = (height(x, y + e) - height(x, y - e)) / (2 * e);
     const nz = 1 / Math.hypot(1, dx, dy), nx = -dx * nz, ny = -dy * nz;
-    let s = (at / (deep || 1)) * 12 * light; // less light reaches the floor
+    let s = (at / (deep || 1)) * floor * light; // less light reaches the floor
     for (const l of LAMPS) s += l.power * ((Math.max(0, nx * l.x + ny * l.y + nz * l.z) - l.z) * DIFFUSE * light + (Math.max(0, nx * l.hx + ny * l.hy + nz * l.hz) ** GLOSS - l.flat) * SHEEN * set.reliefSheen * light);
+    // a white floor has no edge on its lit side: a faint line of the same shade runs all the way round
+    if (rim && deep) { const t = -at / deep; s = Math.min(s, -rim * light * 4 * t * (1 - t)); }
     const o = (j * W + i) * 4;
-    if (s < 0) { out[o] = SHADE[0]; out[o + 1] = SHADE[1]; out[o + 2] = SHADE[2]; out[o + 3] = Math.min(255, (-s / (PAPER - 121)) * 255); }
+    if (s < 0) { out[o] = shade[0]; out[o + 1] = shade[1]; out[o + 2] = shade[2]; out[o + 3] = Math.min(255, (-s / full) * 255); }
     else { out[o] = out[o + 1] = out[o + 2] = 255; out[o + 3] = Math.min(255, (s / 26) * 255); }
   }
   g.putImageData(im, 0, 0);
@@ -62,11 +66,11 @@ function press(el: HTMLElement) {
   const w = el.offsetWidth, h = el.offsetHeight;
   if (w < 6 || h < 6) return;
   const corner = getComputedStyle(el).borderTopLeftRadius, r = Math.min(w / 2, h / 2, corner.includes("%") ? (parseFloat(corner) / 100) * Math.min(w, h) : parseFloat(corner) || 0);
-  const strength = (el as HTMLButtonElement).disabled ? 0.45 : 1, key = `${w} ${h} ${r.toFixed(1)} ${strength}`;
+  const strength = (el as HTMLButtonElement).disabled ? 0.45 : 1, grey = !!el.closest(".pl-screen.gallery")?.querySelector(".pl-index-page"), key = `${w} ${h} ${r.toFixed(1)} ${strength} ${grey}`;
   let pic = made.get(key);
   if (!pic) {
     if (made.size > 240) made.delete(made.keys().next().value!);
-    made.set(key, pic = draw(w, h, r, strength));
+    made.set(key, pic = draw(w, h, r, strength, grey ? GREY : BLUE));
   }
   if (el.style.getPropertyValue("--relief") !== pic) el.style.setProperty("--relief", pic);
 }

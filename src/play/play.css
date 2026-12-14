@@ -982,7 +982,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
 .pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip) + 62px); }
 .pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: var(--dial); padding: 14px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
-.pl-dial2 svg { display: block; width: 184px; height: 184px; margin: 0 auto; overflow: visible; touch-action: none; }
+.pl-dial2 svg { position: absolute; left: 1px; top: 11px; width: 212px; height: 212px; /* in the middle of the white, which runs to the screen's edge */ overflow: visible; touch-action: none; }
 .pl-dial2 .disc { fill: #fff; }
 .pl-dial2 .d0 { fill: var(--picked); }
 .pl-dial2 .d1 { fill: var(--surface); }

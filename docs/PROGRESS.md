@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Hollows in the brush circles' white and blue; brush circles 1.5 × as large
+- Owner, with pictures of Grow and the brush circles: every pressed-in part takes this floor and this shade, except on Gallery → Plants. Read as: the circles' (white floor, shade 146, 163, 200); before, the floor was a little grey and the shade greyer (`BLUE` / `GREY` in `relief.ts`). The picked picture too.
+- The brush circles are drawn 1.5 × as large, the white tile keeps its size. The largest one had no room for that, so circles start larger and grow less from least to most; the mouse's way stays about the same.
+- The garden menu's words stand at the leading of the text beside them (13 px now, follows Leading on #motion), as one block of lines (`PullMenu.tsx`).
+- Checked at 1440×900: garden, menu, editor, dragging the size dot, the Plants page's colors kept; no console errors. Not checked: phone.
+
 ## 2026-12-13 — Garden menu: no underline, "Save", half the spacing
 - Owner: the menu's words have the same hover as everything else (the light on the word), no underline. "Save image" is "Save" now, also in the empty Gallery's text. In the garden the space between the words is half of what it was, downward and sideways (`NEAR`, `LOW` in `PullMenu.tsx`, padding in `play.css`); the editor's menu keeps its own.
 - Owner: "not all of them picked; the hollows are too deep, everywhere a little paler". Mild / Medium / Wild and Mix parts / Whole plant are words like the other choices; only the one used last is pressed in. All hollows are shallower and lighter (`RELIEF_DEFAULT`: depth 0.27 → 0.2, light 0.85 → 0.6; still on #motion), the picked picture too.

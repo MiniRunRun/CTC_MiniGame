@@ -55,17 +55,18 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
 /** Where on each circle the dot starts (degrees, clockwise from the right). */
 const START = [-52, 90, 200];
 /** The smallest and biggest radius of each circle, by how many there are. The outer one gets the most room, and each moves
- *  alone: pulling one never changes another (owner, 2026-12-13). */
+ *  alone: pulling one never changes another (owner, 2026-12-13). Later that day: 1.5 × as large in the same tile, so the
+ *  smallest ones start larger and a circle has less room to grow. */
 const ROOM = [
-  [{ min: 16, max: 98 }],
-  [{ min: 52, max: 98 }, { min: 14, max: 45 }],
-  [{ min: 58, max: 98 }, { min: 33, max: 51 }, { min: 11, max: 27 }],
+  [{ min: 26, max: 98 }],
+  [{ min: 79, max: 98 }, { min: 18, max: 60 }],
+  [{ min: 79, max: 98 }, { min: 42, max: 67 }, { min: 14, max: 36 }],
 ];
 function circles(amounts: (Amount | undefined)[]) {
   const room = ROOM[Math.max(0, amounts.filter(Boolean).length - 1)];
   return START.map((_, i) => { const r = room[i] ?? room[room.length - 1]; return { ...r, r: r.min + (r.max - r.min) * (amounts[i] ? part(amounts[i]!) : 0.5) }; });
 }
-const EASY = 1.25; // the mouse goes this much farther than the dot, so a small circle can still be set finely
+const EASY = 1.25, PULL = 40; // the shortest way for the mouse from least to most; // the mouse goes this much farther than the dot, so a small circle can still be set finely
 const part = (x: Amount) => Math.min(1, Math.max(0, (x.value - x.min) / (x.max - x.min)));
 const put = (x: Amount, t: number) => {
   const v = x.min + Math.round((Math.min(1, Math.max(0, t)) * (x.max - x.min)) / x.step) * x.step;
@@ -107,7 +108,7 @@ export function GardenDial({ tool }: { tool: string | null }) {
     const h = held.current, x = h && amounts[h.i];
     if (!x) return;
     const [px, py] = point(e), r = rings[h.i];
-    put(x, h.t + (Math.hypot(px - 100, py - 100) - h.from) / (r.max - r.min) / EASY);
+    put(x, h.t + (Math.hypot(px - 100, py - 100) - h.from) / Math.max((r.max - r.min) * EASY, PULL));
     setAt((a) => a.map((v, i) => (i === h.i ? (Math.atan2(py - 100, px - 100) * 180) / Math.PI : v)));
   };
   const up = () => { if (held.current) setShown({ i: held.current.i, leaving: true }); held.current = null; };
