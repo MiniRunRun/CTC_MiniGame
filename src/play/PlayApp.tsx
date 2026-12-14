@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { alive } from "../scene/alive";
 import { Help } from "./Help";
+import { SmallFold } from "./SmallFold";
+import { smallClass, useSmall } from "./small";
 import { LoadBar } from "./LoadBar";
 import { HazeBackdrop } from "./haze";
 import { LEAVE, held, startLoading, useHold, useLoading } from "./hold";
@@ -220,10 +222,10 @@ function Play() {
   useHoverPill();
   useHoverGlow();
   useEnglishOnly(root);
-  const look = useLook();
+  const look = useLook(), fit = useSmall();
   useRelief(root, look === "haze");
   return (
-    <div className={`pl-app${lookClass(look)} ${phase}`} ref={root}>
+    <div className={`pl-app${lookClass(look)} ${phase}${smallClass(fit)}`} ref={root}>
       {/* while a screen loads the page is plain (owner, 2026-12-14): only the bar, with the haze moving in its loaded part */}
       {screen === "title" && to === "title" && phase !== "still" && <div className="pl-loading-haze" aria-hidden><HazeBackdrop kind="title" /></div>}
       {/* no bar on the title (owner, 2026-12-14): its haze is there at once and the word comes in on it */}
@@ -234,6 +236,7 @@ function Play() {
       {screen === "garden" && <Botanical />}
       {screen === "gallery" && <Gallery />}
       {(screen === "construct" || screen === "garden") && <Help />} {/* the editor has its own, drawn at its scale */}
+      {(screen === "construct" || screen === "edit" || screen === "garden") && <SmallFold />}
     </div>
   );
 }

@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-14 — Save goes to the Gallery, randomize first, no Topiary
+
+- Owner: after constructing and saving a plant go back to the Gallery; step one in Construct should tell players to randomize; remove Topiary.
+- **Save Your Preset** (`playStore.ts` saveEditing) opens the Gallery's Plants page, scrolled to the plant just saved (`justSaved`, `PlantGallery.tsx`). The plant is still in hand when the player goes to the Garden.
+- **Editor guide** (`Construct.tsx`): the Randomizer is step 1, then parts, shape, variation, save.
+- **Topiary removed** everywhere: tool, panel, dial, shapes (`topiary.ts`, `TopiaryShapes.tsx` deleted), cutting of plants (`clipLayout`), its crowding exception, and its part of the attachment check. Gardens saved with shapes still open: the shapes are gone and their plants stand uncut.
+**Checked:** `npm run build`; in an own Chrome, 1440 × 900 and 390 × 844, with a saved garden that had a shape: new flower, randomize, guide steps, save, Gallery, Garden, Build. No errors.
+**Not finished / known issues:** not tried on a real phone. `motion.json` (the owner's button tuning) stays uncommitted, as agreed.
+**Next:** update week 9's copy on the class site.
+
 ## 2026-12-14 — Browser tab icon: a glow circle
 
 - Owner: make the favicon a glow circle. There was none before (the browser's default showed).
@@ -20,6 +30,17 @@ Template:
 **Checked:** 16 to 128 px on white, light grey and dark; a Vite build in a scratch folder links both files relatively.
 **Not finished / known issues:** Week 9's copy on the class site does not have it yet.
 **Next:** update week 9's copy with the next version.
+
+## 2026-12-14 — Phone layouts, Hide panels, the cover word starts at once
+
+- Owner: the mobile version's UI has errors; an option there to hide the panels; on the cover the word comes much too slowly, desktop and phone.
+- **Cover** (`Title2.tsx`, `glowWord.ts`, `titleFont.ts`, `title.json`): the word no longer waits for the flowers (they are made while it is written) and its font is fetched with the page. First stroke about 4.0 → 0.45 s after opening, readable at about 2.5 s, whole at about 3.7 s, desktop and phone size (own warm Chrome, local server: the internet adds its loading time). The three equal copies of the starter flowers are bundled once: main script 1460 → 992 KB.
+- **Small screens** (`small.ts`, end of `haze.css`): up to 900 px wide or 500 px high. Editor: flower above, one sheet below with Plant Form / Styling (lying down: beside it). Garden: CARE / PLANT / BUILD / CLEAR over the whole width, dial and panel above it; upright the camera stands farther back so the bed fits (`SmallView.tsx`). Row: numbers across the page, all foot buttons inside. Gallery: filter on its own line.
+- **Hide / Panels** (`SmallFold.tsx`): puts the panels away on small screens; ☰, Grow and the garden's bar stay.
+- One finger paints in the garden, two fingers turn and zoom.
+**Checked** in an own Chrome with touch at 390 × 844 (row, editor, sowing, growing, Hide, Save, Gallery), 844 × 390 and 820 × 1180 (editor, garden), 1440 × 900 (garden): no errors.
+**Not finished / known issues:** not tried on a real phone or in Safari. One earlier phone run stopped answering while growing 16 heavy flowers; the cause was not found, and two later runs with fewer seeds went through.
+**Next:** update week 9's copy on the class site.
 
 ## 2026-12-15 — Less work for the graphics card: editor, sowing, growing
 
@@ -30,7 +51,7 @@ Template:
 - **Memory:** Replay keeps 30 states a second; the garden canvas no longer keeps its picture (Save still works). Peaks while growing hardly changed (heap in Replay 705 → 642 MB, one run).
 - **Warnings** gone: toNonIndexed, iridescenceThicknessRange, PCFSoftShadowMap. THREE.Clock comes from inside @react-three/fiber and stays until it is updated.
 **Not finished / known issues:** numbers are noisy (the card had other work). A garden full of heavy flowers (7.6 million triangles seen) is still slow, and its longest stop was 1.3 s in one run. Construct's row is as before. Not checked: phone, Safari.
-**Next:** lighter garden parts for heavy flowers, without a visible difference; week 9's copy on the class site is the version before this.
+**Next:** lighter garden parts for heavy flowers, without a visible difference; week 9's copy on the class site was updated to this version the same day (`CTC_Graphics---Interface`, commit 2971051).
 
 ## 2026-12-14 — Repository renamed to phytopia, week 9 on the class site
 

@@ -274,3 +274,98 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
   .ed-drawer-tab, .ed-tab, .ed-locks span, .ctl-label, .ss-scope, .ss-scope b, .ss-note, .ss-color span, .ss-sub, .ss-mixed, .ss-start span, .ed-style-note):not(:hover, :focus-visible) { color: var(--ink-off) !important; }
 .pl-app.haze .pl-shape p, .pl-app.haze .pl-shape p.pl-note { opacity: 1; } /* pale already */
 .pl-app.gloss.haze.haze.haze input:is([type="text"], :not([type])):not(:hover, :focus) { color: var(--ink-off) !important; }
+
+/* ── Small screens (small.ts; owner, 2026-12-15) ── phones and upright tablets: everything at its real size, one thing under the
+   other. .tall = upright, .flat = a phone lying down, .bare = the panels are put away (SmallFold.tsx). */
+.pl-app .pl-fold { position: absolute; z-index: 5; right: 0; height: 40px; padding: 0 16px 0 14px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; transition: opacity 0.3s ease-in-out; }
+.pl-app:is(.load, .leave) .pl-fold, .pl-app.small:has(.growing, .walking, .ed-menu[aria-expanded="true"]) .pl-fold { opacity: 0; pointer-events: none; }
+.pl-app.small :is(input[type="text"], input:not([type])) { font-size: 16px !important; } /* below 16 px a phone zooms the page in when one types */
+
+/* Construct's row: ways out on the first line, the numbers small under them, the buttons along the foot */
+.pl-app.small.tall .pl-screen.two .pl-top { flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; padding: var(--m) var(--m) 0; }
+.pl-app.small.tall .pl-screen.two .pl-top .go.go { position: relative !important; left: auto; translate: none; flex: 1; justify-content: flex-end; top: 0; } /* the whole line is white: no hole beside it */
+.pl-app.small.tall.bare .pl-screen.two .pl-top .go.go { flex: none; }
+.pl-app.small .pl-screen.two .pl-top .go { white-space: nowrap; }
+.pl-app.small.tall .pl-screen.two .pl-top .pl-one-all { --fs: calc(12px * var(--m-type, 1)); order: 3; flex: 0 0 100%; max-width: none; padding: 4px 12px 10px; line-height: 1.35; }
+.pl-app.small.flat .pl-screen.two .pl-top .pl-one-all { --fs: calc(12px * var(--m-type, 1)); max-width: 42%; line-height: 1.3; }
+.pl-app.small .pl-blobs { grid-template-columns: 1fr auto auto 1fr; gap: 22px; }
+.pl-app.small .pl-blobs > p.pl-blob { display: none; } /* no room: who made it and what it likes */
+.pl-app.small .pl-blobs > [data-name="new"] { grid-column: 2; } .pl-app.small .pl-blobs > [data-name="copy"] { grid-column: 3; }
+.pl-app.small.tall .pl-blob > .pl-pop { width: min(320px, calc(100vw - 48px)); left: auto; right: 0; }
+.pl-app.small.tall .pl-pop.wide { left: 12px; right: 12px; width: auto; }
+.pl-app.small .pl-screen.two + .pl-help { top: 24%; }
+.pl-app.small:has(.pl-screen.two) .pl-fold { top: calc(24% + 46px); }
+.pl-app.small.flat .pl-screen.two + .pl-help { top: 64px; } .pl-app.small.flat:has(.pl-screen.two) .pl-fold { top: 122px; }
+.pl-app.small.bare .pl-screen.two :is(.pl-one-all, .pl-blobs), .pl-app.small.bare .pl-screen.two + .pl-help { display: none; }
+
+/* The editor: the flower above, one sheet below (lying down: beside it) with Plant Form and Styling as its two pages */
+.pl-app.small .ed { --sheet: 46%; }
+.pl-app.small .ed-ui { inset: 0; width: auto; height: auto; }
+.pl-app.small .ed-ui > :is(.ed-tiles, .ed-panel > .ed-head), .pl-app.small .ed-ui .ed-panel > .ed-head { display: none; }
+.pl-app.small .ed-sheet { position: absolute; left: 0; right: 0; bottom: 0; height: var(--sheet); z-index: 2; }
+.pl-app.small .ed-pages { display: flex; justify-content: center; gap: 6px; padding: 8px; }
+.pl-app.small .ed-pages button { flex: 0 1 150px; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--ink-off); font-weight: 500; }
+.pl-app.small .ed-pages button.on { color: var(--ink); background: var(--ed-on); }
+.pl-app.small .ed-panel.ed-panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: calc(var(--sheet) - 50px); z-index: 3; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 18px; box-sizing: border-box; display: none; }
+.pl-app.small .show-form .ed-panel.left, .pl-app.small .show-style .ed-panel.right { display: block; }
+.pl-app.small .ed-panel :is(.ed-sec, .ed-body, .ed-style-scroll) { overflow: visible !important; height: auto; max-height: none; }
+.pl-app.small .ed-panel.right .ed-body { margin-top: 0; }
+.pl-app.small .ed-sec { margin-top: 4px; }
+.pl-app.small .ed-canvas { bottom: var(--sheet) !important; height: auto !important; }
+.pl-app.small .ed-drawer { left: 0; right: 64px; --drawer-h: 96px; }
+.pl-app.small .ed-ui.drawer-open { --drawer: 96px; } .pl-app.small .ed { --drawer-h: 96px; }
+.pl-app.small .ed-drawer-tab { width: calc(100% - 16px); }
+.pl-app.small .ed-name { top: calc(var(--drawer) + 56px); width: 200px; }
+.pl-app.small .ed-save { bottom: calc(var(--sheet) + 14px); }
+.pl-app.small .ed .pl-help { right: 0; top: 34%; bottom: auto; }
+.pl-app.small:has(.ed) .pl-fold { top: calc(34% - 62px); }
+.pl-app.small.flat .ed { --sheet: 0px; --side-sheet: min(360px, 46%); }
+.pl-app.small.flat .ed-sheet { left: auto; width: var(--side-sheet); top: 0; height: auto; }
+.pl-app.small.flat .ed-pages { padding-right: 62px; }
+.pl-app.small.flat .ed-panel.ed-panel { left: auto; width: var(--side-sheet); height: calc(100% - 52px); }
+.pl-app.small.flat .ed-canvas { bottom: 0 !important; right: var(--side-sheet) !important; width: auto !important; }
+.pl-app.small.flat :is(.ed-name, .ed-save) { left: calc((100% - var(--side-sheet)) / 2); }
+.pl-app.small.flat .ed-drawer { right: calc(var(--side-sheet) + 20px); }
+.pl-app.small.flat .ed .pl-help { right: var(--side-sheet); top: 50%; }
+.pl-app.small.flat:has(.ed) .pl-fold { left: 0; right: auto; top: 50%; }
+.pl-app.small.bare .ed { --sheet: 0px; --side-sheet: 0px; }
+.pl-app.small.bare .ed :is(.ed-sheet, .ed-panel.ed-panel, .ed-drawer, .pl-help) { display: none; }
+
+/* The garden, upright: plants and ☰ on top, Grow hanging from them; at the foot the bar over the whole width, its bubbles, and
+   over these the dial beside the panel */
+.pl-app.small.tall .pl-screen.laid { --strip: 84px; --lift-up: 122px; }
+.pl-app.small.tall .pl-screen.laid .pl-strip { left: var(--m); translate: none; right: 62px; max-width: none; }
+.pl-app.small.tall .pl-strip .ed-class-row { height: 80px; }
+.pl-app.small.tall .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 76px; height: 80px; }
+.pl-app.small.tall .pl-strip .pl-plant-new { width: 40px; }
+.pl-app.small.tall .pl-screen.laid .pl-axes { top: calc(var(--strip) + 44px); left: 0; padding: 4px 4px 4px 6px; }
+.pl-app.small.tall .pl-screen.laid .pl-axes .ed-axes { display: none; }
+.pl-app.small.tall .pl-screen.laid .pl-axes .pl-view { zoom: 1; } .pl-app.small.tall .pl-axes .pl-view button { height: 30px; }
+.pl-app.small.tall .pl-walk-go.pl-walk-go { top: calc(var(--strip) + 180px); }
+.pl-app.small.tall .laid + .pl-help { top: calc(84px + 60px); }
+.pl-app.small.tall:has(.laid) .pl-fold { top: calc(84px + 122px); }
+.pl-app.small.tall .pl-screen.laid .pl-bar { zoom: 1; --zoomed: 1; }
+.pl-app.small.tall .pl-bar .pl-con-name { font-size: 16px !important; }
+.pl-app.small.tall .pl-bar .pl-con-tools button { font-size: 13px !important; letter-spacing: -0.04em; }
+.pl-app.small.tall .pl-screen.laid :is(.pl-dial2, .pl-dial-name) { zoom: 0.62; --zoomed: 0.62; }
+.pl-app.small.tall .pl-screen.laid .pl-dial2 { bottom: calc(var(--lift-up) / 0.62); left: 0; }
+.pl-app.small.tall .pl-screen.laid .pl-dial-name { display: none; }
+.pl-app.small.tall .pl-screen.garden.laid .pl-dock { left: 146px; right: 0; top: auto !important; bottom: var(--lift-up); max-height: 34%; }
+.pl-app.small.tall .pl-screen.laid .pl-dock > * { zoom: 1; --zoomed: 1; width: auto; max-width: none; min-height: 0 !important; max-height: 250px; }
+.pl-app.small.tall .pl-screen.laid .pl-dock > .pl-dock-name { display: none; }
+.pl-app.small.bare .pl-screen.laid :is(.pl-dial2, .pl-dial-name, .pl-dock, .pl-axes, .pl-strip, .pl-walk-go), .pl-app.small.bare .laid + .pl-help { display: none; }
+.pl-app.small.bare .pl-screen.laid .pl-grow { top: var(--m); }
+.pl-app.small.tall .pl-strip .pl-plant-new { background: var(--surface) !important; }
+.pl-app.small .laid:has(.ed-menu[aria-expanded="true"]) + .pl-help { opacity: 0; pointer-events: none; }
+/* with no tools out and nothing to set, what stands at the foot comes down and the empty dial goes */
+.pl-app.small.tall .pl-screen.laid:not(:has(.pl-con-name[aria-expanded="true"])) { --lift-up: 66px; }
+.pl-app.small.tall .pl-screen.laid .pl-dial2.off { display: none; }
+.pl-app.small.tall .pl-screen.garden.laid:has(.pl-dial2.off) .pl-dock { left: 0; }
+/* the Gallery: what it can show on a line of its own */
+.pl-app.small.tall .pl-screen.gallery .pl-gal-top { flex-wrap: wrap; gap: 4px 16px; }
+.pl-app.small.tall .pl-gal-top .pl-look:not(.pl-gal-page) { order: 3; flex: 0 1 auto; max-width: 100%; }
+/* the garden on a phone lying down: one under the other beside the garden */
+.pl-app.small.flat:has(.laid) .pl-fold { top: 62px; }
+.pl-app.small.flat .laid + .pl-help.pl-help { top: 116px; }
+.pl-app.small.flat .pl-screen.laid .pl-walk-go.pl-walk-go { top: 128px; }
+.pl-app.small.tall .pl-gal-foot { flex-direction: column; align-items: center; gap: 0; width: max-content; max-width: 100%; } /* speed, and under it the pictures */

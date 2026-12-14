@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { held, loadTurn, sceneAt, sceneDone } from "./hold";
-import { cardDone, drawInSteps, makeShaders } from "./prepare";
+import { cardDone, drawInSteps, makeShaders, unseen } from "./prepare";
 
 function Gate({ settled, turn, onDone }: { settled?: () => boolean; turn: number; onDone: () => void }) {
   const { gl, scene, camera } = useThree();
@@ -44,7 +44,7 @@ const WAIT = 8000; // ms at most
  *  the page goes on. Without it the page stood still for each of them. */
 export function SmoothChange() {
   const s = useRef({ seen: new WeakMap<THREE.Material, string>(), made: null as null | (() => boolean), drawn: null as null | (() => boolean), t0: 0 }).current;
-  const target = useRef<THREE.WebGLRenderTarget | null>(null);
+  const target = useRef<ReturnType<typeof unseen> | null>(null);
   useEffect(() => () => { target.current?.dispose(); target.current = null; }, []);
   useFrame(({ gl, scene, camera }) => {
     if (held()) return; // SceneReady draws
@@ -60,15 +60,7 @@ export function SmoothChange() {
       if (!s.made()) return;
       // drawn first where nobody sees it, a few at a time; a picture of the same kind as the screen's, or the card makes them twice
       s.drawn ??= drawInSteps(gl, scene, () => {
-        if (!target.current) {
-          const t = target.current = new THREE.WebGLRenderTarget(64, 64, { samples: 4, stencilBuffer: true });
-          t.texture.colorSpace = THREE.SRGBColorSpace;
-          t.texture.internalFormat = "RGBA8";
-          (t as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true;
-        }
-        gl.setRenderTarget(target.current);
-        gl.render(scene, camera);
-        gl.setRenderTarget(null);
+        (target.current ??= unseen()).draw(gl, scene, camera);
       });
       if (!s.drawn()) return;
     }

@@ -19,8 +19,8 @@ import { WITHER_UI } from "../scene/wither";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { VINE_DAYS, type VineOrgan, type VineSkeleton } from "../plant/vineLayout";
 import { PageBackground } from "./haze";
-import { held as screenHeld } from "./hold";
-import { SceneReady } from "./SceneReady";
+import { loadTurn, sceneDone } from "./hold";
+import { drawInSteps, makeShaders, unseen } from "./prepare";
 import { usePlay } from "./playStore";
 import PLANT from "./titlePlant.json";
 import { glowMaterial, SHEET, tuneWord, wordField } from "./glowWord";
@@ -67,7 +67,7 @@ const STAGE = { wordW: 2.7, wordH: 0.62 }, FILL = { w: 1, h: 0.36 }; // set how 
 const distanceFor = (s: { width: number; height: number }) => Math.max(STAGE.wordW / FILL.w / (s.width / s.height), STAGE.wordH / FILL.h) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
 const HEAD = 0.35; // width of a flower, × the window's shorter side
 const POOL = 8; // plants at most at a time
-const READY = 2, MORE = 0.5; // so many are there when the title comes; then one more every so many s (owner's list, 2026-12-14)
+const FIRST_AT = 4, MORE = 0.5; // the first is built so many pictures after the word has begun; then one more every so many s
 const HURRY = 2.5; // s a plant takes to leave when its place is needed (the other times: titleTune)
 const STEM = 0.3; // growth (0 – 1) at the end of a full stem: until there it follows the hand, then the flower takes its time
 const FIRST = 0.04, SHORT = 0.14; // line needed to begin, and the least before a pause ends it, × the window's height
@@ -122,11 +122,13 @@ function lay(p: Pick<Plant, "vine" | "turn" | "up">, line: THREE.Vector3[], unit
   return end;
 }
 
-function Trail({ onMove, demo }: { onMove: () => void; demo?: boolean }) {
+function Trail({ onMove }: { onMove: () => void }) {
   const { camera, size, gl } = useThree();
   const [plants, setPlants] = useState<Plant[] | null>(null);
   const groups = useRef<(THREE.Group | null)[]>([]);
-  const [count, setCount] = useState(READY), more = useRef(0), drawn = useRef<number[]>([]); // how many are built; pictures each was drawn in
+  const [count, setCount] = useState(1), more = useRef(0); // how many are built
+  const made = useRef<boolean[]>([]), prep = useRef<{ i: number; made: () => boolean; drawn?: () => boolean } | null>(null), dark = useRef<ReturnType<typeof unseen> | null>(null);
+  useEffect(() => () => { dark.current?.dispose(); dark.current = null; }, []);
   const clock = useRef(0), frames = useRef(0), turn = useRef(0), unit = useRef(1);
   const line = useRef<THREE.Vector3[]>([]), moved = useRef(0), fresh = useRef(false), held = useRef<Plant | null>(null);
   const ray = useMemo(() => new THREE.Raycaster(), []);
@@ -152,7 +154,7 @@ function Trail({ onMove, demo }: { onMove: () => void; demo?: boolean }) {
 
   /** A plant that is free to grow along a new line; if that was the last one, the oldest makes room for the next. */
   const take = () => {
-    const there = plants!.slice(0, count), i = there.findIndex((p) => !p.on);
+    const there = plants!.slice(0, count), i = there.findIndex((p, k) => !p.on && made.current[k]);
     if (count === POOL && there.filter((p) => !p.on).length < 2) {
       const old = plants!.filter((p) => p.on && !p.hurry && p !== held.current).sort((a, b) => a.age - b.age)[0];
       if (old && !plants!.some((p) => p.hurry)) old.hurry = true;
@@ -164,9 +166,9 @@ function Trail({ onMove, demo }: { onMove: () => void; demo?: boolean }) {
     return p;
   };
 
-  useFrame((_, dt) => {
+  useFrame(({ scene }, dt) => {
     if (!plants) {
-      if (++frames.current < 3) return; // the letters first
+      if (++frames.current < FIRST_AT) return; // the letters first
       const cam = camera as THREE.PerspectiveCamera, h = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.position.length();
       unit.current = h;
       const head = HEAD * h * Math.min(1, size.width / size.height);
@@ -179,13 +181,21 @@ function Trail({ onMove, demo }: { onMove: () => void; demo?: boolean }) {
       }));
       return;
     }
-    // only what grows is drawn (a plant of specks costs the graphics card as much as a grown one); all of them are drawn
-    // for a moment at the start, so the card has everything ready when the first one is needed
-    const loading = !demo && screenHeld(); // SceneReady makes their shaders, and only of what can be seen
-    if (!loading) plants.forEach((p, i) => { if (groups.current[i] && (drawn.current[i] = (drawn.current[i] ?? 0) + 1) === 9 && !p.on) groups.current[i]!.visible = false; });
-    if (count < POOL && !loading && (more.current += dt) > MORE) { more.current = 0; setCount(count + 1); }
+    // only what grows is drawn (a plant of specks costs the graphics card as much as a grown one). The word doesn't wait for the
+    // plants (owner, 2026-12-15: "the animation has to start as soon as one comes in"): each is made ready unseen meanwhile, its
+    // shaders first, then drawn once where nobody looks, and takes part from then on
+    const next = prep.current, g = groups.current[next?.i ?? made.current.length];
+    if (!next) { if (g && made.current.length < count) prep.current = { i: made.current.length, made: makeShaders(gl, scene, camera, g) }; }
+    else if (g && next.made()) {
+      g.visible = true; // only for the unseen picture
+      next.drawn ??= drawInSteps(gl, g, () => (dark.current ??= unseen()).draw(gl, scene, camera));
+      const done = next.drawn();
+      g.visible = false;
+      if (done) { made.current[next.i] = true; prep.current = null; if (next.i === POOL - 1) { dark.current?.dispose(); dark.current = null; } }
+    }
+    if (count < POOL && made.current.length === count && (more.current += dt) > MORE) { more.current = 0; setCount(count + 1); }
     const step = Math.min(dt, 0.1), now = (clock.current += step), h = unit.current, l = line.current, tune = titleTune(), far = camera.position.length();
-    if (still() && !turn.current) { // no motion wanted: one plant stands there
+    if (still() && !turn.current && made.current[0]) { // no motion wanted: one plant stands there
       const p = take()!;
       lay(p, [[-0.5, -0.5], [-0.38, -0.3], [-0.34, -0.15], [-0.25, -0.02], [-0.2, 0.1]].map(([x, y]) => new THREE.Vector3(x * h, y * h, 0)), h, far);
       p.grown = 1;
@@ -224,20 +234,20 @@ function Trail({ onMove, demo }: { onMove: () => void; demo?: boolean }) {
       if (off >= 1) { p.on = false; if (g) g.visible = false; }
     });
   });
-  return <>{plants?.slice(0, count).map((p, i) => <group key={i} ref={(g) => { groups.current[i] = g; }}><PlantView spec={p.spec} driver={p.driver} /></group>)}</>;
+  return <>{plants?.slice(0, count).map((p, i) => <group key={i} visible={false} ref={(g) => { groups.current[i] = g; }}><PlantView spec={p.spec} driver={p.driver} /></group>)}</>;
 }
 
+const SKIP = 0.9; // s: the beginning of the entrance, in which nothing can be seen yet, is left out (owner, 2026-12-15)
 /** The word: lit inside and out, its aura bending away into the haze (glowWord.ts). */
-function Word({ font, demo }: { font: string; demo?: boolean }) {
+function Word({ font }: { font: string }) {
   const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
   useEffect(() => () => { mat.dispose(); field.texture.dispose(); field.ink.dispose(); field.fog.dispose(); }, [mat, field]);
   const tune = useTitleTune();
-  const since = useRef(0), round = useRef(entrance);
+  const since = useRef(SKIP), round = useRef(entrance);
   useFrame((_, dt) => {
     const u = mat.uniforms, t = titleTune();
     tuneWord(mat, t);
-    if (round.current !== entrance) { round.current = entrance; since.current = 0; }
-    if (!demo && screenHeld()) since.current = 0; // it starts when the screen is shown
+    if (round.current !== entrance) { round.current = entrance; since.current = SKIP; }
     if (!still()) { u.uT.value += dt * t.speed; since.current += Math.min(dt, 0.1); } // the plants being built doesn't swallow it
     const x = still() ? 1 : THREE.MathUtils.clamp((since.current - t.enterDelay) / Math.max(0.05, t.enterTime), 0, 1);
     u.uIn.value = t.enter === 1 ? x : x * x * (3 - 2 * x); // slow in, slow out; written letters each have their own
@@ -263,6 +273,13 @@ function Beat() {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [advance]);
+  return null;
+}
+
+/** The screen is shown as soon as the word is drawn, whatever else is still being made. */
+function Shown() {
+  const [turn] = useState(loadTurn), n = useRef(0);
+  useFrame(() => { if (++n.current === 2) sceneDone(turn); });
   return null;
 }
 
@@ -309,10 +326,10 @@ export function Title2({ font, demo }: { font: string; demo?: boolean }) {
         <PageBackground kind="title" always />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <Frame sheet={STAGE} fill={FILL} />
-        <Word font={font} demo={demo} />
-        <Trail onMove={onMove} demo={demo} />
+        <Word font={font} />
+        <Trail onMove={onMove} />
         <Grain />
-        {!demo && <SceneReady />}
+        {!demo && <Shown />}
       </Canvas>
       <span className="pl-t start" style={{ opacity: moved ? 0 : undefined, transition: "opacity 0.6s ease-in-out" }}>Move, and it grows</span>
     </button>

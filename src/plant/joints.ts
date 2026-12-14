@@ -8,7 +8,6 @@
 //             layer and an axis through them (flowerJoints), as in flowers that really do bloom in tiers
 //   organs    built as Pieces / Fused: a thin link wherever a piece is clear of the others or of the organ's base
 //             (linkPieces, used by build.ts)
-//   topiary   what is cut off the plant goes with everything that stood on it (layout.ts clipLayout → onTubes)
 import * as THREE from "three";
 import type { StemTube } from "./layout";
 import type { PlantShapes } from "./spec";

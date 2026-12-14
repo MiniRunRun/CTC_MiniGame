@@ -11,6 +11,17 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — Topiary is gone, also from saved gardens
+
+- Owner: remove it. The code went too, not only the button: shapes left in saved gardens would otherwise go on cutting plants with no tool to move or delete them. Replaces the three Topiary entries of 2026-12-12.
+- After Save the player sees the plant in the Gallery instead of landing in the Garden (replaces the choice of 2026-12-11).
+
+## 2026-12-14 — Small screens have a layout of their own; the cover waits for nothing
+
+- **Small screens** (≤ 900 px wide or ≤ 500 px high) are laid out anew at full size instead of shrinking the desktop: shrunk to 23 % the editor could not be read. Same frame, bubbles and words; on larger screens nothing changes. New panels need a place in the last part of `haze.css` too.
+- **Hide / Panels** is only on small screens. In the garden the bar stays, so one can still plant with the whole view.
+- **The cover word starts first**, the flowers are prepared after it; nothing may be put before the word again.
+
 ## 2026-12-15 — Least memory, fastest: what was chosen
 
 **Choice:** same pictures with less work: depth before color in the editor, garden textures sent before drawing and only when changed, shaders made ahead that really match, fewer states for Replay, the glass picture of the editor at half size, parts built of pieces no finer than a pixel at the closest view.

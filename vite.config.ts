@@ -3,7 +3,7 @@
 // the GitHub Pages sub-path (https://minirunrun.github.io/phytopia/).
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -90,9 +90,22 @@ function devSave(): Plugin {
   };
 }
 
+/** The flowers stand in three files with the same text (Publish writes all three): the website gets them once, half the script. */
+function oneCopy(): Plugin {
+  const at = (n: string) => fileURLToPath(new URL(`./src/play/${n}.json`, import.meta.url));
+  return {
+    name: "one-copy", apply: "build", enforce: "pre",
+    async resolveId(id, from) {
+      if (!/\/(presets|classification)\.json$/.test(id)) return null;
+      const file = (await this.resolve(id, from, { skipSelf: true }))?.id;
+      return (file === at("presets") || file === at("classification")) && readFileSync(file, "utf8") === readFileSync(at("starters"), "utf8") ? at("starters") : null;
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
-  plugins: [react(), devSave()],
+  plugins: [react(), devSave(), oneCopy()],
   // Pre-bundle these up front. Otherwise Vite discovers them mid-session and the dev page can load
   // two copies of React ("Invalid hook call"). If that happens anyway: stop the dev server,
   // delete node_modules/.vite, start again.

@@ -5,6 +5,7 @@
 //   Click a dot (owner, 2026-12-13): the view turns there; that dot becomes a bigger, glowing circle (no letters: owner, 2026-12-14). The
 //   same happens to a dot under the mouse, and whenever the view looks along an axis. Clicked again: the opposite side.
 // Z is drawn as the vertical axis (world up), Y as depth, like CAD tools.
+import { gardenFar } from "./SmallView";
 import { useEffect, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -49,7 +50,7 @@ function look(end: string, again = false) {
   if (!c || !cam) return;
   if (toSet && to.set) return toSet(to.set); // the garden: the same as its Top, Front, Side buttons
   const garden = !!toSet, polar = garden && to.polar === Math.PI / 2 ? 1.2 : Math.min(c.maxPolarAngle, Math.max(c.minPolarAngle, to.polar));
-  moveCamera({ polar, azim: to.azim, dist: garden ? 10 : cam.position.distanceTo(c.target) });
+  moveCamera({ polar, azim: to.azim, dist: garden ? gardenFar() : cam.position.distanceTo(c.target) });
 }
 const W = 131, H = 135, CX = W / 2, CY = H / 2, R = 42;
 // depth −1 (far) … 1 (near): light → dark grey, or the look's own two colors (Haze: the blues of its background)

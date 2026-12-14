@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { Canvas, flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useShallow } from "zustand/react/shallow";
 import { OrbitControls } from "@react-three/drei";
-import { PlantClockContext, PlantView, type OrganStyle, type PlantClip, type PlantDriver } from "../scene/Plant";
+import { PlantClockContext, PlantView, type OrganStyle, type PlantDriver } from "../scene/Plant";
 import { BatchContext, GardenBatcher } from "../scene/gardenBatch";
 import { GARDEN_SAT } from "../scene/batchPatch";
 import PhotoPost from "../scene/PhotoPost";
@@ -30,8 +30,6 @@ import Litter, { remainsUnder } from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
 import { buildSkirt, heightMask, moundMaterials, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
-import { isShrub, keeps, outlineShape, spanAt, topiaryAt, topiaryOf } from "./topiary";
-import TopiaryShapes from "./TopiaryShapes";
 import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
@@ -338,15 +336,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // How the sun, water and wind shape this plant (owner, 2026-12-09, plant/environment.ts).
   // Local sun / water painted where it stands (whole numbers, so a stroke elsewhere doesn't re-render it).
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
-  // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
-  const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
-  const localSun = useTurn(p.id, (s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
+  const localSun = useTurn(p.id, (s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
   // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
   // every plant every quarter day (2026-12-11, lag)
-  const localWater = useTurn(p.id, (s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
+  const localWater = useTurn(p.id, (s) => Math.round(waterAt(s.field, p.x, p.z) - (waterTakenMap(s).get(p.id) ?? 0)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useTurn(p.id, (s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
+  const crowd = useTurn(p.id, (s) => Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10); // steps of 0.1, as above
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
   const nutr = useTurn(p.id, (s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
@@ -364,22 +360,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
   const away = useTurn(p.id, (s) => pathAway(s.field, p.x, p.z));
-  // Topiary (2026-12-12, topiary.ts): the shape this plant stands in, if any. Set before it grew, it grows up to the
-  // shape's top and branches out more to fill it; either way what sticks out is cut (PlantView clip).
-  const topi = useGarden((s) => (isShrub(s.kinds[p.kind]) ? topiaryOf(s.topiaries, p.x, p.z) : undefined));
-  const fill = !!topi && !topi.grown.includes(p.id);
-  const fillTop = topi ? (spanAt(topi, p.x, p.z)?.[1] ?? 0) : 0;
-  // how far it must grow to reach the top: taller (its stem grows longer) or, for a low shape, the whole plant smaller
-  // so it fits with its leaves and flowers in proportion (rather than a long stem cut short)
   const size = p.scale * gardenSize(kind); // its size in the garden (gardenStore gardenSize)
-  const fitK = fill ? (fillTop * 1.08) / Math.max(0.05, kind.parts.stem.shape.length * cv.size * size) : 1;
-  const fitUp = Math.max(1, Math.min(3, fitK)), fitDown = Math.max(0.25, Math.min(1, fitK));
-  const clip = useMemo<PlantClip | undefined>(() => {
-    if (!topi) return undefined;
-    const c = Math.cos(p.rot), sn = Math.sin(p.rot), k = size * fitDown;
-    // plant space → world: turned by its rot, scaled, at its foot (the group below)
-    return (v, stem) => keeps(topi, p.x + k * (v.x * c + v.z * sn), k * v.y, p.z + k * (-v.x * sn + v.z * c), stem);
-  }, [topi, p.x, p.z, p.rot, size, fitDown]);
   const shaped = useMemo(() => {
     const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
     let lean = l.lean, leanDir = l.leanDir;
@@ -391,16 +372,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
       leanDir = (Math.atan2(lz, lx) * 180) / Math.PI;
     }
     const out = { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
-    if (fill) {
-      // grow toward the shape's top (a little past it, to be cut flat) and branch out more to fill it; care still
-      // scales it (cv above), so a poorly kept plant fills it less
-      out.height *= fitUp;
-      out.vigor *= 1.8;
-      out.leaf *= 1.2;
-      out.lean = Math.min(out.lean, 10); // upright, into the shape
-    }
     return out;
-  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot, fill, fitUp]);
+  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot]);
   // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
   // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
@@ -534,13 +507,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
         <group ref={perk}>
         <group
           rotation={[0, p.rot, 0]}
-          scale={size * fitDown}
+          scale={size}
         >
           <PlantClockContext.Provider value={clock}>
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
             {ready && [
               <FadeContext.Provider key={String(styled)} value={fades[String(styled)]}>
-                <GrownView spec={spec} driver={driver} organStyle={organ} clip={clip} />
+                <GrownView spec={spec} driver={driver} organStyle={organ} />
               </FadeContext.Provider>,
               leaving.current && (
                 <FadeContext.Provider key={leaving.current.key} value={fades[leaving.current.key]}>
@@ -751,9 +724,6 @@ function Bed() {
   // Area / Rows planting (plantPlan.ts): the outline being drawn, planted on release
   const plan = useRef<{ how: "area" | "rows"; pts: Pt[] } | null>(null);
   const [, redrawPlan] = useState(0);
-  // Topiary: the shape being dragged (and where it was grabbed), or the closed outline being drawn
-  const topiDrag = useRef<{ id: number; ox: number; oz: number } | null>(null);
-  const topiLine = useRef<Pt[] | null>(null);
   // Hold-and-drag row of walls / pillars / frames / arches: where the next piece starts, and how many so far
   const row = useRef<{ x: number; z: number; placed: number } | null>(null);
   // Wall being drawn along the drag (ground points)
@@ -761,7 +731,6 @@ function Bed() {
   useEffect(() => {
     const up = () => {
       painting.current = null;
-      topiDrag.current = null;
       // a wall drawn along the drag: one curved wall; a click with hardly any drag: one straight wall as before
       const wl = wallLine.current;
       if (wl) {
@@ -776,13 +745,6 @@ function Bed() {
       const rw = row.current;
       row.current = null;
       if (rw && rw.placed === 0) useGarden.getState().addProp(rw.x, 0, rw.z);
-      const tl = topiLine.current;
-      if (tl) {
-        topiLine.current = null;
-        redrawPlan((n) => n + 1);
-        const t = outlineShape(tl, useGarden.getState().brush.topiaryHeight ?? 1);
-        if (t) useGarden.getState().addTopiary(t);
-      }
       // the Draw stroke ends first, whatever happens below (2026-12-11: an error in the Area / Rows planting after
       // it left every Draw stroke open, so no tube was ever made)
       if (useGarden.getState().drawing) useGarden.getState().endDraw();
@@ -839,14 +801,6 @@ function Bed() {
       if (ring.current) { ring.current.visible = true; ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z); }
       return;
     }
-    const td = topiDrag.current;
-    if (td) { useGarden.getState().updateTopiary(td.id, { x: e.point.x + td.ox, z: e.point.z + td.oz }); return; }
-    const tl = topiLine.current;
-    if (tl) {
-      const [lx, lz] = tl[tl.length - 1];
-      if (Math.hypot(e.point.x - lx, e.point.z - lz) > 0.05) { tl.push([e.point.x, e.point.z]); redrawPlan((n) => n + 1); }
-      return;
-    }
     const pl = plan.current;
     if (pl) {
       const last = pl.pts[pl.pts.length - 1];
@@ -857,7 +811,7 @@ function Bed() {
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       // Area / Rows draw an outline instead of dabbing a brush
-      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush") && brush.mode !== "topiary";
+      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush");
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
@@ -909,17 +863,6 @@ function Bed() {
       redrawPlan((n) => n + 1);
       return;
     }
-    // Topiary: grab a shape to move it (and pick it); elsewhere place a new one, or start a closed outline
-    if (brush.mode === "topiary") {
-      const x = e.point.x, z = e.point.z, hit = topiaryAt(g0.topiaries, x, z);
-      if (hit) { useGarden.setState({ selTopiary: hit.id }); topiDrag.current = { id: hit.id, ox: hit.x - x, oz: hit.z - z }; return; }
-      const kind = brush.topiaryShape ?? "sphere";
-      if (kind === "outline") { topiLine.current = [[x, z]]; redrawPlan((n) => n + 1); return; }
-      const size = brush.topiarySize ?? 1;
-      const id = g0.addTopiary({ kind, x, z, w: size, d: size, h: brush.topiaryHeight ?? 1, rot: 0 });
-      topiDrag.current = { id, ox: 0, oz: 0 };
-      return;
-    }
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
     painting.current = e.point.clone();
@@ -937,7 +880,6 @@ function Bed() {
         <primitive object={floorMat} attach="material" opacity={(0.08 + 0.17 * sun) * (cinema ? 2.2 : 1)} />
       </mesh>
       {plan.current && <PlanPreview plan={plan.current} />}
-      {topiLine.current && <OutlinePreview pts={topiLine.current} n={topiLine.current.length} />}
       {wallLine.current && wallLine.current.length > 1 && <OutlinePreview pts={wallLine.current} n={wallLine.current.length} open />}
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={10}>
         <circleGeometry args={[brush.radius, 64]} />
@@ -948,7 +890,7 @@ function Bed() {
 }
 
 
-/** The closed outline being drawn with Topiary → Draw. */
+/** The line of a wall being drawn. */
 function OutlinePreview({ pts, n, open }: { pts: Pt[]; n: number; open?: boolean }) {
   const line = useMemo(() => {
     // on the ground, over mounds too; `open`: the line as drawn (a wall), not closed
@@ -1082,7 +1024,6 @@ export default function GardenView({ realSun = false, sky, children }: { realSun
       <Litter />
       <Grass />
       <Pebbles />
-      <TopiaryShapes />
       <Shapes />
       <group userData={{ picture: "hide" }}><FieldOverlay /></group>
       <Props />
@@ -1098,6 +1039,8 @@ export default function GardenView({ realSun = false, sky, children }: { realSun
         maxPolarAngle={Math.PI * 0.47}
         enablePan={false}
         // Left drag paints, so orbit sits on the right button (or on the left in Look mode).
+        // one finger paints like the left button; two fingers turn and come nearer
+        touches={{ ONE: look ? THREE.TOUCH.ROTATE : (-1 as THREE.TOUCH), TWO: THREE.TOUCH.DOLLY_ROTATE }}
         mouseButtons={{ LEFT: look ? THREE.MOUSE.ROTATE : (-1 as THREE.MOUSE), MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }}
       />
     </Canvas>

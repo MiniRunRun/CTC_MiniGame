@@ -94,6 +94,8 @@ interface PlayState extends Saved {
   go: (screen: Screen) => void;
   /** The flower in the row was clicked in the Gallery's Plants: the row has a way back there, and the Gallery opens on that page. */
   fromPlants: boolean;
+  /** The flower saved just now: the Gallery opens where it lies (PlantGallery.tsx). */
+  justSaved: string | null;
   setCurrent: (i: number) => void;
   /** Open a flower in the editor. */
   edit: (id: string) => void;
@@ -126,8 +128,10 @@ export const usePlay = create<PlayState>((set, get) => {
     current: 0,
     editing: null,
     fromPlants: false,
+    justSaved: null,
     go: (screen) => {
       if (screen !== "title" && !get().visited) keep({ visited: true });
+      if (screen !== "gallery") set({ justSaved: null });
       set(screen === "garden" || screen === "title" ? { screen, fromPlants: false } : { screen });
     },
     setCurrent: (i) => set({ current: Math.max(0, Math.min(get().flowers.length - 1, i)) }),
@@ -153,13 +157,13 @@ export const usePlay = create<PlayState>((set, get) => {
         const title = name.trim(), own = { id: newId(), name: title && title !== was.name ? title : `My ${was.name}`, spec, changed: Date.now() }, i = get().flowers.indexOf(was);
         keep({ flowers: [...get().flowers.slice(0, i + 1), own, ...get().flowers.slice(i + 1)] });
         useGarden.getState().setSeed(own.spec, own.name, own.id);
-        return set({ editing: null, fromPlants: false, screen: "garden", current: i + 1 });
+        return set({ editing: null, fromPlants: true, justSaved: own.id, screen: "gallery", current: i + 1 });
       }
       keep({ flowers: get().flowers.map((f) => (f.id === id ? { ...f, name: name.trim() || f.name, spec, changed: Date.now() } : f)) });
-      // Saved, then straight to the Garden with it in hand (owner, 2026-12-11)
+      // Saved, then to the Gallery, on its Plants page where it lies now (owner, 2026-12-14; before: to the Garden). It is in hand there
       const f = get().flowers.find((x) => x.id === id);
       if (f) useGarden.getState().setSeed(f.spec, f.name, f.id);
-      set({ editing: null, fromPlants: false, screen: "garden" });
+      set({ editing: null, fromPlants: true, justSaved: id, screen: "gallery" });
     },
     addFlower: (name, spec) => {
       const id = newId();

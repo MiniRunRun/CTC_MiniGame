@@ -3,12 +3,15 @@
 // inside and out. The panels themselves draw no box. The outline is worked out from where the panels stand, only when one
 // of them changes (or says so while it moves: `reframe`).
 import { useEffect, useRef } from "react";
+import { useSmall } from "./small";
 
 export const BAND = 14; // px. Not the words' margin, which is --m (owner, 2026-12-14: only the words came nearer to the edge)
 const NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
 const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-base, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
   // Construct
-  + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-help, .pl-walk button, .pl-walk-go"
+  + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-help, .pl-walk button, .pl-walk-go, .pl-fold"
+  // the editor on a small screen: one sheet with two names on top (haze.css)
+  + ", .ed-sheet"
   // the Gallery and a plant's own page in it, which has no header (owner, 2026-12-14)
   + ", .pl-gal-top > *, .pl-one-all";
 /** The editor (owner, 2026-12-13: "a frame like the garden's, but keep the curves there are now"): its columns stay pieces on
@@ -93,7 +96,8 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
         if (el.matches(".ed-tiles")) b[3] = at(root.querySelector(".ed-panel.left > .ed-head")!)[1]; // stands on the column
         boxes.push(toEdge(b));
       }
-      for (const el of root.querySelectorAll(WIDE)) {
+      const sheet = root.classList.contains("small"); // its columns have no pieces there
+      if (!sheet) for (const el of root.querySelectorAll(WIDE)) {
         const b = toEdge(at(el)), tall = b[3] - b[1];
         if (tall < 1) continue;
         const full = Number((el as HTMLElement).dataset.full); // set while it folds (Sec): its open height
@@ -103,8 +107,8 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
         }
         fine.push(b);
       }
-      for (const el of root.querySelectorAll(TITLES)) fine.push(at(el));
-      for (const column of root.querySelectorAll(".ed-panel")) {
+      if (!sheet) for (const el of root.querySelectorAll(TITLES)) fine.push(at(el));
+      if (!sheet) for (const column of root.querySelectorAll(".ed-panel")) {
         const parts = [...column.children].map(at);
         parts.slice(1).forEach((b, i) => { const a = parts[i], m = Math.round((a[0] + a[2]) / 2); if (b[1] > a[3]) fine.push([m - NECK / 2, a[3], m + NECK / 2, b[1]]); });
       }
@@ -130,6 +134,8 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
     const watch = () => { for (const el of root.querySelectorAll(ALL)) sizes.observe(el); };
     const changes = new MutationObserver(later);
     changes.observe(root, { childList: true, subtree: true });
+    const turned = useSmall.subscribe(later); // the panels were put away or came back
+
     // panels that slide or unfold with CSS: follow them until they stand
     let until = 0, following = 0;
     const follow = () => { paint(); following = performance.now() < until ? requestAnimationFrame(follow) : 0; };
@@ -146,7 +152,7 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
     later();
     return () => {
       for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.removeEventListener(t, moving);
-      cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
+      turned(); cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
   }, []);
   return <>
     {under && <svg className="pl-frame glow" aria-hidden><path ref={glow} fillRule="evenodd" /></svg>}

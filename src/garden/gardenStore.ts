@@ -6,7 +6,6 @@
 // environment (kindInfo, cached): its lifespan in this garden = the family's life × how well the garden fits it
 // (plant/environment.ts). Plants past their life + decline are hidden but kept, so the Time slider can jump back
 // (and forward) to any day: plants show if they were sown by then and not yet gone.
-import { isShrub, topiaryOf, type Topiary, type TopiaryKind } from "./topiary";
 import { create } from "zustand";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PlantSpec } from "../plant/spec";
 import { bigCrown, CLASSES, classify, needsOf, type ClassId, type PlantNeeds } from "../plant/taxonomy";
@@ -65,7 +64,7 @@ export interface GardenPlant {
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "mound" | "pebble" | "topiary" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "mound" | "pebble" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -113,10 +112,6 @@ export interface Brush {
   /** Mound brush (Shape tool phase 3): the dome's height at its middle (m); sign + raises, − lowers. */
   moundHeight?: number;
   grassHeight?: number;
-  /** Topiary tool (2026-12-12): the shape a click places (or "outline": drag a closed outline), its size and height. */
-  topiaryShape?: TopiaryKind;
-  topiarySize?: number;
-  topiaryHeight?: number;
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -204,12 +199,6 @@ export interface GardenState {
   editing: boolean;
   selProp: number | null;
   selVine: number | null;
-  /** Topiary shapes (garden/topiary.ts) and the one picked to move, resize or turn. */
-  topiaries: Topiary[];
-  selTopiary: number | null;
-  addTopiary: (t: Omit<Topiary, "id" | "grown">) => number;
-  updateTopiary: (id: number, patch: Partial<Topiary>) => void;
-  removeTopiary: (id: number) => void;
   updateProp: (id: number, patch: Partial<GardenProp>) => void;
   updateVine: (id: number, patch: Partial<GardenVine>) => void;
   removeProp: (id: number) => void;
@@ -469,19 +458,6 @@ export const useGarden = create<GardenState>((set, get) => ({
   editing: false,
   selProp: null,
   selVine: null,
-  topiaries: [],
-  selTopiary: null,
-  addTopiary: (t) => {
-    const s = get();
-    const id = s.topiaries.reduce((m, x) => Math.max(m, x.id), 0) + 1;
-    // plants already grown under it are only cut; the rest (seeds, not yet grown) will grow to fill it
-    const full = { ...t, id, grown: [] as number[] };
-    full.grown = s.plants.filter((p) => p.fate && isShrub(s.kinds[p.kind]) && topiaryOf([full], p.x, p.z)).map((p) => p.id);
-    set({ topiaries: [...s.topiaries, full], selTopiary: id });
-    return id;
-  },
-  updateTopiary: (id, patch) => set((s) => ({ topiaries: s.topiaries.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
-  removeTopiary: (id) => set((s) => ({ topiaries: s.topiaries.filter((t) => t.id !== id), selTopiary: s.selTopiary === id ? null : s.selTopiary })),
   // A vine on a shape is drawn in the shape's own frame (props.ts strokeFrame), so moving it needs nothing here.
   updateProp: (id, patch) => set((s) => ({ props: s.props.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
   updateVine: (id, patch) => set((s) => ({ vines: s.vines.map((v) => (v.id === id ? { ...v, ...patch } : v)) })),
@@ -1329,14 +1305,11 @@ export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "fiel
   const kind = s.kinds[p.kind];
   if (!kind) return { total: 0, causes: [] };
   const needs = needsInfo(kind).needs;
-  // Topiary (owner, 2026-12-12: "relax crowding"): plants shaped together are meant to stand close, so in a shape
-  // neighbours don't crowd, shade or take water from them; the ground's own sun, water and soil still count
-  const shaped = isShrub(kind) && !!(s as Partial<GardenState>).topiaries && !!topiaryOf((s as Partial<GardenState>).topiaries!, p.x, p.z);
-  const sun = s.env.sun + sunAt(s.field, p.x, p.z) - (shaped ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN);
+  const sun = s.env.sun + sunAt(s.field, p.x, p.z) - (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN;
   const roots = rootsOf(kind); // what its roots reach (plant/roots.ts)
-  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) + (shapeFx.any ? sampleField(shapeFx.water, p.x, p.z) : 0) - (shaped ? 0 : waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
+  const water = s.env.water + sampleRoots(s.field.water, p.x, p.z, roots) + (shapeFx.any ? sampleField(shapeFx.water, p.x, p.z) : 0) - (waterTakenMap(s).get(p.id) ?? 0); // shared with neighbours
   const nutr = 50 + sampleRoots(s.field.nutr, p.x, p.z, roots);
-  const crowd = shaped ? 0 : crowdMap(s).get(p.id) ?? 0;
+  const crowd = crowdMap(s).get(p.id) ?? 0;
   const wind = windAt(s.env, s.field, p.x, p.z).wind;
   // a range fit is 0.8 at the edge of what it bears and 0 at 30 beyond: only the part outside counts
   const beyond = (fit: number) => Math.max(0, Math.min(1, (0.8 - fit) / 0.8));

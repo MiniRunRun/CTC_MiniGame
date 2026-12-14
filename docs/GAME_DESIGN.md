@@ -282,7 +282,7 @@ to see all of it.
 The garden grows by growth cycles, not by days, years or seasons: no timeline, no time controls, no speed, no span to
 pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save**.
 - **Construct** shows the finished, fully grown plant (no Seedling only, Show grown or preview timeline). Save Your
-  Preset goes straight to the Garden with that plant in hand (Plant tool picked).
+  Preset goes to the Gallery, Plants page, at the plant just saved (2026-12-14; before, to the Garden). It is in hand when the player goes to the Garden.
 - **Plant** sows seeds. Nearly all come up (90 – 100 %); each seed's spot is marked on the ground (dark soil, a pale
   seed) until it sprouts (`garden/Seeds.tsx`).
 - **Grow** (`play/GrowRun.tsx`) runs one cycle, played live once (5 – 10 s, slow in, slow out), then pauses and the
@@ -296,9 +296,6 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   leaves its remains on the ground, see Remains), stays a seedling, or flowers and sets fruit — and stops there. How many
   wither depends on care (2026-12-14, `witherChance`): about half of the untended ones, few of the well cared-for. No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
-- **Topiary (2026-12-12):** shrubs only (branched / tree forms): shape them into a sphere, cube, cone, arch or any drawn closed outline (letters,
-  figures); move, resize and turn shapes. Set before Grow, plants grow to fill the shape; after, they are cut to it.
-  Only their space changes; care still decides how full they get.
 - **Ground cover (2026-12-12):** Plant → Grass paints grass (Density, Height up to 1.2 m, any color; painting over grass replaces it,
   Color all recolors everything). Thin glassy blades;
   wetter taller, drier shorter and paler, sun brighter, the wind leans and sways them. No life cycle or spreading;
@@ -306,7 +303,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
 - **Path (2026-12-11):** draw paths and open space freehand (Width; Draw / Erase; Clear paths). Nothing is sown or
   grows on a path, plants there are cleared, and plants within about 1.2 m lean away (up to 60°). The ground stays white: the path is the
   gap between the plants (a faint grey shows it while Path or Plant is in hand).
-- **Intervene** between cycles with the garden tools (Thin, Clean, Topiary, Path, Sun, Water, Feed, Wind, Shape, more seeds).
+- **Intervene** between cycles with the garden tools (Thin, Clean, Path, Sun, Water, Feed, Wind, Shape, more seeds).
 - **Shape tool (2026-12-12, phase 1)**: garden elements, not plain solids. Ground: **Rock** (irregular faceted stone,
   each its own; One or Group of 3 = a main stone and two smaller on an uneven triangle) and **Pebble** (a brush with
   Density; nothing grows on a thick bed). Built: **Wall**, **Pillar**, **Arch** (posts and a half ring, walk-through),
@@ -321,7 +318,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   in damp shade on stone and coral, verdigris on wet bronze, water stains on plaster, lichen on sunny stone, crazing on
   glaze, grime on glass. Glaze looks fired: deeper where it ran down, a bare clay foot, a fine crackle;
   Terrazzo has angular chips in three sizes, the big ones in the garden's flower colours. All white / pale grey, minimal. Vines climb any of them.
-  Fill is removed (Topiary does that job). **Phase 2 (2026-12-12)**: shapes change the ground around them, so where
+  Fill is removed. **Phase 2 (2026-12-12)**: shapes change the ground around them, so where
   you set them matters for care: solid shapes shade the side away from the sun (−40 sun at most, open frames less);
   a rock is warmer on its sunny side (+12) and keeps its foot moist (+10 water); pebbles keep the soil moist under
   and beside them (+10); walls and rocks calm the wind in their lee (−75 % right behind, back over 4 × their height).

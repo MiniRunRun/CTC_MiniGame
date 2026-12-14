@@ -19,7 +19,6 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
   const s = useGarden((s) => s.propSize), thick = useGarden((s) => s.tubeThick), rise = useGarden((s) => s.tubeRise), rock = useGarden((s) => s.rockThick);
   const type = useGarden((s) => s.propType), editing = useGarden((s) => s.editing);
   const prop = useGarden((s) => s.props.find((p) => p.id === s.selProp));
-  const top = useGarden((s) => s.topiaries.find((t) => t.id === s.selTopiary));
   const g = useGarden.getState();
   const a = (label: string, value: number, min: number, max: number, step: number, text: (v: number) => string, set: (v: number) => void): Amount => ({ label, value, min, max, step, text: text(value), set });
   const size = (min: number, max: number) => a("Size", b.radius, min, max, 0.05, m, (radius) => g.setBrush({ radius }));
@@ -47,9 +46,6 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
       return type === "tube"
         ? [a("Thickness", thick, 0.01, 0.2, 0.005, (v) => `${Math.round(v * 200)} cm`, (tubeThick) => useGarden.setState({ tubeThick })), a("Rise", rise, 0, 2, 0.05, m, (tubeRise) => useGarden.setState({ tubeRise }))]
         : [a("Size", s, 0.3, 2.5, 0.05, m, (propSize) => useGarden.setState({ propSize }))];
-    case "topiary": return top
-      ? [a("Width", top.w, 0.15, 8, 0.05, m, (w) => g.updateTopiary(top.id, { w })), a("Height", top.h, 0.1, 3, 0.05, m, (h) => g.updateTopiary(top.id, { h }))]
-      : [a("Size", b.topiarySize ?? 1, 0.2, 4, 0.05, m, (topiarySize) => g.setBrush({ topiarySize })), a("Height", b.topiaryHeight ?? 1, 0.1, 3, 0.05, m, (topiaryHeight) => g.setBrush({ topiaryHeight }))];
     default: return [];
   }
 }

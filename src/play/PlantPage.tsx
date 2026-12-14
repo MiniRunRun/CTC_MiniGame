@@ -8,6 +8,7 @@ import { PlantStage, type Outline } from "./PlantStage";
 import { useHold } from "./hold";
 import { frameWord, hungWord, type Blob } from "./frameWord";
 import { BAND } from "./PanelFrame";
+import { useSmall } from "./small";
 import { useTitleFont } from "./titleFont";
 import { isPreset } from "./examples";
 import { responseOf } from "../plant/response";
@@ -82,7 +83,7 @@ function useBlobs(root: React.RefObject<HTMLElement | null>, name?: string) {
   useLayoutEffect(() => {
     const all = [...root.current!.querySelectorAll<HTMLElement>(".pl-blob")];
     const look = () => {
-      const o = root.current!.getBoundingClientRect(), now = all.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x - o.x, y: r.y - o.y, w: r.width, h: r.height }; });
+      const o = root.current!.getBoundingClientRect(), now = all.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x - o.x, y: r.y - o.y, w: r.width, h: r.height }; }).filter((b) => b.w > 0);
       setBlobs((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
     };
     look();
@@ -97,6 +98,7 @@ function useBlobs(root: React.RefObject<HTMLElement | null>, name?: string) {
  *  one. `children`: the words and buttons on the frame. */
 export function BigPlant({ one, next, haze, mid, onStep, onReady, children }: { /** The name's middle (of the page's height). */ mid: number; one?: Shown; /** The plant that will probably come next: made ready unseen, while this one is looked at. */ next?: Shown; haze: boolean; onStep: (d: 1 | -1) => void; onReady?: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null), [room, setRoom] = useState({ w: 0, h: 0 }), [ready, setReady] = useState<ReadonlySet<string>>(new Set()), [ahead, setAhead] = useState<Shown>();
+  const { small, tall, panels } = useSmall();
   const blobs = useBlobs(box, one?.key);
   const outlines = useRef(new Map<string, Outline>()).current, none = useRef<string | null>(null), turned = useRef(0), x = useRef<number | null>(null), wheel = useRef({ sum: 0, until: 0 });
   useEffect(() => {
@@ -125,7 +127,8 @@ export function BigPlant({ one, next, haze, mid, onStep, onReady, children }: { 
   const place = (key: string) => {
     const o = outlines.get(key);
     if (!o || key !== one?.key || !room.w) return null;
-    const size = Math.min(((FOOT - TOP) * room.h) / o.h, (room.w * 0.62) / o.w);
+    const top = small && tall ? (panels ? 0.25 : 0.12) : TOP; // upright, its numbers stand above it
+    const size = Math.min(((FOOT - top) * room.h) / o.h, (room.w * (small && tall ? 0.8 : 0.62)) / o.w);
     return { left: room.w / 2 - (o.x + o.w / 2) * size, top: FOOT * room.h - (o.y + o.h) * size, size };
   };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {

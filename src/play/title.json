@@ -38,7 +38,7 @@
   "colorNear": 8885165,
   "colorFar": 13489898,
   "enter": 1,
-  "enterDelay": 0.3,
+  "enterDelay": 0,
   "enterTime": 7,
   "enterSoft": 0.5,
   "enterBend": 0.6,

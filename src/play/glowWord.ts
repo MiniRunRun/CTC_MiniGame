@@ -60,7 +60,21 @@ function writing(text: string, font: string, at: { x0: number; x1: number; y0: n
     return t;
   };
   const pen = (PEN * CAP) ** 2;
+  // Only the dots that can matter to a square of the map are looked through for its spots: the same result, and the word is
+  // there in a tenth of the time (2026-12-15).
+  const SQUARE = 24, reach = SQUARE * Math.SQRT1_2, squares = new Map<number, typeof dots>();
+  const around = (x: number, y: number) => {
+    const i = Math.floor(x / SQUARE), j = Math.floor(y / SQUARE), key = j * 4096 + i;
+    let l = squares.get(key);
+    if (!l) {
+      const cx = (i + 0.5) * SQUARE, cy = (j + 0.5) * SQUARE, far = dots.map((d) => Math.hypot(d.x - cx, d.y - cy));
+      const most = Math.max(far.reduce((m, v) => Math.min(m, v), Infinity) + reach * 2, PEN * CAP + reach) + 0.01;
+      squares.set(key, (l = dots.filter((_, k) => far[k] <= most)));
+    }
+    return l;
+  };
   const ink = map(3, (x, y) => {
+    const dots = around(x, y);
     let near = Infinity, best = dots[0], first: typeof best | null = null;
     for (const d of dots) { const q = (d.x - x) ** 2 + (d.y - y) ** 2; if (q < near) { near = q; best = d; } }
     if (near < pen) for (const d of dots) if (d.i === best.i && (!first || d.s < first.s) && (d.x - x) ** 2 + (d.y - y) ** 2 < pen) first = d;

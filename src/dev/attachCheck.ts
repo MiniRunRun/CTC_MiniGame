@@ -1,6 +1,6 @@
 // Attachment check 连接检查 (owner, 2026-12-13: "从源头找问题并且杜绝类似的问题继续发生"): does everything on a plant hold
 // on to the plant? Runs the real layout, assembly and part building (no browser) on every family, the owner's flowers
-// and many random ones, at several days, in the garden and out of it, whole and cut to a shape. `npm run build` runs
+// and many random ones, at several days, in the garden and out of it. `npm run build` runs
 // it first (scripts/attach-check.mjs), so a change that leaves something hanging in the air is not published.
 // The rules it checks are in src/plant/joints.ts.
 import * as THREE from "three";
@@ -8,7 +8,7 @@ import { assemble } from "../plant/assemble";
 import { buildPart } from "../plant/build";
 import { makeGrower, timingOf } from "../plant/growth";
 import { allowedGap, CORE, coreTubes, joinedTubes, offTubes, receptacleRadius, ripplePush, thinnestStem } from "../plant/joints";
-import { clipLayout, disposeLayout, layoutPlant, tubesGeometry, type PlantLayout } from "../plant/layout";
+import { disposeLayout, layoutPlant, tubesGeometry, type PlantLayout } from "../plant/layout";
 import { randomizeMedium, randomizeWild } from "../plant/randomize";
 import { shapesOf, type PlantLook, type PlantSpec } from "../plant/spec";
 import { CLASSES } from "../plant/taxonomy";
@@ -36,14 +36,14 @@ function drawnTubes(spec: PlantSpec, l: PlantLayout) {
 }
 
 /** Every organ of a layout sits on a stem that is joined to the main one. */
-function checkLayout(spec: PlantSpec, l: PlantLayout, whole = true): string[] {
+function checkLayout(spec: PlantSpec, l: PlantLayout): string[] {
   const bad: string[] = [];
   const tubes = drawnTubes(spec, l);
   const near = spec.parts.stem.shape.thickness * 0.5 + 0.0005;
   if (joinedTubes(tubes, near).length < tubes.length) bad.push("a branch or stalk is off the stem");
   // the flower that ends the main stem is at its very end: no bare stub past it
   const { mode } = spec.architecture, top = l.flowers.find((f) => f.scale >= 1e-3);
-  if (whole && top && (mode === "single" || mode === "branched" || mode === "tree")) {
+  if (top && (mode === "single" || mode === "branched" || mode === "tree")) {
     const d = top.position.distanceTo(l.stemTubes[0].curve.getPointAt(1));
     if (d > near) bad.push(`the stem goes on ${cm(d)} past its flower`);
   }
@@ -221,8 +221,8 @@ function checkMotion(spec: PlantSpec, l: PlantLayout): string[] {
 
 const LOOK: PlantLook = { flower: 1.3, open: 1, leaf: 1.2, thick: 0.8, height: 1.25, leafDroop: 10, lean: 25, leanDir: 70, sunDir: 135, face: 0.5, vigor: 1.4, seed: 4711 };
 
-/** Everything wrong with one plant, at several days and cuts. */
-export function checkPlant(given: PlantSpec, rnd: () => number = Math.random): string[] {
+/** Everything wrong with one plant, at several days. */
+export function checkPlant(given: PlantSpec): string[] {
   const bad = new Set<string>();
   const say = (when: string, list: string[]) => list.forEach((x) => bad.add(`${when}: ${x}`));
   const { timing } = timingOf(given.growth, shapesOf(given));
@@ -241,11 +241,6 @@ export function checkPlant(given: PlantSpec, rnd: () => number = Math.random): s
         // growth stops wherever a plant's fate says: no flower may be caught losing its petals
         if (l.flowers.some((f) => (f.blow ?? 0) > 0 || (f.petals ?? 1) < 1)) bad.add(`${where}, day ${Math.round(day)}: petals on their way off when growth stops`);
         say(`${where}, day ${Math.round(day)}`, checkFlowers(spec, l));
-        // cut to a shape: a ball somewhere on it, and a slanted plane
-        const c = new THREE.Vector3((rnd() - 0.5) * 0.3 * L, L * rnd(), (rnd() - 0.5) * 0.3 * L), r = L * (0.2 + 0.4 * rnd());
-        const n = new THREE.Vector3(rnd() - 0.5, 0.6, rnd() - 0.5).normalize();
-        for (const keep of [(p: THREE.Vector3, stem: boolean) => p.distanceTo(c) < r || (stem && p.y < c.y), (p: THREE.Vector3) => p.dot(n) < L * 0.5])
-          say(`${where}, cut to a shape`, checkLayout(spec, clipLayout(l, keep, s.leaves.size), false));
       }
       disposeLayout(l);
     }
@@ -288,7 +283,7 @@ export function checkAll(random = 60, seed = 20261213, log?: (plant: string, ms:
     const problems: { plant: string; list: string[] }[] = [];
     for (const [plant, spec] of plants) {
       const t = performance.now();
-      const list = checkPlant(spec, rnd);
+      const list = checkPlant(spec);
       log?.(plant, performance.now() - t);
       if (list.length) problems.push({ plant, list });
     }

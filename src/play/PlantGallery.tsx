@@ -17,11 +17,11 @@ import { LoadBar } from "./LoadBar";
 import { keptThumb, outlineOf, readThumbs, thumbsRead } from "./thumbStore";
 import type { PlantSpec } from "../plant/spec";
 
-interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
+interface Made { id: string; key: string; name: string; spec: PlantSpec; open: () => void }
 
 function useMade(): Made[] {
   const flowers = usePlay((s) => s.flowers);
-  return useMemo(() => flowers.map((f, i) => ({ key: plantKey(f), name: f.name, spec: f.spec, open: () => { const p = usePlay.getState(); p.setCurrent(i); usePlay.setState({ fromPlants: true }); p.go("construct"); } })), [flowers]);
+  return useMemo(() => flowers.map((f, i) => ({ id: f.id, key: plantKey(f), name: f.name, spec: f.spec, open: () => { const p = usePlay.getState(); p.setCurrent(i); usePlay.setState({ fromPlants: true }); p.go("construct"); } })), [flowers]);
 }
 
 const MAX = 640; // px, a plant's whole square
@@ -152,7 +152,13 @@ export function PlantGallery() {
       mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [20, 50, 0.8], seed: 77 });
     }
     setShown(true);
-    if (!shown && box.current) box.current.scrollTop = scrolled;
+    // a plant saved just now is shown where it lies: the new one is the last of all, often below the window
+    const own = made.findIndex((m) => m.id === usePlay.getState().justSaved);
+    if (own >= 0 && box.current) {
+      scrolled = Math.max(0, PAD.y + spots[own].top + spots[own].size / 2 - box.current.clientHeight / 2);
+      usePlay.setState({ justSaved: null });
+      box.current.scrollTop = scrolled;
+    } else if (!shown && box.current) box.current.scrollTop = scrolled;
     round();
   }, [ready, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
 

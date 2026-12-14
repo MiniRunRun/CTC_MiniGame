@@ -66,3 +66,16 @@ export function cardDone(gl: THREE.WebGLRenderer): () => boolean {
   ctx.flush();
   return () => !sync || ctx.getSyncParameter(sync, ctx.SYNC_STATUS) === ctx.SIGNALED || performance.now() - t0 > 8000;
 }
+
+/** A small picture nobody sees to draw things in for the first time; of the same kind as the screen's, or the card makes
+ *  its shaders twice. */
+export function unseen() {
+  const t = new THREE.WebGLRenderTarget(64, 64, { samples: 4, stencilBuffer: true });
+  t.texture.colorSpace = THREE.SRGBColorSpace;
+  t.texture.internalFormat = "RGBA8";
+  (t as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true;
+  return {
+    draw: (gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => { gl.setRenderTarget(t); gl.render(scene, camera); gl.setRenderTarget(null); },
+    dispose: () => t.dispose(),
+  };
+}

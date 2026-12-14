@@ -9,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyCopyState, writeCopyState } from "./copyState";
 import { usePlant } from "../state/store";
-import { clipLayout, disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
+import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
 import { CORE, coreTubes, thinnestStem } from "../plant/joints";
 import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
@@ -701,9 +701,7 @@ function splitAssembly(a: Assembly): [Assembly, Assembly] {
   return out;
 }
 
-/** Topiary (garden): which points of the plant (plant space) to keep; the rest is cut away (layout.ts clipLayout). */
-export type PlantClip = (p: THREE.Vector3, stem: boolean) => boolean;
-export function PlantView({ spec: given, driver, organStyle, clip }: { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle; clip?: PlantClip }) {
+export function PlantView({ spec: given, driver, organStyle }: { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle }) {
   // the global Rendering (renderStyle.ts): one look for every plant
   const render = useRenderStyle();
   const spec = useMemo(() => withLife(withRender(given, render)), [given, render]);
@@ -730,11 +728,9 @@ export function PlantView({ spec: given, driver, organStyle, clip }: { spec: Pla
     () => (day: number) =>
       spec.vine
         ? vineLayout(shapesOf(spec), spec.vine, day, spec.look)
-        : clip
-          ? clipLayout(layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look), clip, p.leaves.shape.size)
-          : layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look),
+        : layoutPlant(shapesOf(spec), gr.on ? makeGrower(timing, day, p.stem.shape.length, gr.death, blowDays) : undefined, spec.look),
     // Only the settings that move things around; petal colors, center looks etc. don't change the layout.
-    [gr.on, timing, gr.death, blowDays, spec.look, spec.vine, clip, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
+    [gr.on, timing, gr.death, blowDays, spec.look, spec.vine, p.stem.shape, p.leaves.shape, spec.architecture, p.sepals.shape.budCount, p.petals.shape.size, p.fruit.shape.count, p.fruit.shape.size, p.fruit.shape.hang], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const fusedFlower = flowerFused(spec);
   // a melted whole flower can't be split petal by petal: the whole plant goes with its stem then

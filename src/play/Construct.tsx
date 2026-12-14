@@ -33,6 +33,7 @@ import { usePlay } from "./playStore";
 import { Guide } from "./Guide";
 import { SceneReady, SmoothChange } from "./SceneReady";
 import { GLASS_PICTURE } from "./PlantStage";
+import { useSmall } from "./small";
 import { DepthFirst } from "../scene/DepthFirst";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { VariationHead, VariationTiles } from "./Variation";
@@ -574,7 +575,11 @@ function SavedPlants({ name, open, onToggle }: { /** What the edited one is call
 /** The design is a 1728 × 1117 frame: the editor UI is laid out at that size and zoomed to fit the window. */
 const FRAME = { w: 1728, h: 1117 };
 function useFrameScale() {
-  const get = () => Math.min(window.innerWidth / FRAME.w, window.innerHeight / FRAME.h);
+  const get = () => {
+    if (useSmall.getState().small) return 1; // its own layout, at full size (haze.css)
+    const k = Math.min(window.innerWidth / FRAME.w, window.innerHeight / FRAME.h);
+    return window.innerWidth < 1180 ? Math.max(k, 0.7) : k; // a tablet lying down: still readable
+  };
   const [k, setK] = useState(get);
   useEffect(() => {
     const on = () => setK(get());
@@ -599,7 +604,8 @@ export function FlowerEditor() {
   const k = useFrameScale();
   const haze = useLook() === "haze";
   const plant = useRef<THREE.Group>(null);
-  const [drawer, setDrawer] = useState(true);
+  const small = useSmall((s) => s.small), [page, setPage] = useState<"form" | "style">("form"); // small screens show one column at a time
+  const [drawer, setDrawer] = useState(() => !useSmall.getState().small);
     const [fine, setFine] = useState(false);
   const [rolled, setRolled] = useState({ form: "" }); // the strength used last
   return (
@@ -622,7 +628,11 @@ export function FlowerEditor() {
       {haze && <PanelFrame />}
       {/* the garden's menu as it is there, not zoomed with the rest (owner, 2026-12-13) */}
       {haze && <EditorNav save={save} />}
-      <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
+      <div className={`ed-ui${drawer ? " drawer-open" : ""} show-${page}`} style={small ? undefined : { zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
+      {small && <div className="ed-sheet"><div className="ed-pages" role="group" aria-label="Panel">
+        <button type="button" className={page === "form" ? "on" : ""} aria-pressed={page === "form"} onClick={() => setPage("form")}>Plant Form</button>
+        <button type="button" className={page === "style" ? "on" : ""} aria-pressed={page === "style"} onClick={() => setPage("style")}>Styling</button>
+      </div></div>}
       <div className="ed-tiles"><AxisTile /></div>
       <SavedPlants name={name} open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
@@ -690,10 +700,10 @@ export function FlowerEditor() {
       <Help />
       </div>
       <Guide id="guide-edit" steps={[
-        { at: ".ed-panel.left .ed-sec.parts", side: "right", text: "Pick a part here, or click it on the flower." },
+        { at: ".ed-panel.left .ed-rand-row", side: small ? "bottom" : "right" /* on a phone it would lie on the buttons */, text: "Start by randomizing: press Mild, Medium or Wild, again and again, until you like a plant." },
+        { at: ".ed-panel.left .ed-sec.parts", side: "right", text: "Then change it: pick a part here, or click it on the flower." },
         { at: ".ed-panel.left .ed-sec.grow", side: "right", text: "Draw its shape: drag the sliders and watch it change." },
         { at: ".ed-panel.right .ed-recipes", side: "left", text: "Pick a variation, then change its pattern and colors below." },
-        { at: ".ed-panel.left .ed-rand-row", side: "right", text: "Out of ideas? Let these surprise you." },
         { at: ".ed-save", side: "top", text: "Name it at the top, then save it here." },
       ]} />
     </div>

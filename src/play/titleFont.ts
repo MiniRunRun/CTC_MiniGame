@@ -6,15 +6,18 @@ import { useEffect, useState } from "react";
 const FALLBACK = '"ABC Favorit", "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
 const FILE = "MichauxTest-Light";
 
+let family = ""; // known once it is there: the next screen has it at once
+const file = new FontFace(FILE, `url(${import.meta.env.BASE_URL}fonts/${FILE}.otf)`).load().then( // begun with the script, not with the first screen
+  (face) => { document.fonts.add(face); family = `"${FILE}", ${FALLBACK}`; },
+  () => { family = FALLBACK; },
+);
+
 /** The font family to set the title in; empty until its file is there (the word is drawn once, so it has to wait). */
 export function useTitleFont() {
-  const [font, setFont] = useState("");
+  const [font, setFont] = useState(family);
   useEffect(() => {
     let on = true;
-    new FontFace(FILE, `url(${import.meta.env.BASE_URL}fonts/${FILE}.otf)`).load().then(
-      (face) => { document.fonts.add(face); if (on) setFont(`"${FILE}", ${FALLBACK}`); },
-      () => { if (on) setFont(FALLBACK); },
-    );
+    void file.then(() => { if (on) setFont(family); });
     return () => { on = false; };
   }, []);
   return font;

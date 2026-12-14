@@ -28,7 +28,9 @@ flowchart LR
   C -->|Edit / 点中间的花| E[Editor<br/>造花]
   C -->|+ New flower → 选科| E
   C -->|Garden →| G[Garden<br/>植物园]
-  E -->|Save Your Preset<br/>存好并拿在手上| G
+  E -->|Save Your Preset<br/>存好，停在刚存的那株| P[Gallery · Plants]
+  P -->|◀ Garden| G
+  P -->|点一株| C
   E -->|← Back| C
   E -->|Garden| G
   G -->|← Construct| C
@@ -120,7 +122,7 @@ flowchart LR
 | Drawing | 画风：Tone steps、Screen、Outline、Wobble，8 个起点。**作用于所有植物，不只这一朵** |
 | Advanced | 只在选中部位时有：全部材质、花纹、第二材质和混合 |
 
-**下方**：Save Your Preset（保存，然后直接进花园，花已拿在手上）。
+**下方**：Save Your Preset（保存，然后到 Gallery 的 Plants 页，停在刚存的那株；去花园时花已拿在手上）。
 
 ### 4.4 Garden：植物园
 中间是一块 8 × 8 米的白色花床。
@@ -136,7 +138,7 @@ flowchart LR
 | 工具栏 | 4 组：Plant、Build、Care、Arrange，一次打开一组，见第 5 节。再点一次工具就放下 | 左 |
 | Clear all | 在 Arrange 里。清空花园。变成 Sure?，3 秒内再点才执行 | 左 |
 | Your plants | Haze：上方一条，一直在，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 上中 / 左下 |
-| Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Topiary Select）。点开后工具以圆泡泡冒出 | 下中 |
+| Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Select）。点开后工具以圆泡泡冒出 | 下中 |
 | Haze 圆盘 | 点往外拉变大。外圈 = 大小，中圈 = Spread / Strength / Density 等，内圈 = Seeds | 左下 |
 | Haze Menu（三条杠，`PullMenu.tsx`） | 横向拉出，每项一个气泡，左边连到上方的横条：花园里是花的面板（窄屏往下），编辑器里是 Classification；花园里是 Construct、Gallery、Save、Tips，编辑器里是 Back、Garden、Gallery、Tips；开发时多外观切换和 Lab 链接 | 右上 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
@@ -154,7 +156,7 @@ flowchart LR
 | Light | Soft / Cinema；Environment；Cinema 时多一个 Darkness |
 
 ### 4.5 所有画面共用
-- **分步引导**（`Guide.tsx`）：Construct、编辑器、花园第一次进来时一步步指着讲，Next / Skip；开始过就算看过，第二次进来不再出现，菜单里的 Tips 可以再看。花园共 7 步：选花、撒种、圆盘、Care、Grow、视角、菜单；生长时先让开。旧外观的花园仍是一条提示，Got it 关掉。
+- **分步引导**（`Guide.tsx`）：Construct、编辑器、花园第一次进来时一步步指着讲，Next / Skip；编辑器第一步是 Randomizer（先随机，再改；12 月 14 日）。开始过就算看过，第二次进来不再出现，菜单里的 Tips 可以再看。花园共 7 步：选花、撒种、圆盘、Care、Grow、视角、菜单；生长时先让开。旧外观的花园仍是一条提示，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
 - **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 和编辑器也用它；编辑器左右两栏保留自己的弧度：标签立在面板上，用细脖子相连）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，只在本地开发时出现；正式网站上仍可用地址（#builder 等）打开。封面的参数在 #motion → Cover。
@@ -171,7 +173,6 @@ flowchart LR
 | **Path** | 拖 = 画路 | Draw / Erase、Width、Clear paths | 路上不长东西，路上原有的植物被清掉 |
 | **Thin** | 拖 = 拔掉最弱的苗 | Size | 剩下的长得更大 |
 | **Clean** | 拖 = 扫掉枯萎残骸 | Size | 活植物不受影响 |
-| **Topiary** | 点 = 放造型；Draw：画一圈；拖 = 移动；点中 = 修改 | Sphere、Cube、Cone、Arch、Draw、Size、Height；选中后 Width、Depth、Height、Turn、Delete、Done；Clear shapes | 灌木长成这个形状 |
 | **Select** | 拖过植物 = 选中，Shift = 加选 | 一株：名字、科、天数、寿命、根、健康状况。多株：数量。Remove、✕ | 查看或移除 |
 | **Sun** | 拖 | More sun / Shade、Size、Strength、Clear sun | 光照 |
 | **Water** | 拖 | Wetter / Drier / Channel / Rub out、Size、Strength、Clear water、Clear channels | 水分、水渠 |
@@ -234,7 +235,7 @@ flowchart LR
 2. **两个 Advanced 意思不同**：左边是形状，右边是材质。
 3. **同一件事出现在几个地方**：Outline 有两处，在 Surface 和 Drawing 里；Drawing 在 Editor 和 Garden 里各有一份；Editor 的导航在 ☰ 里又重复一次。
 4. **Drawing 放错了层级**：它改的是所有植物，却放在一朵花的面板里。
-5. **Save Your Preset 名字不准**：它会直接离开 Editor 进花园。
+5. **Save Your Preset 名字不准**：它会离开 Editor，到 Gallery 的 Plants 页（12 月 14 日起，之前是进花园）。
 6. ~~Vines 藏得太深~~ 现在一直列出，没有物件时是灰的，悬停有说明。
 7. **植物数只在 Seeds 面板里看得到。**
 8. **Select 没选中时只有一个标题**，没说怎么用。它的笔刷大小沿用上一个工具的，面板里也改不了。
@@ -254,7 +255,7 @@ flowchart LR
 | **Plant** | 种什么 | Seeds、Vines |
 | **Build** | 场地长什么样 | Path、Ground（Mound、Pebble）、Grass、Objects（Draw、Rock、Wall、Pillar、Arch、Frame） |
 | **Care** | 让它长好 | Sun、Water、Feed、Wind、Thin |
-| **Arrange** | 整理 | Select、Topiary、Clean、Clear all |
+| **Arrange** | 整理 | Select、Clean、Clear all |
 
 其他（还没做）：
 - **View** 合成一处：视角、Shapes / Hidden、Light、Drawing、Haze / Flat / Gloss。它们都只改看法，不改花园。

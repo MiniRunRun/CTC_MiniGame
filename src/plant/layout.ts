@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { packTint } from "../scene/tint";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { joinedTubes, offTubes, supportOrgans } from "./joints";
+import { supportOrgans } from "./joints";
 import type { PlantLook, PlantShapes, StemSpec } from "./spec";
 import { stemCurve, stemRadius, taperedTube } from "./stem";
 import { nodeSpacing, stemProfile, stemWalk, upperNodes, type StemNode } from "./stemAxis";
@@ -68,48 +68,6 @@ const BUILT = new WeakMap<PlantLayout, { stem: THREE.BufferGeometry | null }>();
 export function disposeLayout(layout: PlantLayout) {
   BUILT.get(layout)?.stem?.dispose();
   layout.rootGeometry?.dispose();
-}
-
-/** The first `end` (0 – 1) of a curve, as a curve of its own (a stem cut back). */
-class CurvePart extends THREE.Curve<THREE.Vector3> {
-  constructor(private base: THREE.Curve<THREE.Vector3>, private end: number) { super(); }
-  getPoint(t: number, out = new THREE.Vector3()) { return this.base.getPoint(t * this.end, out); }
-}
-/**
- * Topiary 造型修剪 (2026-12-12, garden/topiary.ts): the layout cut to a shape. `keep(point, stem)` says whether a point
- * (plant space) stays. Each stem piece is cut where it first leaves the shape (dropped if it starts outside); leaves,
- * flowers, buds and fruits outside it go, and so does whatever stood on a piece that was cut away (a branch whose
- * foot is gone, a flower whose stalk is gone), or it would hang in the air. Only space changes: every kept organ is as it was.
- */
-export function clipLayout(l: PlantLayout, keep: (p: THREE.Vector3, stem: boolean) => boolean, leafLength = 0): PlantLayout {
-  const N = 24, p = new THREE.Vector3();
-  const cut: StemTube[] = [];
-  for (const t of l.stemTubes) {
-    let last = -1;
-    for (let i = 0; i <= N; i++) {
-      t.curve.getPoint(i / N, p);
-      if (!keep(p, true)) break;
-      last = i;
-    }
-    if (last <= 0) { if (t === l.stemTubes[0]) break; continue; } // no main stem left: nothing to stand on
-    if (last === N) { cut.push(t); continue; }
-    const end = last / N;
-    const rad = t.radius;
-    cut.push({ ...t, radius: rad && ((u: number) => rad(u * end)), curve: new CurvePart(t.curve, end), r1: t.r0 + (t.r1 - t.r0) * end, segments: Math.max(4, Math.round(t.segments * end)) });
-  }
-  const near = 0.0005;
-  const tubes = joinedTubes(cut, near);
-  const whole = tubes.length === l.stemTubes.length && tubes.every((t, i) => t === l.stemTubes[i]); // nothing was cut off
-  const inside = (x: Placement) => keep(x.position, false) && (whole || offTubes(x.position, tubes) <= near);
-  // a leaf stays only if its middle is inside too (a blade runs along its own +x, blade.ts), so outlines come out
-  // cleaner (its tip would strip big-leaved plants bare)
-  const tip = new THREE.Vector3();
-  const leafIn = (x: Placement) => inside(x) && (leafLength <= 0 || keep(tip.set(0.5 * leafLength * x.scale, 0, 0).applyQuaternion(x.quaternion).add(x.position), false));
-  return makeLayout(
-    tubes,
-    { flowers: l.flowers.filter(inside), buds: l.buds.filter(inside), leaves: l.leaves.filter(leafIn), fruits: l.fruits.filter(inside), cotyledons: l.cotyledons, seeds: l.seeds },
-    l.rootGeometry, l.stemWither, l.dissolve, l.growing,
-  );
 }
 
 /** Stem tubes as one mesh. */
