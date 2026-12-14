@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — XYZ dots turn the view; no part highlight on hover in the editor
+- XYZ tile (editor and garden, `AxisTile.tsx`): click a dot and the view eases there. The dot looked from, or the one under the mouse, becomes a circle with its letter glowing inside (slow fade). Click it again: the opposite side. In the garden X, Y, Z are the same as Side, Front, Top (a second click lets go, like the buttons). Dragging the tile still turns the view.
+- Editor: hovering a part no longer fades the others (owner: too slow). `scene/PartFocus.tsx` removed; the mouse's moves are no longer ray-cast against the plant. Clicking a part still selects it.
+
 ## 2026-12-13 — Hover light comes and goes very slowly; the bubble slides in every row
 - Owner: a very slow ease in and out for the hover bubble, and the bubble that slides to the next button again. Haze: the bubble, the white word and the light spot take 1.2 s, soft at both ends (`--hover`; new slider "Hover light" in #motion → Speed, `hoverTime`). The slide itself keeps its speed from #motion.
 - The sliding bubble now also works in Construct's row (Edit, New flower, Duplicate, Delete), Keep, Start from, Area / Row options, tool panels, Top / Front / Side. Entered again while it fades, it slides on from where it stands.

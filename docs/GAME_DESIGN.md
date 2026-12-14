@@ -208,7 +208,8 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
 3. **Construct 造花:**
    - A row of the player's flowers; the player can make many.
    - Editing one flower:
-     - Hover a part and it glows; click it to select it.
+     - Click a part to select it. Hovering a part does nothing (2026-12-13: it was slow).
+     - The XYZ tile (editor and garden): click a dot and the view turns there; the dot becomes a circle with its letter glowing in it.
      - Left panel: **Form 形态**. Right panel: **Styling 风格材质**.
      - Styling, consolidated (2026-12-10, the professor's review): Looks (rendered pictures), then **Color** (one free color per part, no palettes since 2026-12-13,
        **Color Distribution**: Solid or Gradient with a direction: Base to tip, Bottom to top, Center to rim,

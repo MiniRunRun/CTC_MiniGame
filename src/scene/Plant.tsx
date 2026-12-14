@@ -42,13 +42,11 @@ import { setLeafDamage } from "./leafDecay";
 import { makeGrower, timingOf } from "../plant/growth";
 
 /**
- * Part picking (player flower editor, src/play/): when a provider is present, hovering a part makes it glow and a
- * click selects it. Without a provider (builder, Lab, garden) nothing listens, so nothing is ray-cast.
+ * Part picking (player flower editor, src/play/): when a provider is present, a click on a part selects it. Nothing
+ * happens on hover (owner, 2026-12-13: too slow), so the mouse's moves are not ray-cast. Without a provider (builder, Lab, garden) nothing listens, so nothing is ray-cast.
  */
 export interface PartPick {
-  hover: PartName | null;
   selected: PartName | null;
-  onHover: (part: PartName | null) => void;
   onPick: (part: PartName) => void;
 }
 export const PartPickContext = createContext<PartPick | null>(null);
@@ -614,13 +612,10 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     return () => { fast.delete(update); };
   }, [fast]);
 
-  // Part picking (player editor): report hover and clicks; hovering fades the other parts (scene/PartFocus.tsx, which finds this part's meshes by userData.pickPart).
+  // Part picking (player editor): clicks only.
   const pick = useContext(PartPickContext);
-  const tag = pick ? { userData: { pickPart: def.part } } : {};
   const events = pick
     ? {
-        onPointerOver: (e: { stopPropagation: () => void }) => { e.stopPropagation(); pick.onHover(def.part); },
-        onPointerOut: () => pick.onHover(null),
         onClick: (e: { stopPropagation: () => void }) => { e.stopPropagation(); pick.onPick(def.part); },
       }
     : {};
@@ -633,7 +628,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     );
   if (!list)
     return (
-      <group name={def.id} {...events} {...tag}>
+      <group name={def.id} {...events}>
         {geos.map((g, i) => (
           <group key={i}>
             <mesh ref={(m) => { meshes.current[i] = m; }} geometry={g.geometry} material={mats[i].material} customDepthMaterial={mats[i].material.userData.dsDepth} castShadow frustumCulled={!g.geometry.userData.stemRings} />
@@ -645,7 +640,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const batch = batched ? { clock, dissolve: layout.dissolve, slices } : undefined;
   const w = { anchors: assembly.anchors[list], wither: assembly.wither[list], unfold: assembly.unfold[list], bloom: assembly.bloom[list], tint: assembly.tint[list], gone: assembly.gone[list] };
   return (
-    <group name={def.id} {...events} {...tag}>
+    <group name={def.id} {...events}>
       {geos.map((g, i) => (
         <group key={i}>
           <Part geometry={g.geometry} mats={mats[i]} matrices={assembly[list]} {...w} batch={batch} updates={copyUpdates} />

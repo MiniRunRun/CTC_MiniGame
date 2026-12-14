@@ -1,8 +1,8 @@
 // Construct 造花 (player site, docs/GARDEN_UX.md §8): the row of the player's flowers, and the editor for one flower.
 //   Row:    three flowers (previous · current · next), ◀ ▶, "+ 新花" from a family template, timeline = the middle
 //           flower's life (sowing → death), "去种花 →" to the Botanical Garden.
-//   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Hover a part →
-//           it glows, click → selected (PartPickContext in scene/Plant.tsx).
+//   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Click a part →
+//           selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
@@ -13,7 +13,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
-import PartFocus from "../scene/PartFocus";
 import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
@@ -841,12 +840,11 @@ function useFrameScale() {
 export function FlowerEditor() {
   const editing = usePlay((s) => s.flowers.find((f) => f.id === s.editing));
   const [name, setName] = useState(editing?.name ?? "");
-  const [hover, setHover] = useState<PartName | null>(null);
   const [sel, setSel] = useState<Pick>("whole");
   const spec = usePlant((s) => s.spec);
   const mode = spec.architecture.mode;
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
-  const pick: PartPick = { hover, selected: sel === "whole" ? null : sel, onHover: setHover, onPick: setSel };
+  const pick = useMemo<PartPick>(() => ({ selected: sel === "whole" ? null : sel, onPick: setSel }), [sel]);
   const recipes = useRecipes();
   // Styling Randomizer (owner, 2026-12-13): textures made up on the spot like the Lab's Random (labStore randomLook), never
   // a preset: a different texture on every part, or one texture on the whole plant; with a
@@ -870,7 +868,6 @@ export function FlowerEditor() {
         <StudioLights />
         <PartPickContext.Provider value={pick}>
           <group ref={plant}><EditorPlant /></group>
-          <PartFocus />
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
         <FitBig spec={spec} plant={plant} />
@@ -900,8 +897,7 @@ export function FlowerEditor() {
         <Sec title="Parts" className="parts">
           <div className="ed-grid four">
             {GRID_PARTS.map((t) => (
-              <button key={t.value} type="button" className={sel === t.value ? "on" : ""} onClick={() => setSel(t.value)}
-                onMouseEnter={() => t.value !== "whole" && setHover(t.value)} onMouseLeave={() => setHover(null)}>{t.label}</button>
+              <button key={t.value} type="button" className={sel === t.value ? "on" : ""} onClick={() => setSel(t.value)}>{t.label}</button>
             ))}
           </div>
         </Sec>

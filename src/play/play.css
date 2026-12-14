@@ -232,6 +232,13 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-axes.active .ax-line { stroke-dashoffset: 0; opacity: 1; }
 .ax-label { font-size: var(--fs); opacity: 0; transition: opacity var(--m-fade); }
 .ed-axes.active .ax-label { opacity: 1; }
+/* a dot under the mouse, or the one the view looks from: a circle with its letter glowing in it */
+.ax-dot { transition: fill var(--m-fade), r 0.7s cubic-bezier(0.65, 0, 0.35, 1), filter 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.ed-axes .ax-dot.lit { r: 17px; fill: #8a9abd !important; filter: drop-shadow(0 0 5px rgba(120, 140, 186, 0.75)); }
+.ax-in { font-size: 19px; font-weight: 500; fill: #fff; opacity: 0; pointer-events: none; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px #fff); transition: opacity 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.ax-in.lit { opacity: 1; }
+.ax-hit { fill: transparent; cursor: pointer; outline: none; }
+.ax-hit:focus-visible { stroke: var(--ink); stroke-width: 1.5; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
 .ed-data b { font-size: var(--fs); font-weight: 500; }
 /* environment response (Construct DataTile, plant/response.ts): a few words */
