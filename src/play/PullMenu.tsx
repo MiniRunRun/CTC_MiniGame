@@ -32,8 +32,8 @@ const gum = (a: number, b: number, m: number) => { const s = 8, e = 22, y = (a +
 
 /** The same neck between two bubbles in a row: it leaves their round ends (ROUND) where they slope by 45°, so there is no edge
  *  between them. `k`: how far it has formed. */
-const gumAcross = (a: number, b: number, m: number, k = 1) => { const s = 6 * k, e = 12 * k, x = (a + b) / 2;
-  return `M${a - 5} ${m - e}V${m + e}Q${a + 1} ${m + s} ${x} ${m + s}Q${b - 1} ${m + s} ${b + 5} ${m + e}V${m - e}Q${b - 1} ${m - s} ${x} ${m - s}Q${a + 1} ${m - s} ${a - 5} ${m - e}Z`; };
+const gumAcross = (a: number, b: number, m: number, k = 1) => { const s = 6 * k, e = 12 * k, x = (a + b) / 2, c = Math.min(1, (b - a) / 2); // b - a < 0: they still overlap
+  return `M${a - 5} ${m - e}V${m + e}Q${a + c} ${m + s} ${x} ${m + s}Q${b - c} ${m + s} ${b + 5} ${m + e}V${m - e}Q${b - c} ${m - s} ${x} ${m - s}Q${a + c} ${m - s} ${a - 5} ${m - e}Z`; };
 
 /** One piece coming out: soft at both ends, and two that overlap keep the same speed between them. */
 const swell = (t: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
@@ -76,17 +76,18 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     if (!down) own.reverse();
     const widest = Math.max(LEAST, ...own);
     const gap = bubbles ? AIR : GAP, h = down ? TALL : row ? LOW : H;
-    const now = out * (1 + NEXT * (n - 1)); // the pieces' own clock: each takes 1 of it
+    const lead = bubbles ? 0.15 : 0; // first the white round the button gets as tall as they need, or a sliver shows at its corner
+    const now = out * (lead + 1 + NEXT * (n - 1)) - lead; // the pieces' own clock: each takes 1 of it
     let at = down ? H : 0, d = "", long = down || !row ? W : 40; // the far edge and the length of the piece before: first the button's own
     const mid = W - SIDE - widest / 2; // the middle of hanging bubbles; the white round the button grows until it holds them
     if (base.current) {
-      const t = swell(now * 3); // ready when the first one shows
+      const t = swell(now / lead + 1);
       base.current.style.width = `${W + (down ? widest + 2 * SIDE - W : 0) * t}px`;
       base.current.style.height = `${H + (row ? BASE - H : 0) * t}px`;
     }
     order.forEach((p, k) => {
       const t = now - k * NEXT, o = swell(t), w = down ? widest : long + (own[k] - long) * o;
-      const space = gap * o, far = at + space + (down ? h : w) * o;
+      const size = down ? h : w, far = at + (gap + size) * o, apart = far - size - at; // apart: below 0 it is still partly inside the one before
       p.style.translate = down ? `${mid - w / 2}px ${far - h}px` : `${-far}px ${row ? LINE - h / 2 : 0}px`;
       p.style.width = `${w}px`;
       p.style.height = `${h}px`;
@@ -95,7 +96,8 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
       p.classList.toggle("bare", t < 0.75); // its word comes last
       if (t <= 0) return;
       if (bubbles) d += down ? bubble(mid - w / 2, far - h, w, h) : bubble(-far, LINE - h / 2, w, h);
-      if (space > 1) d += down ? gum(at, at + space, mid) : row ? gumAcross(-at - space, -at, LINE) : link(-at - space, -at, H / 2);
+      if (row) { if (apart > -10) d += gumAcross(-at - apart, -at, LINE); }
+      else if (apart > 1) d += down ? gum(at, at + apart, mid) : link(-at - apart, -at, H / 2);
       at = far;
       long = w;
     });
