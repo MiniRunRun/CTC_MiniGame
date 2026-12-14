@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-14 — A loading bar instead of the word "Loading"
+
+- Owner: a progress bar in the look we have; only the line, no bubble round it, in the colors and glow of the other pieces. `play/LoadBar.tsx`: white line with `--glow`, filled in `--ink`. On every screen, and on Gallery → Plants instead of "Loading 3 / 15".
+- It follows what is really waited for (`hold.ts` progress): the scene's steps (built, shaders, drawn; `SceneReady.tsx`) and the small pictures still to make (`Thumbs.tsx`). Between steps it creeps on a little. It is moved by transform, so it can go on while the page is busy.
+- A screen that is there within about half a second shows no bar. When the screen comes in, the bar fills up and fades.
+- Checked in a fresh Chrome on Construct, editor, garden, Gallery and Plants: never goes back, no errors; build passes. Not changed: "Getting ready" before Grow. Not checked: phone, the first load of the site.
+
 ## 2026-12-14 — Performance rules written down
 
 - Owner: keep to all the memory and speed measures in later work. They are collected in `docs/PERFORMANCE_RULES.md`, checked against today's code, with what was taken back. No code changed.

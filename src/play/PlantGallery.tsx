@@ -13,6 +13,7 @@ import { N, PlantStage, type Outline, type Place } from "./PlantStage";
 import { MARGIN, outlinePath } from "./outline";
 import { mixRelief } from "./mixRelief";
 import { useLook } from "./look";
+import { LoadBar } from "./LoadBar";
 
 interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
 function useMade(): Made[] {
@@ -158,7 +159,7 @@ export function PlantGallery() {
   };
   return (
     <div className={shown ? "pl-index-page shown" : "pl-index-page"}>
-      {!shown && made.length > 0 && <p className="pl-index-wait" role="status">Loading {stands.size} / {made.length}</p>}
+      {!shown && made.length > 0 && <LoadBar value={stands.size / made.length} />}
       <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
         <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
           <svg aria-hidden><path ref={shape} /></svg>

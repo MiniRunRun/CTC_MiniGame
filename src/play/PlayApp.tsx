@@ -2,6 +2,7 @@
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef, useState } from "react";
+import { LoadBar } from "./LoadBar";
 import { LEAVE, held, startLoading, useHold, useLoading } from "./hold";
 import { lookClass, useLook } from "./look";
 import "./play.css";
@@ -208,7 +209,7 @@ export default function PlayApp() {
   const laid = screen === "garden" && look === "haze"; // has these in its menu
   return (
     <div className={`pl-app${lookClass(look)} ${phase}`} ref={root}>
-      {phase === "load" && <p className="pl-loading" role="status">Loading</p>}
+      {(phase === "load" || phase === "in") && <LoadBar />}
       {screen === "title" && <TitleScreen />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

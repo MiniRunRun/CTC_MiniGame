@@ -1092,7 +1092,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-index-page > .pl-index { opacity: 0; }
 .pl-index-page:not(.shown) > .pl-index { pointer-events: none; }
 .pl-index-page.shown > .pl-index { opacity: 1; transition: opacity 0.9s ease-in-out; }
-.pl-index-wait { position: absolute; left: 50%; top: 46%; translate: -50% 0; margin: 0; font-variant-numeric: tabular-nums; }
 .pl-app .pl-sheet button { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
 .pl-app .pl-sheet span { position: absolute; pointer-events: none; font-size: var(--fs) !important; font-weight: 500; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; } /* like every other word (owner, 2026-12-13) */
 .pl-app .pl-sheet-name { position: fixed; left: 0; top: 0; z-index: 70; max-width: 150px; pointer-events: none; font-size: calc(15px * var(--m-type, 1)); line-height: 1.15; opacity: 0; transition: opacity 0.25s ease-in-out; }
@@ -1128,5 +1127,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.load > :not(.pl-loading) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 .pl-app.in :is(.pl-screen.ed > :not(.ed-canvas), .pl-screen > :is(.pl-frame, .pl-top, .pl-gal-top), .pl-screen > .pl-stage > :not(:first-child)) { animation: pl-come 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.45s backwards; }
 @keyframes pl-come { from { opacity: 0; } }
-.pl-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; animation: pl-come 0.5s ease-in-out 0.5s backwards; }
+/* the loading bar (LoadBar.tsx): only the line, no bubble (owner, 2026-12-14); when the screen comes in it fills up and fades */
+.pl-loading { position: absolute; z-index: 9; inset: 0; display: grid; place-items: center; pointer-events: none; animation: pl-come 0.5s ease-in-out 0.5s backwards; }
+.pl-app.in > .pl-loading { opacity: 0; transition: opacity 0.3s ease-in-out 0.15s; }
+.pl-load-bar { display: block; width: 200px; height: 8px; border-radius: 999px; background: var(--picked); overflow: hidden; }
+.pl-load-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ink); transform: translateX(-100%); }
 @media (prefers-reduced-motion: reduce) { .pl-app > * { transition: none !important; } .pl-app.in *, .pl-loading { animation: none !important; } }

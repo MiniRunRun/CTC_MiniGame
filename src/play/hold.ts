@@ -13,21 +13,35 @@ export const LEAVE = 320, ENTER = 1500, LIMIT = 9000; // ms
 
 // A 3D screen's canvas starts a few frames after the page around it: its SceneReady says when it is done.
 let scene = true, turn = 0;
+// For the loading bar: how much of the scene is there (0 – 1), and the most small pictures that were waited for at once.
+let built = 0, flat = false, most = 0, shown = 0;
 /** Builds a screen unseen; `with3d`: its scene has a SceneReady. */
-export function startLoading(with3d: boolean) { scene = with3d; turn++; useHold.setState({ phase: "load" }); }
+export function startLoading(with3d: boolean) { scene = with3d; flat = !with3d; turn++; built = most = shown = 0; useHold.setState({ phase: "load" }); }
 /** Which loading this is: the screen before may still report late. */
 export const loadTurn = () => turn;
-export const sceneDone = (of: number) => { if (of === turn) scene = false; };
+export const sceneDone = (of: number) => { if (of === turn) { scene = false; built = 1; } };
+/** How far the scene is, 0 – 1 (SceneReady). */
+export const sceneAt = (of: number, part: number) => { if (of === turn) built = Math.max(built, part); };
 
-const waits = new Set<symbol>();
+const waits = new Map<symbol, number>(); // what is waited for → how many things are still to do there
 /** Holds the screen until the function it gives back is called. */
-export function waitFor(): () => void {
+export function waitFor(left = 1): () => void {
   const w = Symbol();
-  waits.add(w);
+  waits.set(w, left);
   return () => { waits.delete(w); };
 }
-export function useWait(on: boolean) {
-  useLayoutEffect(() => (on ? waitFor() : undefined), [on]);
+/** `left`: how many things it waits for, for the loading bar. */
+export function useWait(on: boolean, left = 1) {
+  useLayoutEffect(() => (on ? waitFor(left) : undefined), [on, left]);
+}
+/** How much of the screen is loaded, 0 – 1; never goes back. The scene counts as much as eight small pictures. */
+export function progress(): number {
+  let left = 0;
+  for (const n of waits.values()) left += n;
+  most = Math.max(most, left);
+  const all = (flat ? 0 : 8) + most;
+  if (all) shown = Math.max(shown, ((flat ? 0 : 8) * built + most - left) / all);
+  return shown;
 }
 
 /** While loading: shows the screen once nothing holds it and its pictures and type are there. */

@@ -257,3 +257,5 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .framed .pl-row-actions { left: 50%; right: auto; translate: -50% 0; width: max-content; padding: 10px 14px; z-index: 3; bottom: var(--m); }
 .pl-app.haze .framed .pl-arrow { z-index: 3; }
 .pl-app.haze .framed .pl-templates { z-index: 3; bottom: calc(var(--m) * 2 + var(--block) + 20px); }
+/* white with the glow of every other piece */
+.pl-app.gloss.haze .pl-load-bar { background: #fff; box-shadow: var(--glow); }

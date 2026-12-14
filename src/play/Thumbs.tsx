@@ -83,7 +83,7 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
   useEffect(() => { if (!thumbsRead()) void readThumbs.then(() => bump((v) => v + 1)); }, []);
   if (thumbsRead()) for (const it of items) if (!cache.has(k(it.key))) { const url = keptThumb(shownSpec(it.spec, seedling)); if (url) cache.set(k(it.key), url); }
   const todo = items.filter((it) => !cache.has(k(it.key)));
-  useWait(todo.length > 0 && held());
+  useWait(todo.length > 0 && held(), todo.length);
   const next = thumbsRead() ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling) })) : [];
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
   const baker = next.length ? createPortal(
@@ -132,7 +132,7 @@ export function useLookPictures(recipes: Recipe[]) {
   const busy = useBusy();
   const keys = useMemo(() => recipes.map((r) => `ball:${r.name}:${JSON.stringify([r.a, r.mix])}`), [recipes]);
   const i = keys.findIndex((k) => !cache.has(k));
-  useWait(i >= 0 && held());
+  useWait(i >= 0 && held(), keys.length - i);
   const baker = i >= 0 ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
       <Canvas frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ position: [0, 0, 0.62], fov: 17.2 }}>
