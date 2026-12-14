@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-14 — Performance rules written down
+
+- Owner: keep to all the memory and speed measures in later work. They are collected in `docs/PERFORMANCE_RULES.md`, checked against today's code, with what was taken back. No code changed.
+- `AGENTS.md` points to it (with the owner's OK).
+
 ## 2026-12-14 — A lighter flower row in Construct
 
 Only the row; saved flowers, the editor and the garden are not changed.

@@ -41,6 +41,7 @@ must be in this repository. If it isn't written here, it doesn't exist.
 | `vite.config.ts`, `tsconfig.json`, `package.json` | Build setup. |
 | `.github/workflows/deploy.yml` | Builds and publishes to GitHub Pages on every push to `main`. |
 | `.claude/launch.json` | Dev server config for Claude's preview browser. |
+| `docs/PERFORMANCE_RULES.md` | Memory and speed rules the owner wants kept. **Read before adding or changing anything that is drawn, built or cached.** |
 | `docs/PROGRESS.md` | Running log of what was done, newest first. **Always update.** |
 | `docs/DECISIONS.md` | Why things were done a certain way. **Add an entry for every real choice.** |
 | `docs/GAME_DESIGN.md` | What the game is: rules, controls, art style, goals. |
