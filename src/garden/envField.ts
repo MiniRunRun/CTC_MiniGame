@@ -73,19 +73,34 @@ export function sampleRoots(a: Float32Array, x: number, z: number, roots: number
   return best;
 }
 
+// A plant feeds from the same cells with the same weights every step of its life: kept, or the same exponentials were
+// worked out again and again (the largest part of Grow's simulation, 2026-12-14). Same numbers as before.
+interface Dab { at: Uint16Array; weight: Float64Array }
+const dabs = new Map<string, Dab>(), DABS = 600;
+function dab(cx: number, cz: number, rc: number, i0: number, i1: number, j0: number, j1: number): Dab {
+  const key = `${cx} ${cz} ${rc}`;
+  let d = dabs.get(key);
+  if (!d) {
+    const at: number[] = [], weight: number[] = [];
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const d2 = ((i - cx) ** 2 + (j - cz) ** 2) / Math.max(0.25, rc * rc);
+        const w = Math.exp(-d2 * 2);
+        if (w >= 0.01) { at.push(j * FIELD_N + i); weight.push(w); }
+      }
+    if (dabs.size >= DABS) dabs.clear(); // a brush makes a new one with every move
+    dabs.set(key, d = { at: Uint16Array.from(at), weight: Float64Array.from(weight) });
+  }
+  return d;
+}
+
 /** One dab: a soft round bump (gaussian, `radius` in m) of `amount` (± per dab) added and clamped to ±LIMIT. */
 export function paintField(a: Float32Array, x: number, z: number, radius: number, amount: number) {
   const cx = cell(x), cz = cell(z), rc = (radius / (2 * GROUND_HALF)) * FIELD_N;
   const i0 = Math.max(0, Math.floor(cx - rc * 1.5)), i1 = Math.min(FIELD_N - 1, Math.ceil(cx + rc * 1.5));
   const j0 = Math.max(0, Math.floor(cz - rc * 1.5)), j1 = Math.min(FIELD_N - 1, Math.ceil(cz + rc * 1.5));
-  for (let j = j0; j <= j1; j++)
-    for (let i = i0; i <= i1; i++) {
-      const d2 = ((i - cx) ** 2 + (j - cz) ** 2) / Math.max(0.25, rc * rc);
-      const w = Math.exp(-d2 * 2);
-      if (w < 0.01) continue;
-      const k = j * FIELD_N + i;
-      a[k] = Math.max(-LIMIT, Math.min(LIMIT, a[k] + amount * w));
-    }
+  const { at, weight } = dab(cx, cz, rc, i0, i1, j0, j1);
+  for (let n = 0; n < at.length; n++) a[at[n]] = Math.max(-LIMIT, Math.min(LIMIT, a[at[n]] + amount * weight[n]));
 }
 
 /** Watered ground dries out (owner, 2026-12-10, "care as the picture" layer 1): the extra water a Water brush added

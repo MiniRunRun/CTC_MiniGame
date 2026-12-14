@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-14 — Repository renamed to phytopia, week 9 on the class site
+
+- `MiniRunRun/CTC_MiniGame` → `MiniRunRun/phytopia`; local `origin`, README, AGENTS.md changed with it. New site address https://minirunrun.github.io/phytopia/ works, the old one is 404.
+- The site with the fewer freezes (below) is also at https://minirunrun.github.io/CTC_Graphics---Interface/Week_09/ (a built copy; repository `CTC_Graphics---Interface`, commit c7d517c).
+- The freeze work is pushed here too, so the main site shows the same version.
+
+## 2026-12-14 — Fewer freezes: first visit, Construct's row, editor, Gallery
+
+- Owner: repair the freezes on the first visit, in Construct and Edit; then a list of performance work for the whole site. Looks, detail and the screen's resolution stay.
+- **Shaders** (`play/prepare.ts`, used by `SceneReady.tsx`, `PlantStage.tsx`, `Thumbs.tsx`): all programs of a scene are made side by side, also the second set glass needs; the first drawing goes a few materials a picture; the page itself never waits for the graphics card. `SmoothChange` does the same for a new style in the editor: the picture before stays until the new one is ready.
+- **Row:** the next plant (in the direction of the last step) is made ready unseen, one at most. Outlines are kept (`thumbStore.ts`).
+- **Presets' pictures and outlines are made beforehand:** `src/play/baked.json`, made by `npm run bake` (`scripts/bake.mjs`). Run it again after changing a preset or how plants are drawn.
+- **Editor, garden:** shown without waiting for small pictures; these follow. Their little canvas stays instead of being made anew.
+- **Gallery → Plants:** the sheet comes once all outlines are known; living plants only round the window, small pictures until then.
+- **Cover:** 2 plants first, the other 6 one by one. **Soil** (`envField.ts`): weights kept; same numbers, 422 → 65 ms for 80 000 dabs. Owner's pages are loaded only when opened (main script 2.9 → 1.5 MB). A notice where the browser has no WebGL.
+- **Measured** (build, own headless Chrome, 1440 × 900 at 2, shaders already in the system's cache, old and new in turn): editor opens 4.0 → 2.2 s, longest stop 0.26 → 0.06 s; next flower there after about 0.40 → 0.16 s; Gallery → Plants 3.6 → 0.8 s; row opens 2.3 → 2.3 s; saving 3.1 – 3.3 → 2.6 – 3.1 s. Row memory stays the same over four rounds (about 2.1 – 2.2 GB in the graphics process, as before).
+- Styles nobody made before (Wild × 5, one run each, not the same styles): the page waited for the card 14.2 → 0.1 s in all.
+**Not finished / known issues:** a new shader still has to be finished by the graphics card at its first drawing: the picture then stands still (up to 3.2 s seen), though the page doesn't wait. A whole first visit without any shader cache was not measured again. The cover's 3.6 s stop in the test is Chrome's first look at the computer's fonts, once after the browser starts (the same with an empty page). Not checked: phone, weak graphics card, the no-WebGL notice.
+**Next:** fewer kinds of shaders; growing's other simulation work.
+
 ## 2026-12-14 — Fonts online
 
 - Michaux Light and Focal Medium are published with the site (the owner holds the license); their path now works under the site's sub-path.

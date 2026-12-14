@@ -43,6 +43,7 @@ export function from({ id, spec, changed }: { id: string; spec: PlantSpec; chang
 
 const FOOT = 0.895, TOP = 0.135; // of the page: where the plant stands, and where it may begin
 
+const AHEAD = 900; // ms after a plant is there, the next one is begun
 const COMES = 4400; // ms: a name across the middle coming in
 /** Very slow to start and very slow to end, quick in between (owner, 2026-12-14: "start and end are right, the middle faster");
  *  it begins where the first stroke is about to show. */
@@ -94,15 +95,25 @@ function useBlobs(root: React.RefObject<HTMLElement | null>, name?: string) {
 
 /** One plant as large as the page, its name in the frame. Dragging turns it; the wheel and the arrow keys go to the next
  *  one. `children`: the words and buttons on the frame. */
-export function BigPlant({ one, haze, mid, onStep, onReady, children }: { /** The name's middle (of the page's height). */ mid: number; one?: Shown; haze: boolean; onStep: (d: 1 | -1) => void; onReady?: () => void; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null), [room, setRoom] = useState({ w: 0, h: 0 }), [ready, setReady] = useState("");
+export function BigPlant({ one, next, haze, mid, onStep, onReady, children }: { /** The name's middle (of the page's height). */ mid: number; one?: Shown; /** The plant that will probably come next: made ready unseen, while this one is looked at. */ next?: Shown; haze: boolean; onStep: (d: 1 | -1) => void; onReady?: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), [room, setRoom] = useState({ w: 0, h: 0 }), [ready, setReady] = useState<ReadonlySet<string>>(new Set()), [ahead, setAhead] = useState<Shown>();
   const blobs = useBlobs(box, one?.key);
-  const outline = useRef<{ key: string; o: Outline } | null>(null), none = useRef<string | null>(null), turned = useRef(0), x = useRef<number | null>(null), wheel = useRef({ sum: 0, until: 0 });
+  const outlines = useRef(new Map<string, Outline>()).current, none = useRef<string | null>(null), turned = useRef(0), x = useRef<number | null>(null), wheel = useRef({ sum: 0, until: 0 });
   useEffect(() => {
     const see = new ResizeObserver(([e]) => setRoom({ w: e.contentRect.width, h: e.contentRect.height }));
     see.observe(box.current!);
     return () => see.disconnect();
   }, []);
+  const plants = !one ? [] : ahead && ahead.key !== one.key ? [one, ahead] : [one], there = !!one && ready.has(one.key);
+  // only one is made ahead: all of them would fill the memory. A moment later, so this one comes in undisturbed
+  const nextKey = next?.key;
+  useEffect(() => {
+    if (!there || !next || nextKey === one?.key) return;
+    const t = setTimeout(() => setAhead(next), AHEAD);
+    return () => clearTimeout(t);
+  }, [there, nextKey, one?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keys = plants.map((p) => p.key).join();
+  useEffect(() => setReady((r) => { const left = [...r].filter((k) => keys.split(",").includes(k)); return left.length === r.size ? r : new Set(left); }), [keys]); // the others are no longer there
   const step = useRef(onStep);
   step.current = onStep;
   useEffect(() => {
@@ -112,10 +123,10 @@ export function BigPlant({ one, haze, mid, onStep, onReady, children }: { /** Th
   }, []);
   /** Its outline through a whole turn stands on the foot line and fills the height, or the width between the texts. */
   const place = (key: string) => {
-    const l = outline.current;
-    if (!l || l.key !== key || !room.w) return null;
-    const size = Math.min(((FOOT - TOP) * room.h) / l.o.h, (room.w * 0.62) / l.o.w);
-    return { left: room.w / 2 - (l.o.x + l.o.w / 2) * size, top: FOOT * room.h - (l.o.y + l.o.h) * size, size };
+    const o = outlines.get(key);
+    if (!o || key !== one?.key || !room.w) return null;
+    const size = Math.min(((FOOT - TOP) * room.h) / o.h, (room.w * 0.62) / o.w);
+    return { left: room.w / 2 - (o.x + o.w / 2) * size, top: FOOT * room.h - (o.y + o.h) * size, size };
   };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.button !== 0) return;
@@ -135,9 +146,9 @@ export function BigPlant({ one, haze, mid, onStep, onReady, children }: { /** Th
   return (
     <div className="pl-one" ref={box} onPointerDown={down} onWheel={onWheel} onPointerMove={(e) => { if (x.current !== null) { turned.current += (e.clientX - x.current) * 0.012; x.current = e.clientX; } }} onPointerUp={() => { x.current = null; }} onPointerCancel={() => { x.current = null; }}>
       {(one || !!blobs.length) && <Name text={one?.name} w={room.w} h={room.h} blobs={blobs} mid={mid} />}
-      <div className={one && ready === one.key ? "pl-one-plant ready" : "pl-one-plant"} aria-hidden>
-        <PlantStage plants={one ? [one] : []} place={place} hover={none} relief={haze} begin={() => 0} large turned={turned}
-          onOutline={(key, o) => { outline.current = { key, o: o ?? { x: 0, y: 0, w: 1, h: 1, full: new Uint8Array() } }; setReady(key); onReady?.(); }} />
+      <div className={there ? "pl-one-plant ready" : "pl-one-plant"} aria-hidden>
+        <PlantStage plants={plants} place={place} hover={none} relief={haze} begin={() => 0} large turned={turned}
+          onOutline={(key, o) => { outlines.set(key, o ?? { x: 0, y: 0, w: 1, h: 1, full: new Uint8Array() }); setReady((r) => new Set(r).add(key)); if (key === one?.key) onReady?.(); }} />
       </div>
       {children}
     </div>

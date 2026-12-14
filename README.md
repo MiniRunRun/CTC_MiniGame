@@ -2,7 +2,7 @@
 
 A *Digital Garden* browser minigame. First feature: a 3D flower builder. Hosted on GitHub Pages.
 
-**Play:** https://minirunrun.github.io/CTC_MiniGame/
+**Play:** https://minirunrun.github.io/phytopia/
 
 ## Run locally
 

@@ -60,6 +60,7 @@ Vite + React + TypeScript + React Three Fiber. Needs Node.js 22+.
 npm install        # first time only
 npm run dev        # dev server at http://localhost:5173
 npm run build      # type-check + attachment check (about a minute) + production build into dist/
+npm run bake       # after a build: presets' small pictures and outlines (src/play/baked.json); then build again
 npm run check:attached   # only the check that nothing on any plant hangs in the air
 ```
 
@@ -70,11 +71,11 @@ server, delete `node_modules/.vite`, start again, and add the library to `optimi
 
 ## 4. How it gets published
 
-- Repo: https://github.com/MiniRunRun/CTC_MiniGame
+- Repo: https://github.com/MiniRunRun/phytopia
 - `.github/workflows/deploy.yml` runs `npm run build` and publishes `dist/` on every push to `main`.
 - One-time repo setting: Settings → Pages → Source: **GitHub Actions**.
-- Live site: https://minirunrun.github.io/CTC_MiniGame/
-- `vite.config.ts` uses `base: "./"` so asset paths work under the `/CTC_MiniGame/` sub-path. Don't change it.
+- Live site: https://minirunrun.github.io/phytopia/
+- `vite.config.ts` uses `base: "./"` so asset paths work under the `/phytopia/` sub-path. Don't change it.
 
 ## 5. Rules for every agent (mandatory)
 

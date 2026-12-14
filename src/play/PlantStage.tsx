@@ -10,6 +10,8 @@ import { PlantView } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { FRAMES, fitCamera } from "./Thumbs";
+import { drawInSteps, makeShaders } from "./prepare";
+import { keepOutline, outlineOf } from "./thumbStore";
 import { reliefNow } from "./motion";
 
 /** What a plant covers in its square: the part that has something in it (0 – 1), and which of N × N fields do. */
@@ -65,7 +67,7 @@ function makeRelief() {
   return { rt, mat, scene, cam: new THREE.Camera(), free() { rt.dispose(); mat.dispose(); quad.geometry.dispose(); } };
 }
 
-interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
+interface Live { spec: PlantSpec; group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; made: (() => boolean) | null; drawn: (() => boolean) | null; looked: boolean; ready: boolean; angle: number; speed: number; phase: number }
 
 function Director({ spare, live, place, hover, relief, begin, large, turned, onOutline }: { spare: THREE.PerspectiveCamera[]; turned?: React.RefObject<number>; large: boolean; live: Map<string, Live>; place: Place; begin: () => number; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
@@ -92,14 +94,20 @@ function Director({ spare, live, place, hover, relief, begin, large, turned, onO
           plant.position.copy(c).negate();
         }
         only(l.group);
-        void gl.compileAsync(l.group, l.cam, scene).catch(() => {}).then(() => { l.compiled = true; }); // in the background: the others go on turning
+        l.made = makeShaders(gl, scene, l.cam, l.group); // in the background: the others go on turning
       }
-      if (l.n >= FRAMES && l.compiled) {
+      if (l.n < FRAMES || l.looked || !l.made?.()) continue;
+      if (!l.drawn) {
         if (!large) lighten(l.group, (l.cam.far / 10) * Math.tan(THREE.MathUtils.degToRad(18)) * 2 / 250); // far = 10 × the distance (fitCamera); a square is about 300 px
-        const o = look(gl, scene, l, () => only(l.group));
-        l.ready = true;
-        onOutline(key, o);
+        only(l.group);
+        l.drawn = drawInSteps(gl, l.group, () => { only(l.group); gl.setRenderTarget(sheetOf()); gl.clear(); gl.render(scene, l.cam); gl.setRenderTarget(null); });
       }
+      if (!l.drawn()) continue;
+      l.looked = true;
+      const done = (o: Outline | null) => { if (live.get(key) === l) { l.ready = true; onOutline(key, o); } };
+      const known = outlineOf(l.spec, large);
+      if (known) done(known);
+      else void look(gl, scene, l, () => only(l.group)).then((o) => { if (o) keepOutline(l.spec, large, o); done(o); }, () => done(null));
     }
     const from = begin();
     const r = relief ? (made.current ??= makeRelief()) : null, dpr = gl.getPixelRatio();
@@ -190,15 +198,19 @@ function lighten(group: THREE.Object3D, cell: number) {
 
 /** Looks at the plant from all sides, every look over the one before. */
 let sheet: THREE.WebGLRenderTarget | null = null;
-function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () => void): Outline | null {
+function sheetOf() {
   if (!sheet) {
-    sheet = new THREE.WebGLRenderTarget(N, N);
+    sheet = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); // as many samples as on screen, or the card makes every shader twice
+    sheet.texture.internalFormat = "RGBA8"; // as in makeRelief: without it nothing arrives
     // drawn with the same shaders as on screen, or every plant's would be compiled a second time only for this look
     sheet.texture.colorSpace = THREE.SRGBColorSpace;
     (sheet as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true;
   }
+  return sheet;
+}
+async function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () => void): Promise<Outline | null> {
   alone();
-  const turn = l.group.children[0], was = gl.getClearAlpha();
+  const turn = l.group.children[0], was = gl.getClearAlpha(), sheet = sheetOf();
   gl.setRenderTarget(sheet);
   gl.setClearAlpha(0);
   gl.clear();
@@ -209,11 +221,14 @@ function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () =>
   }
   turn.rotation.y = 0;
   const px = new Uint8Array(N * N * 4), full = new Uint8Array(N * N);
-  gl.readRenderTargetPixels(sheet, 0, 0, N, N, px);
   gl.setClearAlpha(was);
   gl.setRenderTarget(null);
+  await gl.readRenderTargetPixelsAsync(sheet, 0, 0, N, N, px); // the page goes on until the card is done
+  const a = (x: number, y: number) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : px[(y * N + x) * 4 + 3]);
+  // half covered, or see-through with more of it all round
+  const inside = (x: number, y: number) => a(x, y) > 127 || (a(x, y) > 30 && a(x - 1, y) > 30 && a(x + 1, y) > 30 && a(x, y - 1) > 30 && a(x, y + 1) > 30);
   let x0 = N, y0 = N, x1 = 0, y1 = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (px[((N - 1 - y) * N + x) * 4 + 3] > 30) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inside(x, N - 1 - y)) {
     full[y * N + x] = 1;
     x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
   }
@@ -227,18 +242,18 @@ export function PlantStage({ plants, place, hover, relief, begin, onOutline, lar
   // Cameras are used again: for glass, three keeps a picture as large as the view for every camera it ever saw, and frees none of them
   // (1 GB more with every round through the flowers, 2026-12-14).
   const spare = useRef<THREE.PerspectiveCamera[]>([]).current;
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
-  const first = plants.findIndex((p) => !seen.has(p.key)), shown = first < 0 ? plants : plants.slice(0, first + 1);
+  const [, again] = useState(0);
+  const first = plants.findIndex((p) => !live.get(p.key)?.ready), shown = first < 0 ? plants : plants.slice(0, first + 1);
   return (
-    <Canvas gl={{ alpha: true }} dpr={[1, large ? 2 : 1.5]} resize={{ scroll: false }} onCreated={({ gl }) => { if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
+    <Canvas gl={{ alpha: true }} dpr={[1, large ? 2 : 1.5]} resize={{ scroll: false }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
       {/* more light from all around than elsewhere: they turn, so their shaded side is seen too */}
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
       {shown.map((p, i) => (
-        <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { group: g, cam: live.get(p.key)?.cam ?? spare.pop() ?? new THREE.PerspectiveCamera(36, 1), n: 0, compiled: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
+        <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { spec: p.spec, group: g, cam: live.get(p.key)?.cam ?? spare.pop() ?? new THREE.PerspectiveCamera(36, 1), n: 0, made: null, drawn: null, looked: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
           <group><group><PlantView spec={p.spec} /></group></group>
         </group>
       ))}
-      <Director spare={spare} live={live} place={place} hover={hover} relief={relief} begin={begin} large={large} turned={turned} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
+      <Director spare={spare} live={live} place={place} hover={hover} relief={relief} begin={begin} large={large} turned={turned} onOutline={(key, o) => { onOutline(key, o); again((v) => v + 1); }} />
     </Canvas>
   );
 }

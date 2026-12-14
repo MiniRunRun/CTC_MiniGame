@@ -12,7 +12,9 @@ import type { Recipe } from "../lab/labStore";
 import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { PlantMotion } from "../scene/animation";
 import { ensureAlong } from "../plant/build";
-import { held, useWait } from "./hold";
+import { useHold } from "./hold";
+import { cardDone, makeShaders } from "./prepare";
+import { SmoothChange } from "./SceneReady";
 import { keepThumb, keptThumb, nameOf, readThumbs, thumbsRead } from "./thumbStore";
 
 const cache = new Map<string, string>(); // key → data URL
@@ -49,23 +51,36 @@ export function fitCamera(camera: THREE.Camera, obj: THREE.Object3D, margin = 1.
   cam.lookAt(center);
 }
 
+/** The screen comes first, its small pictures follow one by one (owner's list, 2026-12-14: "thumbnails take no part in when
+ *  the page is loaded"); they begin once the screen has come in. */
+const useTurn = () => useHold((s) => s.phase === "still");
+
+/** The little canvas stays once it was needed: a new one for every picture made the page wait until the card had time for it
+ *  (up to 2 s after a change of style, 2026-12-14). It goes with its screen. */
+function useKept(needed: boolean) {
+  const was = useRef(false);
+  was.current ||= needed;
+  return was.current;
+}
+
 /** Renders the plant, fits the camera to its bounds, waits for materials to settle, then hands back the picture. The next
  *  few wait unseen beside it (`on` false), so the driver makes their shaders meanwhile, side by side. */
 function Shot({ spec, on, onShot }: { spec: PlantSpec; on: boolean; onShot: (url: string) => void }) {
   const { camera, gl, scene } = useThree();
   const group = useRef<THREE.Group>(null);
-  const n = useRef(0), made = useRef(false);
+  const n = useRef(0), made = useRef(false), ready = useRef<(() => boolean) | null>(null), done = useRef<(() => boolean) | null>(null);
   useEffect(() => {
-    gl.debug.checkShaderErrors = false; // quicker (SceneReady.tsx)
-    const done = () => { made.current = true; };
-    gl.compileAsync(group.current!, camera, scene).then(done, done);
+    ready.current = makeShaders(gl, scene, camera as THREE.PerspectiveCamera, group.current!);
   }, [gl, camera, scene]);
   useFrame(() => {
+    made.current ||= !!ready.current?.();
     if (group.current) group.current.visible = on && made.current;
     if (!on || !made.current) return;
     n.current += 1;
     if (n.current === 3 && group.current) fitCamera(camera, group.current);
-    if (n.current === (held() ? 6 : FRAMES)) onShot(gl.domElement.toDataURL("image/png"));
+    // read once the card is done with it: before that the whole page would wait
+    if (n.current === FRAMES) done.current = cardDone(gl);
+    else if (done.current?.()) { done.current = null; onShot(gl.domElement.toDataURL("image/png")); }
   });
   return <group ref={group}><PlantView spec={spec} /></group>;
 }
@@ -84,12 +99,11 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec; passing?: 
   useEffect(() => { if (!thumbsRead()) void readThumbs.then(() => bump((v) => v + 1)); }, []);
   if (thumbsRead()) for (const it of items) if (!cache.has(k(it.key))) { const url = keptThumb(shownSpec(it.spec, seedling)); if (url) cache.set(k(it.key), url); }
   const todo = items.filter((it) => !cache.has(k(it.key)));
-  useWait(todo.length > 0 && held(), todo.length);
-  const next = thumbsRead() ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling), passing: it.passing })) : [];
+  const turn = useTurn(), next = thumbsRead() && turn ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling), passing: it.passing })) : [];
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
-  const baker = next.length ? createPortal(
+  const mounted = useKept(next.length > 0), baker = mounted ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
-      <Canvas key="baker" frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
+      <Canvas key="baker" frameloop={busy || !next.length ? "never" : "always"} gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         {next.map((it, i) => <Shot key={it.key} spec={it.spec} on={!i} onShot={(url) => { cache.set(it.key, url); if (!it.passing) keepThumb(it.spec, url); bump((v) => v + 1); }} />)}
       </Canvas>
@@ -107,7 +121,7 @@ const STILL: PlantMotion = { stemSway: 0, stemGlitch: 0, stemGlitchBlock: 0.4, s
 const buffer = new THREE.Vector2();
 function BallShot({ look, onShot }: { look: Recipe; onShot: (url: string) => void }) {
   const gl = useThree((s) => s.gl);
-  const n = useRef(0);
+  const n = useRef(0), made = useRef<(() => boolean) | null>(null), done = useRef<(() => boolean) | null>(null), group = useRef<THREE.Group>(null);
   const mats = useMemo(() => buildPartMaterials(
     look.a.material,
     { color: "#e98bb0", roughness: 0.55, paint: look.a.color, size: 0.18, bounds: BALL.boundingSphere!, haloGeometry: BALL },
@@ -118,10 +132,14 @@ function BallShot({ look, onShot }: { look: Recipe; onShot: (url: string) => voi
   useFrame((state) => {
     state.gl.getDrawingBufferSize(buffer);
     tickMaterials([mats], 0, buffer);
-    if (++n.current === 5) onShot(gl.domElement.toDataURL("image/jpeg", 0.92));
+    made.current ??= makeShaders(state.gl, state.scene, state.camera);
+    group.current!.visible = made.current();
+    if (!group.current!.visible) return;
+    if (++n.current === 5) done.current = cardDone(gl);
+    else if (done.current?.()) { done.current = null; onShot(gl.domElement.toDataURL("image/jpeg", 0.92)); }
   });
   return (
-    <group rotation={[0.35, -0.5, 0]}>
+    <group ref={group} rotation={[0.35, -0.5, 0]}>
       <mesh geometry={BALL} material={mats.material} />
       {mats.mix && <mesh geometry={BALL} material={mats.mix} renderOrder={1} />}
       {mats.halo && <mesh geometry={BALL} material={mats.halo} renderOrder={2} />}
@@ -132,14 +150,13 @@ export function useLookPictures(recipes: Recipe[]) {
   const [, bump] = useState(0);
   const busy = useBusy();
   const keys = useMemo(() => recipes.map((r) => `ball:${r.name}:${JSON.stringify([r.a, r.mix])}`), [recipes]);
-  const i = keys.findIndex((k) => !cache.has(k));
-  useWait(i >= 0 && held(), keys.length - i);
-  const baker = i >= 0 ? createPortal(
+  const i = keys.findIndex((k) => !cache.has(k)), turn = useTurn(), mounted = useKept(i >= 0 && turn);
+  const baker = mounted ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
-      <Canvas frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ position: [0, 0, 0.62], fov: 17.2 }}>
+      <Canvas frameloop={busy || i < 0 || !turn ? "never" : "always"} gl={{ preserveDrawingBuffer: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ position: [0, 0, 0.62], fov: 17.2 }}>
         <color attach="background" args={["#c3cde2"]} />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
-        <BallShot key={keys[i]} look={recipes[i]} onShot={(url) => { cache.set(keys[i], url); bump((v) => v + 1); }} />
+        {i >= 0 && <BallShot key={keys[i]} look={recipes[i]} onShot={(url) => { cache.set(keys[i], url); bump((v) => v + 1); }} />}
       </Canvas>
     </div>,
     document.body,
@@ -177,6 +194,7 @@ export function TileSpin({ spec: given, rect, onReady }: { spec: PlantSpec; rect
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <group name="turning"><PlantView spec={spec} /></group>
         <Turning onReady={() => setReady(true)} />
+        <SmoothChange />
       </Canvas>
     </div>,
     document.body,

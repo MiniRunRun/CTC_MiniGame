@@ -31,6 +31,9 @@ the end. Details and numbers: `PROGRESS.md`, `DECISIONS.md`; the old audit `PERF
 13. Numbers are uniforms. Only on / off switches may be in shader text or its cache key; a number there is a new program for every slider step.
 14. Make programs before showing (`compileAsync`, also the shadow ones: `compileShadows`), behind `hold.ts` / `SceneReady`.
 
+14b. The page never waits for the graphics card: no `readPixels`, `toDataURL` or new canvas right after drawing. Ask `cardDone` (`play/prepare.ts`) first, keep canvases, `gl.debug.checkShaderErrors = false`. First drawings go through `drawInSteps`.
+14c. Presets' small pictures and outlines come from `src/play/baked.json`: `npm run bake` after changing a preset or how plants are drawn.
+
 ## Work per picture
 15. Growing goes through shader values and instance data, not through rebuilding meshes or React.
 16. Round the conditions a plant reads (light, water, crowding) to steps, so tiny changes redraw nothing. During Grow plants take turns (`GardenView.tsx` useTurn); neighbour maps once per garden day.

@@ -14,9 +14,10 @@ import { RowMenu, SpeciesPicker } from "./Construct";
 
 export function ConstructRow() {
   const flowers = usePlay((s) => s.flowers), current = usePlay((s) => s.current), back = usePlay((s) => s.fromPlants), { setCurrent, edit, newFlower, go, removeFlower, duplicateFlower } = usePlay.getState();
-  const [picking, setPicking] = useState(false), [asking, setAsking] = useState<string | null>(null), [turn] = useState(loadTurn);
+  const [picking, setPicking] = useState(false), [asking, setAsking] = useState<string | null>(null), [turn] = useState(loadTurn), [way, setWay] = useState(1);
   const mid = flowers[current], n = flowers.length;
-  const step = (d: number) => { if (n > 1) { setPicking(false); setAsking(null); setCurrent((usePlay.getState().current + d + n) % n); } };
+  const step = (d: number) => { if (n > 1) { setWay(d); setPicking(false); setAsking(null); setCurrent((usePlay.getState().current + d + n) % n); } };
+  const then = n > 1 ? flowers[(current + way + n) % n] : undefined; // going the same way on
   // two lines each
   const [by, ...when] = mid ? from(mid) : [], who = mid ? [by, ...(when.length ? [when.join(", ")] : [])] : [];
   const words = mid ? responseWords(responseOf(mid.spec)) : [], likes = words.length ? [words[0], words.slice(1).join(", ")].filter(Boolean) : [];
@@ -25,7 +26,7 @@ export function ConstructRow() {
     <div className="pl-screen framed two">
       <HazeBackdrop kind="garden" />
       <PanelFrame />
-      <BigPlant one={mid && { key: plantKey(mid), name: mid.name, spec: mid.spec }} haze mid={0.5} onStep={step} onReady={() => sceneDone(turn)}>
+      <BigPlant one={mid && { key: plantKey(mid), name: mid.name, spec: mid.spec }} next={then && { key: plantKey(then), name: then.name, spec: then.spec }} haze mid={0.5} onStep={step} onReady={() => sceneDone(turn)}>
         <div className="pl-top">
           {mid && <Numbers spec={mid.spec} />}
           {/* from the Gallery two ways out: they share one bubble, like the buttons along the foot */}

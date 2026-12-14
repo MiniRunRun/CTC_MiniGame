@@ -185,7 +185,23 @@ function useHoverPill() {
   }, []);
 }
 
+/** Can this browser draw in 3D at all? Asked once; the try is given back at once. */
+const draws3d = () => {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch { return false; }
+};
 export default function PlayApp() {
+  const [can] = useState(draws3d);
+  return can ? <Play /> : (
+    <div className="pl-app pl-no-3d" role="alert">
+      <p>Phytopia draws its plants in 3D, and this browser can't do that right now. Turn on hardware acceleration (WebGL) in the browser's settings, or open the page in another browser.</p>
+    </div>
+  );
+}
+function Play() {
   useState(() => { alive.on = true; }); // every flower here moves a little (scene/alive.ts)
   // `screen` is the one to show; it changes only after the old one has faded out (hold.ts)
   const to = usePlay((s) => s.screen);

@@ -14,6 +14,7 @@ import { mixRelief } from "./mixRelief";
 import { useLook } from "./look";
 import { BAND } from "./PanelFrame";
 import { LoadBar } from "./LoadBar";
+import { keptThumb, outlineOf, readThumbs, thumbsRead } from "./thumbStore";
 import type { PlantSpec } from "../plant/spec";
 
 interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
@@ -96,7 +97,10 @@ export function PlantGallery() {
   const [stands, setStands] = useState<ReadonlySet<string>>(new Set()); // the plants that can be drawn; outlines last longer than they do
   const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null);
   const unit = Math.min(300, Math.max(room.w < 600 ? 104 : 150, Math.sqrt((room.w * room.h * 0.46) / Math.max(1, made.length))));
-  if (room.w) {
+  const [known, setKnown] = useState(thumbsRead), [view, setView] = useState(() => (innerHeight ? Math.floor((scrolled * 2) / innerHeight) : 0)); // half windows scrolled
+  useEffect(() => { if (!known) void readThumbs.then(() => setKnown(true)); }, [known]);
+  if (known) for (const m of made) if (!outlines.has(m.key)) { const o = outlineOf(m.spec, false); if (o) outlines.set(m.key, o); }
+  if (known && room.w) {
     const l = laid.current;
     if (!l || l.sheet.width !== room.w || l.sheet.unit !== unit || l.keys.some((k, i) => made[i]?.key !== k)) laid.current = { sheet: new Sheet(room.w, unit), keys: [], spots: [] };
     const to = laid.current!;
@@ -105,9 +109,21 @@ export function PlantGallery() {
       to.keys.push(made[i].key);
     }
   }
+  // Living plants only where the window is, and a little round it, in their order; one that came stays (owner's list, 2026-12-14:
+  // "load by what can be seen"). A plant whose outline nobody knows yet has to be built first of all: it needs a place.
+  const queue = useRef<string[]>([]);
+  queue.current = queue.current.filter((k) => made.some((m) => m.key === k));
+  if (known && room.w) for (const m of made) if (!outlines.has(m.key) && !queue.current.includes(m.key)) queue.current.push(m.key);
+  if (known && room.w && made.every((m) => outlines.has(m.key))) made.forEach((m, i) => {
+    if (queue.current.includes(m.key)) return;
+    const s = laid.current?.spots[i], top = (view * room.h) / 2;
+    if (s && s.top < top + room.h * 2 && s.top + s.size > top - room.h * 0.5) queue.current.push(m.key);
+  });
+  const queued = queue.current.join(), living = useMemo(() => queued.split(",").flatMap((k) => made.filter((m) => m.key === k)), [queued, made]);
   const spots = laid.current?.spots ?? [], high = laid.current?.sheet.height ?? 0;
-  // nothing is shown until every plant is ready; then all of it comes at once (owner, 2026-12-13: "no growing")
-  const ready = made.length > 0 && spots.length === made.length && made.every((m) => stands.has(m.key));
+  // the sheet comes all at once, when every plant has its place (owner, 2026-12-13: "no growing"); a plant that is not built
+  // yet shows its small picture there (owner's list, 2026-12-14: "pictures at once, don't wait for all of them")
+  const ready = made.length > 0 && spots.length === made.length;
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -177,10 +193,11 @@ export function PlantGallery() {
     if (name.current) name.current.style.translate = `${Math.min(innerWidth - 150, e.clientX + 16)}px ${e.clientY + 14}px`;
     setHover(at(e));
   };
+  const shot = (m: Made) => keptThumb(m.spec);
   return (
     <div className={`pl-index-page${shown ? " shown" : ""}`}>
-      {!shown && made.length > 0 && <LoadBar value={stands.size / made.length} />}
-      <div className="pl-index" ref={box} onScroll={(e) => { setHover(-1); scrolled = e.currentTarget.scrollTop; round(); }}>
+      {!shown && made.length > 0 && <LoadBar value={spots.length / made.length} />}
+      <div className="pl-index" ref={box} onScroll={(e) => { setHover(-1); scrolled = e.currentTarget.scrollTop; if (room.h) setView(Math.floor((scrolled * 2) / room.h)); round(); }}>
         <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) { setHover(-1); made[i].open(); } }}>
           <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
           <canvas className="pl-sheet-edge" ref={edge} aria-hidden />
@@ -194,13 +211,14 @@ export function PlantGallery() {
           </svg>}
           {spots.map((s, i) => (
             <div key={made[i].key}>
+              {shot(made[i]) && <img className="pl-sheet-shot" alt="" aria-hidden src={shot(made[i])} style={{ left: s.left, top: s.top, width: s.size, height: s.size, opacity: stands.has(made[i].key) ? 0 : 1 }} />}
               <button type="button" aria-label={`${made[i].name}`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }} />
               <span style={{ left: s.tagX, top: s.tagY }}>{String(i + 1).padStart(2, "0")}</span>
             </div>
           ))}
           <div className="pl-index-clip" aria-hidden style={{ inset: `${-PAD.y}px ${-PAD.x}px ${-PAD.foot}px` }}>
             <div className="pl-index-live" ref={live} style={{ height: room.h ? Math.ceil((room.h + PAD.y + PAD.foot) * (1 + 2 * SPARE)) : "100%" }}>
-              <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} begin={begin} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); setStands((v) => new Set(v).add(key)); }} />
+              <PlantStage plants={living} place={place} hover={hoverKey} relief={haze} begin={begin} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); setStands((v) => new Set(v).add(key)); }} />
             </div>
           </div>
         </div>

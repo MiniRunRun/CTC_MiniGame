@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Vite build config. base './' makes asset paths relative, so the build works under
-// the GitHub Pages sub-path (https://minirunrun.github.io/CTC_MiniGame/).
+// the GitHub Pages sub-path (https://minirunrun.github.io/phytopia/).
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { writeFileSync } from "node:fs";

@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — The repository is called phytopia
+
+**Choice:** `MiniRunRun/CTC_MiniGame` is now `MiniRunRun/phytopia`; the site is at https://minirunrun.github.io/phytopia/. The folders on the owner's computer keep their names.
+**Why:** owner.
+**Cost:** the old site address answers 404 (GitHub forwards the repository's address, not the Pages one).
+
+## 2026-12-14 — Freezes: what was done from the owner's performance list, and what not
+
+- **Pictures come after the screen.** Replaces "load it completely, then show it" for small pictures only; the plant itself is still waited for. Gallery → Plants no longer waits for every living plant.
+- **One plant ahead in the row, not all:** memory. **Presets' pictures and outlines baked into a file** rather than made by every visitor; the cost is `npm run bake` after changes.
+- **First drawing in steps:** the card finishes a shader only when it is drawn with; compileAsync alone doesn't help there. Done on a target of the same kind as the screen's (4 samples, RGBA8), or the card makes it twice.
+- **Not done:** lower resolution of the main view (tried before and taken back: blurred); Saved Plants closed at first (it changes the page, and its pictures are there at once now); fewer than 10 sides for an outline (kept outlines make it needless).
+
 ## 2026-12-14 — The owner's fonts go online
 
 **Choice:** Michaux Light (cover, names) and Focal Medium (small type) are in the repository and on the website.

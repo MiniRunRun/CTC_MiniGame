@@ -31,7 +31,7 @@ import { Slider } from "../ui/controls";
 import type { Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Guide } from "./Guide";
-import { SceneReady } from "./SceneReady";
+import { SceneReady, SmoothChange } from "./SceneReady";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { VariationHead, VariationTiles } from "./Variation";
 import { plantKey, TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
@@ -609,6 +609,7 @@ export function FlowerEditor() {
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
         <FitBig spec={spec} plant={plant} />
         <SceneReady />
+        <SmoothChange />
         <ViewBridge />
       </Canvas>
 
