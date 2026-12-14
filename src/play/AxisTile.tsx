@@ -1,8 +1,8 @@
 // Editor's XYZ tile (owner, 2026-12-09): a view gizmo for the editor camera.
 //   At rest: six grey dots, the two ends of each axis as the camera sees them.
-//   Press and drag on the tile (or orbit the 3D view): lines grow from the middle out to the dots, the axes are
-//   labelled X / Y / Z and shaded by depth (nearer = darker). Dragging the tile orbits the camera.
-//   Click a dot (owner, 2026-12-13): the view turns there; that dot becomes a circle with its letter glowing inside. The
+//   Press and drag on the tile (or orbit the 3D view): lines grow from the middle out to the dots, shaded by
+//   depth (nearer = darker). Dragging the tile orbits the camera.
+//   Click a dot (owner, 2026-12-13): the view turns there; that dot becomes a bigger, glowing circle (no letters: owner, 2026-12-14). The
 //   same happens to a dot under the mouse, and whenever the view looks along an axis. Clicked again: the opposite side.
 // Z is drawn as the vertical axis (world up), Y as depth, like CAD tools.
 import { useEffect, useRef, useState } from "react";
@@ -130,8 +130,8 @@ export function AxisTile() {
 
   // Draw far things first so near dots sit on top.
   const parts = ends.flatMap((a) => [
-    { key: a.name + "+", x: a.x, y: a.y, z: a.z, name: a.name, label: true },
-    { key: a.name + "-", x: -a.x, y: -a.y, z: -a.z, name: a.name, label: false },
+    { key: a.name + "+", x: a.x, y: a.y, z: a.z, name: a.name },
+    { key: a.name + "-", x: -a.x, y: -a.y, z: -a.z, name: a.name },
   ]).sort((m, n) => m.z - n.z);
   const front = parts[parts.length - 1], facing = front.z > ALONG ? front.key : null; // looked at along this axis
   const lit = held ? null : over ?? facing;
@@ -149,14 +149,6 @@ export function AxisTile() {
           {parts.map((p) => (
             <circle key={"c" + p.key} cx={p.x} cy={p.y} r={6.5} className={lit === p.key ? "ax-dot lit" : "ax-dot"} style={active && lit !== p.key ? { fill: shade(p.z) } : undefined} />
           ))}
-          {parts.filter((p) => p.label && p.name !== lit?.[0]).map((p) => {
-            const len = Math.hypot(p.x, p.y) || 1;
-            return (
-              <text key={"t" + p.key} x={p.x + (p.x / len) * 15} y={p.y + (p.y / len) * 15} className="ax-label" style={{ fill: shade(p.z) }}
-                textAnchor="middle" dominantBaseline="central">{p.name}</text>
-            );
-          })}
-          {parts.map((p) => <text key={"i" + p.key} x={p.x} y={p.y} className={lit === p.key ? "ax-in lit" : "ax-in"} textAnchor="middle" dominantBaseline="central">{p.name}</text>)}
           {hits.map((p) => (
             <circle key={"h" + p.key} cx={p.x} cy={p.y} r={17} className="ax-hit" data-dot={p.key} role="button" tabIndex={0} aria-label={`${ENDS[p.key].title} (${p.name})`}
               onPointerEnter={(e) => hover(e, p.key)} onPointerMove={(e) => hover(e, p.key)} onPointerLeave={() => setOver(null)}
@@ -179,6 +171,8 @@ let easing = 0, ended: (() => void) | undefined;
 /** The garden's fixed views (ViewSwitch), while they are on the page: the dots use them too. */
 let toSet: ((id: ViewId | null) => void) | null = null;
 
+/** Whatever turn is on its way stops where it is (Walk takes the camera). */
+export const stopCamera = () => { cancelAnimationFrame(easing); ended?.(); ended = undefined; };
 function moveCamera(to: { polar: number; azim: number; dist: number }, done?: () => void) {
   const c = view.controls, cam = view.camera;
   if (!c || !cam) return;
@@ -214,7 +208,7 @@ const VIEWS: { id: ViewId; label: string; title: string; at: { polar: number; az
 
 /** `auto` (owner, 2026-12-10): while true the view goes to Top on its own (the Sun / Water / Feed / Wind brushes paint
  *  the ground, best seen from above), and back to where it was when it ends, unless the player turned it between. */
-export function ViewSwitch({ auto = false }: { auto?: boolean }) {
+export function ViewSwitch({ auto = false, onWalk }: { auto?: boolean; onWalk?: () => void }) {
   const [cur, setCur] = useState<ViewId | null>(null);
   const byAuto = useRef(false);
   const moving = useRef(false);
@@ -257,6 +251,7 @@ export function ViewSwitch({ auto = false }: { auto?: boolean }) {
       {VIEWS.map((v) => (
         <button key={v.id} type="button" className={cur === v.id ? "on" : ""} aria-pressed={cur === v.id} title={cur === v.id ? "Click again to turn freely" : v.title} onClick={() => go(cur === v.id ? null : v.id)}>{v.label}</button>
       ))}
+      {onWalk && <button type="button" data-walk title="Walk through your garden" onClick={(e) => { e.currentTarget.blur(); onWalk(); }}>Walk</button>}
     </div>
   );
 }

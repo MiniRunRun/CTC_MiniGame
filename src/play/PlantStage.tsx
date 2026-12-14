@@ -67,7 +67,7 @@ function makeRelief() {
 
 interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
 
-function Director({ live, place, hover, relief, begin, onOutline }: { live: Map<string, Live>; place: Place; begin: () => number; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+function Director({ spare, live, place, hover, relief, begin, large, turned, onOutline }: { spare: THREE.PerspectiveCamera[]; turned?: React.RefObject<number>; large: boolean; live: Map<string, Live>; place: Place; begin: () => number; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const made = useRef<ReturnType<typeof makeRelief> | null>(null);
   useEffect(() => () => { made.current?.free(); made.current = null; }, []);
@@ -75,20 +75,27 @@ function Director({ live, place, hover, relief, begin, onOutline }: { live: Map<
     const only = (g: THREE.Group | null) => { for (const l of live.values()) l.group.visible = l.group === g; };
     gl.autoClear = false;
     for (const [key, l] of live) {
-      if (!l.group.parent) { live.delete(key); continue; } // no longer on the page
+      if (!l.group.parent) { live.delete(key); spare.push(l.cam); continue; } // no longer on the page
       if (l.ready) continue;
       l.n += 1;
       if (l.n === 3) {
         const tip = l.group, turn = tip.children[0], plant = turn.children[0];
         fitCamera(l.cam, plant);
         const c = new THREE.Box3().setFromObject(plant).getCenter(new THREE.Vector3()); // it turns about its own middle
-        tip.position.copy(c);
-        plant.position.copy(c).negate();
+        if (large) { // it stands on its foot and turns about it, so the foot stays where it is
+          const box = new THREE.Box3().setFromObject(plant), r = Math.hypot(Math.max(box.max.x, -box.min.x), Math.max(box.max.z, -box.min.z)), half = (box.max.y - box.min.y) / 2, far = Math.hypot(half, r) / Math.tan(THREE.MathUtils.degToRad(18)) * 1.05 + r * 0.5;
+          l.cam.position.set(0, c.y + far * 0.1, far);
+          l.cam.near = far / 100; l.cam.far = far * 10; l.cam.updateProjectionMatrix();
+          l.cam.lookAt(0, c.y, 0);
+        } else {
+          tip.position.copy(c);
+          plant.position.copy(c).negate();
+        }
         only(l.group);
         void gl.compileAsync(l.group, l.cam, scene).catch(() => {}).then(() => { l.compiled = true; }); // in the background: the others go on turning
       }
       if (l.n >= FRAMES && l.compiled) {
-        lighten(l.group, (l.cam.far / 10) * Math.tan(THREE.MathUtils.degToRad(18)) * 2 / 250); // far = 10 × the distance (fitCamera); a square is about 300 px
+        if (!large) lighten(l.group, (l.cam.far / 10) * Math.tan(THREE.MathUtils.degToRad(18)) * 2 / 250); // far = 10 × the distance (fitCamera); a square is about 300 px
         const o = look(gl, scene, l, () => only(l.group));
         l.ready = true;
         onOutline(key, o);
@@ -107,6 +114,11 @@ function Director({ live, place, hover, relief, begin, onOutline }: { live: Map<
     for (const [key, l] of live) {
       const p = l.ready ? place(key) : null;
       if (!p || p.size < 2 || p.top > size.height || p.top + p.size < 0) continue;
+      if (turned?.current) { // by hand: it waits a moment, then turns on by itself
+        l.angle += turned.current;
+        l.speed = turned.current = 0;
+        if (still) l.group.children[0].rotation.y = l.angle;
+      }
       if (!still) {
         const t = clock.elapsedTime, step = Math.min(dt, 0.05);
         l.speed += ((hover.current === key ? TURN_HOVER : TURN) - l.speed) * (1 - Math.exp(-step * 2.2));
@@ -208,20 +220,25 @@ function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () =>
   return x1 > x0 ? { x: x0 / N, y: y0 / N, w: (x1 - x0) / N, h: (y1 - y0) / N, full } : null;
 }
 
-export function PlantStage({ plants, place, hover, relief, begin, onOutline }: { /** Called before every picture; the px of the sheet where the view begins now. */ begin: () => number; plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
+/** The picture glass bends, next to the screen's size: half looked the same (compared pixel by pixel for the old row, docs/DECISIONS.md 2026-12-14). */
+const GLASS_PICTURE = 0.5;
+export function PlantStage({ plants, place, hover, relief, begin, onOutline, large = false, turned }: { /** rad the hand has turned it since the last picture. */ turned?: React.RefObject<number>; /** One plant as high as the page: nothing is left out of it. */ large?: boolean; /** Called before every picture; the px of the sheet where the view begins now. */ begin: () => number; plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
   const live = useRef(new Map<string, Live>()).current;
+  // Cameras are used again: for glass, three keeps a picture as large as the view for every camera it ever saw, and frees none of them
+  // (1 GB more with every round through the flowers, 2026-12-14).
+  const spare = useRef<THREE.PerspectiveCamera[]>([]).current;
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const first = plants.findIndex((p) => !seen.has(p.key)), shown = first < 0 ? plants : plants.slice(0, first + 1);
   return (
-    <Canvas gl={{ alpha: true }} dpr={[1, 1.5]} resize={{ scroll: false }}>
+    <Canvas gl={{ alpha: true }} dpr={[1, large ? 2 : 1.5]} resize={{ scroll: false }} onCreated={({ gl }) => { if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
       {/* more light from all around than elsewhere: they turn, so their shaded side is seen too */}
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
       {shown.map((p, i) => (
-        <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { group: g, cam: new THREE.PerspectiveCamera(36, 1), n: 0, compiled: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
+        <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { group: g, cam: live.get(p.key)?.cam ?? spare.pop() ?? new THREE.PerspectiveCamera(36, 1), n: 0, compiled: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
           <group><group><PlantView spec={p.spec} /></group></group>
         </group>
       ))}
-      <Director live={live} place={place} hover={hover} relief={relief} begin={begin} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
+      <Director spare={spare} live={live} place={place} hover={hover} relief={relief} begin={begin} large={large} turned={turned} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
     </Canvas>
   );
 }

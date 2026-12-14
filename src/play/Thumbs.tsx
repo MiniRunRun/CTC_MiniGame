@@ -1,4 +1,4 @@
-// Plant thumbnails for the editor's Classification: each preset is rendered once in a small hidden canvas and kept
+// Plant thumbnails for the editor's Saved Plants: each plant is rendered once in a small hidden canvas and kept
 // as a picture (data URL) for the visit, so the list costs one WebGL context however long it gets.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,7 +13,7 @@ import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { PlantMotion } from "../scene/animation";
 import { ensureAlong } from "../plant/build";
 import { held, useWait } from "./hold";
-import { keepThumb, keptThumb, readThumbs, thumbsRead } from "./thumbStore";
+import { keepThumb, keptThumb, nameOf, readThumbs, thumbsRead } from "./thumbStore";
 
 const cache = new Map<string, string>(); // key → data URL
 const SIZE = 168; // px, 2× the 84 px tile
@@ -71,10 +71,11 @@ function Shot({ spec, on, onShot }: { spec: PlantSpec; on: boolean; onShot: (url
 }
 
 /** The key of one of the player's flowers: it changes when the flower is edited, so its picture is made again. */
-export const plantKey = (f: { id: string; spec: PlantSpec }) => `${f.id}:${JSON.stringify(f.spec).length}`;
+export const plantKey = (f: { id: string; spec: PlantSpec }) => `${f.id}:${nameOf(f.spec)}`;
 
-/** Thumbnails for `items` (keyed by `key`), filled in one by one. */
-export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
+/** Thumbnails for `items` (keyed by `key`), filled in one by one. `passing`: a plant that is being changed; its picture is
+ *  not kept for the next visit. */
+export function usePlantThumbs(items: { key: string; spec: PlantSpec; passing?: boolean }[]) {
   const [, bump] = useState(0);
   const busy = useBusy();
   // Seedling only (reveal.ts): the pictures show the seedling; a key of their own, so switching keeps both sets
@@ -84,18 +85,18 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
   if (thumbsRead()) for (const it of items) if (!cache.has(k(it.key))) { const url = keptThumb(shownSpec(it.spec, seedling)); if (url) cache.set(k(it.key), url); }
   const todo = items.filter((it) => !cache.has(k(it.key)));
   useWait(todo.length > 0 && held(), todo.length);
-  const next = thumbsRead() ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling) })) : [];
+  const next = thumbsRead() ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling), passing: it.passing })) : [];
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
   const baker = next.length ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
       <Canvas key="baker" frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
-        {next.map((it, i) => <Shot key={it.key} spec={it.spec} on={!i} onShot={(url) => { cache.set(it.key, url); keepThumb(it.spec, url); bump((v) => v + 1); }} />)}
+        {next.map((it, i) => <Shot key={it.key} spec={it.spec} on={!i} onShot={(url) => { cache.set(it.key, url); if (!it.passing) keepThumb(it.spec, url); bump((v) => v + 1); }} />)}
       </Canvas>
     </div>,
     document.body,
   ) : null;
-  return { thumb: (key: string) => cache.get(k(key)), baker };
+  return { thumb: (key: string) => cache.get(k(key)), drop: (key: string) => { cache.delete(k(key)); }, baker };
 }
 
 /** Pictures of Looks: a ball of each one's real material (owner, 2026-12-13: "material balls will do, no need to render the

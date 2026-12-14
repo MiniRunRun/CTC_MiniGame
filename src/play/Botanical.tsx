@@ -7,10 +7,11 @@
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { isShrub, topiaryOf } from "../garden/topiary";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView, { catchUp, gardenSettled, warmDraw, warming } from "../garden/GardenView";
-import { useHold } from "./hold";
+import { held, useHold } from "./hold";
 import { SceneReady } from "./SceneReady";
 import { useShallow } from "zustand/react/shallow";
 import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, plantRoom, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
@@ -23,20 +24,23 @@ import { LookTiles } from "./Construct";
 import { ColorField } from "./SimpleStyle";
 import { enterGarden, leaveGarden, startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
-import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
+import { MOST_SCHOLARS } from "../garden/scholar";
+import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, isDrawn, SHAPE_PICKS, type ShapePick } from "../garden/props";
 import { lookOf, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
 import { usePlay } from "./playStore";
 import { useHaze } from "./haze";
+import { startWalk, useWalk, WalkBar, WalkCamera } from "./Walk";
 import { useLook } from "./look";
 import { Tip } from "./Tip";
 import { plantKey, usePlantThumbs } from "./Thumbs";
 import { GardenBar } from "./GardenBar";
 import { GardenDial } from "./GardenDial";
-import { forgetRun, GrowBar, SaveButton, useGrowing } from "./GrowRun";
+import { forgetRun, GrowBar, renewPicture, SaveButton, useGrowing } from "./GrowRun";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
+import { isExample } from "./examples";
 import { PullMenu } from "./PullMenu";
 import { Guide, type GuideStep } from "./Guide";
-import { PanelFrame } from "./PanelFrame";
+import { PanelFrame, reframe } from "./PanelFrame";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
 
@@ -68,6 +72,13 @@ const GROUPS: [Group, [Tool, string][]][] = [
   ["Care", [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"]]],
   ["Arrange", [["select", "Select"], ["topiary", "Topiary"], ["clean", "Clean"]]],
 ];
+/** A panel's name. In Haze it stands in a bubble of its own on the panel, as wide as the word, like "Brush" on the dial on
+ *  the other side (owner, 2026-12-14); so it also stays when the panel scrolls. Elsewhere it heads the panel. */
+const DockTop = createContext<HTMLElement | null>(null);
+function Title({ children }: { children: ReactNode }) {
+  const top = useContext(DockTop), name = <h2>{children}</h2>;
+  return top ? createPortal(name, top) : name;
+}
 /** Haze's bar (GardenBar.tsx; owner's layout sketch, 2026-12-13): Care · Plant · Build, and Clear: all of it or a part. Plant's Brush, Area and Row are the
  *  three ways of the one seeds tool. No Vines: a Brush stroke that starts on an object is a vine by itself. */
 type Place = "care" | "plant" | "build" | "clear";
@@ -126,25 +137,23 @@ function ModeSwitch({ add, edit = "Edit" }: { add: string; edit?: string }) {
  *  shape); Edit picks one to move (drag it), resize, raise, turn or delete. Vines on it regrow when it settles. */
 /** What each element does to the plants around it (phase 2, shapeEffects.ts); seen with the Sun, Water and Wind tools. */
 const SHAPE_EFFECT: Record<ShapePick, string> = {
-  rock: "Warmer on its sunny side, moist soil at its foot, shade and calm air behind it.",
-  pebble: "Keeps the soil under and beside it moist.",
-  mound: "Top drier and windier, foot wetter; the slope facing the sun warmer, the far side cooler and calmer.",
-  wall: "Shade on the side away from the sun, and calm air in its lee.",
-  pillar: "A narrow shadow and a little shelter.",
-  arch: "Light shade and a little shelter.",
-  frame: "Open: only light shade and shelter.",
-  draw: "Open: only light shade and shelter.",
+  rock: "Warms the sunny side, keeps the soil at its foot moist, gives shade and shelter behind.",
+  pebble: "Keeps the soil moist.",
+  mound: "The top gets drier and windier, the foot wetter. The sunny slope is warmer.",
+  wall: "Gives shade and blocks wind.",
+  pillar: "Gives a little shade and shelter.",
+  arch: "Gives a little shade and shelter.",
+  frame: "Gives a little shade and shelter.",
+  draw: "Gives a little shade and shelter.",
 };
 
 /** What a material adds to a shape's effect on the plants round it (shapeEffects.ts). */
-const MAT_EFFECT: Record<ShapeMat, string> = {
-  plaster: "Plaster (limewash): chalky and matte; shade and shelter.",
-  stone: "Stone: warm on its sunny side, moist at its foot.",
-  bronze: "Bronze: satin warm metal; throws a little sun onto its sunny side.",
-  glaze: "Glaze: glossy ceramic in the echoed colour, darker where it pools.",
-  frosted: "Frosted glass: lets light through, still blocks wind.",
-  coral: "Coral: porous; soaks up water and keeps the soil round it moist.",
-  terrazzo: "Terrazzo: chips in the colours of your garden's flowers.",
+const MAT_EFFECT: Partial<Record<ShapeMat, string>> = { // none: it changes only the look
+  stone: "Stone warms the sunny side and keeps its foot moist.",
+  bronze: "Bronze adds sun on its sunny side.",
+  frosted: "Frosted lets light through and blocks wind.",
+  coral: "Coral keeps the soil around it moist.",
+  terrazzo: "Terrazzo takes its colors from your flowers.",
 };
 
 /** Echo (2026-12-12): a shape takes its colour from one flower in the garden (muted by its material), so shapes
@@ -155,7 +164,7 @@ function EchoRow({ value, onPick }: { value: string | null; onPick: (e: { tint: 
   const list = palette ? palette.split(",").slice(0, 10).map((e) => { const [k, tint] = e.split("="); return { k, tint, name: names[k]?.name ?? k }; }) : [];
   return (
     <>
-      <p className="pl-note">Echo a flower{list.length ? "" : " (plant some first)"}</p>
+      <p className="pl-note">{list.length ? "Color from a flower" : "Color from a flower: plant some first"}</p>
       <div className="pl-grass-colors">
         <button type="button" className={value === null ? "on" : ""} title="None" onClick={() => onPick(null)} style={{ background: "#f3f0ea" }} />
         {list.map((f) => (
@@ -188,6 +197,7 @@ function ObjectsPanel() {
   const size = useGarden((s) => s.propSize);
   const thick = useGarden((s) => s.tubeThick);
   const rise = useGarden((s) => s.tubeRise);
+  const rockThick = useGarden((s) => s.rockThick), scholars = useGarden((s) => s.props.filter((p) => p.type === "scholar").length);
   const editing = useGarden((s) => s.editing);
   const group = useGarden((s) => s.rockGroup);
   const propMat = useGarden((s) => s.propMat);
@@ -195,7 +205,7 @@ function ObjectsPanel() {
   const sel = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const g = useGarden.getState();
   const isFrame = type === "grid" || type === "tower";
-  const pick: ShapePick = type === "tube" ? "draw" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
+  const pick: ShapePick = type === "scholar" ? "rock" : type === "tube" ? "draw" : isFrame ? "frame" : (SHAPE_PICKS.some((p) => p.id === type) ? type : "rock") as ShapePick;
   const picks = (
     <div className="pl-shape-types">
       {SHAPE_PICKS.filter((t) => t.id !== "pebble" && t.id !== "mound").map((t) => (
@@ -206,7 +216,7 @@ function ObjectsPanel() {
   );
   return (
     <div className="pl-float pl-shape">
-      <h2>Objects</h2>
+      <Title>Objects</Title>
       <ModeSwitch add="Place" />
       {!editing && (
         <>
@@ -220,35 +230,39 @@ function ObjectsPanel() {
           )}
           {pick === "rock" && (
             <div className="pl-shape-row">
-              <button type="button" className={!group ? "on" : ""} onClick={() => useGarden.setState({ rockGroup: false })}>One</button>
-              <button type="button" className={group ? "on" : ""} onClick={() => useGarden.setState({ rockGroup: true })}>Group of 3</button>
+              <button type="button" className={type === "rock" && !group ? "on" : ""} onClick={() => useGarden.setState({ propType: "rock", rockGroup: false })}>One</button>
+              <button type="button" className={type === "rock" && group ? "on" : ""} onClick={() => useGarden.setState({ propType: "rock", rockGroup: true })}>Group of 3</button>
+              <button type="button" className={type === "scholar" ? "on" : ""} title="Draw a scholar's rock" onClick={() => useGarden.setState({ propType: "scholar" })}>Draw</button>
             </div>
           )}
           <p>{type === "tube"
-            ? "Drag from the ground or a shape: up into the air, or along surfaces (Shift: surfaces only)."
-            : pick === "rock" ? "Click the ground to set a rock; each is its own shape. A group is a main stone and two smaller ones."
-            : type === "wall" ? "Click to place one, or hold and drag to draw a wall that bends along your line. Brush Plant over it to grow vines."
-            : ROW_BUILD[type] ? `Click to place one, or hold and drag to build a row${type === "arch" ? " (a tunnel of arches)" : type === "pillar" ? " (a colonnade)" : ""}. Brush Plant over it to grow vines.`
-            : "Click the ground to place, or a shape to stack on it. Brush Plant over it to grow vines."}</p>
+            ? "Drag from the ground or an object to draw. Hold Shift to stay on the surface."
+            : type === "scholar" ? `Drag up from the ground to draw a rock. ${scholars} / ${MOST_SCHOLARS}`
+            : pick === "rock" ? "Click the ground to place."
+            : type === "wall" ? "Click to place one, or drag to draw a longer wall. Plant on it to grow vines."
+            : ROW_BUILD[type] ? "Click to place one, or drag to build a row. Plant on it to grow vines."
+            : "Click the ground or an object to place. Plant on it to grow vines."}</p>
           <p className="pl-note">{SHAPE_EFFECT[pick]}</p>
           <MaterialRow value={lookOf(propMat ?? undefined, type)} onPick={(m) => useGarden.setState({ propMat: m })} />
-          <p className="pl-note">{MAT_EFFECT[lookOf(propMat ?? undefined, type)]}</p>
+          {MAT_EFFECT[lookOf(propMat ?? undefined, type)] && <p className="pl-note">{MAT_EFFECT[lookOf(propMat ?? undefined, type)]}</p>}
           {lookOf(propMat ?? undefined, type) !== "terrazzo" && <EchoRow value={propEcho?.name ?? null} onPick={(e) => useGarden.setState({ propEcho: e })} />}
           {type === "tube" ? (
             <>
               <DialSlider label="Thickness" value={thick} min={0.01} max={0.2} step={0.005} onChange={(tubeThick) => useGarden.setState({ tubeThick })} format={(v) => `${Math.round(v * 200)} cm`} />
               <DialSlider label="Rise" value={rise} min={0} max={2} step={0.05} onChange={(tubeRise) => useGarden.setState({ tubeRise })} format={(v) => `${v.toFixed(2)} m`} />
             </>
+          ) : type === "scholar" ? (
+            <DialSlider label="Thickness" value={rockThick} min={0.08} max={0.4} step={0.01} onChange={(rockThick) => useGarden.setState({ rockThick })} format={(v) => `${Math.round(v * 200)} cm`} />
           ) : (
             <DialSlider label="Size" value={size} min={0.3} max={2.5} step={0.05} onChange={(propSize) => useGarden.setState({ propSize })} format={(v) => `${v.toFixed(2)} m`} />
           )}
         </>
       )}
-      {editing && !sel && <p>Click a shape to pick it, then drag to move it.</p>}
+      {editing && !sel && <p>Click an object to pick it, then drag to move it.</p>}
       {editing && sel && (
         <>
           <p>{sel.type === "tube" ? "Drawn tube" : PROP_TYPES.find((t) => t.id === sel.type)?.label}: drag it to move.</p>
-          <DialSlider label={sel.type === "tube" ? "Scale" : "Size"} value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => (sel.type === "tube" ? `${Math.round(v * 100)}%` : `${v.toFixed(2)} m`)} />
+          <DialSlider label={isDrawn(sel.type) ? "Scale" : "Size"} value={sel.size} min={0.3} max={2.5} step={0.05} onChange={(size) => g.updateProp(sel.id, { size })} format={(v) => (isDrawn(sel.type) ? `${Math.round(v * 100)}%` : `${v.toFixed(2)} m`)} />
           {sel.type === "tube" && <Slider label="Thickness" value={sel.thick ?? 0.05} min={0.01} max={0.2} step={0.005} onChange={(t) => g.updateProp(sel.id, { thick: t })} format={(v) => `${Math.round(v * 200 * sel.size)} cm`} />}
           <Slider label="Height" value={sel.y} min={0} max={3} step={0.05} onChange={(y) => g.updateProp(sel.id, { y })} format={(v) => `${v.toFixed(2)} m`} />
           <MaterialRow value={lookOf(sel.mat, sel.type)} onPick={(mat) => g.updateProp(sel.id, { mat })} />
@@ -266,6 +280,7 @@ function ObjectsPanel() {
 /** Build → Ground: the ground itself, raised into mounds or covered in pebbles. */
 function GroundPanel() {
   const brush = useGarden((s) => s.brush);
+  const color = useGarden((s) => s.pebbleColor);
   const g = useGarden.getState();
   const picks = (
     <div className="pl-shape-row">
@@ -277,13 +292,13 @@ function GroundPanel() {
     const raise = (brush.sign ?? 1) > 0;
     return (
       <div className="pl-float pl-shape">
-        <h2>Ground</h2>
+        <Title>Ground</Title>
         {picks}
         <div className="pl-shape-row">
           <button type="button" className={raise ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Raise</button>
           <button type="button" className={!raise ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Lower</button>
         </div>
-        <p>{raise ? "Brush to raise a soft mound; plants, shapes and grass ride on it." : "Brush to lower the ground back toward flat."}</p>
+        <p>{raise ? "Drag to raise the ground." : "Drag to lower the ground."}</p>
         <p className="pl-note">{SHAPE_EFFECT.mound}</p>
         {raise && <DialSlider label="Height" value={brush.moundHeight ?? 0.4} min={0.05} max={1.2} step={0.05} onChange={(moundHeight) => g.setBrush({ moundHeight })} format={(v) => `${v.toFixed(2)} m`} />}
         <DialSlider label="Size" value={brush.radius} min={0.3} max={2.5} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
@@ -295,13 +310,15 @@ function GroundPanel() {
   }
   return (
     <div className="pl-float pl-shape">
-      <h2>Ground</h2>
+      <Title>Ground</Title>
       {picks}
-      <p>Brush a bed of pebbles. Nothing grows where it is thick. Density 0 rubs it out.</p>
+      <p>Drag to lay pebbles. Nothing grows where they are dense. Density 0 removes them.</p>
       <p className="pl-note">{SHAPE_EFFECT.pebble}</p>
       <DialSlider label="Density" value={brush.grassDensity ?? 0.7} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
       <DialSlider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
+      <ColorField label="Color" value={color} onChange={(pebbleColor) => useGarden.setState({ pebbleColor })} />
       <div className="pl-shape-row pl-wrap">
+        <button type="button" title="Give all the pebbles this color" onClick={() => g.recolorPebbles()}>Color all</button>
         <button type="button" onClick={() => g.clearField("pebble")}>Clear pebbles</button>
       </div>
     </div>
@@ -326,7 +343,7 @@ function VinePanel() {
   return (
     <div className="pl-float pl-shape">
       <ModeSwitch add="Plant" edit="Edit vines" />
-      {!editing && <p>Start a stroke on a shape: the brush snaps to it and {seedName} grows along it as a vine.</p>}
+      {!editing && <p>Drag on an object to grow {seedName} on it as a vine.</p>}
       {editing && !sel && <p>Click a vine to pick it.</p>}
       {(!editing || sel) && (
         <>
@@ -340,7 +357,7 @@ function VinePanel() {
       {editing && sel && (
         <div className="pl-shape-row pl-wrap">
           <button type="button" onClick={() => g.updateVine(sel.id, { seed: Math.floor(Math.random() * 1e9) })}>Regrow</button>
-          <button type="button" onClick={() => g.updateVine(sel.id, { spec: useGarden.getState().seed })}>Use {seedName}</button>
+          <button type="button" disabled={isExample(g.seed)} onClick={() => g.updateVine(sel.id, { spec: useGarden.getState().seed })}>Use {seedName}</button>
           <button type="button" onClick={() => g.removeVine(sel.id)}>Delete vine</button>
         </div>
       )}
@@ -357,8 +374,8 @@ function GrassPanel() {
   const g = useGarden.getState();
   return (
     <div className="pl-float pl-shape">
-      <h2>Grass</h2>
-      <p>Paint ground cover. Paint over grass to replace it, in any color. Density 0 rubs it out. Sun, water and wind change its height, color and lean.</p>
+      <Title>Grass</Title>
+      <p>Drag to paint grass. Paint over it to change its color. Density 0 removes it. Sun, water and wind change how it grows.</p>
       <DialSlider label="Density" value={brush.grassDensity ?? 0.6} min={0} max={1} step={0.05} onChange={(grassDensity) => g.setBrush({ grassDensity })} format={pct} />
       <Slider label="Height" value={brush.grassHeight ?? 0.12} min={0.03} max={1.2} step={0.01} onChange={(grassHeight) => g.setBrush({ grassHeight })} format={(v) => `${Math.round(v * 100)} cm`} />
       <DialSlider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
@@ -379,14 +396,14 @@ function EnvBrushPanel({ which }: { which: "sun" | "water" | "nutr" }) {
   const sign = brush.sign ?? 1;
   const chan = brush.mode === "irrigate";
   const t = {
-    sun: { title: "Sun brush", hint: "Brush a plant: it turns to the light and glows, its petals open and its colors warm. Sun it often and it flowers more, bigger and brighter, facing the sun. Shade takes it back. Tall plants shade the ground behind them (grey).", words: ["More sun", "Shade"], clear: "sun" },
-    water: { title: "Water brush", hint: "Brush a plant: it stands up and its leaves lift and spread. Water it often and it grows bigger: taller, thicker, more branches, new leaves and buds. Drier takes it back. Channel: a groove the water runs along.", words: ["Wetter", "Drier"], clear: "water" },
+    sun: { title: "Sun brush", hint: "Drag over plants. More sun: more, bigger and brighter flowers. Shade: less sun. Grey ground is shaded by tall plants.", words: ["More sun", "Shade"], clear: "sun" },
+    water: { title: "Water brush", hint: "Drag over plants. Wetter: bigger plants with more leaves and buds. Drier: less water. Channel: leads water along your line.", words: ["Wetter", "Drier"], clear: "water" },
     // Nutrients (Ecosystem design §3 / §7 Fertilize, 2026-12-10)
-    nutr: { title: "Feed", hint: "Rich soil grows more and bigger flowers; plants use it up. Fallen plants left to rot feed it back, swept beds grow poor.", words: ["Fertilize", "Deplete"], clear: "soil" },
+    nutr: { title: "Feed", hint: "Drag over plants. Fertilize: more and bigger flowers. Plants use the food up; withered plants left on the ground give some back.", words: ["Fertilize", "Deplete"], clear: "soil" },
   }[which];
   return (
     <div className="pl-float pl-shape">
-      <h2>{t.title}</h2>
+      <Title>{t.title}</Title>
       <p>{t.hint}</p>
       <div className="pl-shape-row pl-wrap">
         <button type="button" className={sign > 0 && !chan ? "on" : ""} onClick={() => g.setBrush({ sign: 1, mode: which })}>{t.words[0]}</button>
@@ -414,8 +431,8 @@ function PathPanel() {
   const erase = (brush.sign ?? 1) < 0;
   return (
     <div className="pl-float pl-shape">
-      <h2>Path</h2>
-      <p>Draw paths and open space. Nothing grows on them; plants beside a path lean away from it.</p>
+      <Title>Path</Title>
+      <p>Drag to draw a path. Nothing grows on it.</p>
       <div className="pl-shape-row pl-wrap">
         <button type="button" className={!erase ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Draw</button>
         <button type="button" className={erase ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Erase</button>
@@ -437,8 +454,8 @@ function WindBrushPanel() {
   const sign = brush.sign ?? 1;
   return (
     <div className="pl-float pl-shape">
-      <h2>Wind brush</h2>
-      <p>Drag over plants: they sway, turn and lean the way you draw. Wind them often and their stems bend that way for good, and their seed flies further downwind.</p>
+      <Title>Wind brush</Title>
+      <p>Drag over plants to bend them that way. Repeat it and they stay bent. Seeds fly further with the wind.</p>
       <div className="pl-shape-row">
         <button type="button" className={sign > 0 ? "on" : ""} onClick={() => g.setBrush({ sign: 1 })}>Blow</button>
         <button type="button" className={sign < 0 ? "on" : ""} onClick={() => g.setBrush({ sign: -1 })}>Calm</button>
@@ -492,6 +509,9 @@ function ClearAllButton() {
 }
 const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vines: "sow", path: "path", ground: "mound", objects: "prop", sun: "sun", water: "water", nutr: "nutr", wind: "wind", thin: "thin", select: "select", topiary: "topiary", clean: "clean", erase: "erase" };
 
+/** The flower in hand is an example, not the player's own: it can't be planted (examples.ts). */
+const useExampleInHand = () => isExample(useGarden((s) => s.seed));
+
 /** Your plants (owner, 2026-12-09): a drawer like the editor's Classification, pulled up from just above the timeline
  *  by its tab. It holds a thumbnail of each of the player's flowers; clicking one puts it in hand and picks the Plant
  *  tool, so the next drag sows it. ✎ edits a flower, the last tile makes a new one. */
@@ -504,7 +524,8 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle?: () =
   const { thumb, baker } = usePlantThumbs(items);
   // something in hand on arrival: the first flower
   useEffect(() => {
-    if (!useGarden.getState().seedId && flowers[0]) useGarden.getState().setSeed(flowers[0].spec, flowers[0].name, flowers[0].id);
+    const f = flowers.find((x) => !isExample(x.spec)) ?? flowers[0];
+    if (!useGarden.getState().seedId && f) useGarden.getState().setSeed(f.spec, f.name, f.id);
   }, [flowers]);
   // without onToggle: Haze's strip along the top, always there
   return (
@@ -514,11 +535,11 @@ function YourPlants({ open, onToggle, onPick }: { open: boolean; onToggle?: () =
           {items.map(({ key, f }) => {
             const url = thumb(key);
             return (
-              <span key={f.id} className={seedId === f.id ? "pl-plant on" : mixIds.includes(f.id) ? "pl-plant on mixed" : "pl-plant"}>
-                <button type="button" tabIndex={open ? 0 : -1} title={`${f.name} (Shift-click to mix)`}
+              <span key={f.id} className={seedId === f.id ? "pl-plant on" : mixIds.includes(f.id) ? "pl-plant on mixed" : "pl-plant"} data-example={isExample(f.spec) || undefined}>
+                <button type="button" tabIndex={open ? 0 : -1} title={isExample(f.spec) ? `${f.name}: a preset` : `${f.name} (Shift-click to mix)`}
                   onClick={(e) => {
                     // Shift: add to / take from the mix sown with the flower in hand (Cottage planting)
-                    if (e.shiftKey && useGarden.getState().seedId) useGarden.getState().toggleMix(f.spec, f.name, f.id);
+                    if (e.shiftKey && useGarden.getState().seedId && !isExample(f.spec) && !isExample(useGarden.getState().seed)) useGarden.getState().toggleMix(f.spec, f.name, f.id);
                     else useGarden.getState().setSeed(f.spec, f.name, f.id);
                     onPick();
                   }}>
@@ -545,7 +566,7 @@ const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
   const water = useGarden((s) => s.env.water);
-  const setBrush = useGarden((s) => s.setBrush);
+  const setBrush = useGarden((s) => s.setBrush), example = useExampleInHand();
   const mix = useGarden((s) => s.mix.length);
   const planning = sow && (brush.how ?? "brush") !== "brush"; // Area / Rows
   const r = 14 + ((brush.radius - R_MIN) / (R_MAX - R_MIN)) * 30; // preview circle, px in a 96 px box
@@ -565,9 +586,19 @@ function BrushPanel({ sow }: { sow: boolean }) {
         onChange={(e) => setBrush({ [key]: Number(e.target.value) })} />
     </div>
   );
+  if (sow && example) return (
+    <div className="pl-brush">
+      <Title>{seedName}</Title>
+      <div className="pl-brush-rows pl-example">
+        <p className="pl-brush-count">Presets can't be planted. Change it first, then plant it.</p>
+        <button type="button" className="pl-pill" onClick={() => { const id = useGarden.getState().seedId; if (id) usePlay.getState().edit(id); }}>Make it yours</button>
+        <PlantCount />
+      </div>
+    </div>
+  );
   return (
     <div className="pl-brush">
-      {haze ? <h2>{seedName || "Plant"}</h2> : <svg viewBox="0 0 96 96" width={96} height={96} aria-hidden="true">
+      {haze ? <Title>{seedName || "Plant"}</Title> : <svg viewBox="0 0 96 96" width={96} height={96} aria-hidden="true">
         <line x1={48} y1={48 - r - 6} x2={48} y2={48 + r + 6} />
         <line x1={48 - r - 6} y1={48} x2={48 + r + 6} y2={48} />
         <circle cx={48} cy={48} r={r} className="ring" />
@@ -591,15 +622,15 @@ function BrushPanel({ sow }: { sow: boolean }) {
             ))}
           </div>
         )}
-        {sow && planning && <p className="pl-brush-count">{brush.how === "area" ? "Draw round a patch of ground: it fills with plants when you let go." : "Drag a rectangle: it is planted in straight rows along its long side. Mixing plants? Each row takes the next one."} Planted grown, every one comes up.</p>}
+        {sow && planning && <p className="pl-brush-count">{brush.how === "area" ? "Draw round a patch to fill it with grown plants." : "Drag a rectangle to fill it with rows of grown plants. Mixed plants take turns by row."}</p>}
         {!haze && row("Size", brush.radius, R_MIN, R_MAX, 0.05, `${brush.radius.toFixed(2)} m`, "radius", planning)}
         {!haze && row("Seeds", brush.density, 1, 10, 1, String(brush.density), "density", !sow || planning)}
         {/* 100% = the default staggered start; 0 = everything sown comes up at the same time */}
         {!haze && row("Spread", brush.spread ?? 1, 0, 1, 0.05, (brush.spread ?? 1) === 0 ? "Together" : pct(brush.spread ?? 1), "spread", !sow)}
-        {!sow && <p className="pl-brush-count">Sweeps away fallen leaves and stems, and pulls up what grows here.</p>}
+        {!sow && <p className="pl-brush-count">Drag to remove plants and what has fallen.</p>}
         {/* Formal planting: one seed lands exactly where you click; Grid snaps it, Mirror repeats it left ↔ right */}
         {sow && !planning && (
-          <div className="pl-brush-opts">
+          <div className="pl-brush-opts two-rows">
             <span>{brush.density === 1 ? "Exact" : "Grid"}</span>
             {[0, 0.5, 1].map((g) => (
               <button key={g} type="button" className={(brush.grid ?? 0) === g ? "on" : ""}
@@ -608,7 +639,7 @@ function BrushPanel({ sow }: { sow: boolean }) {
             <button type="button" className={brush.mirror ? "on" : ""} onClick={() => setBrush({ mirror: !brush.mirror })}>Mirror</button>
           </div>
         )}
-        {sow && <p className="pl-brush-count">{haze && !planning && canVine ? "Start on an object and it climbs it as a vine. " : ""}{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more plants to mix them. "}{planning ? "" : <>How far each seed gets depends on the sun, water, soil, wind and room where it lands.</>}</p>}
+        {sow && <p className="pl-brush-count">{haze && !planning && canVine ? "Start on an object to grow a vine. " : ""}{mix > 0 ? `Mixing ${mix + 1} plants. ` : "Shift-click more plants to mix them. "}{planning ? "" : "Sun, water, soil, wind and space decide how far each seed grows."}</p>}
         {sow && <PlantCount />}
       </div>
     </div>
@@ -632,11 +663,11 @@ function ScenePanel() {
   const canDie = useGarden((s) => s.canDie);
   return (
     <>
-      <h2>Scene</h2>
+      <Title>Scene</Title>
       <Choice label="Plants can die" value={canDie ? "on" : "off"} onChange={(v) => useGarden.setState({ canDie: v === "on" })}
         options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} />
-      <p>{canDie ? "Plants left too long in the dark, dry, wet, hungry, crowded or windswept wilt and die. Fix the cause in time and they recover." : "Bad conditions still shape plants, but none die of them."}</p>
-      <p>Styling comes with care: each new flower, leaf and fruit grows with as much of your design as the plant's care allows when it forms. Sun, Water and Feed it with the brushes.</p>
+      <p>{canDie ? "Plants die after too long without the sun, water, food or space they need. Fix it in time and they recover." : "Bad conditions change plants but don't kill them."}</p>
+      <p>Plants show more of your design the better they are cared for. Use Sun, Water and Feed.</p>
       <RenderSwitch />
     </>
   );
@@ -649,8 +680,8 @@ function ThinPanel() {
   const g = useGarden.getState();
   return (
     <div className="pl-float pl-tool-panel">
-      <h2>Thin</h2>
-      <p>Drag over a crowded patch to pull the weakest seedlings. The ones left get room and grow stronger, with bigger flowers. Pulled ones wither on the ground and fade away.</p>
+      <Title>Thin</Title>
+      <p>Drag over a crowded patch to pull the weakest seedlings. The others grow bigger.</p>
       <DialSlider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );
@@ -662,8 +693,8 @@ function CleanPanel() {
   const left = useGarden((s) => s.plants.filter((p) => isLitter(s, p, s.day)).length);
   return (
     <div className="pl-float pl-tool-panel">
-      <h2>Clean</h2>
-      <p>{left ? "Drag over withered plants to sweep them away. Growing plants stay." : "Nothing to sweep up. Plants that wither while the garden grows are left on the ground."}</p>
+      <Title>Clean</Title>
+      <p>{left ? "Drag over withered plants to remove them. Growing plants stay." : "Nothing to clean: no withered plants."}</p>
       <DialSlider label="Size" value={radius} min={0.2} max={2} step={0.05} onChange={(r) => useGarden.getState().setBrush({ radius: r })} format={(v) => `${v.toFixed(2)} m`} />
     </div>
   );
@@ -689,7 +720,7 @@ function TopiaryPanel() {
   const m = (v: number) => `${v.toFixed(2)} m`;
   return (
     <div className="pl-float pl-shape">
-      <h2>Topiary</h2>
+      <Title>Topiary</Title>
       <div className="pl-shape-row pl-wrap">
         {TOPIARY_SHAPES.map(([k, label]) => (
           <button key={k} type="button" className={shape === k ? "on" : ""} onClick={() => { g.setBrush({ topiaryShape: k }); useGarden.setState({ selTopiary: null }); }}>{label}</button>
@@ -697,7 +728,7 @@ function TopiaryPanel() {
       </div>
       {!sel && (
         <>
-          <p>{shape === "outline" ? "Drag a closed outline on the ground: letters, figures, any form." : "Click the ground to place the shape."} Drag a shape to move it, click it to change it. Shapes shrubs only (branched plants): set before Grow they grow to fill it, grown ones are cut to it.</p>
+          <p>{shape === "outline" ? "Draw a closed outline on the ground." : "Click the ground to place the shape."} Branched plants in it take its form. Drag a shape to move it, click it to change it.</p>
           <DialSlider label="Size" value={brush.topiarySize ?? 1} min={0.2} max={4} step={0.05} onChange={(topiarySize) => g.setBrush({ topiarySize })} format={m} />
           <DialSlider label="Height" value={brush.topiaryHeight ?? 1} min={0.1} max={3} step={0.05} onChange={(topiaryHeight) => g.setBrush({ topiaryHeight })} format={m} />
         </>
@@ -733,19 +764,19 @@ function Inspector() {
   const meta = useGarden((s) => (p ? s.kindMeta[p.kind] : undefined));
   const env = useGarden((s) => s.env);
   const day = useGarden((s) => s.day);
-  if (!ids.length) return <div className="pl-float pl-tool-panel"><h2>Select</h2></div>;
+  if (!ids.length) return <div className="pl-float pl-tool-panel"><Title>Select</Title></div>;
   const actions = (
     <div className="pl-chips">
       <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePlants(ids)}>Remove</button>
       <button type="button" className="pl-chip" onClick={() => useGarden.getState().select([])}>✕</button>
     </div>
   );
-  if (!p || !kind) return <div className="pl-float pl-tool-panel pl-editor"><h2>{ids.length} plants</h2>{actions}</div>;
+  if (!p || !kind) return <div className="pl-float pl-tool-panel pl-editor"><Title>{ids.length} plants</Title>{actions}</div>;
   const info = kindInfo(kind, env);
   const fam = CLASS_BY_ID[needsInfo(kind).classId];
   return (
     <div className="pl-float pl-tool-panel pl-editor">
-      <h2>{meta?.name ?? "Plant"}</h2>
+      <Title>{meta?.name ?? "Plant"}</Title>
       <p>{fam.en} · Day {Math.floor(day - p.sowDay)} · Life {Math.round(info.cycle)} days</p>
       <p>Roots {rootsOf(kind).toFixed(1)} m · {SPREAD_WORDS[spreadOf(kind).mode]}</p>
       <PlantHealth p={p} />
@@ -798,7 +829,7 @@ function SpeciesPanel() {
   };
   return (
     <div className="pl-editor">
-      <h2>Species</h2>
+      <Title>Species</Title>
       <div className="pl-chips">
         {planted.map((id) => (
           <button key={id} type="button" className={k === id ? "pl-chip on" : "pl-chip"} onClick={() => setK(id)}>
@@ -829,7 +860,7 @@ function LightPanel() {
   const setLight = useGarden((s) => s.setLight);
   return (
     <div className="pl-editor">
-      <h2>Light</h2>
+      <Title>Light</Title>
       <Choice label="Light" value={light.mode} onChange={(mode) => setLight({ mode })} options={[{ value: "soft", label: "Soft" }, { value: "cinema", label: "Cinema" }]} />
       <Slider label="Environment" value={light.env} min={0} max={2} step={0.01} format={(v) => `${v.toFixed(2)}×`} onChange={(env) => setLight({ env })} />
       {light.mode === "cinema" && <Slider label="Darkness" value={light.dark} min={0} max={1} step={0.01} format={pct} onChange={(dark) => setLight({ dark })} />}
@@ -851,7 +882,7 @@ function PlantCount() {
 function InfoPanel() {
   return (
     <div className="pl-float pl-tool-panel">
-      <h2>Garden</h2>
+      <Title>Garden</Title>
       <p>Pick Care, Plant, Build or Clear, then a tool. Drag to look around.</p>
       <PlantCount />
     </div>
@@ -862,8 +893,8 @@ function InfoPanel() {
 function ErasePanel() {
   return (
     <div className="pl-float pl-tool-panel">
-      <h2>Clear</h2>
-      <p>Drag over plants and vines to take them away. Or clear one kind of thing at once: Plants, Grass, Ground, Objects, All.</p>
+      <Title>Clear</Title>
+      <p>Drag over plants and vines to remove them. Plants, Grass, Ground, Objects and All clear everything of that kind.</p>
       <PlantCount />
     </div>
   );
@@ -876,6 +907,7 @@ function GardenMenu() {
   return (
     <div className="pl-menu">
       <PullMenu open={open} onOpen={setOpen} bubbles extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+        <button type="button" onClick={() => usePlay.getState().go("title")}>Home</button>
         <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
         <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
         {stands && <SaveButton />}
@@ -886,13 +918,17 @@ function GardenMenu() {
 
 /** The first visit, step by step (owner, 2026-12-13): pick, sow, brush, care, grow, look, keep. */
 const GUIDE: GuideStep[] = [
-  { at: ".pl-strip .pl-plant", side: "bottom", text: "These are your flowers. Pick one to plant. Shift-click more to mix them." },
+  { at: ".pl-strip .pl-plant", side: "bottom", text: "Your plants. Pick one of your own and plant it; a preset has to be changed first. Shift-click more to mix them." },
   { at: "[data-tool=area]", side: "top", text: "Now drag over the ground. Brush scatters seeds, Area fills a patch, Row plants in lines." },
   { at: ".pl-dial2", side: "right", text: "Your brush. Pull a dot outward for a bigger brush or more seeds, push it in for less." },
-  { at: "[data-group=care]", side: "top", text: "Sun, water, food and wind shape how every plant grows. Paint them on the ground. Build adds paths, objects and more." },
+  { at: "[data-group=care]", side: "top", text: "Care: sun, water, food and wind shape how every plant grows. Paint them on the ground." },
+  { at: "[data-group=care]", side: "top", text: "Not every seed sprouts, and not every plant blooms. Keep an eye on them: without good care they die. That can be very beautiful too." },
+  { at: "[data-group=build]", side: "top", text: "Build: add paths, objects and more to your garden." },
   { at: ".pl-grow", side: "bottom", starts: true, text: "Ready? Press Grow and watch your garden come up." },
   { at: ".pl-axes", side: "bottom", text: "Look around: drag here to turn the view, or go straight to Top, Front or Side." },
-  { at: ".pl-menu .ed-menu", side: "bottom", text: "Save a picture of your garden here; it goes to the Gallery. While you are away, the garden grows on." },
+  { at: ".pl-walk-go", side: "right", text: "Walk takes you down among your plants. You can clean, care, plant and build there too." },
+  { at: ".pl-menu .ed-menu", side: "bottom", text: "Every time you leave, the picture of your garden in the Gallery is made anew. Save adds one more picture; the ones before it stay as they are." },
+  { at: ".pl-grow", side: "bottom", text: "While you are away, your garden grows on by itself. Come back in a few minutes or an hour and there are new seedlings; after a day some plants have withered and others have taken their place. Set how fast it grows in the Gallery." },
 ];
 
 type Side = "species" | "scene" | "light";
@@ -904,13 +940,14 @@ export function Botanical() {
   useLayoutEffect(() => { catchUp.on = warmDraw.on = loading; return () => { catchUp.on = warmDraw.on = false; }; }, [loading]);
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
-  const [tool, setTool] = useState<Tool | null>("seeds");
+  const [tool, setTool] = useState<Tool | null>("seeds"), example = useExampleInHand();
   const [group, setGroup] = useState<Group>("Plant");
   // a vine needs something to climb
   const canVine = useGarden((s) => s.props.length > 0 || s.vines.length > 0);
   useEffect(() => { if (tool === "vines" && !canVine) setTool("seeds"); }, [tool, canVine]);
   const [place, setPlace] = useState<Place | null>("plant"); // the group open on Haze's bar
   const pickGroup = (name: Group) => { setGroup(name); setTool(GROUPS.find(([n]) => n === name)![1][0][0]); };
+  const [top, setTop] = useState<HTMLElement | null>(null); // where the dock's panels put their name (Title)
   const [plantsOpen, setPlantsOpen] = useState(false);
   const holdPlant = () => { setGroup("Plant"); setPlace("plant"); if (tool !== "vines") setTool("seeds"); };
   const [side, setSide] = useState<Side | null>(null);
@@ -923,16 +960,16 @@ export function Botanical() {
     useGarden.getState().setEnv({ ...ENV_DEFAULT });
     // …but while the player is away it goes on slowly by itself (owner, 2026-12-13; garden/away.ts)
     const back = () => { if (enterGarden()) forgetRun(); }; // the last Grow can't be replayed on another garden
-    const seen = () => (document.hidden ? leaveGarden() : back());
+    const seen = () => { if (!document.hidden) return back(); if (!held()) renewPicture(); leaveGarden(); };
     back();
     document.addEventListener("visibilitychange", seen);
     return () => { document.removeEventListener("visibilitychange", seen); leaveGarden(); useGarden.getState().setPlaying(false); };
   }, []);
   useEffect(() => {
-    useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });
+    useGarden.getState().setBrush({ mode: tool && !(example && TOOL_BRUSH[tool] === "sow") ? TOOL_BRUSH[tool] : "look" });
     useGarden.setState({ editing: false, selProp: null, selVine: null });
     if (tool !== "select") useGarden.getState().select([]);
-  }, [tool]);
+  }, [tool, example]);
   const sides = useMemo(() => [
     { id: "species" as const, label: "Species" },
     { id: "scene" as const, label: "Scene" },
@@ -943,6 +980,16 @@ export function Botanical() {
   const dark = false;
   // Set up, then let it grow (GrowRun.tsx): while a run is on, the tools wait
   const growing = useGrowing();
+  // First person (Walk.tsx): the bar, and what the tool in hand needs. It starts with Clean in hand, if anything lies about.
+  const foot = useWalk((s) => s.phase), walking = foot !== "off";
+  const walk = () => {
+    const s = useGarden.getState(), dirty = s.plants.some((p) => isLitter(s, p, s.day));
+    setTool(dirty ? "clean" : null); setPlace(dirty ? "care" : null); setGroup("Arrange"); setSide(null); setPlantsOpen(false); startWalk();
+  };
+  useEffect(() => { if (foot === "out") { setTool(null); setPlace(null); } }, [foot]);
+  const needs = { dial: !!tool, dock: !!tool && !["clean", "thin", "erase", "select"].includes(tool), strip: tool === "seeds" };
+  const keep = foot === "on" || foot === "out" ? [".pl-walk button, .pl-bar-span", needs.dial && ".pl-dial2, .pl-dial-name", needs.dock && ".pl-dock > *", needs.strip && ".pl-strip .pl-plants-body"].filter(Boolean).join() : undefined;
+  useEffect(() => { if (foot !== "out") reframe(); }, [foot, keep]);
   const haze = useLook() === "haze";
   const { tex } = useHaze("garden", haze);
   const sky = haze ? tex : undefined;
@@ -986,16 +1033,18 @@ export function Botanical() {
     </>
   );
   return (
-    <div className={["pl-screen garden", haze ? "laid" : "", dark ? "dark" : "", growing ? "growing" : "", (side && !haze) || (tool && TALL.includes(tool)) ? "docked" : ""].filter(Boolean).join(" ")}>
+    <div className={["pl-screen garden", haze ? "laid" : "", dark ? "dark" : "", growing ? "growing" : "", walking ? "walking" : "", foot === "on" ? `on-foot${needs.dial ? " w-dial" : ""}${needs.dock ? " w-dock" : ""}${needs.strip ? " w-strip" : ""}` : "", (side && !haze) || (tool && TALL.includes(tool)) ? "docked" : ""].filter(Boolean).join(" ")} data-keep={keep}>
       <div className="pl-stage">
         <GardenView sky={sky}>
           <ViewBridge />
+          <WalkCamera />
           <SceneReady settled={ready} />
         </GardenView>
-        <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} />{!haze && <ShapesToggle />}</div>
+        <div className="pl-axes"><AxisTile /><ViewSwitch auto={!walking && (tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind")} onWalk={haze ? undefined : walk} />{!haze && <ShapesToggle />}</div>
         {haze ? (
           <>
             <PanelFrame />
+            <button type="button" className="pl-walk-go" data-walk title="Walk through your garden" onClick={(e) => { e.currentTarget.blur(); walk(); }}>Walk</button>
             <YourPlants open onPick={holdPlant} />
             <GardenMenu />
             <GardenDial tool={tool} />
@@ -1026,7 +1075,9 @@ export function Botanical() {
         </nav>}
         {/* Every panel the garden opens sits bottom right, where the brush panel is (owner, 2026-12-09): the side
             panel (Species / Scene / Light / Time) stacked over the tool's panel (brush or Select). */}
+        <DockTop.Provider value={haze ? top : null}>
         <div className="pl-dock">
+          {haze && <div className="pl-dock-name" ref={setTop} />}
           {side && !haze && (
             <div className="pl-float pl-side-panel">
               {side === "species" && <SpeciesPanel />}
@@ -1037,14 +1088,16 @@ export function Botanical() {
           {toolPanel}
           {haze && !tool && <InfoPanel />}
         </div>
+        </DockTop.Provider>
         {!haze && <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={holdPlant} />}
         <GrowBar save={!haze} onStart={() => { setTool(null); setPlace(null); setSide(null); setPlantsOpen(false); }} />
         {!haze && <div className="pl-ways">
-          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
-          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>◀ Construct</button>
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery ▶</button>
         </div>}
         {!haze && <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />}
-        {haze && <Guide id="guide-garden" steps={GUIDE} wait={growing} />}
+        {haze && <Guide id="guide-garden" steps={GUIDE} wait={growing || walking} />}
+        <WalkBar tool={!!tool} />
       </div>
     </div>
   );

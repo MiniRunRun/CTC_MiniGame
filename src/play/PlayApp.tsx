@@ -2,8 +2,10 @@
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef, useState } from "react";
+import { alive } from "../scene/alive";
 import { Help } from "./Help";
 import { LoadBar } from "./LoadBar";
+import { HazeBackdrop } from "./haze";
 import { LEAVE, held, startLoading, useHold, useLoading } from "./hold";
 import { lookClass, useLook } from "./look";
 import "./play.css";
@@ -11,11 +13,13 @@ import "./haze.css";
 import "./motion";
 import { usePlay } from "./playStore";
 import { TitleScreen } from "./TitleScreen";
-import { ConstructRow, FlowerEditor } from "./Construct";
+import { FlowerEditor } from "./Construct";
+import { ConstructRow } from "./Row";
 import { useHoverGlow } from "./hoverGlow";
 import { useRelief } from "./relief";
 import { Gallery } from "./Gallery";
 import { Botanical } from "./Botanical";
+import { renewPicture } from "./GrowRun";
 
 /** "?" shows every tip again. */
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
@@ -135,7 +139,7 @@ function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
 // plain DOM node appended to the group; React never touches it (it only inserts and removes its own children).
 const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools, .pl-look"
   // Haze: every row of choices, and the buttons under the flowers in Construct (owner, 2026-12-13: "I like it sliding to the next button")
-  + ", .pl-app.haze :is(.pl-row-actions, .ss-chips, .ss-start, .ed-locks, .pl-brush-opts, .pl-shape-row, .pl-shape-types, .pl-grow-spans, .pl-view)";
+  + ", .pl-app.haze :is(.ss-chips, .ss-start, .ed-locks, .pl-brush-opts, .pl-shape-row, .pl-shape-types, .pl-grow-spans, .pl-view)";
 function useHoverPill() {
   useEffect(() => {
     let group: HTMLElement | null = null;
@@ -182,6 +186,7 @@ function useHoverPill() {
 }
 
 export default function PlayApp() {
+  useState(() => { alive.on = true; }); // every flower here moves a little (scene/alive.ts)
   // `screen` is the one to show; it changes only after the old one has faded out (hold.ts)
   const to = usePlay((s) => s.screen);
   const [screen, setScreen] = useState(to);
@@ -189,7 +194,7 @@ export default function PlayApp() {
   const phase = useLoading(root, screen);
   useEffect(() => {
     if (to === screen) { if (useHold.getState().phase === "leave") useHold.setState({ phase: "still" }); return; }
-    const change = () => { startLoading(to !== "gallery"); setScreen(to); };
+    const change = () => { if (screen === "garden" && !held()) renewPicture(); /* nothing is seen now, so nothing stutters */ startLoading(to !== "gallery"); setScreen(to); };
     if (held()) return change();
     useHold.setState({ phase: "leave" });
     const t = setTimeout(change, LEAVE);
@@ -203,7 +208,10 @@ export default function PlayApp() {
   useRelief(root, look === "haze");
   return (
     <div className={`pl-app${lookClass(look)} ${phase}`} ref={root}>
-      {(phase === "load" || phase === "in") && <LoadBar />}
+      {/* while a screen loads the page is plain (owner, 2026-12-14): only the bar, with the haze moving in its loaded part */}
+      {screen === "title" && to === "title" && phase !== "still" && <div className="pl-loading-haze" aria-hidden><HazeBackdrop kind="title" /></div>}
+      {/* no bar on the title (owner, 2026-12-14): its haze is there at once and the word comes in on it */}
+      {screen !== "title" && (phase === "load" || phase === "in") && <LoadBar />}
       {screen === "title" && <TitleScreen />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

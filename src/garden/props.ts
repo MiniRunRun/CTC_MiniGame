@@ -2,12 +2,13 @@
 // Each type is one shared geometry, 1 m across and standing on y = 0; a prop is that geometry placed, scaled and turned.
 import * as THREE from "three";
 import { ground, groundAt } from "./ground";
+import { MOST_SCHOLARS, buildScholar } from "./scholar";
 import type { ShapeMat } from "./shapeMaterials";
 
 // Shape tool, phase 1 (owner, 2026-12-12): garden elements instead of plain solids. Ground: Rock (irregular, each its
 // own), Pebble (a brush: envField `pebble`, garden/Pebbles.tsx). Built: Wall, Pillar, Arch, Frame (Grid trellis,
 // Tower obelisk, or Draw a tube). The older solids stay drawable for saved gardens but are no longer offered.
-export type PropType = "rock" | "pillar" | "grid" | "tower" | "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
+export type PropType = "rock" | "scholar" | "pillar" | "grid" | "tower" | "sphere" | "box" | "cylinder" | "cone" | "torus" | "arch" | "wall" | "tube";
 /** What the Shape panel offers: "pebble" is a brush, "frame" opens Grid / Tower / Draw. */
 export type ShapePick = "draw" | "rock" | "pebble" | "mound" | "wall" | "pillar" | "arch" | "frame";
 export const SHAPE_PICKS: { id: ShapePick; label: string }[] = [
@@ -37,6 +38,7 @@ export const ROW_BUILD: Partial<Record<PropType, { gap: number; face: "along" | 
 /** Every type's name (the picked shape's title). */
 export const PROP_TYPES: { id: PropType; label: string }[] = [
   { id: "rock", label: "Rock" },
+  { id: "scholar", label: "Scholar's rock" },
   { id: "wall", label: "Wall" },
   { id: "pillar", label: "Pillar" },
   { id: "arch", label: "Arch" },
@@ -235,9 +237,22 @@ function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out;
 }
 
+/** Drawn along a line through the air: a tube or a scholar's rock. They keep the heights they were drawn at. */
+export const isDrawn = (type: PropType) => type === "tube" || type === "scholar";
+// The stones in use, the last used at the end. By what they are made of, not by object: the vine worker gets new objects each time.
+const STONES = new Map<string, THREE.BufferGeometry>();
+function scholarGeometry(p: GardenProp): THREE.BufferGeometry {
+  const key = `${p.seed ?? p.id}|${p.thick}|${p.path!.join()}`, g = STONES.get(key) ?? buildScholar(p.path!, p.thick ?? 0.16, p.seed ?? p.id);
+  STONES.delete(key);
+  STONES.set(key, g);
+  if (STONES.size > MOST_SCHOLARS + 2) { const [old, was] = STONES.entries().next().value!; was.dispose(); STONES.delete(old); }
+  return g;
+}
+
 /** The geometry of this prop: its type's shared one, or its own drawn tube. */
 export function propGeometryOf(p: GardenProp): THREE.BufferGeometry {
   if (p.type === "rock") return rockGeometry(p.seed ?? p.id);
+  if (p.type === "scholar" && p.path) return scholarGeometry(p);
   if (p.type === "wall" && p.path) return curvedWall(p);
   return p.type === "tube" && p.path ? tubeGeometry(p.path, p.thick ?? 0.05) : propGeometry(p.type);
 }
@@ -270,7 +285,7 @@ export function propGeometry(type: PropType): THREE.BufferGeometry {
       new THREE.CylinderGeometry(0.05, 0.055, 0.9, 16).translate(0.45, 0.45, 0),
     ]); break;
     case "wall": g = new THREE.BoxGeometry(1.2, 0.8, 0.08, 6, 4, 1).translate(0, 0.4, 0); break;
-    case "rock": g = rockGeometry(1); break;
+    case "rock": case "scholar": g = rockGeometry(1); break;
     // a slim column 1.6 m tall (at size 1), a little wider at the foot
     case "pillar": g = new THREE.CylinderGeometry(0.07, 0.09, 1.6, 24, 4).translate(0, 0.8, 0); break;
     case "grid": {
@@ -300,8 +315,8 @@ export function propGeometry(type: PropType): THREE.BufferGeometry {
 }
 
 /** A shape's base height in the garden: its own height above the ground plus the ground under it, which a mound
- *  raises (phase 3); a drawn tube keeps the heights it was drawn at. */
-export const baseY = (p: GardenProp) => p.y + (p.type === "tube" ? 0 : groundAt(p.x, p.z));
+ *  raises (phase 3); a drawn one keeps the heights it was drawn at. */
+export const baseY = (p: GardenProp) => p.y + (isDrawn(p.type) ? 0 : groundAt(p.x, p.z));
 export function propMatrix(p: GardenProp, out = new THREE.Matrix4()): THREE.Matrix4 {
   return out.compose(new THREE.Vector3(p.x, baseY(p), p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot), new THREE.Vector3(p.size, p.size, p.size));
 }
@@ -374,14 +389,16 @@ export function propsAround(props: GardenProp[], host: GardenProp): GardenProp[]
 // ── Drawing a tube (owner, 2026-12-10: "draw a path and it becomes a volume") ─────────────────────────────────────
 /** The points under the pointer while drawing (garden space, the surface under it), and the drawing's settings. */
 export const DRAW_STEP = 0.04;
-/** A drawn stroke → a tube prop: lifted off the surface by its radius, raised into an arch by `rise` (m, the middle
+/** Where a line starts decides how its stone is eaten, so it looks the same while it is drawn and after. */
+const strokeSeed = (points: number[]) => Math.round(Math.abs(points[0] * 9173 + points[2] * 7919) * 10) % 100000;
+/** A drawn stroke → a tube prop, or a scholar's rock (`type`; that one stands on the line's start): lifted off the surface by its radius, raised into an arch by `rise` (m, the middle
  *  highest, the ends where they were drawn), smoothed, and centred on its own x, z. */
-export function pathProp(points: number[], thick: number, rise: number): Omit<GardenProp, "id"> | undefined {
+export function pathProp(points: number[], thick: number, rise: number, type: "tube" | "scholar" = "tube"): Omit<GardenProp, "id"> | undefined {
   const n = points.length / 3;
   if (n < 2) return undefined;
   // arc length along the stroke, for the arch
   const at: number[] = [0];
-  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 2] - points[i * 3 - 1]));
+  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(points[i * 3] - points[i * 3 - 3], points[i * 3 + 1] - points[i * 3 - 2], points[i * 3 + 2] - points[i * 3 - 1]));
   const L = at[n - 1];
   if (L < 0.1) return undefined;
   // keep a point every ~8 cm (the curve smooths between them), always the last
@@ -393,8 +410,8 @@ export function pathProp(points: number[], thick: number, rise: number): Omit<Ga
   cx /= keep.length; cz /= keep.length;
   const path: number[] = [];
   for (const i of keep) {
-    const y = points[i * 3 + 1] + thick + rise * Math.sin((Math.PI * at[i]) / L);
+    const y = points[i * 3 + 1] + (type === "tube" ? thick : 0) + rise * Math.sin((Math.PI * at[i]) / L);
     path.push(...[points[i * 3] - cx, y, points[i * 3 + 2] - cz].map((v) => Math.round(v * 1000) / 1000));
   }
-  return { type: "tube", x: cx, y: 0, z: cz, size: 1, rot: 0, path, thick };
+  return { type, x: cx, y: 0, z: cz, size: 1, rot: 0, path, thick, ...(type === "scholar" ? { seed: strokeSeed(points) } : {}) };
 }

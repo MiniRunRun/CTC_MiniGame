@@ -23,6 +23,8 @@
 //   toon      a light wave sweeps over the part, pushing the band edges along
 //   pixel     the pixel size swells and shrinks
 //   ps1       vertices jitter between grid cells 15 times a second
+// The slight motion every flower of the player site has (alive.ts) sets uLkFull to 0: nothing jumps, changes size or is drawn anew
+// in steps; dither, pixel and ps1 get a light that drifts over them instead, and the others move less.
 import * as THREE from "three";
 import { AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, type LookSpec, type MaterialType } from "../plant/spec";
 import { HASH, NOISE } from "./glsl";
@@ -35,12 +37,13 @@ const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 
 
 export interface LookUniforms {
   uLkRes: { value: THREE.Vector2 };
+  uLkFull: { value: number };
 }
 
 const VERT_HEAD = /* glsl */ `
 ${HASH}
 uniform vec2 uLkRes;
-uniform float uLkSize, uLkScale, uLkTime;
+uniform float uLkSize, uLkScale, uLkTime, uLkFull;
 varying vec3 vLkObj;
 #ifdef LOOK_EDGE
 #ifndef ATTR_ACROSS
@@ -63,7 +66,7 @@ vLkObj = position / uLkScale;
 const VERT_SNAP = /* glsl */ `
   {
     #if LOOK_MODE == 5
-      float lkS = uLkSize * (1.0 + 0.9 * (0.5 - 0.5 * cos(uLkTime * 1.6))); // pixel size swells
+      float lkS = uLkSize * (1.0 + 0.9 * uLkFull * (0.5 - 0.5 * cos(uLkTime * 1.6))); // pixel size swells
       vec2 lkG = uLkRes / lkS;
     #else
       vec2 lkG = vec2(214.0, 120.0);
@@ -74,14 +77,14 @@ const VERT_SNAP = /* glsl */ `
       // PS1 jitter: each vertex hops up to a cell, re-rolled 15 times a second (only while moving)
       float lkF = floor(uLkTime * 15.0);
       vec2 lkJ = vec2(hash21(position.xy * 91.7 + position.z * 13.1 + lkF), hash21(position.yz * 57.3 + lkF + 4.1)) - 0.5;
-      gl_Position.xy += lkJ * step(0.001, uLkTime) * 1.6 / lkH * gl_Position.w;
+      gl_Position.xy += lkJ * uLkFull * step(0.001, uLkTime) * 1.6 / lkH * gl_Position.w;
     #endif
   }
 }
 `;
 
 const FRAG_HEAD = /* glsl */ `
-uniform float uLkSize, uLkLevels, uLkOutline, uLkTime, uLkGap, uLkGlow, uLkLineN, uLkMetal;
+uniform float uLkFull, uLkSize, uLkLevels, uLkOutline, uLkTime, uLkGap, uLkGlow, uLkLineN, uLkMetal;
 uniform vec3 uLkLines[4];
 uniform vec3 uLkPaper, uLkInk;
 uniform vec2 uLkRes;
@@ -105,7 +108,7 @@ float lkDot(vec2 px, float a, float v) {
   vec2 p = r * px;
   vec2 cell = (floor(p / uLkSize) + 0.5) * uLkSize;
   // breathing rings spreading out from the middle of the screen
-  float br = 1.0 + 0.22 * sin(uLkTime * 3.0 - length(px - uLkRes * 0.5) * 0.025) * step(0.001, uLkTime);
+  float br = 1.0 + mix(0.08, 0.22, uLkFull) * sin(uLkTime * 3.0 - length(px - uLkRes * 0.5) * 0.025) * step(0.001, uLkTime);
   float rad = sqrt(clamp(v, 0.0, 1.0)) * uLkSize * 0.62 * br;
   return 1.0 - smoothstep(rad - 0.8, rad + 0.8, length(p - cell));
 }
@@ -122,6 +125,9 @@ const FRAG_LOOK = /* glsl */ `
 {
   vec3 lkC = clamp(gl_FragColor.rgb, 0.0, 1.0);
   vec2 px = gl_FragCoord.xy;
+  #if LOOK_MODE == 2 || LOOK_MODE == 5 || LOOK_MODE == 6
+    lkC *= 1.0 + 0.16 * (1.0 - uLkFull) * step(0.001, uLkTime) * sin(uLkTime * 2.5 - dot(vLkObj, vec3(0.5, 1.0, 0.3)) * 3.0);
+  #endif
   #if LOOK_MODE == 1
     float k = 1.0 - max(max(lkC.r, lkC.g), lkC.b);
     vec3 cmy = (1.0 - lkC - k) / max(1.0 - k, 1e-3);
@@ -134,7 +140,7 @@ const FRAG_LOOK = /* glsl */ `
   #elif LOOK_MODE == 2
     vec2 cell = floor(px / max(1.0, floor(uLkSize * 0.5)));
     float lkF = floor(uLkTime * 12.0); // re-roll the pattern 12× a second
-    cell += floor(vec2(hash21(vec2(lkF, 1.3)), hash21(vec2(lkF, 7.9))) * 8.0) * step(0.001, uLkTime);
+    cell += floor(vec2(hash21(vec2(lkF, 1.3)), hash21(vec2(lkF, 7.9))) * 8.0) * step(0.001, uLkTime) * uLkFull;
     float t = clamp(lkLuma(lkC), 0.0, 1.0) * (uLkLevels - 1.0);
     float f = fract(t);
     float lv = (floor(t) + (f > lkBayer(cell) ? 1.0 : 0.0)) / (uLkLevels - 1.0);
@@ -151,7 +157,7 @@ const FRAG_LOOK = /* glsl */ `
   #elif LOOK_MODE == 4
     vec3 lkN = normalize(normal);
     float facing = abs(dot(lkN, normalize(vViewPosition)));
-    float wobble = (noise3(vLkObj * 4.0 + floor(uLkTime * 8.0) * 7.13) - 0.5) * (0.12 + 0.08 * step(0.001, uLkTime)); // boiling line
+    float wobble = (noise3(vLkObj * 4.0 + floor(uLkTime * mix(4.0, 8.0, uLkFull)) * 7.13) - 0.5) * (0.12 + 0.08 * uLkFull * step(0.001, uLkTime)); // boiling line
     float line = 1.0 - smoothstep(uLkOutline * 0.5 + wobble, uLkOutline * 0.5 + wobble + 0.06, facing);
     #ifdef LOOK_EDGE
       // Thin blades have no silhouette to find: draw their rim (aAcross near 0 or 1) instead.
@@ -166,7 +172,7 @@ const FRAG_LOOK = /* glsl */ `
     vec3 alb = pow(clamp(diffuseColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2));
     float shade = lkLuma(lkC) / max(lkLuma(alb), 0.03);
     // a light wave sweeping over the part pushes the band edges along
-    shade *= 1.0 + 0.35 * sin(uLkTime * 1.4 - dot(vLkObj, vec3(0.5, 1.0, 0.3)) * 2.5) * step(0.001, uLkTime);
+    shade *= 1.0 + mix(0.15, 0.35, uLkFull) * sin(uLkTime * 1.4 - dot(vLkObj, vec3(0.5, 1.0, 0.3)) * 2.5) * step(0.001, uLkTime);
     float n = noise3(vLkObj * 3.0) * 0.65 + noise3(vLkObj * 9.0) * 0.35 - 0.5;
     float steps = clamp(uLkLevels, 2.0, 4.0);
     float band = clamp(floor(shade * 0.85 * (steps - 1.0) + 0.5 + n * 0.7), 0.0, steps - 1.0) / (steps - 1.0);
@@ -191,7 +197,7 @@ const FRAG_LOOK = /* glsl */ `
     // Airbrush: how lit (lit ÷ base color, like Toon) sprayed smoothly from Ink through the part color to Paper.
     vec3 alb = pow(clamp(diffuseColor.rgb, 0.0, 1.0), vec3(1.0 / 2.2));
     float shade = lkLuma(lkC) / max(lkLuma(alb), 0.03);
-    shade *= 1.0 + 0.3 * sin(uLkTime * 1.2 - dot(vLkObj, vec3(0.4, 1.0, 0.2)) * 2.0) * step(0.001, uLkTime); // light drifts
+    shade *= 1.0 + mix(0.15, 0.3, uLkFull) * sin(uLkTime * 1.2 - dot(vLkObj, vec3(0.4, 1.0, 0.2)) * 2.0) * step(0.001, uLkTime); // light drifts
     float s = smoothstep(0.08, 1.3, shade);
     vec3 c = s < 0.5 ? mix(uLkInk, alb, smoothstep(0.0, 1.0, s * 2.0)) : mix(alb, uLkPaper, smoothstep(0.0, 1.0, s * 2.0 - 1.0));
     vec3 lkN = normalize(normal);
@@ -252,6 +258,7 @@ export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, 
     uLkPaper: { value: srgbVec(look.paper) },
     uLkInk: { value: srgbVec(look.ink) },
     uLkTime: patternTime(material),
+    uLkFull: { value: 1 },
     uLkLines: { value: [0, 1, 2, 3].map((i) => srgbVec((look.lines ?? AIRBRUSH_DEFAULT.lines)[i] ?? AIRBRUSH_LINE_COLORS[i])) },
     uLkLineN: { value: Math.min(4, (look.lines ?? AIRBRUSH_DEFAULT.lines).length) },
     uLkGap: { value: look.gap ?? AIRBRUSH_DEFAULT.gap },

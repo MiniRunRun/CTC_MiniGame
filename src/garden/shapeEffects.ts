@@ -35,6 +35,7 @@ const FORM: Record<PropType, [number, number, number, number]> = {
   cone: [1, 0.8, 0.8, 0.8],
   torus: [0.88, 0.76, 0.24, 0.5],
   tube: [0.6, 0.6, 0.6, 0.4],
+  scholar: [1.2, 0.5, 0.5, 0.7], // as large as it was drawn, in computeShapeFx
 };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -66,7 +67,11 @@ export function computeShapeFx(props: GardenProp[], pebble: Float32Array | undef
     return out;
   });
   const forms = pieces.map((p) => {
-    const [h, w0, d, solid] = FORM[p.type] ?? FORM.box;
+    let [h, w0, d, solid] = FORM[p.type] ?? FORM.box;
+    if (p.type === "scholar" && p.path) {
+      const most = (a: number) => Math.max(...p.path!.filter((_, i) => i % 3 === a).map(a === 1 ? (v) => v : Math.abs)), t = p.thick ?? 0.16;
+      h = most(1) + t; w0 = 2 * (most(0) + t); d = 2 * (most(2) + t);
+    }
     const w = p.w ?? w0;
     const c = Math.cos(p.rot), s = Math.sin(p.rot);
     const hw = (w * p.size) / 2, hd = (d * p.size) / 2, H = p.y + h * p.size;

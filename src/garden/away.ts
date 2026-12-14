@@ -5,7 +5,7 @@
 // chance comes from the plants themselves, so the same garden after the same hours is always the same one.
 import * as THREE from "three";
 import type { PlantSpec } from "../plant/spec";
-import { endOf, fateEnd, hasRoom, MAX_PLANTS, spacingOf, sproutAge, startGrowth, timingOf, GROUND_HALF, useGarden, type GardenPlant } from "./gardenStore";
+import { endOf, fateEnd, hasRoom, luckOf, MAX_PLANTS, spacingOf, sproutAge, startGrowth, timingOf, GROUND_HALF, useGarden, witherAge, witherChance, type GardenPlant } from "./gardenStore";
 
 const GROW = 30; // hours from a sprout to full flower (× 0.7 – 1.3)
 const FIRST = [6, 72], LIFE = [40, 96]; // hours in flower: for what stood there when the player left; for what came up since
@@ -29,6 +29,11 @@ function variety(spec: PlantSpec, n: number): PlantSpec {
     stem: { ...p.stem, shape: { ...st, length: st.length * (0.8 + 0.4 * rnd(n, 7)) } },
   } as PlantSpec["parts"] };
 }
+
+/** How many of the garden's hours an absence counts for (owner, 2026-12-14: "it must go on growing while the player is away, so
+ *  it looks different every time they come in"): a short one for much more than it is (1 minute: 1.3 hours, 10 minutes: 4,
+ *  1 hour: 10, 1 day: 49), from four days on every hour for one. */
+export const feltHours = (real: number) => Math.max(real, 10 * Math.sqrt(Math.max(0, real)));
 
 /** The garden as it is `hours` later. Returns whether anything changed. */
 export function growAway(hours: number): boolean {
@@ -74,10 +79,23 @@ export function growAway(hours: number): boolean {
     const p: GardenPlant = { id: id++, kind, x, z, rot: rnd(key, 14) * Math.PI * 2, scale: 0.85 + 0.35 * rnd(key, 15), sowDay: day, staggered: true, wild: true, fate: rnd(key, 16) < 0.08 ? "seedling" : "bloom", cq: parent.cq, qh: parent.cq !== undefined ? [0, parent.cq] : undefined, care: parent.care };
     const time = timingOf(st, p);
     p.endAge = fateEnd(time, p.fate!);
+    if (luckOf(p.id, 1) < witherChance(p.cq ?? 0.3) * 0.6) { p.fate = "die"; p.endAge = witherAge(time, luckOf(p.id, 2)); }
     p.sowDay = day - sproutAge(time);
     living.add(p);
     todo.push({ t, plant: p, what: "live" });
   };
+
+  // After a few minutes already there is something new to see (owner, 2026-12-14): some seedlings beside their parents, one to
+  // two thirds grown up. The more plants there are, the fewer; in a full garden an old one goes for each.
+  const parents = [...living].filter((p) => p.fate !== "die" && p.fate !== "dud").sort((a, b) => rnd(a.id, day + 31) - rnd(b.id, day + 31));
+  let want = H < 24 && parents.length ? Math.max(1, Math.round(Math.min(6, 1 + 0.45 * H) * Math.min(1, 0.35 + thin()))) : 0;
+  const full = living.size >= FULL, old = full ? [...parents].sort((a, b) => (a.left ?? 99) - (b.left ?? 99)).slice(0, want) : [];
+  for (let k = 0; k < parents.length * 3 && want > 0; k++) {
+    const p = parents[k % parents.length], had = living.size;
+    sow(p, H - GROW * between([0.35, 0.65], rnd(p.id, day + 41 + k)), 10 + k + Math.floor(day * 7) % 1000, false);
+    if (living.size > had) want--;
+  }
+  for (const p of old) { const i = todo.findIndex((q) => q.plant === p); if (i >= 0) todo[i].plant = { ...p, left: Math.min(p.left ?? 99, H * 0.6) }; living.delete(p); }
 
   for (let guard = 0; todo.length && guard < 20_000; guard++) {
     let i = 0;
@@ -101,7 +119,8 @@ export function growAway(hours: number): boolean {
       if (H - up < ROT) out.push(at({ ...p, cut }, cut + time.decline * (p.fate === "dud" ? 1.01 : Math.min(1.01, (H - up) / (ROT * 0.6)))));
       continue;
     }
-    const left = p.left ?? between(t || need ? LIFE : FIRST, rnd(p.id, 3));
+    // little care, a shorter life (owner, 2026-12-14): an untended one has about 45 % of it, a well tended one nearly all
+    const left = p.left ?? between(t || need ? LIFE : FIRST, rnd(p.id, 3)) * (1 - 0.85 * witherChance(p.cq ?? 0.3));
     if (up + left >= H) out.push(at({ ...p, left: up + left - H }, end));
     else todo.push({ t: up + left, plant: p, what: "die" });
     if (p.fate === "bloom" && rnd(p.id, 4) < 0.35 * thin() && up + left * 0.4 < H) todo.push({ t: up + left * 0.4, plant: p, what: "seed" });

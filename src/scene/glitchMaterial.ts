@@ -41,7 +41,7 @@ void main() {
   vec2 px = gl_FragCoord.xy;
   float step_ = floor(uTime * 10.0);
   float band = floor(px.y / uBandPx);
-  l += (hash21(px + fract(uTime) * 91.0) - 0.5) * uGrain * 0.25; // grain before posterizing → speckled edges
+  l += (hash21(px + fract(step_ * 0.37) * 91.0) - 0.5) * uGrain * 0.25; // grain before posterizing → speckled edges
   l = clamp(l, 0.0, 0.999);
 
   // 1. grey levels

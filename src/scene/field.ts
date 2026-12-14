@@ -7,7 +7,7 @@
 // Every setting is a uniform: one program for all of them, so a slider never recompiles.
 import * as THREE from "three";
 import { ALONG, HASH, NOISE, RELIEF } from "./glsl";
-import { patchShader } from "./shaderPatch";
+import { patchShader, patternTime } from "./shaderPatch";
 
 export const FIELD_TYPES = ["noise", "wave", "cells", "veins"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -53,7 +53,7 @@ ${HASH}
 ${NOISE}
 ${RELIEF}
 uniform int uFdType;
-uniform float uFdScale, uFdShape, uFdRandom, uFdDistort, uFdDetail, uFdStretch, uFdDir, uFdLayers, uFdCover, uFdSoft, uFdSteps, uFdSeed, uFdN;
+uniform float uFdScale, uFdShape, uFdRandom, uFdDistort, uFdDetail, uFdStretch, uFdDir, uFdLayers, uFdCover, uFdSoft, uFdSteps, uFdSeed, uFdN, uFdTime; // uFdTime: the pattern clock, 0 = still
 uniform float uFdColor, uFdRelief, uFdGloss, uFdMetal, uFdGlow, uFdHoles;
 uniform vec3 uFdRamp[5];
 varying vec3 vFdP; // blade: across, along, 0 · round: cos, along, sin
@@ -106,7 +106,8 @@ float fdAt(vec3 P) {
   #endif
   vec3 at = p;
   p.y *= mix(1.0, 0.08, uFdStretch);
-  vec3 q = p * uFdScale + vFdOff + seed, push = vec3(0.0);
+  vec3 drift = vec3(0.0, -uFdTime * 0.16, uFdTime * 0.2);
+  vec3 q = p * uFdScale + vFdOff + seed + drift, push = vec3(0.0);
   if (uFdDistort > 0.0) {
     vec3 b = q * 0.55;
     push = fdPush(b);
@@ -126,7 +127,7 @@ float fdAt(vec3 P) {
     #endif
     float ring = length(at * uFdScale * 1.6 + push);
     float x = mix(line, ring, uFdShape);
-    x += (noise3(q * 0.8 + 3.0) - 0.5) * uFdRandom * 1.4 + (fdFbm(q * 4.0, 3.0, 0.0) - 0.5) * uFdDetail * 1.2;
+    x += (noise3(q * 0.8 + 3.0) - 0.5) * uFdRandom * 1.4 + (fdFbm(q * 4.0, 3.0, 0.0) - 0.5) * uFdDetail * 1.2 - uFdTime * 0.1;
     v = 0.5 + 0.5 * sin(6.2831853 * x);
   } else if (uFdType == 2) {
     vec3 c = fdCells(q * 1.2, uFdRandom);
@@ -141,6 +142,7 @@ float fdAt(vec3 P) {
       float b = P.x * 2.0 - 1.0;
     #endif
     vec3 sh = push / max(uFdScale, 1.0);
+    if (uFdTime > 0.0) sh.xy += (vec2(noise3(q * 0.6), noise3(q * 0.6 + 7.3)) - 0.5) * 0.12 * min(uFdTime, 1.0); // the veins stay, and waver a little
     b += sh.x * 2.0;
     float a = abs(b), t = P.y + sh.y, n = uFdScale * 0.9;
     float ph = (t - a * 0.42 * (1.0 + uFdDir)) * n + (b > 0.0 ? 0.5 * uFdRandom : 0.0) + (noise3(vec3(a * 2.0, t * n, uFdSeed)) - 0.5) * uFdRandom * 0.5;
@@ -177,6 +179,7 @@ export function applyField(material: THREE.Material, spec: FieldSpec, o: { size:
   };
   const uniforms = Object.fromEntries(Object.entries(u).map(([k, value]) => [k, { value }]));
   const defs = `${o.round ? "#define FD_ROUND\n" : ""}${o.lite ? "#define FD_LITE\n" : ""}`;
+  Object.assign(uniforms, { uFdTime: patternTime(material) });
   patchShader(material, `field-${o.round ? "r" : "b"}${o.across ? "a" : ""}${o.lite ? "l" : ""}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader

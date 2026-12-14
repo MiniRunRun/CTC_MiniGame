@@ -15,6 +15,8 @@ import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { useRenderStyle, withRender } from "./renderStyle";
+import { leanGeometry } from "./lean";
+import { withLife } from "./alive";
 import { buildPartMaterials, tickMaterials, type PartMaterials } from "./partMaterial";
 import type { PlantMotion } from "./animation";
 import { PART_MESHES, flowerFused, type PartMeshDef } from "./parts";
@@ -382,6 +384,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const inputs = def.inputs(spec, layout);
   // Shared between plants unless the part follows this plant's own layout (stem, roots).
   const shareable = !inputs.some((x) => x === layout || (x !== null && x === layout.rootGeometry));
+  // In the garden without the points too fine to see (lean.ts); a melted flower follows its petals by its points, so it keeps them.
+  const garden = useContext(FastContext) !== null && !(def.id === "petal" && def.place(spec).list === "heads");
   const build = (L: PlantLayout = layout) => {
     const src = def.source(spec, L);
     const live = !!src.borrowed || !!src.live;
@@ -395,8 +399,8 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
     });
   };
   const shared = useMemo(
-    () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine], () => build().map(({ geometry, color }) => ({ geometry, color }))) : null),
-    [shareable, ...inputs, ps.build, fine], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine, garden], () => build().map(({ geometry, color }) => { if (garden) leanGeometry(geometry); return { geometry, color }; })) : null),
+    [shareable, ...inputs, ps.build, fine, garden], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useEffect(() => {
     if (!shared) return;
@@ -698,8 +702,8 @@ export type PlantClip = (p: THREE.Vector3, stem: boolean) => boolean;
 export function PlantView({ spec: given, driver, organStyle, clip }: { spec: PlantSpec; driver?: PlantDriver; organStyle?: OrganStyle; clip?: PlantClip }) {
   // the global Rendering (renderStyle.ts): one look for every plant
   const render = useRenderStyle();
-  const spec = useMemo(() => withRender(given, render), [given, render]);
-  const plainSpec = useMemo(() => (organStyle ? withRender({ ...given, parts: organStyle.plain }, render) : null), [given, render, organStyle?.plain]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spec = useMemo(() => withLife(withRender(given, render)), [given, render]);
+  const plainSpec = useMemo(() => (organStyle ? withLife(withRender({ ...given, parts: organStyle.plain }, render)) : null), [given, render, organStyle?.plain]); // eslint-disable-line react-hooks/exhaustive-deps
   // read through a ref, so a new rule (more care recorded) doesn't lay the plant out again; organs already grown keep
   // the look they were born with, as the history they are read from doesn't change
   const styleRef = useRef(organStyle);

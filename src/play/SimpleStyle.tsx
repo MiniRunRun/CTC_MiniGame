@@ -204,9 +204,9 @@ function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
       {effect === "none" && LIGHT.filter((l) => more || LIGHT_FIRST.includes(l.key)).map((l) => (
         <Slider key={l.key} label={l.label} value={l.get(m)} min={0} max={1} step={0.01} onChange={(v) => slide(l, v)} />
       ))}
-      {effect === "none" && pearl && <p className="ss-note">Pearl draws its own light. Move a slider to go back to these.</p>}
-      {effect === "none" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced).</p>}
-      {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own light. Set Effect to None to use these; your settings come back.</p>}
+      {effect === "none" && pearl && <p className="ss-note">Pearl is on. Move a slider to turn it off.</p>}
+      {effect === "none" && render !== "natural" && <p className="ss-note">This part uses {STYLE_NAME[render]}. Change it in Advanced.</p>}
+      {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} is on. Set Effect to None to use these.</p>}
       {more && patternCapable(m.type) && (
         <>
           <h5 className="ss-sub">Edge</h5>
@@ -310,7 +310,7 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           )}
         </>
       ) : (
-        <p className="ss-note">{STYLE_NAME[m.type]} draws its own tones. Set Effect to None (or move a Light slider) to use these.</p>
+        <p className="ss-note">{STYLE_NAME[m.type]} is on. Set Effect to None to use these.</p>
       )}
     </Module>
   );
@@ -347,7 +347,7 @@ function PatternModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   return (
     <Module title="Pattern" mixed={kind.mixed}>
       <Chips value={kind.mixed || kind.value === "older" ? null : kind.value} options={TYPES} onPick={pick} cols={5} />
-      {!kind.mixed && kind.value === "older" && <p className="ss-note">An older look is on this part. Pick a pattern to replace it.</p>}
+      {!kind.mixed && kind.value === "older" && <p className="ss-note">Pick a pattern to replace the old one.</p>}
       {f && (
         <>
           <Slider label={SHAPE[f.type]} value={f.shape} min={0} max={1} step={0.01} format={tidy} onChange={(shape) => setField(scope, () => ({ shape }))} />
@@ -397,7 +397,7 @@ function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const ef = choiceAcross(spec, scope, "effect");
   return (
     <>
-      {!ef.mixed && ef.value !== "none" && <p className="ss-note">This part is drawn by the {STYLE_NAME[ef.value]} shader. Pick an effect below to turn it into sliders.</p>}
+      {!ef.mixed && ef.value !== "none" && <p className="ss-note">{STYLE_NAME[ef.value]} is on. Pick an effect below to change it with sliders.</p>}
       <div className="ss-start">
         <span>Effects</span>
         {FX_PRESETS.map(([name, p]) => (

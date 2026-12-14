@@ -1,7 +1,9 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
 // on the next visit. While the player is away it goes on slowly by itself (owner, 2026-12-13; garden/away.ts).
+import { flowerName } from "./examples";
 import { fateEnd, kindInfo, timingOf, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
-import { growAway } from "../garden/away";
+import { feltHours, growAway } from "../garden/away";
+import { growthRate } from "../garden/speed";
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
@@ -14,7 +16,7 @@ let started = false;
 /** The whole garden as one plain object: what is kept in this browser, and with every picture in the Gallery. */
 export function packGarden() {
   const g = useGarden.getState();
-  return { kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, grassColor: g.grassColor, topiaries: g.topiaries, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), path: packField(g.field.path.map((v) => v * 100)), grass: packField(g.field.grass.map((v) => v * 100)), grassH: packField(g.field.grassH.map((v) => v * 100)), grassC: packField(g.field.grassC), pebble: packField(g.field.pebble.map((v) => v * 100)), height: packField(g.field.height.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ), sunMark: packField(g.field.sunMark), waterMark: packField(g.field.waterMark), nutrMark: packField(g.field.nutrMark) } };
+  return { kinds: g.kinds, kindMeta: g.kindMeta, plants: g.plants, day: g.day, env: g.env, shapes: g.shapes, props: g.props, vines: g.vines, grassColor: g.grassColor, pebbleColor: g.pebbleColor, topiaries: g.topiaries, stress: Object.fromEntries(Object.entries(g.stress).map(([k, v]) => [k, Math.round(v * 100) / 100])), steady: Object.fromEntries(Object.entries(g.steady).map(([k, v]) => [k, Math.round(v * 100) / 100])), field: { sun: packField(g.field.sun), water: packField(g.field.water), nutr: packField(g.field.nutr), chan: packField(g.field.chan.map((v) => v * 100)), path: packField(g.field.path.map((v) => v * 100)), grass: packField(g.field.grass.map((v) => v * 100)), grassH: packField(g.field.grassH.map((v) => v * 100)), grassC: packField(g.field.grassC), pebble: packField(g.field.pebble.map((v) => v * 100)), pebbleC: packField(g.field.pebbleC), height: packField(g.field.height.map((v) => v * 100)), windX: packField(g.field.windX), windZ: packField(g.field.windZ), sunMark: packField(g.field.sunMark), waterMark: packField(g.field.waterMark), nutrMark: packField(g.field.nutrMark) } };
 }
 /** Is there anything in the garden? */
 export const hasGarden = () => { const g = useGarden.getState(); return g.plants.length + g.vines.length + g.props.length + g.topiaries.length > 0 || g.field.grass.some((v) => v > 0); };
@@ -46,6 +48,7 @@ function putGarden(s: any) {
   if (Array.isArray(s.shapes)) useGarden.setState({ shapes: s.shapes });
   if (Array.isArray(s.props)) useGarden.setState({ props: s.props });
   if (typeof s.grassColor === "string") useGarden.setState({ grassColor: s.grassColor });
+  if (typeof s.pebbleColor === "string") useGarden.setState({ pebbleColor: s.pebbleColor });
   if (Array.isArray(s.topiaries)) useGarden.setState({ topiaries: s.topiaries });
   if (Array.isArray(s.vines)) {
     // vines saved before they were attached to their shape (2026-12-10) are attached now
@@ -62,11 +65,13 @@ function putGarden(s: any) {
     // grass painted while all of it shared one color (before 2026-12-13) keeps that color
     const grassC = unpackField(s.field.grassC), was = colorCode(useGarden.getState().grassColor);
     if (Array.isArray(s.field.grass)) s.field.grass.forEach((v: number, i: number) => { if (v > 0 && !grassC[i]) grassC[i] = was; });
-    useGarden.setState({ field: { grassC, sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), path: s.field.path ? unpackField(s.field.path).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), grass: s.field.grass ? unpackField(s.field.grass).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), grassH: s.field.grassH ? unpackField(s.field.grassH).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), pebble: s.field.pebble ? unpackField(s.field.pebble).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), height: s.field.height ? unpackField(s.field.height).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ),
+    // … and pebbles from before they had a color (2026-12-14) are white
+    const pebbleC = unpackField(s.field.pebbleC);
+    useGarden.setState({ field: { grassC, pebbleC, sun: unpackField(s.field.sun), water, nutr: unpackField(s.field.nutr), chan: unpackField(s.field.chan).map((v) => v / 100), path: s.field.path ? unpackField(s.field.path).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), grass: s.field.grass ? unpackField(s.field.grass).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), grassH: s.field.grassH ? unpackField(s.field.grassH).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), pebble: s.field.pebble ? unpackField(s.field.pebble).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), height: s.field.height ? unpackField(s.field.height).map((v) => v / 100) : new Float32Array(FIELD_N * FIELD_N), windX: unpackField(s.field.windX), windZ: unpackField(s.field.windZ),
       // saved before the brushes' marks (2026-12-13): what is still in the ground
       sunMark: unpackField("sunMark" in s.field ? s.field.sunMark : s.field.sun), waterMark: unpackField("sunMark" in s.field ? s.field.waterMark : s.field.water), nutrMark: "sunMark" in s.field ? unpackField(s.field.nutrMark) : unpackField(s.field.nutr).map((v) => Math.max(0, v)), v: 1 } });
   }
-  useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
+  useGarden.getState().restore({ kinds, kindMeta: Object.fromEntries(Object.entries((s.kindMeta ?? {}) as Record<string, { name: string }>).map(([k, m]) => [k, { ...m, name: flowerName(m.name) }])), plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
   // Stress and steadiness as they were. What grew meanwhile is made up for in enterGarden.
   if (s.stress && typeof s.stress === "object") useGarden.setState({ stress: s.stress });
   if (s.steady && typeof s.steady === "object") useGarden.setState({ steady: s.steady });
@@ -74,13 +79,13 @@ function putGarden(s: any) {
 
 /** What a packed garden is made of, to see whether two are the same one (its day, the weather and how the plants feel don't
  *  count). */
-export const gardenMark = ({ kinds, plants, vines, props, topiaries, shapes, field }: ReturnType<typeof packGarden>) => JSON.stringify([kinds, plants, vines, props, topiaries, shapes, field?.grass, field?.grassC, field?.path, field?.height, field?.pebble]);
+export const gardenMark = ({ kinds, plants, vines, props, topiaries, shapes, field }: ReturnType<typeof packGarden>) => JSON.stringify([kinds, plants, vines, props, topiaries, shapes, field?.grass, field?.grassC, field?.path, field?.height, field?.pebble, field?.pebbleC]);
 
 // The garden lives on while the player isn't in it (garden/away.ts): from `leftAt` on the hours count, and are made up for
 // when they come back. `from`: the picture in the Gallery this garden was opened from or last saved as; it is the same garden.
 let here = false, leftAt = 0, from: string | null = null;
 export const standing = () => ({ from: hasGarden() ? from : null, left: here || !leftAt ? Date.now() : leftAt });
-export const belongsTo = (shot: string) => { from = shot; };
+export const belongsTo = (shot: string) => { from = shot; write(); };
 
 /** Back to a garden kept with a picture (Gallery): everything that stands now makes room for it. `left`: when it was left. */
 export function openGarden(packed: string, shot: string, left: number) {
@@ -99,7 +104,7 @@ export function enterGarden(): boolean {
   if (here) return false;
   const hours = leftAt ? (Date.now() - leftAt) / 3_600_000 : 0;
   here = true;
-  const changed = hours > 0.05 && growAway(hours);
+  const changed = hours > 1 / 60 && growAway(feltHours(hours) * growthRate());
   if (changed) write();
   return changed;
 }

@@ -557,6 +557,7 @@ export interface AnimationSpec {
   amount: number; // 0 – 1, how strong
   glitchBlock: number; // 0 – 1, height of the tearing bands (glitch only)
   speed: number; // 0 – 1
+  soft?: boolean; // the slight motion every flower of the player site has (scene/alive.ts): Natural's light band and waves are fainter
 }
 
 export const WIND_DEFAULT = { wind: 0.3, windSpeed: 0.5, windDir: 40 };

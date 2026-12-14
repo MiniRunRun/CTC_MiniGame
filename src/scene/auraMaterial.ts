@@ -86,7 +86,7 @@ void main() {
   float stroke = 1.0 - smoothstep(w - aa, w + aa, abs(f - 0.47));
   col = mix(col, pal[0], stroke * uOpacity * step(0.001, uDark) * (1.0 - bright));
 
-  col += (hash21(gl_FragCoord.xy + fract(uTime * 7.0) * 97.0) - 0.5) * uGrain * 0.12;
+  col += (hash21(gl_FragCoord.xy) - 0.5) * uGrain * 0.12;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   #include <colorspace_fragment>
 }`;

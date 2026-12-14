@@ -3,7 +3,8 @@
 // console before it (owner: "take over how the bubbles came out there"): each is born as a small drop, pulls a liquid neck
 // out behind it and stays joined by it; its label comes in last. Only the middle one is joined to the bar; the others are
 // pulled out of it to both sides, each joined to the one before (owner, same day). Closing plays it backwards. The open piece gets as wide as
-// its bubbles need. All of it runs on one clock per piece, outside React: only while something moves.
+// its bubbles need. It keeps to the room between the dial and the panel in the corners, never over or into them (owner, 2026-12-14):
+// there it moves over, and where it is too wide its pieces get narrower. All of it runs on one clock per piece, outside React: only while something moves.
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { reframe } from "./PanelFrame";
 import { barSizes, onMotion } from "./motion";
@@ -12,7 +13,8 @@ export interface BarTool { id: string; label: string; hint: string; off?: boolea
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
-const H = 48, GAP = 26, AIR = 9; // AIR: from a bubble to the next one and to the bar, as in the menu (PullMenu.tsx); bubbles and names: barSizes
+const SLIM = { bubble: 70, name: 84, gap: 14 }, CLEAR = 12; // the narrowest the pieces get; the least space to the corner panels
+const H = 48, WIDE_GAP = 26, AIR = 9; // AIR: from a bubble to the next one and to the bar, as in the menu (PullMenu.tsx); bubbles and names: barSizes
 const TIME = 0.55, BACK = 1.6, STEP = 0.2; // seconds a bubble takes; closing is this much quicker; one after the other
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 const grownAt = (t: number) => (t <= 0 ? 0 : 0.2 + 0.8 * ease(t / 0.8));
@@ -43,8 +45,8 @@ function bridge(a: number, A: Box, b: number, B: Box, y: number): string {
 /** The bubble joined to the bar: the middle one. */
 const rootOf = (n: number) => Math.floor((n - 1) / 2);
 /** Between two pieces of the bar, from x = a on. */
-const link = (a: number) => {
-  const b = a + GAP, m = H / 2, s = 6, c = 9;
+const link = (a: number, gap: number) => {
+  const b = a + gap, m = H / 2, s = 6, c = Math.min(9, gap / 2);
   return `M${a - 1} ${m - s - c}Q${a} ${m - s} ${a + c} ${m - s}H${b - c}Q${b} ${m - s} ${b + 1} ${m - s - c}V${m + s + c}Q${b} ${m + s} ${b - c} ${m + s}H${a + c}Q${a} ${m + s} ${a - 1} ${m + s + c}Z`;
 };
 
@@ -56,17 +58,36 @@ export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
   const span = useRef<HTMLElement>(null); // how wide the bar is now, for the frame it is part of
   const clocks = useRef(groups.map(() => 0));
   const end = (i: number) => TIME + STEP * (groups[i].tools.length - 1 - rootOf(groups[i].tools.length));
+  const room = useRef({ lo: -1e4, hi: 1e4 }), shrunk = useRef(1); // px from the middle of the screen, in the bar's own (zoomed) pixels
+  const measure = () => {
+    const bar = span.current?.parentElement, screen = bar?.closest(".pl-screen");
+    if (!bar || !screen) return;
+    const o = bar.getBoundingClientRect(), zoom = o.height / H / shrunk.current || 1;
+    const left = screen.querySelector(".pl-dial2")?.getBoundingClientRect().right, right = screen.querySelector(".pl-dock > :not(.pl-dock-name)")?.getBoundingClientRect().left;
+    room.current = { lo: left ? (left - o.left) / zoom + CLEAR : -1e4, hi: right ? (right - o.left) / zoom - CLEAR : 1e4 };
+  };
   const paint = () => {
-    const { wide: W, tall: T, corner: C, name: SHUT } = barSizes(), PITCH = W * 2 + AIR, OUT = AIR + T;
+    const size = barSizes(), { tall: T, corner: C } = size, k = shrunk.current;
+    let { lo, hi } = room.current;
+    // as wide as it likes, or so much slimmer that its widest group fits: the same for every group, so nothing changes size
+    const most = Math.max(...groups.map((g) => g.tools.length)), full = (bubble: number, name: number, gap: number) => Math.max(name, most * (bubble + AIR)) + (groups.length - 1) * (name + gap);
+    const ideal = full(size.wide * 2, size.name, WIDE_GAP), least = full(Math.min(SLIM.bubble, size.wide * 2), Math.min(SLIM.name, size.name), SLIM.gap);
+    // still too wide at its slimmest (a small window): all of it smaller
+    const small = Math.min(1, (hi - lo) / least), nav = span.current?.parentElement;
+    if (nav && small !== k) { shrunk.current = small; nav.style.transform = small < 1 ? `scale(${small})` : ""; }
+    lo /= small; hi /= small;
+    const slim = Math.min(1, Math.max(0, (ideal - (hi - lo)) / Math.max(1, ideal - least)));
+    const to = (from: number, min: number) => from + (Math.min(min, from) - from) * slim;
+    const W = to(size.wide * 2, SLIM.bubble) / 2, SHUT = to(size.name, SLIM.name), GAP = to(WIDE_GAP, SLIM.gap), PITCH = W * 2 + AIR, OUT = AIR + T;
     const sized = (g: number): Box => ({ w: W * g, h: T * g, c: C * g });
     const wide = groups.map((g, i) => SHUT + (Math.max(SHUT, g.tools.length * PITCH) - SHUT) * ease(clocks.current[i] / TIME));
     const all = wide.reduce((a, b) => a + b) + GAP * (groups.length - 1);
-    let x = -all / 2, d = "";
+    let x = Math.max(lo, Math.min(hi - all, -all / 2)), d = "";
     if (span.current) { span.current.style.left = `${x}px`; span.current.style.width = `${all}px`; }
     groups.forEach((g, i) => {
       const name = names.current[i], row = boxes.current[i], clock = clocks.current[i];
       if (name) { name.style.translate = `${x}px 0`; name.style.width = `${wide[i]}px`; }
-      if (i < groups.length - 1) d += link(x + wide[i]);
+      if (i < groups.length - 1) d += link(x + wide[i], GAP);
       if (row) {
         row.style.visibility = clock > 0 ? "" : "hidden";
         const n = g.tools.length, root = rootOf(n);
@@ -78,6 +99,7 @@ export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
         [...row.children].forEach((c, k) => {
           const b = c as HTMLElement, t = at(k), grown = grownAt(t), size = sized(grown);
           b.style.translate = `${xs[k] - W}px ${y - T}px`;
+          b.style.width = `${W * 2}px`;
           b.style.scale = `${grown}`;
           b.style.zIndex = `${n - Math.abs(k - root)}`;
           b.classList.toggle("bare", t < 0.85); // no label yet
@@ -95,7 +117,12 @@ export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
   const latest = useRef(paint);
   latest.current = paint;
   useEffect(() => onMotion(() => latest.current()), []);
-  useLayoutEffect(paint); // React rewrites a button's class when it is picked: put the rest of it back
+  useEffect(() => {
+    const fit = () => { measure(); latest.current(); };
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  useLayoutEffect(() => { measure(); paint(); }); // React rewrites a button's class when it is picked: put the rest of it back
   const at = groups.findIndex((g) => g.id === open);
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -117,7 +144,7 @@ export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
     return () => cancelAnimationFrame(frame);
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <nav className="pl-bar" style={{ height: H }} aria-label="Tools">
+    <nav className="pl-bar" style={{ height: H, transformOrigin: "0 100%" }} aria-label="Tools">
       <i className="pl-bar-span" ref={span} />
       <svg className="pl-bar-necks" width={1} height={H} aria-hidden><path ref={path} /></svg>
       {groups.map((g, i) => (

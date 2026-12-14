@@ -11,6 +11,42 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — Everything sticks to the frame
+
+**Choice:** cards, plants and popups are joined to the white frame by the thin neck (16 – 18 px) or run into it with a round corner; in the Gallery the frame's glow lies under them. Words stand 0.5rem (`--m`) from the edge, the white line is 14 px (`BAND`).
+**Why:** owner: nothing may float, no cuts, no right angles.
+**Alternatives considered:** one value for both (the line got too thin); popups as free boxes.
+
+## 2026-12-14 — One plant page for the row and the Gallery
+
+**Choice:** Construct shows one large plant, its name in one piece across the middle; Gallery → Plants opens the same page. "Saved Plants" replaces Classification in the editor; Home stands in every menu.
+**Why:** owner: one page for both.
+**Alternatives considered:** the row of three; a page of its own in the Gallery.
+
+## 2026-12-14 — Examples cannot be planted online
+
+**Choice:** the ready-made flowers are examples: they have to be changed first. New flower starts in the interface's colors. Four old ones were replaced by the owner's new ones, also for returning players who had not changed them.
+**Why:** players should make their own.
+**Alternatives considered:** giving the new ones beside the old (the owner wants the old gone).
+
+## 2026-12-14 — Gardens wither and grow by care and time
+
+**Choice:** the chance to wither follows care (`witherChance`); a few minutes away already bring new seedlings; Slow / Normal / Fast is one choice for all gardens; each garden keeps one Gallery picture, renewed on leaving.
+**Why:** owner: more withering without care, something new on every return.
+**Alternatives considered:** a speed per garden; a new picture on every visit.
+
+## 2026-12-14 — Lighter drawing without less detail
+
+**Choice:** the haze is painted in a worker; garden petals lose only points nobody can see (`scene/lean.ts`); every flower has its slight motion. Cameras of plant views are used again, because three keeps a glass picture for each one.
+**Why:** speed and memory, with the look unchanged.
+**Alternatives considered:** level of detail by distance (the owner wants the detail kept).
+
+## 2026-12-14 — The cover withers in the interface's colors
+
+**Choice:** one shared value swaps straw and brown for gray white and a pale bluish gray while the title is open. The cover has its own copy of its plant.
+**Why:** owner: only there; the garden keeps natural colors.
+**Alternatives considered:** materials of their own for the cover (more shaders).
+
 ## 2026-12-14 — The flower row keeps real glass, with a smaller picture behind it
 
 **Choice:** plants without glass are left out of the picture three makes for glass, and that picture has half the screen's width and height.

@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-14 — One page per plant, the frame holds everything, new flowers (pushed)
+
+- **Construct's row** is one large plant at a time (`play/Row.tsx`, `PlantPage.tsx`), its name across the middle of the frame (`frameWord.ts`), its own numbers on top. Gallery → Plants opens the same page, with a way back. The three-flower row and the old plant page are gone.
+- **Garden:** Walk (`Walk.tsx`), scholar's rock (`garden/scholar.ts`, 12 at most), pebble color, wind arrows white, plants wither by how they are cared for, it grows on after minutes away, one growth speed for all gardens (`garden/speed.ts`, in the Gallery), one Gallery picture per garden.
+- **Frame:** what is on a page sticks to it: Gallery cards and plants, popups (`Pop.tsx`), no cut or right angle where they meet. Words stand 0.5rem from the edge; the white line keeps its 14 px.
+- **Cover:** withered parts turn gray white and pale bluish gray there only (`WITHER_UI` in `scene/wither.ts`).
+- **Flowers:** the owner's new Ember Orb, Mosaics Lotus, Tide Ribbon and Violet Coral are in `starters.json`, `presets.json` and `classification.json`. Returning players with the unchanged old ones get the new ones (`examples.ts` newerOf). The cover keeps its own plant (`titlePlant.json`).
+- The menu's Haze / Flat / Gloss / labs panel shows only on the owner's computer (`owner.ts`).
+- **First visit measured** (build, fresh Chrome, 1440 × 900 at 2, real mouse). Found and repaired:
+  - Coming back to the garden always waited 9 s: the warm-up counted pictures, which stand still while a screen loads. 10.8 → 2.6 s.
+  - The plant page kept a full-size glass picture for every plant seen: 1 GB more each round, 6.9 GB after four. Cameras are used again now, and that picture has half the size.
+  - Mosaic Lotus held the page 1.6 s: finding the nearest piece for every link (`plant/build.ts` nearestOf; same piece in 30 000 random trials).
+**Not finished / known issues:** the cover's first load stands still for about 3.7 s while its shaders are made. Not checked: phone, a weak graphics card, slow network. `motion.json` and the trial fonts stay on the owner's computer, so spacing and type differ a little online.
+
 ## 2026-12-14 — Leading of the running text, the loading bar as a slider
 
 - Owner: small text 1.5 pt more leading (guide bubbles, hints, tips, every paragraph, slider names: `play.css`), Top / Front / Side 1.5 pt closer (`haze.css`). In CSS 1.5 pt is 2 px. Labels on buttons keep theirs. It is added on top of the #motion panel's Leading.

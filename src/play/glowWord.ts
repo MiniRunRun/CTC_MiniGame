@@ -21,7 +21,7 @@ function pass(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Flo
   }
   for (let q = 0, i = 0; q < n; q++) { while (z[i + 1] < q) i++; d[q] = f[v[i]] + (q - v[i]) ** 2; }
 }
-function distances(grid: Float64Array, w: number, h: number) {
+export function distances(grid: Float64Array, w: number, h: number) {
   const m = Math.max(w, h), f = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
   for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = grid[y * w + x]; pass(f, h, d, v, z); for (let y = 0; y < h; y++) grid[y * w + x] = d[y]; }
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = grid[y * w + x]; pass(f, w, d, v, z); for (let x = 0; x < w; x++) grid[y * w + x] = d[x]; }
@@ -67,7 +67,7 @@ function writing(text: string, font: string, at: { x0: number; x1: number; y0: n
     // the pen's round tip: a spot at the stroke's side is reached as soon as one on its middle beside it
     return [first ? Math.min(best.s, first.s + PEN * 0.25) : best.s, best.i];
   });
-  const few = dots.filter((_, k) => k % 4 === 0), soft = (CAP * 0.06) ** 2;
+  const few = dots.filter((_, k) => k % 4 === 0), soft = (CAP * 0.2) ** 2;
   const fog = map(14, (x, y) => {
     let sum = 0, s = 0, i = 0;
     for (const d of few) { const k = 1 / ((d.x - x) ** 2 + (d.y - y) ** 2 + soft) ** 2; sum += k; s += k * d.s; i += k * d.i; }
@@ -146,7 +146,22 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
       }
       // when a letter starts, 0 – 1: not in their order and never the same step, so every offset differs (owner, 2026-12-13)
       float lag(float i) { return fract(i * 0.618034); }
-      float slow(float t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); } // a very slow start and end
+      float slow(float t) { return mix(t, t * t * t * (t * (t * 6.0 - 15.0) + 10.0), 0.6); } // a slow start and end, and in between a pen one can follow
+      /** How long ago the pen passed the stroke nearest to p (negative: not yet), in lengths of the letter's writing. */
+      float since(vec2 p) {
+        vec2 ink = texture2D(uInk, clamp(p / uSize + 0.5, 0.002, 0.998)).rg;
+        float spread = uEnterStagger * ${f.letters - 1}.0;
+        float t = slow(clamp(uIn * (1.0 + spread) - lag(floor(ink.g + 0.5)) * spread, 0.0, 1.0));
+        return t * 1.15 - ink.r;
+      }
+      /** The same for the fog around, without edges between one stroke's and the next's. */
+      float sinceFog(vec2 p) {
+        vec2 fog = texture2D(uMist, clamp(p / uSize + 0.5, 0.002, 0.998)).rg;
+        float spread = uEnterStagger * ${f.letters - 1}.0, late = mix(lag(floor(fog.g)), lag(floor(fog.g) + 1.0), fract(fog.g));
+        return slow(clamp(uIn * (1.0 + spread) - late * spread, 0.0, 1.0)) * 1.4 - fog.r;
+      }
+      /** The band of smoke along a line written \`age\` ago, at distance d from it. */
+      float band(float age, float d) { return smoothstep(0.0, 0.07, age) * (1.0 - smoothstep(0.03, 0.21, d)); }
       void main() {
         // ── the eye: calm and sharp around the middle, bulging, bent and soft toward the ends
         float r = length(vP) / uHalf, out_ = smoothstep(uClear, 1.08, r);
@@ -155,16 +170,7 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         // ── the entrance. What has not come yet is bent, soft and unseen; it comes as fog, then light, then the word itself
         float here = 1.0, mist = 1.0, glow = 1.0;
         if (uEnter > 0.5 && uIn < 1.0) {
-          if (uEnter < 1.5) { // written: every letter along its strokes, each starting at its own moment
-            vec2 at = clamp(L / uSize + 0.5, 0.002, 0.998), ink = texture2D(uInk, at).rg, fog = texture2D(uMist, at).rg;
-            float spread = uEnterStagger * ${f.letters - 1}.0, one = 1.0 + spread, edge = 0.012 + uEnterSoft * 0.05;
-            float t = clamp(uIn * one - lag(floor(ink.g + 0.5)) * spread, 0.0, 1.0), tf = clamp(uIn * one - mix(lag(floor(fog.g)), lag(floor(fog.g) + 1.0), fract(fog.g)) * spread, 0.0, 1.0);
-            t = slow(t); tf = slow(tf);
-            here = 1.0 - smoothstep(t * (1.0 + edge) - edge, t * (1.0 + edge), ink.r);
-            // the fog comes with the pen, a little ahead, so the white has something to stand on
-            float pen = tf * 1.55 - fog.r;
-            mist = smoothstep(-0.32, 0.08, pen) * smoothstep(0.0, 0.06, tf); glow = smoothstep(-0.1, 0.35, pen);
-          } else {
+          if (uEnter > 1.5) {
             float order = uEnter < 2.5 ? (vP.x + uHalf + 0.5) / (uHalf * 2.0 + 1.0) // left to right
               : n(vP * 1.9 + 5.0) + 0.5 + n(vP * 6.0) * 0.25;                      // in patches
             float front = uIn * (1.0 + uEnterSoft);
@@ -179,6 +185,18 @@ export function glowMaterial(f: ReturnType<typeof wordField>) {
         float soft = out_ * uEdgeBlur * 0.17 + early * uEnterSoft * 0.2;
 
         float d0 = sd(L), far = smoothstep(0.03, 0.7 * uRange, d0);
+        if (uEnter > 0.5 && uEnter < 1.5 && uIn < 1.0) { // written: every letter along its strokes, each starting at its own moment
+          float edge = 0.008 + uEnterSoft * 0.05, age = since(L);
+          here = smoothstep(0.0, edge, age);
+          // A band of smoke right along the line, so the pen can be followed, and the wide fog with its rings, bends and
+          // threads right behind it, spreading out from what is written (owner, 2026-12-14: both at the same time)
+          float a = 0.0;
+          for (int k = 0; k < 8; k++) { float c = float(k) * 0.7854; a += band(since(L + (k % 2 == 0 ? 0.035 : 0.07) * vec2(cos(c), sin(c))), d0); }
+          float old = sinceFog(L), reach = 2.8 * smoothstep(0.02, 0.4, old);
+          float wide = smoothstep(0.02, 0.2, old) * mix(1.0 - smoothstep(reach * 0.25, reach + 0.01, d0), 1.0, smoothstep(0.3, 0.4, old));
+          glow = mix(a / 8.0, band(age, d0), 0.35);
+          mist = 1.0 - (1.0 - glow) * (1.0 - wide); glow = mist;
+        }
         float e = sd(L + 0.012 * vec2(n(vP * 7.0 + uT * 0.2), n(vP * 7.0 + 9.0 - uT * 0.2))) - uWeight;
         float aa = fwidth(e) * 0.8 + uSoft + soft;
         float inside = 1.0 - smoothstep(-aa, aa, e + soft * 0.35);

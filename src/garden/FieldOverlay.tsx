@@ -26,7 +26,7 @@ function shade(which: keyof typeof MARK, v: number): [number, number, number, nu
 const CHANNEL = [176, 182, 192], CHANNEL_WET = [30, 100, 230];
 
 /** Wind Brush overlay: an arrow every 40 cm showing the wind there (global + painted), longer and clearer the stronger it is.
- *  Drawn like the type of Haze: a round ink stroke with a white rim that melts into a blue-grey glow, over everything, so
+ *  Drawn like the type of Haze: a round white stroke (owner, 2026-12-14: not dark) that melts into a blue-grey glow, over everything, so
  *  it also shows where plants stand (owner, 2026-12-13). One instanced square per arrow. */
 const ARROWS = 20;
 function WindArrows() {
@@ -59,12 +59,12 @@ function WindArrows() {
           vec2 tip = vec2(len * 0.5, 0.0), wing = vec2(tip.x - h, h * 0.72);
           float d = min(line(at, vec2(-len * 0.5, 0.0), tip), line(vec2(at.x, abs(at.y)), tip, wing));
           float aa = fwidth(d), R = 0.0095 + 0.003 * strong;
-          float ink = 1.0 - smoothstep(R - aa, R + aa, d), rim = 1.0 - smoothstep(R + 0.008, R + 0.026, d), aura = exp(-pow(max(0.0, d - R) / 0.05, 2.0)) * 0.62;
+          float ink = 1.0 - smoothstep(R - aa, R + aa, d), rim = 1.0 - smoothstep(R + 0.008, R + 0.026, d), aura = exp(-pow(max(0.0, d - R) / 0.05, 2.0)) * 0.85;
           aura *= 1.0 - smoothstep(0.2, 0.3, max(abs(at.x), abs(at.y)));
           vec3 c = vec3(0.573, 0.639, 0.784);
           float a = aura;
           c = mix(c, vec3(1.0), rim); a = mix(a, 0.95, rim);
-          c = mix(c, vec3(0.27, 0.306, 0.376), ink); a = mix(a, 1.0, ink);
+          c = mix(c, vec3(1.0), ink); a = mix(a, 1.0, ink);
           gl_FragColor = vec4(pow(c, vec3(2.2)), a * strong);
           #include <colorspace_fragment>
         }`,
@@ -105,6 +105,21 @@ export default function FieldOverlay() {
 
 /** Paths (owner, 2026-12-11), while Path or Plant is in hand: a faint cool grey where they run, so the player sees
  *  where nothing will grow. Otherwise nothing is drawn: the path is the white ground between the plants. */
+/** Its edge (owner, 2026-12-14: "my path is jagged"): the grid's cells are 12.5 cm, so drawn as they are their steps show.
+ *  The grid is softened a little, read along smooth curves (cubic B-spline) and cut at about half. */
+function pathMaterial(map: THREE.Texture) {
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `
+      vec2 at = vMapUv * ${FIELD_N}.0 - 0.5, f = fract(at), cell = at - f;
+      vec2 f2 = f * f, f3 = f2 * f, w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0, w3 = f3 / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+      vec2 g0 = w0 + w1, g1 = 1.0 - g0, h0 = (cell - 0.5 + w1 / g0) / ${FIELD_N}.0, h1 = (cell + 1.5 + w3 / g1) / ${FIELD_N}.0;
+      float on = g0.y * (g0.x * texture2D(map, h0).a + g1.x * texture2D(map, vec2(h1.x, h0.y)).a) + g1.y * (g0.x * texture2D(map, vec2(h0.x, h1.y)).a + g1.x * texture2D(map, h1).a);
+      diffuseColor = vec4(texture2D(map, vMapUv).rgb, 0.43 * smoothstep(0.36, 0.56, on));`);
+  };
+  m.customProgramCacheKey = () => "path";
+  return m;
+}
 function PathOverlay() {
   const field = useGarden((s) => s.field);
   const groundGeo = useGroundGeometry(); // drapes over mounds
@@ -114,20 +129,23 @@ function PathOverlay() {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }, []);
-  useEffect(() => () => tex.dispose(), [tex]);
+  const mat = useMemo(() => pathMaterial(tex), [tex]);
+  useEffect(() => () => { tex.dispose(); mat.dispose(); }, [tex, mat]);
   useEffect(() => {
     const a = field.path, d = tex.image.data as Uint8Array;
     if (!a) return;
     for (let i = 0; i < a.length; i++) {
       const row = FIELD_N - 1 - Math.floor(i / FIELD_N), o = (row * FIELD_N + (i % FIELD_N)) * 4;
-      d.set([196, 202, 212, Math.round(Math.min(1, a[i]) * 110)], o);
+      // softened: each cell with its neighbours (1 2 1); past the edge of the bed the last row goes on
+      const x = i % FIELD_N, y = Math.floor(i / FIELD_N);
+      let sum = 0;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) sum += Math.min(1, a[Math.min(FIELD_N - 1, Math.max(0, y + v)) * FIELD_N + Math.min(FIELD_N - 1, Math.max(0, x + u))]) * (2 - Math.abs(u)) * (2 - Math.abs(v));
+      d.set([196, 202, 212, Math.round((sum / 16) * 255)], o);
     }
     tex.needsUpdate = true;
   }, [field, tex]);
   return (
-    <mesh geometry={groundGeo} position={[0, 0.0045, 0]} renderOrder={5} raycast={() => null}>
-      <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
-    </mesh>
+    <mesh geometry={groundGeo} material={mat} position={[0, 0.0045, 0]} renderOrder={5} raycast={() => null} />
   );
 }
 

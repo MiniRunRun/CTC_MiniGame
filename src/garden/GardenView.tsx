@@ -20,7 +20,7 @@ import Motes from "./Motes";
 import Shapes from "./ShapeView";
 import FieldOverlay from "./FieldOverlay";
 import Props, { Vines } from "./VineView";
-import { propMeshes, ROW_BUILD } from "./props";
+import { isDrawn, propMeshes, ROW_BUILD } from "./props";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
 import { careBloom, careLook, careStep, hump, pulses } from "./care";
 import { groundAt, sampleField, sunAt as fieldSunAt, waterAt, windAt } from "./envField";
@@ -49,7 +49,7 @@ import { gardenParts } from "./gardenParts";
  */
 const BREEZE_R = 0.9; // m
 const breeze = { x: 0, z: 0, vx: 0, vz: 0, gust: 0, on: false, t: 0 };
-function moveBreeze(x: number, z: number) {
+export function moveBreeze(x: number, z: number) {
   const now = performance.now() / 1000;
   const dt = Math.max(1 / 240, Math.min(0.2, now - breeze.t));
   if (breeze.on) {
@@ -174,9 +174,11 @@ function KindWarmup({ seed }: { seed: PlantSpec }) {
   const layer = (n: number) => group.current?.traverse((o) => o.layers.set(n));
   const hide = () => layer(WARM_LAYER);
   useLayoutEffect(hide);
-  useFrame(({ gl: { info } }) => {
-    if (step.current !== "draw" || !warmDraw.on || drawnIn === info.render.frame) return hide();
-    drawnIn = info.render.frame; // one kind a picture, so the wait can end in between
+  useFrame(({ clock }) => {
+    // the clock, not the renderer's count of pictures: that starts at 0 again with every visit and stands still while a screen
+    // loads, so the second visit waited until the time was up (9 s, 2026-12-14)
+    if (step.current !== "draw" || !warmDraw.on || drawnIn === clock.elapsedTime) return hide();
+    drawnIn = clock.elapsedTime; // one kind a picture, so the wait can end in between
     layer(0); // this one picture
     step.current = "done";
     undrawn--;
@@ -885,7 +887,7 @@ function Bed() {
     if (brush.mode === "sow" && (snap.on || useGarden.getState().editing)) return;
     e.stopPropagation();
     const g0 = useGarden.getState();
-    if (brush.mode === "prop" && !g0.editing && g0.propType === "tube") { g0.drawAt(e.point.x, 0, e.point.z); return; }
+    if (brush.mode === "prop" && !g0.editing && isDrawn(g0.propType)) { g0.drawAt(e.point.x, 0, e.point.z); return; }
     // Wall: hold and drag draws one wall that bends along the drag (released: addWall; a click: one straight wall)
     if (brush.mode === "prop" && !g0.editing && g0.propType === "wall") {
       wallLine.current = [[e.point.x, e.point.z]];

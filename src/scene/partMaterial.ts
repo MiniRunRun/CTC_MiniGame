@@ -107,6 +107,11 @@ export function buildPartMaterials(m: MaterialSpec, o: PartInfo, anim: PartAnim,
   for (const mat of [pm.material, pm.halo, pm.mix]) {
     if (!mat) continue;
     applyAnimation(mat, anim.spec, anim.part, anim.kind, anim.size, anim.plant, anim.follow);
+    if (anim.spec.soft) { // the slight motion of the player site (alive.ts)
+      if (mat.userData.naturalFull) mat.userData.naturalFull.value = 0.3;
+      if (mat.userData.look) (mat.userData.look as LookUniforms).uLkFull.value = 0;
+      if (mat instanceof THREE.ShaderMaterial && mat.uniforms.uFrHold) mat.uniforms.uFrHold.value = 1;
+    }
     mat.userData.animSpec = anim.spec; // Plant.tsx reads speed / pattern from here every frame
   }
   // Growing State: every part can dry up (per copy, see wither.ts). Inactive (no cost beyond a branch) at 0.

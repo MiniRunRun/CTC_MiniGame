@@ -99,7 +99,7 @@ void main() {
   float b = fract(heat * uHtBands * dens + uHtShift + uTime * uHtCycle);
   vec3 col = texture2D(uHtPal, vec2(b, 0.5)).rgb;
   col = mix(col, uHtCoreColor, smoothstep(uHtCore, uHtCore + 0.012, heat));
-  col += (htHash(gl_FragCoord.xy + fract(uTime * 7.0) * 97.0) - 0.5) * uHtGrain;
+  col += (htHash(gl_FragCoord.xy) - 0.5) * uHtGrain;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   #include <colorspace_fragment>
 }`;

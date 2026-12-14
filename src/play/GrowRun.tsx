@@ -12,9 +12,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
-import { belongsTo, packGarden } from "./gardenSave";
+import { belongsTo, hasGarden, packGarden, standing } from "./gardenSave";
 import { calm, growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import { gardenSettled, warmDraw, warming } from "../garden/GardenView";
+import { growthRate } from "../garden/speed";
 import type { EnvField } from "../garden/envField";
 
 const READY = 2500, SMOOTH = 70; // ms
@@ -49,7 +50,7 @@ function useRun(): Run | null {
   return run;
 }
 
-const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), path: f.path.slice(), grass: f.grass.slice(), grassH: f.grassH.slice(), grassC: f.grassC.slice(), pebble: f.pebble.slice(), height: f.height.slice(), sunMark: f.sunMark.slice(), waterMark: f.waterMark.slice(), nutrMark: f.nutrMark.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
+const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), path: f.path.slice(), grass: f.grass.slice(), grassH: f.grassH.slice(), grassC: f.grassC.slice(), pebble: f.pebble.slice(), pebbleC: f.pebbleC.slice(), height: f.height.slice(), sunMark: f.sunMark.slice(), waterMark: f.waterMark.slice(), nutrMark: f.nutrMark.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
 const snap = (): Snap => { const g = useGarden.getState(); return { plants: g.plants, field: g.field, stress: g.stress, steady: g.steady, day: g.day }; };
 
 /** The end: every plant has one more turn to look at its conditions, so they don't all do it in one picture. */
@@ -68,7 +69,7 @@ function play(r: Run) {
     if (run !== r || r.phase === "done") { calm.on = false; return; }
     calm.tick++;
     const now = performance.now();
-    r.at = still ? 1 : Math.min(1, r.at + Math.min(LONGEST, (now - last) / 1000) / r.seconds);
+    r.at = still ? 1 : Math.min(1, r.at + (Math.min(LONGEST, (now - last) / 1000) * growthRate()) / r.seconds);
     last = now;
     if (r.phase === "grow") {
       const want = r.from + (r.to - r.from) * ease(r.at);
@@ -120,6 +121,26 @@ async function saveImage(): Promise<"Saved" | "Nothing to save" | "Couldn't save
     belongsTo(await useGallery.getState().add({ ...pic, flowers, garden: JSON.stringify(packGarden()) }));
     return "Saved";
   } catch { return "Couldn't save"; } // no room left, or storage blocked (private window)
+}
+/** The player leaves the garden (another page, another tab): its picture in the Gallery is made anew, as it looks now
+ *  (owner, 2026-12-14: "every time one leaves, the screenshot has to be updated"). A garden has one such picture: the one it
+ *  was last saved as or opened from; one that was never saved gets its own. Drawn at once, kept a moment later. */
+let keeping: Promise<unknown> = Promise.resolve();
+/** Done when the last one is in the Gallery. */
+export const pictureKept = () => keeping;
+export function renewPicture() {
+  if (!hasGarden()) return;
+  const { from } = standing(), taken = takePicture();
+  keeping = keeping.then(async () => {
+    const pic = await taken, gallery = useGallery.getState();
+    if (!pic || !hasGarden()) return;
+    await gallery.load();
+    const g = useGarden.getState(), now = Date.now();
+    const shot = { ...pic, flowers: [...new Set(g.plants.map((p) => g.kindMeta[p.kind]?.name).filter((n): n is string => !!n))], garden: JSON.stringify(packGarden()), left: now };
+    const id = from ?? standing().from; // the one before this may just have given it its picture
+    if (id && useGallery.getState().shots?.some((s) => s.id === id)) await gallery.update(id, { ...shot, at: now });
+    else belongsTo(await gallery.add(shot));
+  }).catch(() => {}); // no room left, or storage blocked: the old one stays
 }
 export function SaveButton() {
   const [note, setNote] = useState("");

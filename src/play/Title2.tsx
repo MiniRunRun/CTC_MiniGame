@@ -9,19 +9,20 @@
 // The plants are built once and take turns, so nothing has to be built while others grow: a turn only gives a plant a
 // new line (the vine skeleton is filled in again, always with the same number of parts). No two look alike (owner,
 // 2026-12-13): every turn has its own sizes of leaves, flower and stem, and every plant its own petals and center.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { flushSync } from "react-dom";
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
+import { WITHER_UI } from "../scene/wither";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { VINE_DAYS, type VineOrgan, type VineSkeleton } from "../plant/vineLayout";
 import { PageBackground } from "./haze";
 import { held } from "./hold";
 import { SceneReady } from "./SceneReady";
 import { usePlay } from "./playStore";
-import STARTERS from "./starters.json";
+import PLANT from "./titlePlant.json";
 import { glowMaterial, SHEET, tuneWord, wordField } from "./glowWord";
 import { entrance, titleTune, useTitleTune } from "./titleTune";
 
@@ -64,7 +65,6 @@ const FOV = 24;
 const TALL = 1.44; // the word's width (titleTune size, × the window) is this much more in a tall window: a phone
 const STAGE = { wordW: 2.7, wordH: 0.62 }, FILL = { w: 1, h: 0.36 }; // set how far the camera stands (Frame)
 const distanceFor = (s: { width: number; height: number }) => Math.max(STAGE.wordW / FILL.w / (s.width / s.height), STAGE.wordH / FILL.h) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
-const PLANT = "6"; // the owner's flower (starters.json)
 const HEAD = 0.35; // width of a flower, × the window's shorter side
 const POOL = 8; // plants at most at a time
 const HURRY = 2.5; // s a plant takes to leave when its place is needed (the other times: titleTune)
@@ -168,9 +168,7 @@ function Trail({ onMove }: { onMove: () => void }) {
       const cam = camera as THREE.PerspectiveCamera, h = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.position.length();
       unit.current = h;
       const head = HEAD * h * Math.min(1, size.width / size.height);
-      const own = usePlay.getState().flowers, stock = STARTERS as unknown as { name: string; spec: PlantSpec }[];
-      const spec = (stock.find((f) => f.name === PLANT) ?? own.find((f) => f.name === PLANT) ?? own[0] ?? stock[0])?.spec;
-      if (!spec) return;
+      const spec = PLANT.spec as unknown as PlantSpec; // the owner's first "6"; the flower in the row has changed since (2026-12-14)
       setPlants(Array.from({ length: POOL }, (_, i) => {
         const vine: VineSkeleton = { paths: [], leaves: [], flowers: [] };
         const p: Plant = { vine, up: new THREE.Vector3(), turn: i, spec: climber(variant(spec, i), vine, { head, leaf: head * 1.05, stem: head * 0.045 }), driver: { day: 0 }, on: false, grown: 0, tip: 0, stood: 0, gone: 0, hurry: false, age: 0, last: -1, redo: false };
@@ -298,6 +296,7 @@ function Grain() {
 export function Title2({ font, demo }: { font: string; demo?: boolean }) {
   const [moved, setMoved] = useState(false);
   const onMove = useMemo(() => () => setMoved(true), []);
+  useLayoutEffect(() => { WITHER_UI.value = 1; return () => { WITHER_UI.value = 0; }; }, []); // withers in the interface's colors
   return (
     <button type="button" className="pl-title-screen two" onClick={() => { if (!demo) usePlay.getState().go("construct"); }}>
       <h1>Phytopia</h1>
@@ -311,7 +310,7 @@ export function Title2({ font, demo }: { font: string; demo?: boolean }) {
         <Grain />
         {!demo && <SceneReady />}
       </Canvas>
-      <span className="pl-t start">{moved ? "Click to start" : "Move, and it grows"}</span>
+      <span className="pl-t start" style={{ opacity: moved ? 0 : undefined, transition: "opacity 0.6s ease-in-out" }}>Move, and it grows</span>
     </button>
   );
 }

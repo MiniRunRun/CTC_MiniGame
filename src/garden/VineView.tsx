@@ -8,7 +8,8 @@ import * as THREE from "three";
 import { flushSync, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { PlantView, type PlantDriver } from "../scene/Plant";
 import { gardenPalette, GROUND_HALF, useGarden, worldStroke, type GardenVine } from "./gardenStore";
-import { baseY, buildTube, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
+import { buildScholar } from "./scholar";
+import { baseY, buildTube, isDrawn, pathProp, propGeometryOf, propMatrix, propsAround, strokeFrame, type GardenProp } from "./props";
 import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
@@ -112,10 +113,10 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     if (e.button !== 0 || g.brush.mode !== "prop") return;
     e.stopPropagation();
     if (g.editing) return; // Edit picks it: Pointer below
-    if (g.propType === "tube") g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
+    if (isDrawn(g.propType)) g.drawAt(e.point.x, e.point.y, e.point.z); // draw on this shape
     else g.addProp(e.point.x, e.point.y, e.point.z); // stack on this shape
   };
-  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.tint ?? null, p.type === "rock" && !p.path, picked, palette ? palette.split(",").map((e) => e.split("=")[1]) : [], age)} matrixAutoUpdate={false} castShadow={look !== "frosted"} receiveShadow onPointerDown={down}
+  return <mesh ref={ref} geometry={propGeometryOf(p)} material={shapeMaterial(look, p.tint ?? null, (p.type === "rock" || p.type === "scholar"), picked, palette ? palette.split(",").map((e) => e.split("=")[1]) : [], age)} matrixAutoUpdate={false} castShadow={look !== "frosted"} receiveShadow onPointerDown={down}
     visible={!hidden} raycast={hidden ? () => null : THREE.Mesh.prototype.raycast} />;
 }
 
@@ -398,15 +399,16 @@ export default function Props() {
   );
 }
 
-/** The tube being drawn (Shape → Draw), as it will be when the pointer lets go. */
+/** The tube or the scholar's rock (coarser) being drawn (Shape → Draw), as it will be when the pointer lets go. */
 function DrawPreview() {
   const drawing = useGarden((s) => s.drawing);
   const thick = useGarden((s) => s.tubeThick);
   const rise = useGarden((s) => s.tubeRise);
+  const rock = useGarden((s) => (s.propType === "scholar" ? s.rockThick : 0));
   const shown = useMemo(() => {
-    const made = drawing && pathProp(drawing, thick, rise);
-    return made && made.path ? { geo: buildTube(made.path, thick), x: made.x, z: made.z } : null;
-  }, [drawing, thick, rise]);
+    const made = drawing && (rock ? pathProp(drawing, rock, 0, "scholar") : pathProp(drawing, thick, rise));
+    return made && made.path ? { geo: rock ? buildScholar(made.path, rock, made.seed!, true) : buildTube(made.path, thick), x: made.x, z: made.z } : null;
+  }, [drawing, thick, rise, rock]);
   useEffect(() => () => shown?.geo.dispose(), [shown]);
   if (!shown) return null;
   return <mesh geometry={shown.geo} position={[shown.x, 0, shown.z]} material={PICKED_MAT} raycast={() => null} />;

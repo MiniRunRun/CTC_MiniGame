@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Choice, ColorPicker, Slider } from "../ui/controls";
 import { Title2 } from "../play/Title2";
 import { useTitleFont } from "../play/titleFont";
+import PRESETS from "../play/titlePresets.json";
 import { replayEntrance, setTitleTune, TITLE_SAVED, titleTune, useTitleTune, type TitleTune } from "../play/titleTune";
 
 const pc = (v: number) => `${Math.round(v * 100)}%`, s = (v: number) => `${v} s`, x = (v: number) => `×${v}`;
@@ -92,6 +93,7 @@ export default function CoverPanel() {
     if (Object.keys(patch).some((k) => k.startsWith("enter"))) replayEntrance();
   };
   const mark = (k: keyof TitleTune) => (t[k] !== TITLE_SAVED[k] ? " •" : "");
+  const same = (p: Partial<TitleTune>) => (Object.keys(t) as (keyof TitleTune)[]).every((k) => t[k] === (p[k] ?? t[k]));
   const dirty = (Object.keys(t) as (keyof TitleTune)[]).some((k) => t[k] !== TITLE_SAVED[k]);
   const save = async () => {
     try {
@@ -103,6 +105,11 @@ export default function CoverPanel() {
   return (
     <>
       <p className="mo-note">拖滑块，右边的封面马上变。没保存的改动会留在这个浏览器里。</p>
+      <div className="mo-group">
+        <h2>预设 Presets</h2>
+        <p className="mo-note">点一下先在右边看，按最下面的「保存 Save」才会用到封面上。Original = 一直在用的那一版。</p>
+        <Choice label="封面版本" value={String(PRESETS.findIndex((p) => same(p.tune)))} onChange={(v: string) => set(PRESETS[Number(v)].tune)} options={PRESETS.map((p, i) => ({ value: String(i), label: p.name }))} />
+      </div>
       {GROUPS.filter((g) => !g.only || g.only(t)).map((g) => (
         <div key={g.title} className="mo-group">
           <h2>{g.title}</h2>

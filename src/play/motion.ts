@@ -23,7 +23,7 @@ export const withSlide = (m: Motion) => ({ ...SLIDE_DEFAULT, ...TYPE_DEFAULT, ..
  *  of its corners, a closed name. 17 looks like the corners of the bar they stand on
  *  (PanelFrame.tsx, R = 20, whose curve is a little flatter than a circle). A bubble keeps 12 px beside its longest word ("Objects"), also with a small padding. Bubbles have the height and the round ends of the menu's (PullMenu.tsx, LOW and ROUND; owner, 2026-12-13). */
 let now = withSlide(SAVED);
-export const barSizes = () => ({ wide: Math.round(Math.max(32 * now.typeSize + 11 * now.padX, 43 * now.typeSize)), tall: Math.round(15 * now.typeSize + 3 + now.padY), corner: 17, name: Math.round(70 * now.typeSize + 48 * now.padX) });
+export const barSizes = () => ({ wide: Math.round(Math.max(32 * now.typeSize + 11 * now.padX, 43 * now.typeSize)), tall: Math.round(15 * now.typeSize + 3 + now.padY), corner: 17, name: Math.round(79 * now.typeSize + 48 * now.padX) });
 export const reliefNow = () => now;
 const listeners = new Set<() => void>();
 export const onMotion = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };

@@ -36,7 +36,8 @@ export const readThumbs: Promise<void> = (async () => {
 })();
 
 const names = new WeakMap<PlantSpec, string>();
-function nameOf(spec: PlantSpec): string {
+/** A name for a plant with exactly these settings. */
+export function nameOf(spec: PlantSpec): string {
   let n = names.get(spec);
   if (!n) {
     const s = JSON.stringify(spec);

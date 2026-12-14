@@ -42,8 +42,8 @@ interface GalleryState {
   shots: Shot[] | null;
   load: () => Promise<void>;
   add: (s: Omit<Shot, "id" | "at" | "star">) => Promise<string>;
-  /** The garden of a picture as it is now; the picture stays. */
-  update: (id: string, patch: Pick<Shot, "garden" | "left">) => Promise<void>;
+  /** The garden of a picture as it is now, and with `blob` (and `at`) a new picture of it. */
+  update: (id: string, patch: Partial<Omit<Shot, "id" | "star">>) => Promise<void>;
   star: (id: string) => Promise<void>;
   remove: (ids: string[]) => Promise<void>;
 }
@@ -66,7 +66,7 @@ export const useGallery = create<GalleryState>((set, get) => ({
     if (!s) return;
     const next = { ...s, ...patch };
     await run("readwrite", (st) => { st.put(next); });
-    set({ shots: get().shots!.map((x) => (x.id === id ? next : x)) });
+    set({ shots: get().shots!.map((x) => (x.id === id ? next : x)).sort((a, b) => b.at - a.at) });
   },
   star: async (id) => {
     const s = get().shots?.find((x) => x.id === id);

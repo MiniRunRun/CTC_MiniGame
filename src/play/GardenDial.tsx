@@ -7,6 +7,7 @@
 // A circle the tool has no use for is not there. Arrow keys work on the dots too.
 import { useEffect, useRef, useState } from "react";
 import { useGarden } from "../garden/gardenStore";
+import { isDrawn } from "../garden/props";
 
 interface Amount { label: string; value: number; min: number; max: number; step: number; text: string; set: (v: number) => void }
 
@@ -15,7 +16,7 @@ const m = (v: number) => `${v.toFixed(2)} m`, pc = (v: number) => `${Math.round(
 /** What the circles change for the tool in hand, from the outside in. */
 function useAmounts(tool: string | null): (Amount | undefined)[] {
   const b = useGarden((s) => s.brush);
-  const s = useGarden((s) => s.propSize), thick = useGarden((s) => s.tubeThick), rise = useGarden((s) => s.tubeRise);
+  const s = useGarden((s) => s.propSize), thick = useGarden((s) => s.tubeThick), rise = useGarden((s) => s.tubeRise), rock = useGarden((s) => s.rockThick);
   const type = useGarden((s) => s.propType), editing = useGarden((s) => s.editing);
   const prop = useGarden((s) => s.props.find((p) => p.id === s.selProp));
   const top = useGarden((s) => s.topiaries.find((t) => t.id === s.selTopiary));
@@ -39,9 +40,10 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
     case "thin": case "clean": case "erase": case "select": return [size(0.1, 3)];
     case "objects":
       if (editing) return prop ? [
-        a(prop.type === "tube" ? "Scale" : "Size", prop.size, 0.3, 2.5, 0.05, prop.type === "tube" ? pc : m, (size) => g.updateProp(prop.id, { size })),
+        a(isDrawn(prop.type) ? "Scale" : "Size", prop.size, 0.3, 2.5, 0.05, isDrawn(prop.type) ? pc : m, (size) => g.updateProp(prop.id, { size })),
         a("Turn", Math.round(((prop.rot * 180) / Math.PI + 360) % 360), 0, 355, 5, (v) => `${v}°`, (d) => g.updateProp(prop.id, { rot: (d * Math.PI) / 180 })),
       ] : [];
+      if (type === "scholar") return [a("Thickness", rock, 0.08, 0.4, 0.01, (v) => `${Math.round(v * 200)} cm`, (rockThick) => useGarden.setState({ rockThick }))];
       return type === "tube"
         ? [a("Thickness", thick, 0.01, 0.2, 0.005, (v) => `${Math.round(v * 200)} cm`, (tubeThick) => useGarden.setState({ tubeThick })), a("Rise", rise, 0, 2, 0.05, m, (tubeRise) => useGarden.setState({ tubeRise }))]
         : [a("Size", s, 0.3, 2.5, 0.05, m, (propSize) => useGarden.setState({ propSize }))];

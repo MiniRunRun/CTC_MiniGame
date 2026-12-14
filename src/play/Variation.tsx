@@ -1,26 +1,27 @@
-// Styling → Variation (owner, 2026-12-13; replaces the Randomizer and the Looks): how far from the plant as it is, what stays,
-// and six results to pick from. Below one half only numbers move; above it the pattern, the palette and the surface may change too.
+// Styling → Variation (owner, 2026-12-13; replaces the Randomizer and the Looks): three strengths, what stays,
+// and six results to pick from. Mild · Medium · Wild (owner, 2026-12-14, like the Form Randomizer; pattern/randomField.ts styleAt)
+// replaced the "How different" slider: however far it was pulled, a plain texture almost never came up.
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { Slider } from "../ui/controls";
 import { PART_SECTIONS } from "../ui/Panel";
 import { usePlant } from "../state/store";
 import { DEFAULT_SPEC, type PartName } from "../plant/spec";
-import { vary, type Lock, type Style } from "../pattern/randomField";
+import { styleAt, type Level, type Lock, type Style } from "../pattern/randomField";
 import type { Recipe } from "../lab/labStore";
 import { useLookPictures } from "./Thumbs";
-import { backTo, keepStyling, putStyle, styleOf, type Kept } from "./patternStyle";
+import { backTo, forgetColors, homeColor, keepStyling, putStyle, styleOf, type Kept } from "./patternStyle";
 
 type Keep = "pattern" | "color" | "surface";
 const KEEP: [Keep, string][] = [["pattern", "Pattern"], ["color", "Color"], ["surface", "Surface"]];
-const useVariation = create<{ amount: number; keep: Keep[]; past: Kept[] }>(() => ({ amount: 0.7, keep: [], past: [] }));
+const useVariation = create<{ level: Level; mixed: boolean; keep: Keep[]; past: Kept[] }>(() => ({ level: "mild", mixed: false, keep: [], past: [] }));
+const LEVELS: [Level, string, string][] = [["mild", "Mild", "Plain: soft tones of its own colors"], ["medium", "Medium", "A clear pattern, colors that go together"], ["wild", "Wild", "Anything"]];
 const locksOf = (keep: Keep[]): Lock[] => keep.flatMap((k): Lock[] => (k === "pattern" ? ["pattern", "drives"] : [k]));
 const ALL = PART_SECTIONS.map((s) => s.part);
 const NAME = { noise: "Noise", wave: "Wave", cells: "Cells", veins: "Veins" };
 
 function put(parts: PartName[], s: Style) {
-  const { amount, keep } = useVariation.getState();
-  putStyle(parts, s, amount, keep.includes("color"));
+  const { level, keep } = useVariation.getState();
+  putStyle(parts, s, level, keep.includes("color"), "petals");
 }
 /** Runs a change that Undo takes back as one step. */
 function step(change: () => void) {
@@ -28,20 +29,31 @@ function step(change: () => void) {
   change();
   useVariation.setState((s) => ({ past: [...s.past.slice(-19), before] }));
 }
-const draw = (p: PartName) => { const { amount, keep } = useVariation.getState(); return vary(styleOf(usePlant.getState().spec, p), amount, locksOf(keep)); };
+const draw = (p: PartName) => { const { level, keep } = useVariation.getState(); const spec = usePlant.getState().spec; return styleAt(level, styleOf(spec, p), locksOf(keep), homeColor(spec, p)); };
+/** One click: the picked part, or the whole plant in one pattern or a different one on every part. */
+const roll = (part: PartName | undefined, level: Level) => {
+  useVariation.setState({ level });
+  step(() => { if (part) put([part], draw(part)); else if (useVariation.getState().mixed) ALL.forEach((p) => put([p], draw(p))); else put(ALL, draw("petals")); });
+};
 
 /** The part left out = the whole plant is picked. */
 export function VariationHead({ part, name }: { part?: PartName; name?: string }) {
-  const { amount, keep, past } = useVariation();
-  useEffect(() => useVariation.setState({ past: [] }), []); // another flower: nothing to go back to
+  const { level, mixed, keep, past } = useVariation();
+  useEffect(() => { useVariation.setState({ past: [] }); forgetColors(); }, []); // another flower: nothing to go back to
   return (
     <div className="ed-style-rand">
       <h4>Variation</h4>
-      <Slider label="How different" value={amount} min={0.05} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => useVariation.setState({ amount: v })} />
       <div className="ed-rand-row">
-        <button type="button" className="ed-rand" title="A different pattern on every part" onClick={() => step(() => ALL.forEach((p) => put([p], draw(p))))}>Mix parts</button>
-        <button type="button" className="ed-rand" title="One pattern on the whole plant" onClick={() => step(() => put(ALL, draw("petals")))}>Whole plant</button>
-        {part && <button type="button" className="ed-rand" title="Only the picked part" onClick={() => step(() => put([part], draw(part)))}>{name}</button>}
+        {LEVELS.map(([k, label, title]) => (
+          <button key={k} type="button" title={title} aria-pressed={level === k} className={`ed-rand${level === k ? " on" : ""}`} onClick={() => roll(part, k)}>{label}</button>
+        ))}
+      </div>
+      <div className="ed-locks" role="group" aria-label="What it changes">
+        <span>On</span>
+        {part ? <button type="button" className="on" aria-pressed>{name}</button> : <>
+          <button type="button" title="One pattern on the whole plant" aria-pressed={!mixed} className={mixed ? "" : "on"} onClick={() => useVariation.setState({ mixed: false })}>Whole plant</button>
+          <button type="button" title="A different pattern on every part" aria-pressed={mixed} className={mixed ? "on" : ""} onClick={() => useVariation.setState({ mixed: true })}>Mix parts</button>
+        </>}
       </div>
       <div className="ed-locks" role="group" aria-label="Keep when varying">
         <span>Keep</span>
@@ -60,13 +72,13 @@ const recipeOf = (s: Style): Recipe => {
   return { name: NAME[s.field.type], a: { color: d.color, material: { ...d.material, ...s.surface, type: "natural", field: s.field } }, mix: d.mix };
 };
 export function VariationTiles({ part }: { part?: PartName }) {
-  const { amount, keep } = useVariation();
-  const [roll, setRoll] = useState(0);
+  const { level, keep } = useVariation();
+  const [again, setAgain] = useState(0);
   const [six, setSix] = useState<{ style: Style; recipe: Recipe }[]>([]);
-  useEffect(() => { // once the slider rests
+  useEffect(() => { // once the clicks rest
     const t = setTimeout(() => setSix(Array.from({ length: 6 }, () => { const style = draw(part ?? "petals"); return { style, recipe: recipeOf(style) }; })), 250);
     return () => clearTimeout(t);
-  }, [amount, keep, part, roll]);
+  }, [level, keep, part, again]);
   const { pictures, baker } = useLookPictures(six.map((x) => x.recipe));
   return (
     <section className="ss-mod">
@@ -78,7 +90,7 @@ export function VariationTiles({ part }: { part?: PartName }) {
         ))}
         {baker}
       </div>
-      <button type="button" className="ss-ghost" onClick={() => setRoll((r) => r + 1)}>Six more</button>
+      <button type="button" className="ss-ghost" onClick={() => setAgain((r) => r + 1)}>Six more</button>
     </section>
   );
 }

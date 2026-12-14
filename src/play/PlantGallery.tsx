@@ -2,31 +2,38 @@
 // on one sheet. No grid: each lies where its own outline leaves room, so big and thin ones fit into each other. A white
 // shape follows their outlines and runs together where two come close (outline.ts), like everything in Haze. They turn and
 // sway by themselves (PlantStage.tsx). A small number stands at each foot; the name of the one under the mouse follows the
-// mouse; a click opens it in Construct.
+// mouse; a click opens it in Construct's row (Row.tsx; owner, 2026-12-14).
 // For now "everyone" is this browser: the plants in the Construct row. The site has no server, so plants other people made
 // can't reach it yet; `useMade` is the one place to add them.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PlantSpec } from "../plant/spec";
 import { usePlay } from "./playStore";
 import { plantKey } from "./Thumbs";
 import { N, PlantStage, type Outline, type Place } from "./PlantStage";
-import { MARGIN, outlinePath } from "./outline";
+import { fillets, MARGIN, outlinePath, rings } from "./outline";
 import { mixRelief } from "./mixRelief";
 import { useLook } from "./look";
+import { BAND } from "./PanelFrame";
 import { LoadBar } from "./LoadBar";
+import type { PlantSpec } from "../plant/spec";
 
 interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
+
 function useMade(): Made[] {
   const flowers = usePlay((s) => s.flowers);
-  return useMemo(() => flowers.map((f, i) => ({ key: plantKey(f), name: f.name, spec: f.spec, open: () => { const p = usePlay.getState(); p.setCurrent(i); p.go("construct"); } })), [flowers]);
+  return useMemo(() => flowers.map((f, i) => ({ key: plantKey(f), name: f.name, spec: f.spec, open: () => { const p = usePlay.getState(); p.setCurrent(i); usePlay.setState({ fromPlants: true }); p.go("construct"); } })), [flowers]);
 }
 
 const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
 const GAP = MARGIN + 5; // px free around every plant; two keep twice that, so their white shapes just run together
+const FADE = [[0, 1], [0.15, 0.94], [0.35, 0.72], [0.5, 0.5], [0.65, 0.28], [0.85, 0.06], [1, 0]];
+const JOINT = 70; // px from the frame where the shape has its own grey again
+const ROUND = 22; // px: the corners where the shape goes under the frame
 const TAG = { w: 28, h: 18 }; // the number
 const SPARE = 0.2; // of the window: how much taller the living view is, above and below
 const PAD = { x: 34, y: 88, foot: 50 }; // px round the sheet (play.css .pl-index)
+const SIDE = PAD.x - BAND; // px from the sheet to the frame
+let scrolled = 0; // px: where it was left, to come back to
 const outlines = new Map<string, Outline>(); // by plant key, kept for the visit
 
 /** Where a plant lies, px: its square (the empty edges may reach past the sheet), and its number. */
@@ -70,13 +77,21 @@ class Sheet {
 }
 
 export function PlantGallery() {
-  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null), shape = useRef<SVGPathElement>(null), sheetEl = useRef<HTMLDivElement>(null), edge = useRef<HTMLCanvasElement>(null), haze = useLook() === "haze";
+  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null), shape = useRef<SVGPathElement>(null), joints = useRef<SVGPathElement>(null), sheetEl = useRef<HTMLDivElement>(null), edge = useRef<HTMLCanvasElement>(null), haze = useLook() === "haze";
   const [room, setRoom] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const see = new ResizeObserver(([e]) => setRoom({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) }));
     see.observe(box.current!);
     return () => see.disconnect();
   }, []);
+  const edges = useRef<ReturnType<typeof rings>>([]), corners = useRef<SVGPathElement>(null);
+  /** The corners between the shape and the frame's upper and lower band; they move when it is scrolled. */
+  const round = () => {
+    const b = box.current, c = corners.current;
+    if (!b || !c) return;
+    const top = b.scrollTop - PAD.y;
+    c.setAttribute("d", fillets(edges.current, top + BAND, 1, ROUND) + fillets(edges.current, top + b.clientHeight - BAND, -1, ROUND));
+  };
   // Each gets its place when its outline is known, in their order
   const [stands, setStands] = useState<ReadonlySet<string>>(new Set()); // the plants that can be drawn; outlines last longer than they do
   const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null);
@@ -97,27 +112,32 @@ export function PlantGallery() {
 
   useEffect(() => {
     if (!ready || !room.w || !high) return;
-    const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
+    const d = outlinePath(room.w, high, haze ? SIDE : 0, (put) => spots.forEach((s, i) => {
       const o = outlines.get(made[i].key)!, one = s.size / N;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (o.full[y * N + x]) {
         const x0 = x;
         while (x + 1 < N && o.full[y * N + x + 1]) x++; // a row at a time
-        put(s.left + x0 * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one);
+        put(s.left + x0 * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one, i);
       }
-      put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h);
+      put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h, i);
     }));
     shape.current?.setAttribute("d", d);
+    joints.current?.setAttribute("d", d);
+    edges.current = rings(d);
     // inside its edge the shape is raised here and pressed in there (mixRelief.ts; owner, 2026-12-13)
     const c = edge.current;
     if (c && haze) {
-      const px = Math.min(1.5, Math.sqrt(1_400_000 / (room.w * high)));
-      c.width = Math.round(room.w * px); c.height = Math.round(high * px);
+      const wide = room.w + 2 * PAD.x; // as far as the screen: it reaches the frame
+      const px = Math.min(1.5, Math.sqrt(1_400_000 / (wide * high)));
+      c.width = Math.round(wide * px); c.height = Math.round(high * px);
       const g = c.getContext("2d", { willReadFrequently: true })!;
-      g.scale(px, px);
-      g.fill(new Path2D(d));
+      g.setTransform(px, 0, 0, px, PAD.x * px, 0);
+      g.fill(new Path2D(d), "evenodd");
       mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [20, 50, 0.8], seed: 77 });
     }
     setShown(true);
+    if (!shown && box.current) box.current.scrollTop = scrolled;
+    round();
   }, [ready, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [hover, setHover] = useState(-1), hoverKey = useRef<string | null>(null);
@@ -158,15 +178,23 @@ export function PlantGallery() {
     setHover(at(e));
   };
   return (
-    <div className={shown ? "pl-index-page shown" : "pl-index-page"}>
+    <div className={`pl-index-page${shown ? " shown" : ""}`}>
       {!shown && made.length > 0 && <LoadBar value={stands.size / made.length} />}
-      <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
-        <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
-          <svg aria-hidden><path ref={shape} /></svg>
+      <div className="pl-index" ref={box} onScroll={(e) => { setHover(-1); scrolled = e.currentTarget.scrollTop; round(); }}>
+        <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) { setHover(-1); made[i].open(); } }}>
+          <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
           <canvas className="pl-sheet-edge" ref={edge} aria-hidden />
+          {/* towards the frame the shape turns slowly into the frame's white: no line where they meet */}
+          {haze && <svg className="pl-sheet-joints" aria-hidden>
+            <defs><linearGradient id="pl-joint" gradientUnits="userSpaceOnUse" x1={-SIDE} x2={room.w + SIDE} y1={0} y2={0}>
+              {[...FADE.map(([x, o]) => [x * JOINT, o]), ...FADE.map(([x, o]) => [room.w + 2 * SIDE - x * JOINT, o]).reverse()].map(([x, o], i) => <stop key={i} offset={x / (room.w + 2 * SIDE)} stopOpacity={o} />)}
+            </linearGradient></defs>
+            <path ref={joints} fillRule="evenodd" fill="url(#pl-joint)" />
+            <path ref={corners} className="pl-sheet-corners" />
+          </svg>}
           {spots.map((s, i) => (
             <div key={made[i].key}>
-              <button type="button" aria-label={`${made[i].name}: open in Construct`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }} />
+              <button type="button" aria-label={`${made[i].name}`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }} />
               <span style={{ left: s.tagX, top: s.tagY }}>{String(i + 1).padStart(2, "0")}</span>
             </div>
           ))}

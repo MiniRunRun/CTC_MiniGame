@@ -39,7 +39,7 @@ void main() {
 }`;
 
 const fragmentShader = /* glsl */ `
-uniform float uTime, uFrRound;
+uniform float uTime, uFrRound, uFrHold; // uFrHold 1: the grain stays (alive.ts)
 uniform float uFrGrain, uFrGrainPx, uFrEdge, uFrSoft, uFrFlow;
 uniform vec3 uFrEdgeColor;
 uniform int uFrPat;
@@ -62,7 +62,7 @@ vec3 frHash(vec2 p) {
 }
 vec3 frGrain() {
   // Motion: grain flickers (re-rolled 10× a second) while the pattern clock runs
-  return frHash(floor(gl_FragCoord.xy / uFrGrainPx) + floor(uTime * 10.0) * 37.0) - 0.5;
+  return frHash(floor(gl_FragCoord.xy / uFrGrainPx) + floor(uTime * 10.0) * 37.0 * (1.0 - uFrHold)) - 0.5;
 }
 
 // Second layer: 0 – 1 where it shows.
@@ -142,7 +142,7 @@ export function makeFrostMaterial(spec: FrostSpec | undefined, part: FrostPartIn
     toneMapped: false, // ramp colors as picked, like Dream
     uniforms: {
       ...partColorUniforms(part.color, part.size, part.bounds),
-      uTime: { value: 0 },
+      uTime: { value: 0 }, uFrHold: { value: 0 },
       uFrRound: { value: part.doubleSide ? 0 : 1 },
       uFrGrain: { value: f.grain },
       uFrGrainPx: { value: f.grainSize },

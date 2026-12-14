@@ -292,8 +292,9 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   age and fade. How each grows (pace, size, form) comes from its kind, sun, water, soil, wind, room and neighbours.
 - **Conditions:** only by brush (Sun, Water, Feed, Wind); no Global panel. Overall sun, water and wind stay at the defaults (50, as designed).
 - **One growth cycle (2026-12-11, replaces the cycles below):** Grow starts every seed at once; each grows as far as
-  the conditions where it stands allow — never comes up, withers as a seedling (and leaves its remains on the
-  ground, see Remains), stays a seedling, or flowers and sets fruit — and stops there (bloomed plants don't wither). No self-sowing, repeated flowering or ageing. When all
+  the conditions where it stands allow — never comes up, withers (small, half grown or after it flowered, and
+  leaves its remains on the ground, see Remains), stays a seedling, or flowers and sets fruit — and stops there. How many
+  wither depends on care (2026-12-14, `witherChance`): about half of the untended ones, few of the well cared-for. No self-sowing, repeated flowering or ageing. When all
   are done the garden stops on its final picture; new seeds start at the next Grow.
 - **Topiary (2026-12-12):** shrubs only (branched / tree forms): shape them into a sphere, cube, cone, arch or any drawn closed outline (letters,
   figures); move, resize and turn shapes. Set before Grow, plants grow to fill the shape; after, they are cut to it.

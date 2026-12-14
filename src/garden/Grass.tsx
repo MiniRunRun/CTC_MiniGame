@@ -1,6 +1,6 @@
 // Ground cover 地被 (owner, 2026-12-12): grass the player paints with the Plant tool's Grass brush (Density, Height),
-// not a lawn over everything: the ground stays white by default. Abstract blades, thin, long, half see-through and a
-// little glossy, each patch in the color it was painted with (Plant → Grass; painting over it replaces the color). The ground's sun and water change them where they stand:
+// not a lawn over everything: the ground stays white by default. Thin, long blades, solid and a little glossy (they were
+// half see-through until the owner, 2026-12-14: "not transparent, it looks like separate sheets, a bit fake"), each patch in the color it was painted with (Plant → Grass; painting over it replaces the color). The ground's sun and water change them where they stand:
 // more water, taller and fuller in color; dry, shorter and paler toward straw; sun, brighter; shade, darker. The wind
 // leans them its way and sways them. No life cycle and no spreading: they stay as painted. None on paths.
 // One InstancedMesh for every blade, rebuilt only when the grass, paths, ground or color change.
@@ -16,21 +16,24 @@ const PER_CELL = 36; // blades in a cell at full Density (≈ 2300 / m²; was 16
 const MAX = FIELD_N * FIELD_N * PER_CELL;
 const STRAW = new THREE.Color("#e8dfbf");
 
-/** One blade: a thin tapered strip, 1 tall, curving forward; dim at the foot, bright at the tip (vertex colors). */
+/** One blade, 1 tall: narrow at its foot, widest below the middle, drawn out to a point and curving forward. It is flat,
+ *  but its normals turn outward to both edges and a little up, so it is lit like a folded blade; dark at the foot, where
+ *  the others stand close (vertex colors). */
 function bladeGeometry(): THREE.BufferGeometry {
-  const seg = 4, pos: number[] = [], col: number[] = [], idx: number[] = [];
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg, w = 0.014 * (1 - t * 0.9), bend = t * t * 0.3;
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
+  const rows = [[0, 0.4], [0.2, 0.86], [0.45, 1], [0.74, 0.66], [1, 0.04]]; // height, width
+  rows.forEach(([t, wide], i) => {
+    const w = 0.0095 * wide, bend = t * t * 0.34, c = 0.42 + 0.7 * Math.sqrt(t);
     pos.push(-w, t, bend, w, t, bend);
-    const c = 0.7 + 0.45 * t;
+    for (const side of [-1, 1]) { const n = new THREE.Vector3(side * 0.75, 0.55 - 0.3 * t, 0.7).normalize(); nor.push(n.x, n.y, n.z); }
     col.push(c, c, c, c, c, c);
-    if (i < seg) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  }
+    if (i < rows.length - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
-  g.computeVertexNormals();
   return g;
 }
 
@@ -56,7 +59,7 @@ function grassKey(s: ReturnType<typeof useGarden.getState>): string {
 }
 
 /** The painted colors, carried one cell out over bare ground, so the edge of a patch has its own color. */
-function spreadCodes(src: Float32Array): Float32Array {
+export function spreadCodes(src: Float32Array): Float32Array {
   const out = src.slice();
   for (let i = 0; i < src.length; i++) {
     if (src[i]) continue;
@@ -77,8 +80,7 @@ export default function Grass() {
   const time = useMemo(() => ({ value: 0 }), []);
   const mat = useMemo(() => {
     const m = new THREE.MeshPhysicalMaterial({
-      vertexColors: true, transparent: true, opacity: 0.72, roughness: 0.28, metalness: 0,
-      clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide, depthWrite: false,
+      vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.35, side: THREE.DoubleSide,
     });
     // a gentle sway, more toward the tip, each blade on its own beat (from where it stands)
     m.onBeforeCompile = (sh) => {
@@ -89,6 +91,8 @@ export default function Grass() {
           float ph = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 2.3;
           transformed.z += sin(uTime * 1.7 + ph) * 0.12 * position.y * position.y;
           transformed.x += sin(uTime * 1.3 + ph * 1.7) * 0.004 * position.y;`);
+      // both faces lit the same: seen from behind a blade would turn its light upside down and go black
+      sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;");
     };
     return m;
   }, [time]);
@@ -151,7 +155,7 @@ export default function Grass() {
           o.quaternion.setFromAxisAngle(axis, -lean * (0.7 + rnd(k * 7 + 3) * 0.6));
           o.rotateY(rnd(k * 7 + 1) * Math.PI * 2);
           o.rotateX(0.1 + rnd(k * 7 + 2) * 0.35);
-          o.scale.set(0.8 + rnd(k * 7 + 4) * 0.6, h, h);
+          o.scale.set(0.65 + rnd(k * 7 + 4) * 0.75, h, h * (0.4 + rnd(k * 7 + 5) * 1.5)); // some nearly straight, some bent over
           o.updateMatrix();
           mesh.setMatrixAt(n, o.matrix);
           // the player's color; drier → toward straw and paler, wetter → fuller, sun → brighter, shade → darker
@@ -159,7 +163,7 @@ export default function Grass() {
           const gi = (x + GROUND_HALF) / CELL - 0.5 + rnd(k * 13 + 5) - 0.5, gj = (z + GROUND_HALF) / CELL - 0.5 + rnd(k * 13 + 9) - 0.5;
           c.copy(colorAt(Math.max(0, Math.min(N - 1, Math.round(gj))) * N + Math.max(0, Math.min(N - 1, Math.round(gi)))));
           if (water < 0) c.lerp(STRAW, -water * 0.7);
-          c.offsetHSL(0, water > 0 ? water * 0.12 : 0, sun * 0.08 + (rnd(k * 11) - 0.5) * 0.08);
+          c.offsetHSL((rnd(k * 11 + 3) - 0.5) * 0.03, water > 0 ? water * 0.12 : 0, sun * 0.08 + (rnd(k * 11) - 0.5) * 0.14);
           mesh.setColorAt(n, c);
           n++;
         }

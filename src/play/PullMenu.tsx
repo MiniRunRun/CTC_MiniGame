@@ -25,9 +25,9 @@ function link(a: number, b: number, m: number) {
 
 /** The garden's bubble, and the neck above it: wide at both ends, pinched in the middle, like stretched gum. Both run the same
  *  way round, so nothing shows where they overlap. */
-const bubble = (x: number, y: number, w: number, h: number) => { const c = Math.min(ROUND, w / 2, h / 2), a = (dx: number, dy: number) => `a${c} ${c} 0 0 0 ${dx} ${dy}`;
+export const bubble = (x: number, y: number, w: number, h: number) => { const c = Math.min(ROUND, w / 2, h / 2), a = (dx: number, dy: number) => `a${c} ${c} 0 0 0 ${dx} ${dy}`;
   return `M${x + c} ${y}${a(-c, c)}v${h - 2 * c}${a(c, c)}h${w - 2 * c}${a(c, -c)}v${2 * c - h}${a(-c, -c)}Z`; };
-const gum = (a: number, b: number, m: number) => { const s = 8, e = 22, y = (a + b) / 2;
+export const gum = (a: number, b: number, m: number, s = 8) => { const e = s + 14, y = (a + b) / 2;
   return `M${m - e} ${a - 1}Q${m - s} ${a} ${m - s} ${y}Q${m - s} ${b} ${m - e} ${b + 1}H${m + e}Q${m + s} ${b} ${m + s} ${y}Q${m + s} ${a} ${m + e} ${a - 1}Z`; };
 
 /** The same neck between two bubbles in a row: it leaves their round ends (ROUND) where they slope by 45°, so there is no edge
@@ -56,11 +56,15 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     const drawer = bubbles ? root.current!.closest(".whole")?.querySelector<HTMLElement>(".ed-drawer-body") : null, z = drawer ? drawer.getBoundingClientRect().width / drawer.offsetWidth : 1;
     for (const el of [strip, grow]) if (el) { el.style.width = el.style.maxWidth = el.style.marginLeft = ""; }
     if (drawer) drawer.style.marginRight = "";
+    const top = bubbles ? root.current!.closest(".pl-top") : null; // Construct: nothing to reach, always out to the left (owner, 2026-12-14)
     for (const p of list) p.style.width = ""; // their own widths, to measure
     let own = list.map((p) => p.offsetWidth), reach = 0, give = 0, down = bubbles;
     const beside = strip ?? drawer, up = !!drawer && drawer.getBoundingClientRect().bottom < 10;
     if (up) { down = false; reach = 900; }
-    else if (beside) {
+    else if (top) {
+      reach = own.reduce((m, w) => m + w, 0) + (n + 3) * AIR;
+      down = false;
+    } else if (beside) {
       const q = beside.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = x - q.right, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
       const longer = Math.min(MORE, Math.max(0, (free - need) / n));
       reach = need + n * longer;

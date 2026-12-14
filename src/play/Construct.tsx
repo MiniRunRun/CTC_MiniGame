@@ -1,23 +1,23 @@
 // Construct 造花 (player site, docs/GARDEN_UX.md §8): the row of the player's flowers, and the editor for one flower.
-//   Row:    three flowers (previous · current · next), ◀ ▶, "+ 新花" from a family template, timeline = the middle
-//           flower's life (sowing → death), "去种花 →" to the Botanical Garden.
+//   Row:    one large flower at a time (Row.tsx); its menu and the species picker are here.
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Click a part →
 //           selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
+import { Pop } from "./Pop";
 import { Help } from "./Help";
 import { PanelFrame, reframe } from "./PanelFrame";
 import { roomOf } from "./fit";
 import { useLook } from "./look";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
 import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
-import { BIG_PLANTS, CLASSES, bigCrown } from "../plant/taxonomy";
+import { CLASSES, bigCrown } from "../plant/taxonomy";
 import { withResponse } from "../plant/response";
 import { create } from "zustand";
 import { PageBackground } from "./haze";
@@ -29,309 +29,41 @@ import { usePlant } from "../state/store";
 import { PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
 import type { Recipe } from "../lab/labStore";
-import { usePlay, type Flower } from "./playStore";
+import { usePlay } from "./playStore";
 import { Guide } from "./Guide";
 import { SceneReady } from "./SceneReady";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { VariationHead, VariationTiles } from "./Variation";
-import { TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
-import CLASSIFICATION from "./classification.json";
-import PUSHED_PRESETS from "./presets.json";
-import { usePresets } from "../state/presets";
+import { plantKey, TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
 import { createPortal, flushSync } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
-import { seedlingDays, shownSpec, useReveal } from "./reveal";
+import { seedlingDays, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
+import { isExample, looksOf } from "./examples";
+import { uiPlant } from "./uiPlant";
 
-/** The plant on `day` of its life, or finished (null). */
-function grownTo(spec: PlantSpec, day: number | null): PlantSpec {
-  return day === null ? spec : { ...spec, growth: { ...spec.growth, on: true, day } };
-}
 const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spec)).timing);
 
 function StudioLights() {
   return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />;
 }
 
-/** Drag-to-turn for the middle flower only, in place (owner, 2026-12-09: "turn in place, but also up / down / left /
- *  right"). Left / right spins it about its own upright axis; up / down tips it toward or away from you, about its
- *  middle (PIVOT), up to ±70°. It follows the drag; a fling coasts and slows down. */
-type SpinState = { angle: number; tilt: number; vel: number; vtilt: number; drag: boolean; x: number; y: number; t: number };
-const PIVOT = 0.45, TILT_MAX = 1.22;
-function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinState>; active?: boolean; children: React.ReactNode }) {
-  const tip = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    const st = spin.current;
-    if (!st.drag) {
-      st.angle += st.vel * dt;
-      st.tilt = Math.max(-TILT_MAX, Math.min(TILT_MAX, st.tilt + st.vtilt * dt));
-      const k = Math.exp(-dt * 3.5);
-      st.vel *= k;
-      st.vtilt *= k;
-    }
-    if (tip.current) tip.current.rotation.x = active ? st.tilt : 0;
-    if (turn.current) turn.current.rotation.y = active ? st.angle : 0;
-  });
+/** The menu in the corner, the same as in the garden and the editor; pushed out to the left (owner, 2026-12-14). */
+export function RowMenu() {
+  const [open, setOpen] = useState(false), haze = useLook() === "haze", go = usePlay((s) => s.go);
   return (
-    <group position={[0, PIVOT, 0]} ref={tip}>
-      <group position={[0, -PIVOT, 0]}>
-        <group ref={turn}>{children}</group>
-      </group>
-    </group>
-  );
-}
-/** The flowers of the row never come nearer, so their pieces are built only as fine as the screen shows them there
- *  (plant/build.ts sight; about 2.3 m over 1 800 – 2 300 pixels). The flower itself is not changed. */
-const SIGHT = 0.001;
-const sighted = new WeakMap<PlantSpec, PlantSpec>();
-function inSight(spec: PlantSpec, sight: number): PlantSpec {
-  let out = sighted.get(spec);
-  if (!out) {
-    // many small heads: a petal is 40 – 90 pixels long there, drawn with 48 rows; half the rows still give it one every 3
-    const small = spec.architecture.mode !== "single";
-    const parts = Object.fromEntries(Object.entries(spec.parts).map(([k, p]) => [k, {
-      ...p,
-      build: p.build.mode === "pieces" ? { ...p.build, sight } : p.build,
-      shape: small && (k === "petals" || k === "sepals") ? { ...p.shape, detail: 0.5 } : p.shape,
-    }])) as unknown as PlantSpec["parts"];
-    sighted.set(spec, (out = { ...spec, parts }));
-  }
-  return out;
-}
-/** One flower in the row: grown to `day` (null = its right end: finished, or the seedling when Seedling only). */
-function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
-  const seedling = useReveal((s) => s.seedling);
-  const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
-  // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
-  return <group scale={seedling ? 2.2 : 1}><PlantView spec={inSight(shown, seedling ? SIGHT / 2.2 : SIGHT)} /></group>;
-}
-/** A plant too tall or too wide for the view is drawn smaller, so all of it stays inside the frame (owner, 2026-12-13);
- *  the others keep their size. ROOM: what the frame leaves free above and below the ground and to the side, m. */
-const ROOM = { top: 1.32, bottom: 0.4, side: 0.78 };
-function InFrame({ children }: { children: React.ReactNode }) {
-  const g = useRef<THREE.Group>(null), inner = useRef<THREE.Group>(null), n = useRef(0);
-  useFrame(({ size }) => {
-    if (n.current++ % 12 || !g.current || !inner.current) return; // a plant is built in its own time: look again now and then
-    const room = roomOf(inner.current);
-    if (!room) return;
-    const side = Math.min(ROOM.side, (2.35 / 2) * (size.width / size.height) * 0.85); // a phone is narrower
-    g.current.scale.setScalar(Math.min(1, ROOM.top / Math.max(0.01, room.top), ROOM.bottom / Math.max(0.01, -room.bottom), side / Math.max(0.01, room.side)));
-  });
-  return <group ref={g}><group ref={inner}>{children}</group></group>;
-}
-/** The flower row's sliding position (see ConstructRow). */
-type RowView = { v: number; from: number; to: number; t: number };
-const ROW_TIME = 0.7, ROW_GAP = 1.25;
-/** Offset from the middle, the short way round a row of n (n ≥ 3 wraps). */
-const relOf = (d: number, n: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
-/** cubic-bezier(0.55, 0, 0.45, 1), the owner's slow-in / slow-out curve, solved for x by bisection. */
-function easeRow(x: number) {
-  const b = (t: number, a: number, c: number) => 3 * a * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + t ** 3;
-  let lo = 0, hi = 1;
-  for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (b(m, 0.55, 0.45) < x) lo = m; else hi = m; }
-  const t = (lo + hi) / 2;
-  return b(t, 0, 1);
-}
-function RowDriver({ view }: { view: React.RefObject<RowView> }) {
-  useFrame((_, dt) => {
-    const r = view.current;
-    if (r.t >= 1) return;
-    r.t = Math.min(1, r.t + Math.min(dt, 0.05) / ROW_TIME);
-    r.v = r.from + (r.to - r.from) * easeRow(r.t);
-  }, -1);
-  return null;
-}
-/** Glass in the row, made cheaper with the same look (2026-12-14). Three draws all solid things once more into a picture
- *  that glass then bends; the plants stand side by side, so those without glass need not be in it. GLASS_PICTURE: that
- *  picture's size next to the screen's. */
-const GLASS_PICTURE = 0.5;
-type GlassHolder = { glass: boolean };
-function skipGlassPicture(mesh: THREE.Mesh, plant: GlassHolder) {
-  let start = 0, count = 0, skipped = false;
-  // a render target is only set here while three draws that picture (shadows have their own callbacks)
-  mesh.onBeforeRender = (gl, _scene, _camera, geometry) => {
-    if (plant.glass || !gl.getRenderTarget()) return;
-    ({ start, count } = geometry.drawRange);
-    geometry.setDrawRange(0, 0);
-    skipped = true;
-  };
-  mesh.onAfterRender = (_gl, _scene, _camera, geometry) => {
-    if (!skipped) return;
-    geometry.setDrawRange(start, count);
-    skipped = false;
-  };
-}
-function useGlassPicture(group: React.RefObject<THREE.Group | null>) {
-  const plant = useRef<GlassHolder>({ glass: true }), known = useRef(new WeakSet<THREE.Mesh>()), n = useRef(0);
-  useFrame(() => {
-    if (n.current++ % 12 || !group.current) return; // a plant is built in its own time: look again now and then
-    let glass = false;
-    group.current.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      for (const m of [mesh.material].flat()) if (((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0) glass = true;
-      if (!known.current.has(mesh)) { known.current.add(mesh); skipGlassPicture(mesh, plant.current); }
-    });
-    plant.current.glass = glass;
-  });
-}
-function RowItem({ i, n, view, onClick, children }: { i: number; n: number; view: React.RefObject<RowView>; onClick: (e: ThreeEvent<MouseEvent>) => void; children: React.ReactNode }) {
-  const g = useRef<THREE.Group>(null);
-  useGlassPicture(g);
-  useFrame(() => {
-    const o = g.current;
-    if (!o) return;
-    const d = n >= 3 ? relOf(i - view.current.v, n) : i - view.current.v;
-    o.position.x = d * ROW_GAP;
-    o.scale.setScalar(1 - 0.3 * Math.min(1, Math.abs(d))); // the middle one full size, the neighbours 70%
-    o.visible = Math.abs(d) < 2;
-  });
-  return <group ref={g} onClick={onClick}>{children}</group>;
-}
-
-/** The fixed camera looks at the flowers' middle height (it used to be the orbit target). */
-function LookAt({ y }: { y: number }) {
-  const camera = useThree((st) => st.camera);
-  useLayoutEffect(() => { camera.lookAt(0, y, 0); }, [camera, y]);
-  return null;
-}
-
-// ─── Row ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-export function ConstructRow() {
-  const haze = useLook() === "haze";
-  const flowers = usePlay((s) => s.flowers);
-  const current = usePlay((s) => s.current);
-  const { setCurrent, edit, newFlower, go, removeFlower } = usePlay.getState();
-  const day = null; // always the finished plant (owner, 2026-12-11: no preview timeline in Construct)
-  const [picking, setPicking] = useState(false);
-  const [asking, setAsking] = useState<string | null>(null); // flower id whose Delete is being asked
-  const mid = flowers[current];
-  const life = useMemo(() => (mid ? lifeOf(mid.spec) : 100), [mid]);
-  // Owner, 2026-12-09: "arrows on both sides; turning turns only the flower in the middle, so the presets aren't
-  // stuck together". The row wraps around (with 3+ flowers the neighbours wrap too), so both arrows always work, and
-  // dragging turns only the middle flower in place, any direction (Spin); the side ones and the camera stay put.
-  const n = flowers.length;
-  const wrap = (i: number) => (i + n) % n;
-  // Switching slides the row (owner, 2026-12-09: "the scroll animation eases in and out like before"): `view` is the
-  // row's position in flower units, eased from where it is to the new flower over ROW_TIME on the owner's
-  // slow-in / slow-out curve, the short way round. Flowers within two places of the old or the new middle are drawn;
-  // RowItem places and sizes each one from `view` every frame.
-  const view = useRef<RowView>({ v: current, from: current, to: current, t: 1 });
-  const [prev, setPrev] = useState(current);
-  useEffect(() => {
-    const r = view.current;
-    const d = n >= 3 ? relOf(current - r.v, n) : current - r.v;
-    Object.assign(r, { from: r.v, to: r.v + d, t: 0 });
-    const timer = setTimeout(() => setPrev(current), ROW_TIME * 1000 + 50);
-    return () => clearTimeout(timer);
-  }, [current, n]);
-  const drawn = new Set<number>();
-  for (const c of [prev, current]) for (let off = -2; off <= 2; off++) {
-    const i = n >= 3 ? wrap(c + off) : c + off;
-    if (flowers[i]) drawn.add(i);
-  }
-  const spin = useRef<SpinState>({ angle: 0, tilt: 0, vel: 0, vtilt: 0, drag: false, x: 0, y: 0, t: 0 });
-  useEffect(() => { Object.assign(spin.current, { angle: 0, tilt: 0, vel: 0, vtilt: 0 }); }, [current]);
-  const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).tagName !== "CANVAS" || e.button !== 0) return;
-    Object.assign(spin.current, { drag: true, x: e.clientX, y: e.clientY, t: performance.now(), vel: 0, vtilt: 0 });
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const st = spin.current;
-    if (!st.drag) return;
-    const now = performance.now(), dt = Math.max(0.008, (now - st.t) / 1000);
-    const d = (e.clientX - st.x) * 0.012, dy = (e.clientY - st.y) * 0.01;
-    st.angle += d;
-    st.tilt = Math.max(-TILT_MAX, Math.min(TILT_MAX, st.tilt + dy));
-    st.vel = d / dt;
-    st.vtilt = dy / dt;
-    st.x = e.clientX;
-    st.y = e.clientY;
-    st.t = now;
-  };
-  // Scroll to switch (owner, 2026-12-09): wheel or trackpad, down / right = next flower, up / left = previous. The
-  // amounts add up until one step's worth (STEP), then a short pause, so one trackpad swipe moves one flower.
-  const wheel = useRef({ sum: 0, until: 0 });
-  const onWheel = (e: React.WheelEvent) => {
-    if (n < 2 || (e.target as HTMLElement).closest(".pl-float")) return; // the species picker scrolls itself
-    const w = wheel.current, now = performance.now();
-    if (now < w.until) return;
-    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    w.sum += e.deltaMode === 1 ? d * 30 : d;
-    if (Math.abs(w.sum) < 60) return;
-    setCurrent(wrap(current + Math.sign(w.sum)));
-    w.sum = 0;
-    w.until = now + 450;
-  };
-  const onUp = () => {
-    const st = spin.current;
-    if (performance.now() - st.t > 80) { st.vel = 0; st.vtilt = 0; } // held still before letting go: no fling
-    st.drag = false;
-  };
-  return (
-    <div className={haze ? "pl-screen framed" : "pl-screen"}>
-      {haze && <PanelFrame />}
-      <div className="pl-top">
-        <span className="pl-pill on">Construct</span>
-        <span className="pl-title">{mid ? mid.name : "No flowers yet"}</span>
-        <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
-      </div>
-      <div className="pl-stage" onWheel={onWheel}>
-        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onCreated={({ gl }) => { gl.transmissionResolutionScale = GLASS_PICTURE; }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
-          <PageBackground kind="row" />
-          <StudioLights />
-          <RowDriver view={view} />
-          {[...drawn].map((i) => {
-            const f = flowers[i];
-            return (
-              <RowItem key={f.id} i={i} n={n} view={view}
-                onClick={(e) => { e.stopPropagation(); if (e.delta > 4) return; i === current ? edit(f.id) : setCurrent(i); }}>
-                <Spin spin={spin} active={i === current}><InFrame><RowPlant spec={f.spec} day={i === current ? day : null} /></InFrame></Spin>
-              </RowItem>
-            );
-          })}
-          <LookAt y={0.45} />
-          <SceneReady />
-        </Canvas>
-        <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>
-        <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => setCurrent(wrap(current + 1))}>▶</button>
-        <div className="pl-row-actions">
-          {mid && <button type="button" className="pl-pill pl-edit" onClick={() => edit(mid.id)}>✎ Edit {mid.name}</button>}
-          <button type="button" className="pl-pill pl-new" onClick={() => { setAsking(null); setPicking(!picking); }}>+ New flower</button>
-          {mid && <button type="button" className="pl-pill quiet" onClick={() => { setPicking(false); setAsking(null); usePlay.getState().duplicateFlower(mid.id); }}>Duplicate</button>}
-          {mid && <button type="button" className={asking === mid.id ? "pl-pill quiet on" : "pl-pill quiet"} onClick={() => { setPicking(false); setAsking(asking === mid.id ? null : mid.id); }}>Delete</button>}
-          <span className="pl-count">{flowers.length ? `${current + 1} / ${flowers.length}` : ""}</span>
-        </div>
-        {/* Delete asks in the page (owner, 2026-12-09): window.confirm never shows in some embedded browsers. */}
-        {mid && asking === mid.id && (
-          <div className="pl-float pl-templates pl-ask" role="dialog" aria-label={`Delete ${mid.name}`}>
-            <b>Delete {mid.name}? This can't be undone.</b>
-            <div className="ed-ask-row">
-              <button type="button" className="ed-ask-save" onClick={() => { setAsking(null); removeFlower(mid.id); }}>Delete</button>
-              <button type="button" onClick={() => setAsking(null)}>Cancel</button>
-            </div>
-          </div>
-        )}
-        {picking && (
-          <SpeciesPicker onPick={(i) => { setPicking(false); newFlower(i); }} />
-        )}
-        <Guide id="guide-construct" steps={[
-          { at: ".pl-app .pl-stage canvas", side: "right", text: "These are your flowers. Drag the middle one to turn it." },
-          { at: ".pl-arrow.right", side: "left", text: "Look through all of them here." },
-          { at: ".pl-row-actions .pl-new", side: "top", text: "Start a new plant: pick a picture of a species." },
-          { at: ".pl-row-actions .pl-edit", side: "top", text: "Open the middle flower to shape and color it." },
-          { at: ".pl-top .go", side: "left", text: "Happy with them? Plant them in the garden and let them grow." },
-        ]} />
-      </div>
+    <div className="pl-menu">
+      <PullMenu bubbles={haze} open={open} onOpen={setOpen} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+        <button type="button" onClick={() => go("title")}>Home</button>
+        <button type="button" onClick={() => go("gallery")}>Gallery</button>
+      </PullMenu>
     </div>
   );
 }
 
 /** "+ New flower": a picture of each species, no names (owner, 2026-12-13). The name is there for screen readers only. */
-function SpeciesPicker({ onPick }: { onPick: (i: number) => void }) {
-  const items = useMemo(() => CLASSES.map((c) => ({ key: c.id, name: c.en, spec: c.preset })), []);
+export function SpeciesPicker({ onPick }: { onPick: (i: number) => void }) {
+  const items = useMemo(() => CLASSES.map((c) => ({ key: `ui:${c.id}`, name: c.en, spec: uiPlant(c.preset) })), []);
   const { thumb, baker } = usePlantThumbs(items);
   return (
     <div className="pl-float pl-templates pl-species" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
@@ -434,7 +166,7 @@ function CrownForm({ spec }: { spec: PlantSpec }) {
   );
 }
 
-/** A plant that doesn't fit what the editor's panels leave free (the middle, under Classification and the name) makes the
+/** A plant that doesn't fit what the editor's panels leave free (the middle, under Saved Plants and the name) makes the
  *  camera back off along its own direction: when a flower is opened, and when the plant's size changes a lot (then it may
  *  also come closer). Measured from the plant as it is drawn (owner, 2026-12-13: "big flowers stay within the frame"). */
 const FREE = { top: 0.21, bottom: 0.13, wide: 0.5 }; // shares of the window
@@ -529,29 +261,31 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
  *  pressed now". Leaving used window.confirm, which some embedded browsers (like the app's preview pane) never show:
  *  the click then silently did nothing. Now leaving asks in the page itself (.ed-ask under the pill): Save (saves
  *  this flower, then goes), Don't save, Cancel. Since 2026-12-13 its entries are pulled out of the ☰ (PullMenu.tsx). */
-type Leave = "construct" | "garden" | "gallery";
-function EditorNav({ save }: { save: () => void }) {
+type Leave = "title" | "construct" | "garden" | "gallery";
+function EditorNav({ save }: { /** Missing while the flower is still an example: nothing to save. */ save?: () => void }) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Leave | null>(null), haze = useLook() === "haze";
   const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
+  const question = ask && (
+    <div className="ed-ask" role="dialog" aria-label="Leave the editor">
+      <p>{ask === "title" ? "Go to the home page." : ask === "garden" ? "Go to the garden." : ask === "gallery" ? "Go to the Gallery." : "Back to Construct."} {save ? "Save this flower first?" : "This is still the preset, so there is nothing to save."}</p>
+      <div className="ed-ask-row">
+        {save && <button type="button" className="ed-ask-save" onClick={() => { save(); go(ask); setAsk(null); }}>Save</button>}
+        <button type="button" onClick={() => { go(ask); setAsk(null); }}>{save ? "Don't save" : "Go"}</button>
+        <button type="button" onClick={() => setAsk(null)}>Cancel</button>
+      </div>
+    </div>
+  );
   return (
     <div className={haze ? "pl-menu" : "ed-nav"}>
       <PullMenu bubbles={haze} open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+        <button type="button" onClick={() => leave("title")}>Home</button>
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
         <button type="button" onClick={() => leave("gallery")}>Gallery</button>
       </PullMenu>
-      {ask && (
-        <div className="ed-ask" role="dialog" aria-label="Leave the editor">
-          <p>{ask === "garden" ? "Go to the garden." : ask === "gallery" ? "Go to the Gallery." : "Back to Construct."} Save this flower first?</p>
-          <div className="ed-ask-row">
-            <button type="button" className="ed-ask-save" onClick={() => { save(); go(ask); setAsk(null); }}>Save</button>
-            <button type="button" onClick={() => { go(ask); setAsk(null); }}>Don't save</button>
-            <button type="button" onClick={() => setAsk(null)}>Cancel</button>
-          </div>
-        </div>
-      )}
+      {haze ? <Pop down open={!!ask}>{question}</Pop> : question}
     </div>
   );
 }
@@ -564,7 +298,7 @@ function EditorNav({ save }: { save: () => void }) {
  *  linear between them, so nothing stops and restarts halfway). Folding plays the same timeline backwards.
  *  States: open, opening, closing (animating, layout open), shut (only the tab pill). CSS: play.css, "Folding sections". */
 type Fold = "open" | "opening" | "closing" | "shut";
-const FOLD = { open: 1150, close: 950, easing: "cubic-bezier(0.55, 0, 0.45, 1)" }; // owner: "the middle a little slower too"
+export const FOLD = { open: 1150, close: 950, easing: "cubic-bezier(0.55, 0, 0.45, 1)" }; // owner: "the middle a little slower too"
 const DROP = "inset(0 calc(50% - 4px) calc(100% - 8px) calc(50% - 4px) round 20px)";
 const BODY_KF: Keyframe[] = [
   { clipPath: DROP, opacity: 0, offset: 0 },
@@ -733,25 +467,24 @@ export function TickTimeline({ value, max, step, label, onChange, onRelease, mar
   );
 }
 
-/** Classification (top center, above the name): the owner's plant presets as thumbnails. Owner, 2026-12-09: "every
- *  flower preset I've saved goes straight to the player page". So the list is: the Builder's "My presets" (live from
- *  this browser, plus src/play/presets.json, which every save writes in dev so they reach the built site), then
- *  src/play/classification.json (the Builder's "→ Player classification"), the same name only once. With none of
- *  those, one preset per plant family. Picking one loads its form and style into the flower being edited. */
-const hashOf = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-type ClassItem = { key: string; name: string; spec: PlantSpec };
-const FAMILY_LIST = CLASSES.map((c) => ({ name: c.en, spec: c.preset }));
-function useClassList(): ClassItem[] {
-  const local = usePresets((st) => st.list);
-  return useMemo(() => {
-    const seen = new Set<string>();
-    const all = [...local, ...(PUSHED_PRESETS as { name: string; spec: PlantSpec }[]), ...(CLASSIFICATION as { name: string; spec: PlantSpec }[])]
-      .filter((f) => !seen.has(f.name) && seen.add(f.name));
-    // the key carries a hash of the spec, so re-saving a preset under the same name bakes a new thumbnail
-    // the big plants (palm, banana …, 2026-12-10) are always offered after the owner's presets
-    const big = BIG_PLANTS.filter((f) => !seen.has(f.name));
-    return [...(all.length ? all : FAMILY_LIST), ...big].map((f) => ({ key: `${f.name}:${hashOf(JSON.stringify(f.spec))}`, name: f.name, spec: f.spec }));
-  }, [local]);
+/** Saved Plants (top center, above the name): the player's own row, the presets and what they saved (owner, 2026-12-14: "make this
+ *  Saved Plants, and update a changed plant right away"; before, it was Classification, the owner's presets only). The
+ *  plant being edited is in it as it is now, under the name it has now. Picking another one loads its form and style into
+ *  the flower being edited. */
+type SavedItem = { id: string; key: string; name: string; spec: PlantSpec; passing?: boolean };
+const SETTLED = 500; // ms without a change before the edited plant gets a new picture
+function useSaved(name: string, live: boolean): SavedItem[] {
+  const flowers = usePlay((s) => s.flowers), editing = usePlay((s) => s.editing), now = usePlant((s) => s.spec), [spec, setSpec] = useState(now);
+  useEffect(() => {
+    if (!live) return;
+    const t = setTimeout(() => setSpec(now), SETTLED);
+    return () => clearTimeout(t);
+  }, [now, live]);
+  return useMemo(() => flowers.map((f) => {
+    const own = f.id === editing && looksOf(spec) !== looksOf(f.spec); // the same plant keeps its picture
+    const shown = own ? spec : f.spec;
+    return { id: f.id, key: plantKey({ id: f.id, spec: shown }), name: f.id === editing ? name.trim() || f.name : f.name, spec: shown, passing: own };
+  }), [flowers, editing, spec, name]);
 }
 /** Marks a tile picture "ready" once it has loaded and been painted blurred, so the blur → real transition plays. */
 function revealWhenLoaded(el: HTMLImageElement | null) {
@@ -761,14 +494,20 @@ function revealWhenLoaded(el: HTMLImageElement | null) {
   else el.addEventListener("load", go, { once: true });
 }
 
-function Classification({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const list = useClassList();
-  const { thumb, baker } = usePlantThumbs(list);
+function SavedPlants({ name, open, onToggle }: { /** What the edited one is called now. */ name: string; open: boolean; onToggle: () => void }) {
+  const editing = usePlay((s) => s.editing), list = useSaved(name, open);
+  const { thumb, drop, baker } = usePlantThumbs(list);
+  // until the new picture is there, the one before it stays; of a plant that is being changed only the last one is kept
+  const before = useRef(new Map<string, { key: string; url: string; passing?: boolean }>());
+  const picture = (f: SavedItem) => {
+    const url = thumb(f.key), was = before.current.get(f.id);
+    if (url && was?.key !== f.key) { if (was?.passing) drop(was.key); before.current.set(f.id, { key: f.key, url, passing: f.passing }); }
+    return url ?? was?.url;
+  };
   // Hover (owner, 2026-12-09): a bubble with the flower's name pops up under the tile, and the flower turns slowly.
   // Both live outside the zoomed UI, placed at the tile's on-screen rectangle; scrolling the row or closing the
   // drawer lets go.
-  const [hover, setHover] = useState<{ item: ClassItem; rect: DOMRect; live?: boolean } | null>(null);
+  const [hover, setHover] = useState<{ item: SavedItem; rect: DOMRect; live?: boolean } | null>(null);
   // the name bubble follows the pointer; it lives in the zoomed editor UI (.ed-ui) so it has the same size, font and
   // look (Flat / Glass / Gloss) as the other pills; `at` is in .ed-ui's own px
   const [bubble, setBubble] = useState<{ ui: HTMLElement; x: number; y: number } | null>(null);
@@ -784,8 +523,8 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
   const [undo, setUndo] = useState<{ prev: PlantSpec; applied: PlantSpec } | null>(null);
   const current = usePlant((st) => st.spec);
   const canUndo = undo !== null && current === undo.applied;
-  const pick = (f: ClassItem) => {
-    setPicked(f.key);
+  const pick = (f: SavedItem) => {
+    if (f.id === editing) return; // the one on the table
     const prev = usePlant.getState().spec;
     const applied = withResponse({ ...f.spec, growth: prev.growth }); // the family's response comes with it
     usePlant.setState({ spec: applied });
@@ -795,9 +534,8 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
     if (!undo) return;
     usePlant.setState({ spec: undo.prev });
     setUndo(null);
-    setPicked(null);
   };
-  // A drawer across the top of the screen, above everything. The "Classification" tab hangs from it; clicking the
+  // A drawer across the top of the screen, above everything. The "Saved Plants" tab hangs from it; clicking the
   // tab pulls the drawer up (only the tab stays) or back down.
   return (
     <div className={open ? "ed-drawer open" : "ed-drawer"}>
@@ -805,9 +543,9 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
         <div className="ed-class-row" onScroll={() => setHover(null)}
           onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
           {list.map((f, k) => {
-            const url = thumb(f.key);
+            const url = picture(f);
             return (
-              <button key={f.key} type="button" tabIndex={open ? 0 : -1} className={[picked === f.key ? "on" : "", hover?.live && hover.item.key === f.key ? "live" : ""].join(" ").trim()} aria-label={f.name} onClick={() => pick(f)}
+              <button key={f.id} type="button" tabIndex={open ? 0 : -1} className={[f.id === editing ? "on" : "", hover?.live && hover.item.key === f.key ? "live" : ""].join(" ").trim()} aria-label={f.name} onClick={() => pick(f)}
                 onPointerEnter={(e) => { if (url) setHover({ item: f, rect: e.currentTarget.getBoundingClientRect() }); follow(e); }}
                 onPointerMove={follow}
                 onPointerLeave={() => setHover((h) => (h?.item.key === f.key ? null : h))}
@@ -818,7 +556,7 @@ function Classification({ open, onToggle }: { open: boolean; onToggle: () => voi
           })}
         </div>
       </div>
-      <button type="button" className="ed-drawer-tab" aria-expanded={open} onClick={onToggle}>Classification</button>
+      <button type="button" className="ed-drawer-tab" aria-expanded={open} onClick={onToggle}>Saved Plants</button>
       {canUndo && <button type="button" className="ed-undo" onClick={doUndo}>Undo</button>}
       {baker}
       {hover && <TileSpin key={hover.item.key} spec={hover.item.spec} rect={hover.rect}
@@ -849,6 +587,7 @@ export function FlowerEditor() {
   const [name, setName] = useState(editing?.name ?? "");
   const [sel, setSel] = useState<Pick>("whole");
   const spec = usePlant((s) => s.spec);
+  const save = isExample(spec) ? undefined : () => usePlay.getState().saveEditing(name);
   const mode = spec.architecture.mode;
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
   const pick = useMemo<PartPick>(() => ({ selected: sel === "whole" ? null : sel, onPick: setSel }), [sel]);
@@ -875,12 +614,12 @@ export function FlowerEditor() {
 
       {haze && <PanelFrame />}
       {/* the garden's menu as it is there, not zoomed with the rest (owner, 2026-12-13) */}
-      {haze && <EditorNav save={() => usePlay.getState().saveEditing(name)} />}
+      {haze && <EditorNav save={save} />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /></div>
-      <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
+      <SavedPlants name={name} open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
-      {!haze && <EditorNav save={() => usePlay.getState().saveEditing(name)} />}
+      {!haze && <EditorNav save={save} />}
 
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>
@@ -940,7 +679,7 @@ export function FlowerEditor() {
         </div>
       </aside>
 
-      <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
+      <button type="button" className="ed-save" disabled={!save} onClick={save}>{save ? "Save Your Preset" : "Change it to save"}</button>
       <Help />
       </div>
       <Guide id="guide-edit" steps={[

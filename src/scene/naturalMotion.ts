@@ -13,7 +13,7 @@ import { patchShader, patternTime } from "./shaderPatch";
 
 const VERT_HEAD = /* glsl */ `
 ${ALONG}
-uniform float uNmTime, uNmSize, uNmPush;
+uniform float uNmTime, uNmSize, uNmPush, uNmFull;
 varying float vNmAlong;
 varying vec3 vNmP;
 `;
@@ -24,7 +24,7 @@ vNmAlong = aAlong;
 vNmP = position / uNmSize;
 if (uNmTime > 0.0) {
   float nmW = sin(aAlong * 18.0 - uNmTime * 2.2 + position.x / uNmSize * 4.0);
-  transformed += objectNormal * nmW * uNmPush;
+  transformed += objectNormal * nmW * uNmPush * uNmFull;
 }
 `;
 
@@ -43,7 +43,7 @@ const VERT_FLOW = /* glsl */ `
 
 const FRAG_HEAD = /* glsl */ `
 #define NM_FLOW
-uniform float uNmTime, uNmSize, uNmRamp;
+uniform float uNmTime, uNmSize, uNmRamp, uNmFull;
 varying float vNmAlong;
 varying vec3 vNmP;
 ${HASH}
@@ -70,7 +70,7 @@ if (uNmTime > 0.0) {
 const FRAG_RIPPLE = /* glsl */ `
 if (uNmTime > 0.0) {
   float nmH = sin(vNmAlong * 18.0 - uNmTime * 2.2 + vNmP.x * 4.0) + 0.5 * sin(vNmP.z * 9.0 + vNmP.y * 3.0 - uNmTime * 1.3);
-  nmH *= uNmSize * 0.004;
+  nmH *= uNmSize * 0.004 * uNmFull;
   vec3 nmSx = dFdx(-vViewPosition), nmSy = dFdy(-vViewPosition);
   vec3 nmR1 = cross(nmSy, normal), nmR2 = cross(normal, nmSx);
   float nmDet = dot(nmSx, nmR1) * faceDirection;
@@ -86,7 +86,7 @@ if (uNmTime > 0.0) {
   float nmPos = fract(uNmTime * 0.12) * 1.5 - 0.25;
   float nmD = (vNmAlong + (noise3(vNmP * 3.0) - 0.5) * 0.08 - nmPos) / 0.07;
   float nmBand = exp(-nmD * nmD);
-  totalEmissiveRadiance += (diffuseColor.rgb * 0.6 + 0.25) * nmBand * 0.55;
+  totalEmissiveRadiance += (diffuseColor.rgb * 0.6 + 0.25) * nmBand * 0.55 * uNmFull;
 }
 `;
 
@@ -98,6 +98,7 @@ export function applyNaturalMotion(material: THREE.Material, size: number, ramp:
     uNmSize: { value: Math.max(size, 0.01) },
     uNmPush: { value: ripplePush(size, thin) },
     uNmRamp: { value: ramp ? 1 : 0 },
+    uNmFull: (material.userData.naturalFull ??= { value: 1 }) as { value: number }, // less for the slight motion (alive.ts)
   };
   patchShader(material, "natural-motion", (shader) => {
     Object.assign(shader.uniforms, u);

@@ -9,7 +9,7 @@
    - what isn't picked is paler, what is picked or under the pointer is full ink.
    Only the garden's tools (Console.tsx) and the view switch have a layout of their own. */
 .pl-app.gloss.haze {
-  --ink: #454e60; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(69, 78, 96, 0.62); --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
+  --ink: #454e60; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(69, 78, 96, 0.81); /* halfway between --ink and the 0.62 it was (owner, 2026-12-14) */ --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
   /* everything is white and stands out by the light around it (owner, 2026-12-13: "white with an outer glow, no more pale grey-blue underneath") */
   --silver: #fff; --bubble: #fff; --lift: 0 0 2px rgba(120, 138, 180, 0.35), 0 0 11px 2px rgba(146, 163, 200, 0.6); --haze: var(--silver);
   --surface: var(--silver); --ed-bg: var(--silver); --picked: var(--bubble); --ed-on: rgba(36, 20, 26, 0.1); --line: rgba(36, 20, 26, 0.14);
@@ -33,11 +33,11 @@
 .pl-title-screen > div { position: absolute !important; inset: 0; }
 .pl-title-screen .pl-t { position: absolute; z-index: 2; pointer-events: none; text-align: left; letter-spacing: -0.03em; line-height: 1.12; color: #24141a; text-shadow: 0 0 6px rgba(36, 20, 26, 0.34); font-variant-numeric: tabular-nums; font-weight: 500; }
 .pl-app .pl-title-screen .pl-t, .pl-app .pl-title-screen .pl-t i { font-size: clamp(14px, 1.45vw, 23px) !important; font-style: normal; }
-.pl-t.tl { left: 16px; top: 14px; }
-.pl-t.tr { right: 16px; top: 14px; width: 34%; display: flex; justify-content: space-between; }
-.pl-t.bl { left: 16px; bottom: 14px; max-width: 30%; }
-.pl-t.br { right: 16px; bottom: 14px; }
-.pl-t.start { left: 50%; bottom: 14px; translate: -50% 0; }
+.pl-t.tl { left: var(--m); top: var(--m); }
+.pl-t.tr { right: var(--m); top: var(--m); width: 34%; display: flex; justify-content: space-between; }
+.pl-t.bl { left: var(--m); bottom: var(--m); max-width: 30%; }
+.pl-t.br { right: var(--m); bottom: var(--m); }
+.pl-t.start { left: 50%; bottom: var(--m); translate: -50% 0; }
 
 /* ── The mouse ── (owner, 2026-12-13: "the cursor should look like the UI") a white rounded arrow with the same outer glow;
    over anything that can be clicked or dragged it turns ink with a white rim. Type fields keep the text cursor. */
@@ -60,7 +60,6 @@
 .pl-app.haze { --hover: var(--m-hover, 1.2s) cubic-bezier(0.65, 0, 0.35, 1); }
 .pl-app.gloss.haze.haze :is(.pl-pill, .pl-arrow, .pl-help, .pl-global, .ghost, .ed-save, .ed-rand, .ed-menu, .ed-drawer-tab, .pl-grow-go):not(.on, :active) { transition: background-color var(--hover), box-shadow var(--hover), color var(--hover); }
 .pl-app.gloss.haze.haze :is(button, a, .pl-chip)::after { transition: opacity var(--hover); }
-.pl-app.gloss.haze.haze .pl-row-actions .pl-pill.quiet:hover:not(.on) { background: none !important; box-shadow: none !important; } /* the sliding bubble is its light */
 .pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
 .pl-app.gloss.haze .pl-pill.quiet { background: none; box-shadow: none; }
 /* Hover is Gloss's (owner, 2026-12-13: "the mouse hover interaction should be the same as Gloss"): the soft light that
@@ -129,10 +128,6 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* back to Construct: top right (owner, 2026-12-13) */
 .pl-app.haze .pl-axes { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
 .pl-app.haze .pl-axes .ed-axes { zoom: 0.5; background: none; box-shadow: none; }
-.pl-app.haze .pl-axes .ax-label { font-size: 24px !important; }
-.pl-app.haze .pl-axes .ax-label { font-weight: 500; }
-.pl-app.haze .pl-axes .ax-dot.lit { r: 23px; } /* drawn at half size: the letter stays readable */
-.pl-app.haze .pl-axes .ax-in { font-size: 27px !important; }
 .pl-app.haze .pl-axes .pl-view { flex-direction: column; margin: 0; padding: 0; background: none; }
 .pl-app.haze .pl-axes .pl-view button { height: calc(24px - 1.5pt); min-width: 0; padding: 0 12px; border: 0; border-radius: 999px; text-align: left; cursor: pointer; }
 /* tips stand in the middle of the screen (owner, 2026-12-13) */
@@ -161,8 +156,13 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* ── The garden's frame (PanelFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
 .pl-app.haze .pl-frame { filter: var(--glow-f); }
 .pl-app.haze .pl-sheet svg { filter: drop-shadow(0 0 9px var(--aura)); } /* no white line round it (owner, 2026-12-13) */
+/* the words on that shape: the same aura, in the stronger blue of a hovered word, for on white the pale one can't be seen (owner, 2026-12-14) */
+.pl-app.haze .pl-sheet span { text-shadow: 0 0 2px rgba(104, 124, 170, 0.5), 0 0 6px rgba(120, 140, 186, 0.75), 0 0 13px rgba(146, 163, 200, 0.95); }
+.pl-app.haze .pl-sheet-name { text-shadow: 0 0 1px var(--rim), 0 0 2px var(--rim), 0 0 3px var(--rim), 0 0 7px rgba(120, 140, 186, 0.85), 0 0 13px rgba(146, 163, 200, 0.95); } /* it passes over the plants: the white rim keeps it readable */
 .pl-app.gloss.haze .pl-screen.laid :is(.pl-axes, .pl-strip .pl-plants-body, .pl-dial2, .pl-grow, .pl-dock > *, .pl-tip) { background: none; box-shadow: none; }
 .pl-app.haze .pl-screen.laid :is(.pl-bar, .pl-pull-row) { filter: none; }
+/* Undo hangs under the name, part of the frame like it */
+.pl-app.gloss.haze .ed.whole .ed-undo { margin-top: calc(var(--block) + 24px); background: none !important; box-shadow: none !important; color: var(--ink); }
 /* the editor: the frame draws its pieces, titles and necks too */
 .pl-app.gloss.haze .ed.whole :is(.ed-head, .ed-tab, .ed-body, .ed-tile, .ed-drawer-body, .ed-drawer-tab) { background: none !important; box-shadow: none !important; }
 .pl-app.gloss.haze .ed.whole :is(.ed-panel, .ed-drawer, .pl-pull-row) { filter: none; }
@@ -192,14 +192,14 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* Buttons that stand on their own are always pressed in, with their word printed (owner, 2026-12-13: "everything with the
    outer glow gets this one"): white floor, so they read on the haze too. The list is ALWAYS in relief.ts. Under the mouse the
    word turns ink; held down, the floor gets darker. */
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *) {
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *) {
   --floor: #fff; --word: linear-gradient(#7d869e, #7d869e); --p: var(--m-print, 1); --s: var(--m-soft, 1);
   background: var(--word) text, var(--relief, none) center / 100% 100% no-repeat border-box, var(--floor) !important; box-shadow: none !important; color: var(--ink) !important; -webkit-text-fill-color: transparent; text-shadow: var(--printed); }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
 .pl-app.haze .pl-pull-row { filter: none; }
-.pl-app.gloss.haze.haze .pl-pill:not(.quiet, .framed .pl-top *) { padding-inline: 19px; } /* room between the word and the wall */
+.pl-app.gloss.haze.haze .pl-pill:not(.quiet, .framed :is(.pl-top, .pl-gal-top, .pl-one) *) { padding-inline: 19px; } /* room between the word and the wall */
 /* the Randomizers read like the other choices: words, and only the one used last is pressed in (owner, 2026-12-13: "not all of them picked") */
 .pl-app.gloss.haze.haze .ed-rand:not(.on, :active) { background: none !important; box-shadow: none !important; color: var(--ink-off); }
 .pl-app.gloss.haze.haze .ed-rand:is(:hover, :focus-visible) { color: var(--ink); }
@@ -238,7 +238,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 92px; height: 92px; }
 .pl-app.gloss.haze .pl-strip .pl-plant > button:first-child { padding: 16px; border-radius: 20px; } /* rounder than the wall is wide: no creases in its corners */
 .pl-app.haze .pl-strip .pl-plant img { object-fit: contain; }
-.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: var(--ink-off) !important; }
+.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: rgba(69, 78, 96, 0.62) !important; }
 .pl-app.gloss.haze .hover-group:has(> .on:hover) > .hover-pill { opacity: 0; } /* nor does the sliding pill lie under it */
 /* the light spot stays off what is picked, it read as a gradient */
 .pl-app.gloss.haze.haze.haze :is(button, .pl-chip, .pl-pill).on::after { opacity: 0 !important; }
@@ -251,10 +251,10 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.gloss .pl-help { position: fixed !important; } /* Gloss too */
 .pl-app.haze .ed { --panel-bot: calc(var(--m) * 2); }
 /* what stands at Construct's edges is type on the frame; only what starts something keeps its pill */
-.pl-app.gloss.haze .framed :is(.pl-top .pl-pill.pl-pill, .pl-arrow.pl-arrow.pl-arrow), .pl-app.gloss.haze :is(.framed + .pl-help, .laid + .pl-help, .whole .pl-help).pl-help.pl-help { background: none !important; box-shadow: none !important; }
-.pl-app.haze .framed .pl-title { position: absolute; left: 50%; translate: -50% 0; flex: none; min-width: 90px; padding: 0 24px; height: var(--block); display: grid; place-items: center; }
+.pl-app.gloss.haze .framed :is(:is(.pl-top, .pl-gal-top, .pl-one) .pl-pill.pl-pill, .pl-arrow.pl-arrow.pl-arrow), .pl-app.gloss.haze :is(.framed + .pl-help, .laid + .pl-help, .whole .pl-help).pl-help.pl-help { background: none !important; box-shadow: none !important; }
+.pl-app.gloss.haze .framed.gallery :is(.pl-gal-top .pl-look, .pl-grow) { background: none !important; box-shadow: none !important; } /* the Gallery: on the frame too (owner, 2026-12-14) */
 .pl-app.haze .framed .pl-top { justify-content: space-between; }
-.pl-app.haze .framed .pl-row-actions { left: 50%; right: auto; translate: -50% 0; width: max-content; padding: 10px 14px; z-index: 3; bottom: var(--m); }
+.pl-app.haze .framed .pl-top .go { position: absolute !important; left: 75%; translate: -50% 0; } /* halfway between the name and the menu (owner, 2026-12-14) */
 .pl-app.haze .framed .pl-arrow { z-index: 3; }
 .pl-app.haze .framed .pl-templates { z-index: 3; bottom: calc(var(--m) * 2 + var(--block) + 20px); }
 /* the sliders' white and glow */
@@ -263,3 +263,14 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .laid + .pl-help { top: 232px; bottom: auto; }
 .pl-app.haze .pl-screen.garden.laid .pl-dock { top: 286px !important; }
 .pl-app.haze .laid.growing + .pl-help { opacity: 0; pointer-events: none; }
+/* Walk: the hint is a white bubble with the light round it; Leave is a notch of the frame, in the menu's corner */
+.pl-app.gloss.haze .pl-walk p { background: #fff; box-shadow: var(--glow); }
+.pl-app.gloss.haze.haze.haze .pl-walk button { position: absolute !important; background: none !important; box-shadow: none !important; }
+/* the button into it: the bubble of "?", mirrored on the left side (owner, 2026-12-14) */
+.pl-app.gloss.haze.haze.haze .pl-walk-go { position: absolute !important; z-index: 3; left: var(--m); top: 232px; box-sizing: border-box; height: var(--block); padding: 0 15px 2px 8px; border: 0; background: none !important; box-shadow: none !important; color: var(--ink); font-weight: 500; cursor: pointer; }
+/* Small type rests in one color, the one of a tool not picked ("Row"; owner, 2026-12-14); pointed at or picked it keeps its own */
+.pl-app.haze { color: var(--ink-off); }
+.pl-app.gloss.haze.haze.haze :is(.pl-view button:not(.on), .pl-pull-item button:not(.on, .asking), .pl-walk-go, .pl-walk button, .pl-walk p, .pl-help, .pl-plant-new, .pl-brush-count:not(.full), .pl-guide :is(p, span, button), .framed :is(.pl-top, .pl-gal-top, .pl-one) .pl-pill,
+  .ed-drawer-tab, .ed-tab, .ed-locks span, .ctl-label, .ss-scope, .ss-scope b, .ss-note, .ss-color span, .ss-sub, .ss-mixed, .ss-start span, .ed-style-note):not(:hover, :focus-visible) { color: var(--ink-off) !important; }
+.pl-app.haze .pl-shape p, .pl-app.haze .pl-shape p.pl-note { opacity: 1; } /* pale already */
+.pl-app.gloss.haze.haze.haze input:is([type="text"], :not([type])):not(:hover, :focus) { color: var(--ink-off) !important; }

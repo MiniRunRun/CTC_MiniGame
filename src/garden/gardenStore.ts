@@ -17,6 +17,7 @@ import type { Blob } from "./colonize";
 import { MARK, colorCode, emptyField, onPath, paintChannel, paintField, paintGrass, paintMound, paintPath, paintPebble, paintWind, ground, groundAt, sampleField, sampleRoots, shapeFx, spreadWater, sunAt, waterAt, windAt, type EnvField } from "./envField";
 import { computeShapeFx } from "./shapeEffects";
 import { echoOf, type ShapeMat } from "./shapeMaterials";
+import { MOST_SCHOLARS } from "./scholar";
 import { DRAW_STEP, hostOf, pathProp, strokeFrame, type GardenProp, type PropType } from "./props";
 import { VINE_DEFAULT, type VineOptions } from "./vine";
 import { VINE_DAYS } from "../plant/vineLayout";
@@ -53,7 +54,7 @@ export interface GardenPlant {
    *  its growing quality moves by a step (careQuality). Organs read the quality of the day they began to form. */
   qh?: number[];
   /** One growth cycle (2026-12-11): what becomes of it, decided when Grow starts it (startGrowth), and the age at
-   *  which it stops (endAge). A dud never comes up; "die" withers as a seedling and fades; "seedling" stays one;
+   *  which it stops (endAge). A dud never comes up; "die" withers, as a seedling or after it flowered (endAge), and falls; "seedling" stays one;
    *  "bloom" flowers and sets fruit, and holds there. */
   fate?: Fate;
   endAge?: number;
@@ -188,6 +189,8 @@ export interface GardenState {
    *  tube's radius and arch height; `endDraw` turns the stroke into a tube shape. */
   drawing: number[] | null;
   tubeThick: number;
+  /** A scholar's rock being drawn: how thick (m to each side). */
+  rockThick: number;
   tubeRise: number;
   /** Shape → Rock → Group: a click sets three rocks (a main one and two smaller) instead of one. */
   rockGroup: boolean;
@@ -222,6 +225,8 @@ export interface GardenState {
   paintWindAt: (x: number, z: number, dx: number, dz: number) => void;
   /** Give all the grass there is the color in hand. */
   recolorGrass: () => void;
+  /** Gives all the pebbles the color in hand. */
+  recolorPebbles: () => void;
   clearField: (which: "sun" | "water" | "nutr" | "wind" | "chan" | "path" | "grass" | "pebble" | "height") => void;
   addBlob: (b: Blob) => void;
   undoBlob: () => void;
@@ -247,6 +252,8 @@ export interface GardenState {
   /** Ground cover's color (owner, 2026-12-12; garden/Grass.tsx): the color in hand; each patch keeps
    *  the one it was painted with (field.grassC, 2026-12-13). The sun and water shift it. */
   grassColor: string;
+  /** The pebbles' color in hand (owner, 2026-12-14); each bed keeps the one it was painted with (field.pebbleC). */
+  pebbleColor: string;
   setSeed: (spec: PlantSpec, name: string, id?: string) => void;
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
@@ -348,10 +355,12 @@ export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
  * tiny on an 8 m bed. Small plants grow most (up to 3 ×), palms and other big foliage at most 1.25 ×; among the rest
  * a taller design is always still the taller plant. Drawing only: spacing, shade, roots and crowding keep the design's metres, so
  * larger plants fill the bed without hemming each other in.
+ * All of them twice as large again since 2026-12-14 (owner: "still too small, everything × 2"): GARDEN_SCALE.
  */
+const GARDEN_SCALE = 2;
 export function gardenSize(spec: PlantSpec): number {
   const h = Math.max(0.1, spec.parts.stem.shape.length, spec.parts.leaves.shape.count > 0 ? spec.parts.leaves.shape.size : 0);
-  return Math.max(1, Math.min(bigCrown(spec) ? 1.25 : 3, 2.4 * Math.pow(0.6 / h, 0.6)));
+  return GARDEN_SCALE * Math.max(1, Math.min(bigCrown(spec) ? 1.25 : 3, 2.4 * Math.pow(0.6 / h, 0.6)));
 }
 
 let nextId = 1;
@@ -436,6 +445,7 @@ export const useGarden = create<GardenState>((set, get) => ({
     }),
   drawing: null,
   tubeThick: 0.05,
+  rockThick: 0.22,
   tubeRise: 0,
   rockGroup: false,
   propMat: null,
@@ -443,6 +453,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   drawAt: (x, y, z) =>
     set((s) => {
       const d = s.drawing;
+      if (!d && s.propType === "scholar" && s.props.filter((p) => p.type === "scholar").length >= MOST_SCHOLARS) return s;
       if (d && d.length >= 3) {
         const n = d.length;
         if (Math.hypot(x - d[n - 3], z - d[n - 1], y - d[n - 2]) < DRAW_STEP) return s;
@@ -452,8 +463,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   endDraw: () =>
     set((s) => {
       if (!s.drawing) return s;
-      const made = pathProp(s.drawing, s.tubeThick, s.tubeRise);
-      return made ? { drawing: null, props: [...s.props, { ...made, id: Date.now() % 1e9 }] } : { drawing: null };
+      const made = s.propType === "scholar" ? pathProp(s.drawing, s.rockThick, 0, "scholar") : pathProp(s.drawing, s.tubeThick, s.tubeRise);
+      return made ? { drawing: null, props: [...s.props, { ...made, id: Date.now() % 1e9, ...(s.propMat ? { mat: s.propMat } : {}), ...(s.propEcho ? { tint: s.propEcho.tint, echo: s.propEcho.name } : {}), born: s.day }] } : { drawing: null };
     }),
   editing: false,
   selProp: null,
@@ -516,7 +527,7 @@ export const useGarden = create<GardenState>((set, get) => ({
       // nothing grows on a thick one, so plants standing there are cleared away
       if (b.mode === "pebble") {
         const d = b.grassDensity ?? 0.7;
-        paintPebble(s.field.pebble, x, z, b.radius, d);
+        paintPebble(s.field, x, z, b.radius, d, s.pebbleColor);
         const field = { ...s.field, v: s.field.v + 1 };
         if (d <= 0) return { field };
         const plants = s.plants.filter((p) => !onPath(field, p.x, p.z));
@@ -551,11 +562,17 @@ export const useGarden = create<GardenState>((set, get) => ({
       for (let i = 0; i < f.grass.length; i++) if (f.grass[i] > 0) f.grassC[i] = code;
       return { field: { ...f, v: f.v + 1 } };
     }),
+  recolorPebbles: () =>
+    set((s) => {
+      const code = colorCode(s.pebbleColor), f = s.field;
+      for (let i = 0; i < f.pebble.length; i++) if (f.pebble[i] > 0) f.pebbleC[i] = code;
+      return { field: { ...f, v: f.v + 1 } };
+    }),
   clearField: (which) =>
     set((s) => {
       if (which === "wind") { s.field.windX.fill(0); s.field.windZ.fill(0); }
       else if (which === "grass") { s.field.grass.fill(0); s.field.grassH.fill(0); s.field.grassC.fill(0); }
-      else if (which === "pebble") s.field.pebble.fill(0);
+      else if (which === "pebble") { s.field.pebble.fill(0); s.field.pebbleC.fill(0); }
       else if (which === "height") s.field.height.fill(0);
       else { s.field[which].fill(0); if (which in MARK) s.field[MARK[which as keyof typeof MARK]].fill(0); }
       return { field: { ...s.field, v: s.field.v + 1 } };
@@ -573,6 +590,7 @@ export const useGarden = create<GardenState>((set, get) => ({
   stress: {},
   steady: {},
   grassColor: "#9ee6c8",
+  pebbleColor: "#ffffff",
   canDie: false, // off by default (owner, 2026-12-11): conditions shape the plants first; only age ends them
   setSeed: (spec, name, id) => set({ seed: spec, seedName: name, seedId: id, mix: [] }),
   mix: [],
@@ -870,6 +888,24 @@ export function fateEnd(t: GrowthTiming, fate: Fate): number {
   if (fate === "seedling") return E + V * 0.22;
   return F + t.flowering + t.open + 1; // every flower open, the first fruits set
 }
+/** Chance that a plant withers although its spot would let it live (owner, 2026-12-14: "more withering, and much more
+ *  without care"): by its care quality, most of the untended ones, few of the well cared-for. */
+const WITHER: [number, number][] = [[0.18, 0.7], [0.3, 0.5], [GOOD, 0.22], [GREAT, 0.06], [1, 0.03]];
+export function witherChance(q: number): number {
+  if (q <= WITHER[0][0]) return WITHER[0][1];
+  for (let i = 1; i < WITHER.length; i++) {
+    const [a, u] = WITHER[i - 1], [b, v] = WITHER[i];
+    if (q <= b) return u + ((v - u) * (q - a)) / (b - a);
+  }
+  return WITHER[WITHER.length - 1][1];
+}
+/** When such a plant begins to wither (age in days): some small, some half grown, most after they flowered. */
+export function witherAge(t: GrowthTiming, r: number): number {
+  const E = t.germinate, V = t.vegetative;
+  return r < 0.2 ? E + V * (0.15 + r) : r < 0.4 ? E + V * (0.3 + 2.5 * (r - 0.2)) : fateEnd(t, "bloom");
+}
+/** Chance from the plant itself, so it is the same on every load. */
+export const luckOf = (id: number, k: number) => Math.abs(Math.sin(id * 78.233 + k * 37.719 + 1.7) * 43758.5453) % 1;
 /** A sown plant shows as its own little sprout until Grow (owner, 2026-12-12: "each flower's own sprout first", in place
  *  of the soil-and-seed marks): up, its seed leaves open and its first true leaves out. Grow carries on from there. */
 export const sproutAge = (t: GrowthTiming) => t.germinate + t.vegetative * 0.14;
@@ -883,11 +919,12 @@ export function startGrowth(): void {
     // its care quality (comfort × tending, careQuality) with a little luck of its own, ±0.08
     const u = (Math.abs(Math.sin(p.id * 91.7 + 3.1) * 43758.5453) % 1 - 0.5) * 0.16;
     const f = Math.max(0, Math.min(1, careQuality(s, p) + u));
-    const fate: Fate = f < DUD ? "dud" : f < DIE ? "die" : f < STUNT ? "seedling" : "bloom";
+    const lost = f >= DIE && luckOf(p.id, 1) < witherChance(f);
+    const fate: Fate = f < DUD ? "dud" : f < DIE || lost ? "die" : f < STUNT ? "seedling" : "bloom";
     const t = timingOf(s, p), sprout = sproutAge(t);
     // a sprout that doesn't make it withers away during the run (its life ends now, then its decline)
     if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f };
-    return { ...p, sowDay: s.day - sprout, fate, endAge: fateEnd(t, fate), cut: undefined, qh: undefined, cq: f };
+    return { ...p, sowDay: s.day - sprout, fate, endAge: lost ? witherAge(t, luckOf(p.id, 2)) : fateEnd(t, fate), cut: undefined, qh: undefined, cq: f };
   });
   if (changed) useGarden.setState({ plants });
 }
@@ -899,7 +936,7 @@ export function growthLeft(s: Pick<GardenState, "plants" | "kinds" | "env" | "da
   for (const p of s.plants) {
     if (!p.fate || p.endAge === undefined || !s.kinds[p.kind]) continue;
     // a withering one until it has fallen and its remains lie still (Litter.tsx)
-    const end = withers(p) ? endOf(s, p) : p.sowDay + p.endAge;
+    const end = withers(p) ? p.sowDay + (p.cut ?? p.endAge) + timingOf(s, p).decline : p.sowDay + p.endAge;
     left = Math.max(left, end - s.day);
   }
   return left;

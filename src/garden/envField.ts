@@ -32,6 +32,8 @@ export interface EnvField {
   /** Pebbles 碎石 (Shape tool, 2026-12-12): a gravel bed, 0 – 1, painted with the Pebble brush (garden/Pebbles.tsx).
    *  Nothing is sown or grows where it is thick (onPath). */
   pebble: Float32Array;
+  /** The pebbles' color where they were painted (owner, 2026-12-14), as `grassC`. */
+  pebbleC: Float32Array;
   /** Mound 隆起 (Shape tool phase 3, 2026-12-12): ground height in metres (0 = the flat bed, up to MOUND_MAX),
    *  raised and lowered with the Mound brush. Plants, shapes, grass and pebbles stand on it (groundAt). */
   height: Float32Array;
@@ -45,7 +47,7 @@ export interface EnvField {
 }
 
 const grid = () => new Float32Array(FIELD_N * FIELD_N);
-export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), grassC: grid(), pebble: grid(), height: grid(), sunMark: grid(), waterMark: grid(), nutrMark: grid(), v: 0 });
+export const emptyField = (): EnvField => ({ sun: grid(), water: grid(), nutr: grid(), windX: grid(), windZ: grid(), chan: grid(), path: grid(), grass: grid(), grassH: grid(), grassC: grid(), pebble: grid(), pebbleC: grid(), height: grid(), sunMark: grid(), waterMark: grid(), nutrMark: grid(), v: 0 });
 export const MARK = { sun: "sunMark", water: "waterMark", nutr: "nutrMark" } as const;
 
 /** Grid coordinate of a garden x or z (cell centres). */
@@ -155,7 +157,7 @@ export function paintPath(a: Float32Array, x: number, z: number, radius: number,
       a[k] = erase ? Math.min(a[k], 1 - w) : Math.max(a[k], w);
     }
 }
-/** A color as one number for `grassC` (fits a Float32 exactly). */
+/** A color as one number for `grassC` and `pebbleC` (fits a Float32 exactly). */
 export const colorCode = (hex: string) => parseInt(hex.slice(1), 16) + 1;
 /** Grass dab: grass already there takes the new color (a color replaces, it never mixes); eases the grass under a soft disc toward `density` (0 rubs it out) and `height` (m). */
 export function paintGrass(f: EnvField, x: number, z: number, radius: number, density: number, height: number, color: string) {
@@ -190,8 +192,9 @@ export function paintMound(a: Float32Array, x: number, z: number, radius: number
 }
 export { ground, groundAt } from "./ground";
 
-/** Pebble dab: eases the gravel under a soft disc toward `density` (0 rubs it out). */
-export function paintPebble(a: Float32Array, x: number, z: number, radius: number, density: number) {
+/** Pebble dab: eases the gravel under a soft disc toward `density` (0 rubs it out). Pebbles already there take the new color. */
+export function paintPebble(f: EnvField, x: number, z: number, radius: number, density: number, color: string) {
+  const a = f.pebble, code = colorCode(color);
   const cx = cell(x), cz = cell(z), rc = Math.max(0.6, (radius / (2 * GROUND_HALF)) * FIELD_N);
   for (let j = Math.max(0, Math.floor(cz - rc)); j <= Math.min(FIELD_N - 1, Math.ceil(cz + rc)); j++)
     for (let i = Math.max(0, Math.floor(cx - rc)); i <= Math.min(FIELD_N - 1, Math.ceil(cx + rc)); i++) {
@@ -199,7 +202,8 @@ export function paintPebble(a: Float32Array, x: number, z: number, radius: numbe
       if (d >= 1) continue;
       const k = j * FIELD_N + i;
       a[k] += (density - a[k]) * 0.6 * (1 - d * d);
-      if (a[k] < 0.02) a[k] = 0;
+      if (density > 0 && (d < 0.85 || !f.pebbleC[k])) f.pebbleC[k] = code;
+      if (a[k] < 0.02) { a[k] = 0; f.pebbleC[k] = 0; }
     }
 }
 /** On a path (or a thick bed of pebbles) at this point: sowing is refused there and plants are cleared. */

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { usePlant } from "../state/store";
 import { DEFAULT_SPEC, TEX_INPUT_DEFAULT, type MaterialSpec, type PartName, type PlantSpec } from "../plant/spec";
 import { FIELD_DEFAULT, type FieldSpec } from "../scene/field";
-import { nudge, type Style, type SurfaceSpec } from "../pattern/randomField";
+import { nudge, tones, type Level, type Style, type SurfaceSpec } from "../pattern/randomField";
 
 /** The part's pattern, if it has the new kind and its material draws it. */
 export const fieldOf = (m: MaterialSpec): FieldSpec | undefined => (m.type === "natural" ? m.field : undefined);
@@ -50,12 +50,18 @@ export function putField(p: PartName, field: FieldSpec | undefined, surface?: Su
   if (spec.parts[p].mix.on) setPart(p, "mix", { on: false });
   if (field && field.ramp[0] !== mainOf(spec, p)) setMain(p, field.ramp[0]);
 }
-/** A variation on several parts. A new palette goes on all of them; otherwise each stays in its own colors. */
-export function putStyle(parts: PartName[], s: Style, amount: number, keepColor: boolean) {
+/** A variation on several parts. A new palette (Wild) goes on all of them; otherwise each stays in its own colors, and the
+ *  part it was drawn for (`first`) gets exactly the ones its picture showed. */
+const strayed = new Map<string, { wild: string; home: string }>(); // part → the color Wild gave it, and its color before
+/** The color Mild and Medium start from: the part's own, not the one a Wild click gave it. */
+export const homeColor = (spec: PlantSpec, p: PartName) => { const now = mainOf(spec, p), s = strayed.get(p); return s?.wild === now ? s.home : now; };
+export const forgetColors = () => strayed.clear(); // another flower
+export function putStyle(parts: PartName[], s: Style, level: Level, keepColor: boolean, first: PartName) {
   for (const p of parts) {
-    const own = styleOf(usePlant.getState().spec, p).field.ramp;
-    const ramp = parts.length === 1 || s.fresh ? s.field.ramp : keepColor ? own : nudge(own, amount);
+    const { spec } = usePlant.getState(), own = styleOf(spec, p).field.ramp, home = homeColor(spec, p);
+    const ramp = parts.length === 1 || s.fresh || (p === first && !keepColor) ? s.field.ramp : keepColor ? own : level === "wild" ? nudge(own, 1) : tones(home, level);
     putField(p, { ...s.field, ramp }, s.surface);
+    if (level === "wild" && !keepColor) strayed.set(p, { wild: ramp[0], home });
   }
 }
 

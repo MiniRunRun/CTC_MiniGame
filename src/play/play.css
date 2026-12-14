@@ -51,7 +51,6 @@
    Interaction keeps only the tuned #motion springs: hover swells a little and goes a shade darker,
    press squishes. ── */
 .pl-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px 24px 8px; }
-.pl-title { flex: 1; text-align: center; font-size: var(--fs); font-weight: 500; }
 .pl-pill, .pl-arrow, .pl-help {
   position: relative; font: inherit; font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1)); color: var(--ink); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
@@ -77,8 +76,6 @@
 .pl-arrow:disabled { opacity: 0; pointer-events: none; }
 .pl-arrow.left { left: 24px; }
 .pl-arrow.right { right: 24px; }
-.pl-row-actions { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; align-items: center; gap: 10px; }
-.pl-count { font-size: var(--fs); color: var(--ink-3); min-width: 40px; font-variant-numeric: tabular-nums; }
 .pl-templates { left: 50%; bottom: 72px; transform: translateX(-50%); width: min(560px, 90%); }
 
 /* ── Chips (part tabs, plants, species): flat, picked = #d9d9d9 ── */
@@ -218,27 +215,25 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    the timeline share the left edge; nav, Styling and the timeline share the right edge; the top row shares one top;
    both panels share their top and bottom, and Save sits on that same bottom line.
    .ed-ui is laid out in design pixels (1728 × 1117) and zoomed to the window (useFrameScale). */
-.pl-app { --m: 13px; --tile: 135px; --bar: 32px; /* timeline height, halved from 63 (owner, 2026-12-09) */ --now: 31px; --col-l: 378px; --col-r: calc(296px + var(--m) + 55px); --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
+.pl-app { --m: 0.5rem; /* the page's margin (owner, 2026-12-14; was 13px); the white frame keeps its 14px: BAND in PanelFrame.tsx */ --tile: 135px; --bar: 32px; /* timeline height, halved from 63 (owner, 2026-12-09) */ --now: 31px; --col-l: 378px; --col-r: calc(296px + var(--m) + 55px); --panel-top: calc(var(--m) * 2 + var(--tile)); --panel-bot: calc(var(--m) * 2 + var(--bar) + var(--now)); }
 .ed-ui { position: absolute; left: 0; top: 0; pointer-events: none; }
 .ed-ui > * { pointer-events: auto; }
 
 /* Top-left tiles */
 .ed-tiles { position: absolute; left: var(--m); top: var(--m); display: flex; gap: var(--m); z-index: 3; } /* above the left panel: the Adjust panel opens over it */
 .ed-tile { position: relative; width: 131px; height: var(--tile); border-radius: var(--r); background: var(--ed-bg); }
-/* XYZ view gizmo (AxisTile.tsx): grey dots at rest; pressed / orbiting, lines grow out to the dots and labels show */
+/* XYZ view gizmo (AxisTile.tsx): grey dots at rest; pressed / orbiting, lines grow out to the dots */
 .ed-axes { cursor: grab; touch-action: none; user-select: none; }
 .ed-axes.active { cursor: grabbing; }
 .ed-axes svg { display: block; overflow: visible; }
 .ax-dot { fill: var(--ed-on); transition: fill var(--m-fade); }
 .ax-line { stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--m-spring) var(--m-ease), opacity var(--m-fade); }
 .ed-axes.active .ax-line { stroke-dashoffset: 0; opacity: 1; }
-.ax-label { font-size: var(--fs); opacity: 0; transition: opacity var(--m-fade); }
-.ed-axes.active .ax-label { opacity: 1; }
-/* a dot under the mouse, or the one the view looks from: a circle with its letter glowing in it */
-.ax-dot { transition: fill var(--m-fade), r 0.7s cubic-bezier(0.65, 0, 0.35, 1), filter 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
-.ed-axes .ax-dot.lit { r: 17px; fill: #8a9abd !important; filter: drop-shadow(0 0 5px rgba(120, 140, 186, 0.75)); }
-.ax-in { font-size: 19px; font-weight: 500; fill: #fff; opacity: 0; pointer-events: none; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 5px #fff); transition: opacity 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
-.ax-in.lit { opacity: 1; }
+/* a dot under the mouse, or the one the view looks from: a bigger circle that glows, no letter (owner, 2026-12-14) */
+/* the one looked from, or under the mouse, keeps its size and color; the others get paler (owner, 2026-12-14) */
+.ax-dot { transition: fill 0.7s cubic-bezier(0.65, 0, 0.35, 1); }
+.ed-axes .ax-dot.lit { fill: #8a9abd !important; }
+.ed-axes:has(.ax-dot.lit) .ax-dot:not(.lit) { fill: #d3dbea !important; }
 .ax-hit { fill: transparent; cursor: pointer; outline: none; }
 .ax-hit:focus-visible { stroke: var(--ink); stroke-width: 1.5; }
 .ed-data { display: grid; align-content: center; gap: var(--m); padding: 0 16px; box-sizing: border-box; font-size: var(--fs); }
@@ -357,7 +352,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* No grey small notes on the player site (owner, 2026-12-08): hints, the Chinese-name spans, slider read-outs,
    counters, the recipes' "→ part" note. */
-.pl-app :is(.hint, .zh, .dim, .ctl-value, .pl-count, .note, h3 em, .ctl-label .dim) { display: none !important; }
+.pl-app :is(.hint, .zh, .dim, .ctl-value, .note, h3 em, .ctl-label .dim) { display: none !important; }
 .pl-app .ctl { grid-template-columns: minmax(0, 1fr); }
 
 .ed-class-row { display: flex; gap: var(--m); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
@@ -411,7 +406,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app { --edge: 8px; }
 .ed-body { padding: var(--edge); }
 .ed-grid { padding: 0; }
-.ed-sec.grow .ed-body { padding: var(--edge) var(--edge) calc(var(--m) * 4); }
+.ed-sec.grow .ed-body { padding: 24px var(--edge) calc(var(--m) * 4); } /* the first row clear of the title (owner, 2026-12-14) */
 .ed-style-scroll { padding: var(--edge) var(--edge) calc(var(--m) * 4); }
 .ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { padding-left: var(--edge); }
 .ed .ed-adv .ctl > .ctl-label { padding-left: var(--edge); }
@@ -469,7 +464,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-fine { display: block; width: 100%; height: 32px; margin: var(--m) 0; border: 0; border-radius: var(--r); background: var(--ed-on); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); cursor: pointer; }
 .ed-fine.on { background: var(--ink); color: #fff; }
 .ed-style-note { margin: var(--m) 4px; font-size: 12px; color: var(--ink-soft); }
-/* Undo after a Classification pick replaced the flower (Construct.tsx Classification) */
+/* Undo after a pick from Saved Plants replaced the flower (Construct.tsx SavedPlants) */
 .ed-undo { display: block; margin: 6px auto 0; height: 28px; padding: 0 16px; border: 0; border-radius: var(--r); background: var(--ink); color: #fff;
   font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; pointer-events: auto; }
 .ed-drawer-tab { position: relative; display: block; margin: 0 auto; width: 240px; height: var(--block); border: 0; border-radius: 0 0 var(--ed-r) var(--ed-r);
@@ -516,7 +511,6 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-arrow { width: var(--block); height: var(--block); }
 .pl-arrow.left { left: var(--m); }
 .pl-arrow.right { right: var(--m); }
-.pl-row-actions { bottom: var(--above-bar); gap: var(--m); }
 .pl-templates { bottom: calc(var(--above-bar) + var(--block) + var(--m)); }
 .pl-help { right: var(--m); bottom: var(--above-bar); width: var(--block); height: var(--block); }
 .pl-axes { position: absolute; left: var(--m); top: var(--m); z-index: 3; }
@@ -597,6 +591,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-plant .edit { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r); background: var(--surface); color: var(--ink-soft); cursor: pointer; opacity: 0; transition: opacity var(--m-fade); }
 .pl-plant:hover .edit, .pl-plant .edit:focus-visible { opacity: 1; }
 .pl-plant-new { color: var(--ink-soft); font-size: 22px !important; }
+.pl-plant[data-example] img { opacity: 0.5; } /* an example, not the player's own yet (examples.ts) */
+.pl-example .pl-pill { margin: 10px 0; }
+.ed-save:disabled { cursor: default; }
 
 /* No hover enlarging anywhere on the player site (owner, 2026-12-09): hover only lights up (white). Pressing keeps
    its squish. */
@@ -939,6 +936,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 /* Plant brush: Exact / Grid / Mirror (Formal planting, 2026-12-10) */
 .pl-brush-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .pl-brush-opts span { margin-right: 4px; }
+.pl-brush-opts.two-rows > span { flex: 0 0 100%; } /* the name on a line, the choices on the next (owner, 2026-12-14) */
 .pl-brush-opts button { font: inherit; padding: 3px 9px; border-radius: 999px; border: none; background: transparent; color: var(--ink-soft); cursor: pointer; }
 .pl-brush-opts button.on { background: var(--ink); color: #fff; }
 .pl-brush-opts button:disabled { opacity: 0.35; cursor: default; }
@@ -949,7 +947,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-grow { position: absolute; left: 50%; bottom: var(--above-bar); transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: var(--edge, 4px); background: var(--surface); border-radius: 999px; white-space: nowrap; }
 .pl-grow button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: inherit; cursor: pointer; }
 .pl-grow button:hover { background: var(--picked); }
-.pl-grow-spans { display: flex; gap: 2px; }
+.pl-grow-spans { display: flex; align-items: center; gap: 2px; }
 .pl-grow-spans button.on { background: var(--picked); }
 .pl-grow .pl-grow-go { background: #000; color: #fff; font-weight: 500; }
 .pl-grow .pl-grow-go:hover { background: #222; }
@@ -990,6 +988,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 66px; height: 66px; }
 .pl-strip .pl-plant-new { position: sticky; right: 0; }
 .pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
+.pl-top .pl-menu { position: relative; right: auto; top: auto; }
 .ed > .pl-menu { z-index: 7; } /* over Classification */
 .pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip) + 62px); }
 .pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: var(--dial); padding: 14px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
@@ -1015,7 +1014,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-bar { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--m) / var(--zoomed, 1)); width: 0; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-bar button { pointer-events: auto; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .pl-bar-necks { position: absolute; inset: 0; overflow: visible; pointer-events: none; fill: var(--con, var(--surface)); }
-.pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(20px * var(--m-type, 1)) !important; line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
+.pl-app .pl-con-name { position: absolute; left: 0; top: 0; height: 100%; padding: 0; border-radius: var(--r); background: var(--con, var(--surface)); font-size: calc(var(--fs) * 1.618) !important; /* the golden ratio to the small type (owner, 2026-12-14) */ line-height: 1; letter-spacing: calc(-0.02em + var(--m-kern, 0em)); text-transform: uppercase; font-weight: 500; }
 .pl-app .pl-con-tools button { position: absolute !important; left: 0; top: 0; width: var(--m-bubble, 86px); height: var(--m-bubble-h, 56px); padding: 0; margin: 0; border-radius: var(--m-bubble-r, 16px); background: var(--con, var(--surface)); font-size: calc(16px * var(--m-type, 1)) !important; line-height: 1; white-space: nowrap; }
 .pl-app .pl-con-tools button:disabled { opacity: 0.45; cursor: default; }
 .pl-con-tools button:not(.bare) { animation: con-label 0.25s ease-out; }
@@ -1023,10 +1022,16 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 @keyframes con-label { from { -webkit-text-fill-color: transparent; } }
 .pl-screen.garden.laid .pl-dock { bottom: var(--above-bar); top: calc(var(--m) * 2 + var(--strip)); }
 .pl-screen.laid .pl-dock > * { width: 300px; min-height: calc(var(--side) + 18px); box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: thin; align-content: start; flex: 0 1 auto !important; }
+/* a panel's name (Botanical.tsx Title): as high as "Brush" on the dial across, as wide as the word */
+.pl-screen.laid .pl-dock { gap: 0; }
+.pl-screen.laid .pl-dock > .pl-dock-name { flex: none !important; width: max-content; max-width: 300px; min-height: 0; height: 46px; padding: 0 32px; display: grid; place-content: center; align-content: center !important; overflow: hidden; pointer-events: none; }
+.pl-screen.laid .pl-dock > .pl-dock-name:empty { display: none; }
+.pl-dock-name h2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-screen.laid .pl-dock > :not(.pl-dock-name) { min-height: var(--dial); }
 .pl-screen.laid .pl-dock > .pl-brush { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: calc(var(--m) * 2); }
 .pl-screen.laid .pl-brush-rows { align-content: start; }
-@media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; --zoomed: 0.8; } }
-@media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; --zoomed: 0.6; } }
+@media (max-width: 1420px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.8; --zoomed: 0.8; } .pl-screen.laid .pl-axes .pl-view { zoom: 0.8; } } /* Top / Front / Side as large as "Brush" (owner, 2026-12-14) */
+@media (max-width: 980px) { .pl-screen.laid :is(.pl-bar, .pl-dial2, .pl-dial-name, .pl-dock > *) { zoom: 0.6; --zoomed: 0.6; } .pl-screen.laid .pl-axes .pl-view { zoom: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .pl-con-tools button { animation: none !important; } }
 /* Guide bubbles (Guide.tsx): one short step at a time, with a tail toward what it is about */
 .pl-guide { position: fixed; left: 0; top: 0; z-index: 40; width: 250px; visibility: hidden; pointer-events: none; transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
@@ -1062,6 +1067,17 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-gal-top .pl-look button { flex: none; }
 .pl-gal-top .pl-pill { flex: none; }
 .pl-gal-grid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px; padding: 18px 24px 110px; }
+/* Haze: the pictures pass under the frame, whose top holds the pages and filters */
+/* 9px between the cards and to the frame, as between the garden's bubbles; necks join them (CardNecks) */
+.pl-screen.gallery.framed .pl-gal-grid { position: absolute; inset: 0; padding: 88px 23px 110px; gap: 9px; scrollbar-width: none; }
+.pl-gal-necks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: var(--surface); filter: var(--glow-f); }
+.pl-app.pl-app.gloss .pl-gal-grid:has(> .pl-gal-necks) .pl-shot:not(.on) .pic { box-shadow: none; } /* one glow round all of them, so none shades its neighbour */
+.pl-screen.gallery.framed .pl-gal-top { z-index: 4; }
+.pl-screen.gallery.framed .pl-gal-top { pointer-events: none; gap: 44px; } /* wide enough for the frame to come up between two groups (PanelFrame SLOT) */
+.pl-screen.gallery.framed .pl-gal-top > * { pointer-events: auto; }
+/* two bubbles: how fast gardens grow, and the pictures (owner, 2026-12-14); apart enough for the frame to come up between them */
+.pl-gal-foot { position: absolute; z-index: 4; left: 50%; bottom: var(--m); transform: translateX(-50%); display: flex; gap: 44px; }
+.pl-gal-foot .pl-grow { position: static; transform: none; }
 .pl-gal-grid::after { content: ""; flex: 1000 0 0; } /* the last row keeps its size instead of stretching */
 /* the picture fills its card to the edge (owner, 2026-12-13), and the card has the picture's shape, so hardly anything is lost.
    A little larger than the card: a garden cut off by the screen's edge is cut by the card's edge, not inside it. */
@@ -1091,7 +1107,52 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-sheet { position: relative; min-height: 100%; }
 .pl-sheet.over { cursor: pointer; }
 .pl-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: #e6e8ec; filter: var(--glow-f, drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12))); }
-.pl-sheet-edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pl-sheet-edge { position: absolute; left: -34px; top: 0; width: calc(100% + 68px); height: 100%; pointer-events: none; } /* as wide as the screen (PAD.x) */
+.pl-app.pl-app .pl-sheet svg.pl-sheet-joints { filter: none; } .pl-sheet-joints stop { stop-color: var(--surface); } .pl-sheet-corners { fill: var(--surface); }
+/* one large plant (PlantPage.tsx; owner, 2026-12-14) */
+.pl-one { position: absolute; inset: 0; overflow: hidden; }
+.pl-one > * { animation: pl-one-in 0.7s ease-in-out backwards; }
+/* the name is part of the frame; the plant stands in front of it */
+.pl-app .pl-one-name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } /* read aloud; the frame draws it */
+.pl-one-own { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pl-one-plant { position: absolute; z-index: 3; inset: 0; pointer-events: none; opacity: 0; }
+.pl-one-plant * { pointer-events: none !important; }
+.pl-one-plant.ready { opacity: 1; transition: opacity 0.8s ease-in-out; }
+.pl-one { touch-action: none; }
+/* Construct's row (Row.tsx) */
+.pl-screen.two { isolation: isolate; display: block; }
+.pl-screen.two .pl-top { z-index: 5; pointer-events: none; }
+.pl-screen.two .pl-top > * { pointer-events: auto; }
+.pl-screen.two .pl-one-all { margin: 0; padding: 6px 20px 14px 10px; margin-top: calc(var(--m) * -0.2); max-width: calc(75% - 130px); box-sizing: border-box; line-height: 1.4; font-weight: 500; align-self: start; }
+.pl-app.pl-app .pl-one-all i { font-style: normal; color: rgba(69, 78, 96, 0.34); } /* the numbers paler than the words (owner, 2026-12-14) */
+.pl-screen.two .pl-top { align-items: flex-start; }
+.pl-screen.two .pl-top .go { top: var(--m); }
+.pl-screen.two .pl-outs { display: flex; white-space: nowrap; } /* ◀ Plants and Garden ▶ in one bubble; the numbers leave room for both */
+.pl-screen.two .pl-top:has(.pl-outs) .pl-one-all { max-width: calc(75% - 190px); }
+.pl-app .pl-screen.two .pl-arrow { top: 72%; z-index: 4; }
+/* bubbles with the buttons along the foot; the frame draws them (frameWord.ts; its band is --m), and the name across the middle */
+.pl-one-hung { fill: var(--surface); }
+.pl-blobs { position: absolute; z-index: 4; left: var(--m); right: var(--m); bottom: var(--m); display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 40px; pointer-events: none; } /* the two with buttons close together in the middle (owner, 2026-12-14) */
+.pl-blobs > p.pl-blob { justify-self: start; } .pl-blobs > p.pl-blob:last-child { justify-self: end; } .pl-blobs > [data-name="new"] { grid-column: 2; }
+.pl-app.pl-app .pl-blobs .pl-blob { height: 46px; margin: 0; padding: 0 clamp(8px, 1.5vw, 24px); border: 0; display: grid; align-content: center; justify-items: start; background: none !important; box-shadow: none !important; color: var(--ink); font: inherit; font-weight: 500; line-height: 1.25; white-space: nowrap; pointer-events: auto; }
+.pl-app.pl-app .pl-blobs div.pl-blob { display: flex; align-items: stretch; gap: clamp(14px, 2vw, 30px); }
+.pl-app.pl-app .pl-blob > button { height: auto; padding: 0 10px; margin: 0 -10px; border: 0; background: none !important; box-shadow: none !important; color: inherit; font: inherit; cursor: pointer; }
+.pl-app.pl-app .pl-blob > button:focus-visible { outline: 1.5px solid rgba(146, 163, 200, 0.6); outline-offset: -7px; border-radius: 999px; } /* from the keyboard only; as on the editor's titles */
+.pl-one-blobs { fill: var(--surface); }
+/* what a bubble opens hangs on it by the garden's thin neck, 9px away (Pop.tsx draws both and unfolds it); its own white only hides the plant */
+.pl-pop { position: absolute; bottom: 55px; pointer-events: auto; border-radius: 17px; background: var(--surface); }
+.pl-blob:has(> .pl-pop) { position: relative; }
+.pl-blob > .pl-pop { width: 340px; left: calc(50% - 170px); }
+/* the editor's question before leaving hangs on the ☰ (Pop.tsx, down) */
+.pl-pop.down { right: 10px; top: calc(var(--block) + 9px); bottom: auto; width: 296px; background: none; }
+.pl-pop-white { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: var(--surface); filter: var(--glow-f); }
+.pl-app.pl-app.gloss .pl-pop > .ed-ask { position: static; padding-bottom: 20px; width: 100%; background: none !important; box-shadow: none !important; animation: none; }
+.pl-pop.wide { left: 54px; right: 54px; }
+.pl-app.pl-app.pl-app .pl-screen.framed.two .pl-pop > .pl-templates { position: static; transform: none; width: 100%; box-sizing: border-box; border-radius: 17px; background: none !important; animation: none; white-space: normal; }
+.pl-app .pl-screen.two:has(.ed-menu[aria-expanded="true"]) + .pl-help { opacity: 0; pointer-events: none; }
+.pl-app .pl-screen.two + .pl-help { top: 25%; bottom: auto; }
+@keyframes pl-one-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pl-one > * { animation: none; } }
 /* nothing until every plant is ready, then all of it together */
 .pl-index-page > .pl-index { opacity: 0; }
 .pl-index-page:not(.shown) > .pl-index { pointer-events: none; }
@@ -1119,23 +1180,52 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-pull .pl-pull-more > * { margin-top: 0; padding-top: 0; border-top: 0; }
 @media (prefers-reduced-motion: reduce) { .pl-pull :is(.pl-pull-more, .pl-pull-item button) { animation: none !important; } }
 
+/* ── Walk (Walk.tsx; owner, 2026-12-14) ── on the way down and back only the garden; on foot (.on-foot) the bar, what the
+   tool in hand needs (.w-*), a hint that goes by itself, and the way out */
+.pl-screen.garden.walking:not(.on-foot) .pl-stage > :not(.pl-walk, :has(canvas)),
+.pl-screen.garden.on-foot .pl-stage > :not(.pl-walk, :has(canvas), .pl-frame, .pl-bar, .pl-tools:not(.right), .pl-strip, .pl-dial2, .pl-dial-name, .pl-dock),
+.pl-screen.garden.on-foot:not(.w-strip) .pl-stage > .pl-strip, .pl-screen.garden.on-foot:not(.w-dock) .pl-stage > .pl-dock,
+.pl-screen.garden.on-foot:not(.w-dial) .pl-stage > :is(.pl-dial2, .pl-dial-name) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity 0.45s ease-in-out, visibility 0s 0.45s; }
+.pl-screen.garden.walking:not(.on-foot) .pl-stage > :not(.pl-walk, :has(canvas)) *,
+.pl-screen.garden.on-foot .pl-stage > :is(.pl-axes, .pl-menu, .pl-grow) *,
+.pl-screen.garden.on-foot:not(.w-strip) .pl-stage > .pl-strip *, .pl-screen.garden.on-foot:not(.w-dock) .pl-stage > .pl-dock *,
+.pl-screen.garden.on-foot:not(.w-dial) .pl-stage > .pl-dial2 * { visibility: hidden !important; transition: visibility 0s 0.45s; }
+.pl-app .walking + .pl-help { opacity: 0; pointer-events: none; }
+.pl-walk { position: absolute; z-index: 6; inset: 0; pointer-events: none; transition: opacity 0.45s ease-in-out; }
+.pl-walk:not(.on) { opacity: 0; }
+.pl-walk p { position: absolute; left: 50%; top: calc(var(--m) * 3); translate: -50% 0; width: max-content; max-width: calc(100% - 260px); box-sizing: border-box; margin: 0; padding: 8px 18px; border-radius: 18px; text-align: center; }
+.pl-walk.on p { animation: pl-walk-hint 12s ease-in-out forwards; }
+.pl-screen.garden.w-strip .pl-walk p { top: calc(var(--m) * 4 + var(--strip)); }
+@keyframes pl-walk-hint { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.pl-walk button { position: absolute; right: var(--m); top: var(--m); height: var(--block); padding: 0 20px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 500; cursor: pointer; }
+.pl-walk.on button { pointer-events: auto; }
+
 /* ── The garden's frame (PanelFrame.tsx, 2026-12-13) ── its panels draw no box of their own */
 .pl-frame { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 0.6s ease-in-out; }
 .pl-frame path { fill: var(--surface); pointer-events: fill; }
+.pl-frame.glow { z-index: auto; } .pl-app.pl-app .pl-frame.plain { filter: none; } /* PanelFrame `under` */
 .pl-bar-span { position: absolute; top: 0; height: 100%; pointer-events: none; }
 
 /* ── A screen shows itself when all of it is there (hold.ts; owner, 2026-12-14) ── first the picture, then what lies on it */
 .pl-app > :is(.pl-screen, .pl-title-screen, .pl-help) { transition: opacity 0.7s cubic-bezier(0.45, 0, 0.55, 1); }
 .pl-app.leave > :is(.pl-screen, .pl-title-screen, .pl-help) { opacity: 0; transition-duration: 0.3s; pointer-events: none; }
-.pl-app.load > :not(.pl-loading) { opacity: 0 !important; transition: none !important; pointer-events: none; }
-.pl-app.load > :not(.pl-loading) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+.pl-app.load > :not(.pl-loading, .pl-loading-haze) { opacity: 0 !important; transition: none !important; pointer-events: none; }
+.pl-app.load > :not(.pl-loading, .pl-loading-haze) :is(*, *::before, *::after) { animation-play-state: paused !important; }
 .pl-app.in :is(.pl-screen.ed > :not(.ed-canvas), .pl-screen > :is(.pl-frame, .pl-top, .pl-gal-top), .pl-screen > .pl-stage > :not(:first-child)) { animation: pl-come 0.8s cubic-bezier(0.45, 0, 0.55, 1) 0.45s backwards; }
 @keyframes pl-come { from { opacity: 0; } }
-/* the loading bar (LoadBar.tsx): only the line, no bubble (owner, 2026-12-14); when the screen comes in it fills up and fades */
+/* nothing behind it but the panels' white */
+.pl-app.pl-app.haze:is(.leave, .load, .in) { background: var(--surface); }
+/* the title's haze, there before its scene is (haze.tsx) */
+.pl-app:has(> .pl-loading-haze) { isolation: isolate; }
+.pl-loading-haze { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.pl-loading-haze .pl-backdrop { z-index: 0; }
+/* the loading bar (LoadBar.tsx): what is loaded is a window onto the moving haze; when the screen comes in it fills up and fades */
 .pl-loading { position: absolute; z-index: 9; inset: 0; display: grid; place-items: center; pointer-events: none; animation: pl-come 0.5s ease-in-out 0.5s backwards; }
 .pl-app.in > .pl-loading { opacity: 0; transition: opacity 0.3s ease-in-out 0.15s; }
-.pl-load-bar { display: block; width: 210px; height: 10px; border-radius: 999px; background: var(--picked); }
-/* like the sliders: an upright line gliding from left to right */
-.pl-load-bar i { display: block; width: calc(100% - 3px); height: 100%; }
-.pl-load-bar i::before { content: ""; display: block; width: 3px; height: 100%; border-radius: 1px; background: var(--ink); }
+.pl-load-bar { position: relative; display: block; overflow: hidden; width: 210px; height: 10px; border-radius: 999px; background: var(--picked); }
+.pl-load-bar i { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc(3px - 100%)); }
+.pl-load-bar i > div { position: absolute; inset: 0; transform: translateX(calc(100% - 3px)); }
+.pl-load-bar i::after { content: ""; position: absolute; right: 0; top: 0; width: 3px; height: 100%; border-radius: 1px; background: var(--ink); } /* the sliders' upright line */
+.pl-load-bar .pl-backdrop { z-index: 0; }
+.pl-load-bar canvas { object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .pl-app > * { transition: none !important; } .pl-app.in *, .pl-loading { animation: none !important; } }

@@ -46,6 +46,13 @@ function driedColor(own: string, dry: THREE.Color, keep: number, light: number):
   return new THREE.Color(own).lerp(dry, 1 - keep).offsetHSL(0, 0, light);
 }
 
+/** The way a stalk lies, turned as little as needed so that it stays on the bed (nothing hangs in the air); a broken stalk
+ *  bends off to a side (remains.ts dryStalk), so there is room on both. */
+function inBed(a: number, x: number, z: number, length: number): number {
+  const R = GROUND_HALF - 0.03, on = (b: number) => [-0.7, -0.35, 0, 0.35, 0.7].every((t) => Math.abs(x + Math.cos(b + t) * length) < R && Math.abs(z + Math.sin(b + t) * length) < R);
+  for (let k = 0; k <= 16; k++) for (const b of [a + k * 0.2, a - k * 0.2]) if (on(b)) return b;
+  return Math.atan2(-z, -x);
+}
 /** What one withered plant leaves: read off the plant as it stood on its last green day, so a seedling leaves a thin
  *  stalk and its few leaves, a grown plant its own leaves and petals. The same every time (from its id). */
 function piecesOf(s: Pick<ReturnType<typeof useGarden.getState>, "kinds" | "env">, p: GardenPlant, kind: PlantSpec): Piece[] {
@@ -58,10 +65,11 @@ function piecesOf(s: Pick<ReturnType<typeof useGarden.getState>, "kinds" | "env"
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot);
   const at = (v: THREE.Vector3) => v.clone().multiplyScalar(size).applyQuaternion(turn);
   const out: Piece[] = [];
-  const fall = h(1) * Math.PI * 2; // the way the stalk went over
+  let fall = h(1) * Math.PI * 2; // the way the stalk went over
   let tall = 0.02;
   // stalks: the longest first, the main one from the foot
   const tubes = l.stemTubes.map((tube) => ({ tube, length: tube.curve.getLength() * size })).filter((q) => q.length > 0.012);
+  if (tubes.length) fall = inBed(fall, p.x, p.z, tubes[0].length);
   const main = tubes.slice(0, 1), rest = tubes.slice(1).sort((a, b) => b.length - a.length);
   [...main, ...rest].slice(0, MOST.stalk).forEach(({ tube, length }, i) => {
     const end = at(tube.curve.getPointAt(1)), foot = at(tube.curve.getPointAt(0));
@@ -69,7 +77,8 @@ function piecesOf(s: Pick<ReturnType<typeof useGarden.getState>, "kinds" | "env"
     // shrivelled to two thirds, never thinner than can be seen
     const r = Math.max((tube.radius ? tube.radius(0.2) : tube.r0) * size * 0.65, 0.0016);
     const th = STALK_THICK.reduce((b, v, k) => (Math.abs(Math.log(v * length / r)) < Math.abs(Math.log(STALK_THICK[b] * length / r)) ? k : b), 0);
-    const a = i ? fall + (h(i + 10) - 0.5) * 3 : fall, off = i ? Math.min(0.3, foot.y) * (0.4 + 0.6 * h(i + 20)) : 0;
+    const off = i ? Math.min(0.3, foot.y) * (0.4 + 0.6 * h(i + 20)) : 0;
+    const a = i ? inBed(fall + (h(i + 10) - 0.5) * 3, p.x + Math.cos(fall) * off, p.z + Math.sin(fall) * off, length) : fall;
     out.push({ shape: `stalk${th}`, curl: Math.floor(h(i + 30) * CURLS), size: length * 0.92, from: foot, x: p.x + Math.cos(fall) * off, z: p.z + Math.sin(fall) * off,
       yaw: -a, over: false, tip: 0, delay: 0.5, color: driedColor(parts.stem.shape.color, STEM, 0.22, (h(i + 40) - 0.5) * 0.08) });
   });

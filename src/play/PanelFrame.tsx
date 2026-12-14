@@ -4,13 +4,16 @@
 // of them changes (or says so while it moves: `reframe`).
 import { useEffect, useRef } from "react";
 
-const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
+export const BAND = 14; // px. Not the words' margin, which is --m (owner, 2026-12-14: only the words came nearer to the edge)
+const NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
 const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-base, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
   // Construct
-  + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-row-actions, .pl-templates, .pl-help";
+  + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-help, .pl-walk button, .pl-walk-go"
+  // the Gallery and a plant's own page in it, which has no header (owner, 2026-12-14)
+  + ", .pl-gal-top > *, .pl-one-all";
 /** The editor (owner, 2026-12-13: "a frame like the garden's, but keep the curves there are now"): its columns stay pieces on
  *  top of each other, titles standing on them, joined by a thin neck each. They are drawn as they stand: no gap closes. */
-const ALONE = ".ed-tiles, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-save";
+const ALONE = ".ed-tiles, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-save, .ed-undo";
 const WIDE = ".ed-panel > .ed-head, .ed-panel.left .ed-fold, .ed-panel.right > .ed-body", TITLES = ".ed-panel .ed-tab";
 const ALL = `${PANELS}, ${ALONE}, ${WIDE}, ${TITLES}`, NECK = 44, ROOM = 12; // px: a neck's width; white round the name and Save
 type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -61,7 +64,10 @@ function holes(boxes: Box[], w: number, h: number) {
   return d;
 }
 
-export function PanelFrame() {
+/** `under`: its glow lies under what the page shows, only its white over it: what is stuck to the frame (the Gallery's cards and
+ *  plants) has no shade where the two meet (owner, 2026-12-14). */
+export function PanelFrame({ under = false }: { under?: boolean }) {
+  const glow = useRef<SVGPathElement>(null);
   const svg = useRef<SVGSVGElement>(null), path = useRef<SVGPathElement>(null);
   useEffect(() => {
     const stage = svg.current!.parentElement!, root = stage.closest(".pl-app")!;
@@ -78,10 +84,12 @@ export function PanelFrame() {
         if (b[3] > h - NEAR) b[3] = h;
         return b;
       };
+      const keep = stage.parentElement?.dataset.keep; // walking (Walk.tsx): only these are on the screen
       for (const el of root.querySelectorAll<HTMLElement>(`${PANELS}, ${ALONE}`)) {
+        if (keep && !el.matches(keep)) continue;
         const b = at(el);
         if (b[2] - b[0] < 2 || b[3] - b[1] < 2 || el.style.visibility === "hidden") continue;
-        if (el.matches(".ed-name, .ed-save")) { b[0] -= ROOM; b[1] -= ROOM; b[2] += ROOM; b[3] += ROOM; }
+        if (el.matches(".ed-name, .ed-save, .ed-undo")) { b[0] -= ROOM; b[1] -= ROOM; b[2] += ROOM; b[3] += ROOM; }
         if (el.matches(".ed-tiles")) b[3] = at(root.querySelector(".ed-panel.left > .ed-head")!)[1]; // stands on the column
         boxes.push(toEdge(b));
       }
@@ -116,7 +124,7 @@ export function PanelFrame() {
       }
       const band: Box[] = [[0, 0, w, BAND], [0, h - BAND, w, h], [0, 0, BAND, h], [w - BAND, 0, w, h]];
       const d = `M0 0H${w}V${h}H0Z${holes([...boxes, ...fine, ...fill, ...band], w, h)}`;
-      if (d !== last) path.current?.setAttribute("d", last = d);
+      if (d !== last) { path.current?.setAttribute("d", last = d); glow.current?.setAttribute("d", d); }
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); paint(); }); };
     const watch = () => { for (const el of root.querySelectorAll(ALL)) sizes.observe(el); };
@@ -140,5 +148,8 @@ export function PanelFrame() {
       for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.removeEventListener(t, moving);
       cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
   }, []);
-  return <svg ref={svg} className="pl-frame" aria-hidden><path ref={path} fillRule="evenodd" /></svg>;
+  return <>
+    {under && <svg className="pl-frame glow" aria-hidden><path ref={glow} fillRule="evenodd" /></svg>}
+    <svg ref={svg} className={under ? "pl-frame plain" : "pl-frame"} aria-hidden><path ref={path} fillRule="evenodd" /></svg>
+  </>;
 }

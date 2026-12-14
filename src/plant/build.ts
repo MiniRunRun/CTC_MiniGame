@@ -237,6 +237,29 @@ function setCornerAttributes(g: THREE.BufferGeometry, col: Float32Array, al: Flo
   g.setAttribute("aPiece", new THREE.BufferAttribute(pc, 2));
 }
 
+/** Finds the piece nearest to a point, of several the first: from the point outward along x, until none can be nearer.
+ *  A part can have thousands of pieces and as many links; asking every piece for every link held the page for over a second (2026-12-14). */
+export function nearestOf<P extends { center: THREE.Vector3 }>(pieces: P[]): (at: THREE.Vector3) => P {
+  const order = pieces.map((_, i) => i).sort((a, b) => pieces[a].center.x - pieces[b].center.x);
+  const xs = Float64Array.from(order, (i) => pieces[i].center.x), n = xs.length;
+  return (at) => {
+    let lo = 0, hi = n;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < at.x) lo = mid + 1; else hi = mid; }
+    let best = -1, d = Infinity;
+    const look = (k: number) => {
+      if ((xs[k] - at.x) ** 2 > d) return false;
+      const i = order[k], q = pieces[i].center.distanceToSquared(at);
+      if (q < d || (q === d && i < best)) { d = q; best = i; }
+      return true;
+    };
+    for (let a = lo - 1, b = lo; a >= 0 || b < n;) {
+      if (a >= 0) a = look(a) ? a - 1 : -1;
+      if (b < n) b = look(b) ? b + 1 : n;
+    }
+    return pieces[Math.max(best, 0)];
+  };
+}
+
 /** A link is a rod with three sides. */
 const LINK_VERTS = 6;
 
@@ -272,6 +295,7 @@ function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THRE
     for (let k = 0; k < iPer; k++) outIdx[pi * iPer + k] = (tIdx ? tIdx.getX(k) : k) + pi * vPer;
   });
   // links: three-sided rods, colored like the piece they reach
+  const nearest = links.length ? nearestOf(pieces) : () => pieces[0];
   const ends = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
   links.forEach((l, li) => {
     ends.subVectors(l.b, l.a).normalize();
@@ -279,8 +303,7 @@ function writePieces(pieces: Piece[], tpl: THREE.BufferGeometry, along: (p: THRE
     if (side.lengthSq() < 1e-6) side.set(1, 0, 0).cross(ends);
     side.normalize();
     up.crossVectors(ends, side);
-    let near = pieces[0], d = Infinity;
-    for (const p of pieces) { const q = p.center.distanceToSquared(l.b); if (q < d) { d = q; near = p; } }
+    const near = nearest(l.b);
     const v0 = solid + li * LINK_VERTS;
     for (let k = 0; k < LINK_VERTS; k++) {
       const a = ((k % 3) / 3) * Math.PI * 2, v = v0 + k;
