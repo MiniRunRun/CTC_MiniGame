@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery → Plants: sticky threads between the shapes
+- Owner: more strands between the links, many and finer. In every gap up to 210 px wide, threads run from edge to edge: thick at their feet, 2 – 3 px in the middle (some thicker), a little bent, short gaps first (`threads` in `outline.ts`). The same on every visit. They are part of the same path, now filled with the nonzero rule.
+
 ## 2026-12-13 — Gallery → Plants: plants stay put on scroll, bright middle, moving background
 - The plants' view lies on the scrolled sheet now, so they no longer drift out of their shape while scrolling. It is 1.4 × the window's height and moves along now and then, in the same moment as its new picture (`begin` in `PlantGallery.tsx`).
 - The shape: bright innermost layer under each plant, grey (#e6e8ec) outside. A soft shade round every plant, so white ones can be seen on it.

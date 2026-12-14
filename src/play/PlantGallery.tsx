@@ -113,7 +113,7 @@ export function PlantGallery() {
       c.width = Math.round(room.w * px); c.height = Math.round(high * px);
       const g = c.getContext("2d", { willReadFrequently: true })!;
       g.scale(px, px);
-      g.fill(new Path2D(d), "evenodd");
+      g.fill(new Path2D(d));
       mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [20, 50, 0.8], seed: 77 });
     }
     setShown(true);
@@ -161,7 +161,7 @@ export function PlantGallery() {
       {!shown && made.length > 0 && <p className="pl-index-wait" role="status">Loading {stands.size} / {made.length}</p>}
       <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
         <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
-          <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
+          <svg aria-hidden><path ref={shape} /></svg>
           <canvas className="pl-sheet-edge" ref={edge} aria-hidden />
           {spots.map((s, i) => (
             <div key={made[i].key}>
