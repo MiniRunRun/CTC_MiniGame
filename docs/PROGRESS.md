@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-15 — Less work for the graphics card: editor, sowing, growing
+
+- Owner: check whether the slow places are those of the pasted list, then least memory and fastest, then push. Looks and detail stay.
+- **Editor** (`scene/DepthFirst.tsx`): depth first, color after; the glass picture half size; parts built of pieces no finer than a pixel at the closest view (`SightContext`). A picture, with → without depth first: Violet Coral 181 → 74 ms, Mosaics Lotus 79 → 32, Melon Bouquet 124 → 81, Ember Orb 96 → 68. At most 131 pixels of the whole screen differ (edges). Jade Thistle and Glitch Orchid get nothing from it.
+- **Sowing, growing** (same flower, 285 seeds, old and new build): longest stop at sowing 1.30 → 0.05 s, while growing 1.47 → 0.20 s. Shaders made ahead were not the ones drawn (shadow type, clipping plane): 100 → 72 programs. Garden textures go to the card before drawing, and only when changed.
+- **Simulation** (`gardenStore.ts`, `envField.ts`): about a third faster with 160 plants (1090 → 744 ms for 120 steps); plants, stress and ground are identical (checksum over 120 steps, two flowers).
+- **Memory:** Replay keeps 30 states a second; the garden canvas no longer keeps its picture (Save still works). Peaks while growing hardly changed (heap in Replay 705 → 642 MB, one run).
+- **Warnings** gone: toNonIndexed, iridescenceThicknessRange, PCFSoftShadowMap. THREE.Clock comes from inside @react-three/fiber and stays until it is updated.
+**Not finished / known issues:** numbers are noisy (the card had other work). A garden full of heavy flowers (7.6 million triangles seen) is still slow, and its longest stop was 1.3 s in one run. Construct's row is as before. Not checked: phone, Safari.
+**Next:** lighter garden parts for heavy flowers, without a visible difference; week 9's copy on the class site is the version before this.
+
 ## 2026-12-14 — Repository renamed to phytopia, week 9 on the class site
 
 - `MiniRunRun/CTC_MiniGame` → `MiniRunRun/phytopia`; local `origin`, README, AGENTS.md changed with it. New site address https://minirunrun.github.io/phytopia/ works, the old one is 404.

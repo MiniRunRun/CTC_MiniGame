@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import { patchShader } from "./shaderPatch";
 import type { StemRings } from "./stemRings";
-import { PLANT_ROW, writePlantRow, type BatchedPlant } from "./plantRow";
+import { PLANT_ROW, put, writePlantRow, type BatchedPlant } from "./plantRow";
 
 export interface StemSlice extends BatchedPlant {
   template: THREE.BufferGeometry;
@@ -119,7 +119,8 @@ export class StemBatch {
     this.group.add(mesh);
   }
 
-  update() {
+  /** `send`: hands a changed texture to the card (gardenBatch.ts update). */
+  update(send: (t: THREE.Texture) => void) {
     if (!this.slices.size) return;
     const image = this.slices.values().next().value!.rings.uStRings.value?.image as { width: number; height: number } | undefined;
     if (!image) return;
@@ -132,7 +133,7 @@ export class StemBatch {
     const data = this.plants!.image.data as Float32Array;
     const lines = this.rings!.image.data as Float32Array;
     const each = image.width * image.height * 4;
-    let r = 0;
+    let r = 0, moved = this.plants!.version === 0;
     for (const s of this.slices) {
       if (this.dirty) {
         lines.set(s.rings.uStRings.value!.image.data as Float32Array, r * each);
@@ -140,21 +141,15 @@ export class StemBatch {
         this.mesh!.renderOrder = s.renderOrder;
       }
       const o = r * ROW * 4;
-      writePlantRow(data, o, s);
+      moved = writePlantRow(data, o, s) || moved;
       const a = o + PLANT_ROW * 4, range = s.rings.uStRange.value, c = s.bounds.center;
-      data[a] = s.wither;
-      data[a + 1] = s.dsTop;
-      data[a + 2] = range.x;
-      data[a + 3] = range.y;
-      data[a + 4] = c.x;
-      data[a + 5] = c.y;
-      data[a + 6] = c.z;
-      data[a + 7] = s.bounds.radius;
+      const more = [s.wither, s.dsTop, range.x, range.y, c.x, c.y, c.z, s.bounds.radius];
+      for (let i = 0; i < 8; i++) moved = put(data, a + i, more[i]) || moved;
       r++;
     }
     this.geometry!.instanceCount = r;
-    this.plants!.needsUpdate = true;
-    if (this.dirty) this.rings!.needsUpdate = true;
+    if (moved) { this.plants!.needsUpdate = true; send(this.plants!); }
+    if (this.dirty) { this.rings!.needsUpdate = true; send(this.rings!); }
     this.dirty = false;
   }
 

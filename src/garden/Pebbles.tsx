@@ -15,7 +15,7 @@ const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
 
 /** One stone: a low faceted lump about 1 cm across (scaled per stone). */
 function stoneGeometry(): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(0.5, 0).toNonIndexed();
+  const g = new THREE.IcosahedronGeometry(0.5, 0); // its faces are separate already
   g.scale(1, 0.5, 0.8).translate(0, 0.12, 0);
   g.computeVertexNormals();
   return g;

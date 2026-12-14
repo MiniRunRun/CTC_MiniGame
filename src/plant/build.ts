@@ -200,8 +200,7 @@ function template(p: Primitive, fine: boolean, level = 0): THREE.BufferGeometry 
   if (p === "cube") {
     // Box normals are already per-face and correct.
   } else if (p === "gem") {
-    g.deleteAttribute("normal");
-    g = g.toNonIndexed();
+    g.deleteAttribute("normal"); // its faces are separate already
     g.computeVertexNormals(); // faceted
   } else {
     g.deleteAttribute("normal");

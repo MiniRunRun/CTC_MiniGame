@@ -52,6 +52,8 @@ export interface PartPick {
   onPick: (part: PartName) => void;
 }
 export const PartPickContext = createContext<PartPick | null>(null);
+/** The size of a pixel (m) where a view shows a plant largest: parts built of pieces get nothing finer (plant/build.ts sight). */
+export const SightContext = createContext<number | undefined>(undefined);
 
 /** This plant's own animation clock: its time = shared time × rate + offset. A garden full of plants on one clock
  *  sways in perfect step, which looks wrong (owner, 2026-12-09), so each garden plant gets its own (GardenView). */
@@ -386,21 +388,23 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const shareable = !inputs.some((x) => x === layout || (x !== null && x === layout.rootGeometry));
   // In the garden without the points too fine to see (lean.ts); a melted flower follows its petals by its points, so it keeps them.
   const garden = useContext(FastContext) !== null && !(def.id === "petal" && def.place(spec).list === "heads");
+  const sight = useContext(SightContext);
+  const fineness = ps.build.mode === "pieces" ? sight : undefined;
   const build = (L: PlantLayout = layout) => {
     const src = def.source(spec, L);
     const live = !!src.borrowed || !!src.live;
     return src.pieces.map(({ geometry, color }) => {
       if (src.built || ps.build.mode === "smooth") return { geometry: ensureAlong(geometry, def.axis), color, own: !src.borrowed, live };
       // A growing stem / roots are melted again every frame: keep that quick with a coarser grid.
-      const build = live && L.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : ps.build;
+      const build = live && L.growing && ps.build.mode === "fused" ? { ...ps.build, detail: Math.min(ps.build.detail, GROWING_DETAIL) } : fineness ? { ...ps.build, sight: fineness } : ps.build;
       const out = buildPart(geometry, { spec: build, color, axis: def.axis, fine, instanced, linked: !!def.place(spec).list });
       if (!src.borrowed) geometry.dispose();
       return { geometry: ensureAlong(out, def.axis), color, own: true, live };
     });
   };
   const shared = useMemo(
-    () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine, garden], () => build().map(({ geometry, color }) => { if (garden) leanGeometry(geometry); return { geometry, color }; })) : null),
-    [shareable, ...inputs, ps.build, fine, garden], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (shareable ? sharedGeos(def.id, [...inputs, ps.build, fine, garden, fineness], () => build().map(({ geometry, color }) => { if (garden) leanGeometry(geometry); return { geometry, color }; })) : null),
+    [shareable, ...inputs, ps.build, fine, garden, fineness], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useEffect(() => {
     if (!shared) return;
@@ -428,7 +432,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
   const ringGeos = useMemo(() => (tpl ? [{ geometry: tpl.geometry, color: stemColor, own: false, live: true }] : null), [tpl, stemColor]);
   const geos = useMemo(
     () => ringGeos ?? (shared ? shared.pieces.map(({ geometry, color }) => ({ geometry: wrapGeometry(geometry), color, own: true, live: false, wrapped: true })) : build()),
-    [ringGeos, shared, ...(shared ? [] : [...inputs, ps.build, fine, instanced])], // eslint-disable-line react-hooks/exhaustive-deps
+    [ringGeos, shared, ...(shared ? [] : [...inputs, ps.build, fine, instanced, fineness])], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useEffect(() => () => geos.forEach((g) => { if (g.geometry.userData.sharedFrom) disposeWrapper(g.geometry); else if (g.own) g.geometry.dispose(); }), [geos]);
 

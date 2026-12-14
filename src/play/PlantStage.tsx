@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { PlantView } from "../scene/Plant";
+import { PlantView, SightContext } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { FRAMES, fitCamera } from "./Thumbs";
@@ -236,13 +236,15 @@ async function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone:
 }
 
 /** The picture glass bends, next to the screen's size: half looked the same (compared pixel by pixel for the old row, docs/DECISIONS.md 2026-12-14). */
-const GLASS_PICTURE = 0.5;
+export const GLASS_PICTURE = 0.5;
 export function PlantStage({ plants, place, hover, relief, begin, onOutline, large = false, turned }: { /** rad the hand has turned it since the last picture. */ turned?: React.RefObject<number>; /** One plant as high as the page: nothing is left out of it. */ large?: boolean; /** Called before every picture; the px of the sheet where the view begins now. */ begin: () => number; plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
   const live = useRef(new Map<string, Live>()).current;
   // Cameras are used again: for glass, three keeps a picture as large as the view for every camera it ever saw, and frees none of them
   // (1 GB more with every round through the flowers, 2026-12-14).
   const spare = useRef<THREE.PerspectiveCamera[]>([]).current;
   const [, again] = useState(0);
+  // half a pixel of a plant as high as the page, as a share of its height (half: some copies are drawn larger than they are built)
+  const [pixel] = useState(() => 0.5 / (window.innerHeight * Math.min(2, window.devicePixelRatio || 1)));
   const first = plants.findIndex((p) => !live.get(p.key)?.ready), shown = first < 0 ? plants : plants.slice(0, first + 1);
   return (
     <Canvas gl={{ alpha: true }} dpr={[1, large ? 2 : 1.5]} resize={{ scroll: false }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
@@ -250,7 +252,7 @@ export function PlantStage({ plants, place, hover, relief, begin, onOutline, lar
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
       {shown.map((p, i) => (
         <group key={p.key} ref={(g) => { if (g && live.get(p.key)?.group !== g) live.set(p.key, { spec: p.spec, group: g, cam: live.get(p.key)?.cam ?? spare.pop() ?? new THREE.PerspectiveCamera(36, 1), n: 0, made: null, drawn: null, looked: false, ready: false, angle: 0, speed: 0, phase: i * 2.4 }); }}>
-          <group><group><PlantView spec={p.spec} /></group></group>
+          <SightContext.Provider value={large ? p.spec.parts.stem.shape.length * pixel : undefined}><group><group><PlantView spec={p.spec} /></group></group></SightContext.Provider>
         </group>
       ))}
       <Director spare={spare} live={live} place={place} hover={hover} relief={relief} begin={begin} large={large} turned={turned} onOutline={(key, o) => { onOutline(key, o); again((v) => v + 1); }} />

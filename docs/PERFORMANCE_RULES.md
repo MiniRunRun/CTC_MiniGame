@@ -17,6 +17,8 @@ the end. Details and numbers: `PROGRESS.md`, `DECISIONS.md`; the old audit `PERF
 5. **Small pictures** are made once and kept in the browser (`thumbStore.ts`, IndexedDB, 150 at most), not redrawn and not in localStorage (about 5 MB there).
 6. **At most 200 grown plants** (`MAX_PLANTS`). New things that repeat need a limit too.
 
+6b. **Replay keeps 30 states a second**, not one for every picture (`GrowRun.tsx` KEPT). No `preserveDrawingBuffer`: whoever needs the picture draws it and copies it at once (`garden/picture.tsx`).
+
 ## Triangles
 7. Garden parts have budgets (`gardenParts.ts`): 2 000 triangles for a part built of pieces, 200 for one copied many times on a plant, blades at half the rows and columns, fused detail 18. A part's cost is its triangles × its copies × 2 (shadows).
 8. A view with a fixed scale builds only as fine as its pixels (`BuildSpec.sight`, the Construct row; the Plants page merges points closer than a pixel, on a copy). Never change the saved flower for this.
@@ -27,10 +29,14 @@ the end. Details and numbers: `PROGRESS.md`, `DECISIONS.md`; the old audit `PERF
 11. **Glass** makes three draw the solid scene a second time. Garden: `liteGlass`, no second pass. Construct row: plants without glass are left out of it and its picture is half size (`Construct.tsx` useGlassPicture). Any new view with glass needs one of the two.
 12. 16 vertex attributes at most per program: pack per-copy values (`copyState.ts`), declare an attribute only where it is used.
 
+12b. **Depth first, color after** (`scene/DepthFirst.tsx`, the editor): patterns and glass are worked out only for what is in front. Same picture. Only for parts with costly surfaces and few triangles (150 000 with all copies); not in the row, where some flowers got slower.
+12c. **Textures go to the card before the picture is begun** (`gl.initTexture` in `gardenBatch.ts` update) and only when a number in them changed. Sent while drawing, each one makes the card break off and wait.
+
 ## Shaders
 13. Numbers are uniforms. Only on / off switches may be in shader text or its cache key; a number there is a new program for every slider step.
 14. Make programs before showing (`compileAsync`, also the shadow ones: `compileShadows`), behind `hold.ts` / `SceneReady`.
 
+14a. Programs made ahead must be the ones really drawn: same shadow type (`shadows="percentage"`, the one three falls back to), and shadow programs without the garden's clipping plane. Otherwise all are made twice, at sowing and growing.
 14b. The page never waits for the graphics card: no `readPixels`, `toDataURL` or new canvas right after drawing. Ask `cardDone` (`play/prepare.ts`) first, keep canvases, `gl.debug.checkShaderErrors = false`. First drawings go through `drawInSteps`.
 14c. Presets' small pictures and outlines come from `src/play/baked.json`: `npm run bake` after changing a preset or how plants are drawn.
 

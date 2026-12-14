@@ -979,8 +979,14 @@ export function timelineEnd(s: Pick<GardenState, "kinds" | "env" | "plants" | "d
 }
 
 /** This plant's own timing: its kind's in this garden, varied by its genes (flowering pace, life; 2026-12-10). */
+const ownTiming = new WeakMap<GrowthTiming, Map<number, GrowthTiming>>(); // asked for many times a step
 export function timingOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): GrowthTiming {
-  return variedTiming(kindInfo(s.kinds[p.kind], s.env).timing, genesOf(p.id));
+  const base = kindInfo(s.kinds[p.kind], s.env).timing;
+  let own = ownTiming.get(base);
+  if (!own) ownTiming.set(base, (own = new Map()));
+  let t = own.get(p.id);
+  if (!t) own.set(p.id, (t = variedTiming(base, genesOf(p.id))));
+  return t;
 }
 /** Age at which a plant's first flower opens: until then thirst slows it (stressStep). */
 export function growUntil(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): number {
@@ -1281,13 +1287,13 @@ export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day"
   const day = Math.floor(s.day);
   const sunDir = s.env.sunDir;
   if (shadeCache && (calm.on || shadeCache.plants === s.plants) && shadeCache.kinds === s.kinds && shadeCache.day === day && shadeCache.sunDir === sunDir) return shadeCache.map;
-  const up = s.plants.map((p) => ({ p, h: heightOf(s, p, day) })).filter((u) => u.h > 0);
+  const up = s.plants.map((p) => { const h = heightOf(s, p, day); return { p, h, sh: shadowOf(sunDir, p.x, p.z, h) }; }).filter((u) => u.h > 0);
   const map = new Map<number, number>();
   for (const a of up) {
     let shade = 0;
     for (const b of up) {
       if (b === a || b.h <= a.h * 1.1) continue;
-      const sh = shadowOf(sunDir, b.p.x, b.p.z, b.h);
+      const sh = b.sh;
       const d = Math.hypot(a.p.x - sh.x, a.p.z - sh.z);
       if (d >= sh.r * 1.4) continue;
       // deeper in the middle of the shadow, and the more the neighbour towers over it
@@ -1353,17 +1359,18 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
   const stress: Record<number, number> = {};
   const steady: Record<number, number> = {};
   let plants = s.plants;
+  const here = { ...s }; // one copy for all, not two for every plant
   for (const p of s.plants) {
     if (!isAlive(s, p, day) || p.cut !== undefined) continue;
     const was = s.stress[p.id] ?? 0;
-    const { total, causes } = stressOf({ ...s, plants }, p);
+    const { total, causes } = stressOf(here, p);
     // Too little water slows growth (with or without death): until its first flower opens, a thirsty plant's age
     // runs slower, down to THIRST_SLOW of the pace when as dry as it gets. Done by moving sowDay on, as Prune does.
     const thirst = p.fate ? 0 : causes.find((c) => c[0] === "Thirsty")?.[1] ?? 0; // a fated plant's pace is set
     if (thirst > 0) {
       if (day - p.sowDay < growUntil(s, p)) {
         const lag = days * Math.min(1, thirst) * (1 - THIRST_SLOW);
-        plants = plants.map((q) => (q.id === p.id ? { ...q, sowDay: q.sowDay + lag } : q));
+        here.plants = plants = plants.map((q) => (q.id === p.id ? { ...q, sowDay: q.sowDay + lag } : q));
       }
     }
     // Regular watering: water kept in its range makes it steady, a dry or waterlogged spell undoes that
@@ -1382,14 +1389,14 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     if (now >= 1) {
       // dead of it: its decline begins now (the same as a plant reaching its life)
       const age = day - p.sowDay;
-      plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
+      here.plants = plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
       continue;
     }
     if (now > 0) stress[p.id] = now;
     // Care history: its growing quality now, kept when it has moved a step
-    const q = careQuality({ ...s, plants }, p, total);
+    const q = careQuality(here, p, total);
     const h = p.qh;
-    if (!h || h[h.length - 1] !== q) plants = plants.map((x) => (x.id === p.id ? { ...x, qh: [...(x.qh ?? []), Math.round((day - p.sowDay) * 100) / 100, q] } : x)); // by its age: holding it (holdFinal) moves sowDay
+    if (!h || h[h.length - 1] !== q) here.plants = plants = plants.map((x) => (x.id === p.id ? { ...x, qh: [...(x.qh ?? []), Math.round((day - p.sowDay) * 100) / 100, q] } : x)); // by its age: holding it (holdFinal) moves sowDay
   }
   return { stress, steady, plants };
 }

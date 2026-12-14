@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { OrbitControls } from "@react-three/drei";
-import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
+import { PartPickContext, PlantView, SightContext, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
 import { CLASSES, bigCrown } from "../plant/taxonomy";
@@ -32,6 +32,8 @@ import type { Recipe } from "../lab/labStore";
 import { usePlay } from "./playStore";
 import { Guide } from "./Guide";
 import { SceneReady, SmoothChange } from "./SceneReady";
+import { GLASS_PICTURE } from "./PlantStage";
+import { DepthFirst } from "../scene/DepthFirst";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { VariationHead, VariationTiles } from "./Variation";
 import { plantKey, TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
@@ -592,6 +594,8 @@ export function FlowerEditor() {
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
   const pick = useMemo<PartPick>(() => ({ selected: sel === "whole" ? null : sel, onPick: setSel }), [sel]);
   const height = spec.parts.stem.shape.length;
+  // a pixel where the camera can come closest (a part stands nearer than what it turns about)
+  const [sight] = useState(() => (2 * 0.15 * Math.tan(THREE.MathUtils.degToRad(20))) / (window.innerHeight * Math.min(2, window.devicePixelRatio || 1)));
   const k = useFrameScale();
   const haze = useLook() === "haze";
   const plant = useRef<THREE.Group>(null);
@@ -600,16 +604,18 @@ export function FlowerEditor() {
   const [rolled, setRolled] = useState({ form: "" }); // the strength used last
   return (
     <div className={haze ? "pl-screen ed whole" : "pl-screen ed"}>
-      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
+      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}
+        onCreated={({ gl }) => { gl.transmissionResolutionScale = GLASS_PICTURE; }}>
         <PageBackground kind="edit" />
         <StudioLights />
         <PartPickContext.Provider value={pick}>
-          <group ref={plant}><EditorPlant /></group>
+          <SightContext.Provider value={sight}><group ref={plant}><EditorPlant /></group></SightContext.Provider>
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
         <FitBig spec={spec} plant={plant} />
         <SceneReady />
         <SmoothChange />
+        <DepthFirst />
         <ViewBridge />
       </Canvas>
 

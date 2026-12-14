@@ -21,6 +21,8 @@ import type { EnvField } from "../garden/envField";
 const READY = 2500, SMOOTH = 70; // ms
 /** A slow picture makes the growth slower for a moment; it never jumps ahead by more than this (s). */
 const LONGEST = 0.25;
+/** States kept for Replay, per second of it, however fast the screen is (2026-12-15). */
+const KEPT = 30;
 
 const ease = (t: number) => t * t * (3 - 2 * t); // slow in, slow out, no overshoot
 
@@ -75,7 +77,8 @@ function play(r: Run) {
       const want = r.from + (r.to - r.from) * ease(r.at);
       const g = useGarden.getState();
       if (want > g.day) g.advance(want - g.day);
-      r.frames.push({ t: r.at, s: snap() });
+      const kept = r.frames[r.frames.length - 1];
+      if (!kept || r.at >= 1 || (r.at - kept.t) * r.seconds >= 1 / KEPT - 0.002) r.frames.push({ t: r.at, s: snap() });
     } else {
       // replay: the latest recorded frame up to now
       let i = 0;

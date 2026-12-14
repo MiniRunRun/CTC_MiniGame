@@ -100,8 +100,7 @@ function rockGeometry(seed: number): THREE.BufferGeometry {
     }
     pos.setXYZ(i, m.x, m.y, m.z);
   }
-  g = ico.toNonIndexed();
-  ico.dispose();
+  g = ico; // its faces are separate already
   g.computeVertexNormals(); // faceted
   // each facet a slightly different stone white, a few cooler or warmer, and the lower faces a touch darker (as soil
   // and shade weather a real stone): reads as stone, not as a plastic solid (2026-12-12, materials)

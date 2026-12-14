@@ -84,7 +84,7 @@ class Batch {
   }
 
   /** Writes every copy (when a slice changed), then each plant's matrix, clock and dissolve (every frame). */
-  update() {
+  update(send: (t: THREE.Texture) => void) {
     const total = [...this.slices].reduce((s, x) => s + x.matrices.length, 0);
     if (this.slices.size > this.rows) {
       let r = Math.max(16, this.rows);
@@ -133,12 +133,12 @@ class Batch {
     }
     // per plant (one texture row per slice): matrix (breeze lean moves it every frame), clock, dissolve
     const data = this.plants!.image.data as Float32Array;
-    let r = 0;
+    let r = 0, moved = this.plants!.version === 0;
     for (const s of this.slices) {
-      writePlantRow(data, r * PLANT_ROW * 4, s);
+      moved = writePlantRow(data, r * PLANT_ROW * 4, s) || moved;
       r++;
     }
-    this.plants!.needsUpdate = true;
+    if (moved) { this.plants!.needsUpdate = true; send(this.plants!); }
   }
 
   dispose() {
@@ -240,15 +240,18 @@ export class GardenBatcher {
     this.stems.delete(`${b.template.uuid}|${b.material.uuid}`);
   }
 
-  /** Every frame: the shared clock, the materials' clock constants (ticked at time 1), then the batches. */
-  update(elapsed: number, bufferSize: THREE.Vector2) {
+  /** Every frame: the shared clock, the materials' clock constants (ticked at time 1), then the batches. Textures that changed go
+   *  to the card here, before the picture is begun: sent while it is being drawn, each one made the card break off and take up
+   *  the whole picture again (2026-12-15: most of the time of a full garden). */
+  update(elapsed: number, bufferSize: THREE.Vector2, gl: THREE.WebGLRenderer) {
+    const send = (t: THREE.Texture) => gl.initTexture(t);
     this.time.value = elapsed;
     const list: PartMaterials[] = [];
     for (const b of this.batches.values()) list.push({ material: b.material, halo: null, mix: null, disposables: [] });
     for (const b of this.stems.values()) list.push({ material: b.material, halo: null, mix: null, disposables: [] });
     tickMaterials(list, 1, bufferSize);
-    for (const b of this.batches.values()) b.update();
-    for (const b of this.stems.values()) b.update();
+    for (const b of this.batches.values()) b.update(send);
+    for (const b of this.stems.values()) b.update(send);
   }
 
   /** Draw calls this frame would issue for the batches (debugging). */

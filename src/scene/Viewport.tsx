@@ -101,7 +101,7 @@ export default function Viewport() {
   useEffect(() => () => groundGeo.dispose(), [groundGeo]);
   useEffect(() => () => soil.dispose(), [soil]);
   return (
-    <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows dpr={[1, 2]}>
+    <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows="percentage" dpr={[1, 2]}>
       <color attach="background" args={[background]} />
       <SceneLights white={white} cinema={cinema} dark={scene.lightDark ?? LIGHT_DARK_DEFAULT} warm={scene.lightWarm ?? LIGHT_WARM_DEFAULT} env={scene.lightEnv ?? 1} />
 

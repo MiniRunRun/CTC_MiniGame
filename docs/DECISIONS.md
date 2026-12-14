@@ -11,6 +11,13 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-15 — Least memory, fastest: what was chosen
+
+**Choice:** same pictures with less work: depth before color in the editor, garden textures sent before drawing and only when changed, shaders made ahead that really match, fewer states for Replay, the glass picture of the editor at half size, parts built of pieces no finer than a pixel at the closest view.
+**Why:** measured: the time went into surfaces nobody sees, and into the page waiting for the card, not into the number of plants or the simulation alone.
+**Alternatives considered:** lower resolution, fewer petals or detail by distance (not wanted: visible); one canvas kept for all screens (memory, one 3D screen at a time); depth first in the row too (some flowers slower); shaders without `discard` (no gain).
+**Cost:** what is seen through glass in the editor is a little softer, as in the row already.
+
 ## 2026-12-14 — The repository is called phytopia
 
 **Choice:** `MiniRunRun/CTC_MiniGame` is now `MiniRunRun/phytopia`; the site is at https://minirunrun.github.io/phytopia/. The folders on the owner's computer keep their names.

@@ -57,19 +57,17 @@ const cell = (x: number) => ((x + GROUND_HALF) / (2 * GROUND_HALF)) * FIELD_N - 
 export function sampleField(a: Float32Array, x: number, z: number): number {
   const gx = Math.max(0, Math.min(FIELD_N - 1.001, cell(x))), gz = Math.max(0, Math.min(FIELD_N - 1.001, cell(z)));
   const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
-  const at = (ii: number, jj: number) => a[jj * FIELD_N + ii];
-  return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fz) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fz;
+  const n = j * FIELD_N + i, m = n + FIELD_N;
+  return (a[n] * (1 - fx) + a[n + 1] * fx) * (1 - fz) + (a[m] * (1 - fx) + a[m + 1] * fx) * fz;
 }
 
 /** What a plant's roots find (root range, 2026-12-10): the best of its foot and 8 points round it at 0.7 × `roots`
  *  (those a little less), so wide roots reach a watered or fed patch nearby. */
+const ROUND = Array.from({ length: 8 }, (_, k) => { const t = (k / 8) * Math.PI * 2; return [Math.cos(t), Math.sin(t)]; });
 export function sampleRoots(a: Float32Array, x: number, z: number, roots: number): number {
   let best = sampleField(a, x, z);
   const r = roots * 0.7;
-  for (let k = 0; k < 8; k++) {
-    const t = (k / 8) * Math.PI * 2;
-    best = Math.max(best, sampleField(a, x + Math.cos(t) * r, z + Math.sin(t) * r) * 0.85);
-  }
+  for (const [cos, sin] of ROUND) best = Math.max(best, sampleField(a, x + cos * r, z + sin * r) * 0.85);
   return best;
 }
 
