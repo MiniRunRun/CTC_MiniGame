@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Mixed relief only on Gallery → Plants, made by a screen pass
+- **Choice:** the raised / pressed mix of the owner's RELIEF tool is on the Plants page only: a canvas for the white shape, a shader pass over the picture of all plants.
+- **Why:** the owner wants it there and nowhere else. The plants move, so their relief must be made every frame; one pass for all costs little and leaves the materials alone.
+- **Alternatives considered:** the original tool for every picture (too slow for moving plants); the relief on all pages (built, taken back by the owner).
+
 ## 2026-12-13 — A picture keeps its garden; opening one never loses the one that stands
 **Choice:** the Gallery stores the whole garden (the same data as the garden's own save, about 0.1 – 0.2 MB) beside each picture. Opening one first keeps the garden that stands, unless the Gallery has it already.
 **Why:** the owner wants players to go back to gardens they planted; there is only one garden at a time, so opening must not delete anything.

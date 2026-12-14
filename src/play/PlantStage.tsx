@@ -3,13 +3,14 @@
 // 2026-12-13: "no bloom animation, they just turn, with a little movement"); the one under the mouse turns a bit faster.
 // They are built one by one. A new one is first looked at from all sides: its outline is what it covers through a whole
 // turn, so it never leaves the white shape round it.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { PlantView } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { FRAMES, fitCamera } from "./Thumbs";
+import { reliefNow } from "./motion";
 
 /** What a plant covers in its square: the part that has something in it (0 – 1), and which of N × N fields do. */
 export interface Outline { x: number; y: number; w: number; h: number; full: Uint8Array }
@@ -21,10 +22,52 @@ const TURN = 0.32, TURN_HOVER = 1.15, SWAY = 0.035; // rad per s, rad
  *  line, px in its square, while it grows up out of the ground. */
 export type Place = (key: string) => { left: number; top: number; size: number; from: number } | null;
 
+/** The plants' own relief (owner, 2026-12-13: "a mix of raised and pressed in, also on the pictures"): the picture of all
+ *  plants is drawn once more with light and shade inside its edges, raised here and pressed in there, like mixRelief.ts.
+ *  Their materials stay as they are. */
+function makeRelief() {
+  const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4 });
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  rt.texture.internalFormat = "RGBA8"; // smooth edges need the same format in both of its buffers
+  (rt as THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }).isXRRenderTarget = true; // the same shaders as on screen (see look)
+  const mat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    uniforms: { map: { value: rt.texture }, size: { value: new THREE.Vector2(1, 1) }, dpr: { value: 1 }, lamp: { value: new THREE.Vector2() }, move: { value: 0 } },
+    vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: `
+      uniform sampler2D map; uniform vec2 size, lamp; uniform float dpr, move; varying vec2 at;
+      float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1173)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+      float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+      float tall(vec2 o) { vec4 c = texture2D(map, at + o / size); return c.a * 0.72 + dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * 0.28; }
+      void main() {
+        vec4 c = texture2D(map, at);
+        if (c.a < 0.004) { gl_FragColor = c; return; }
+        vec2 slope = vec2(0.0);
+        for (int k = 0; k < 8; k++) {
+          float a = float(k) * 0.7854; vec2 d = vec2(cos(a), sin(a));
+          slope += d * (tall(d * 1.6 * dpr) + tall(d * 4.2 * dpr));
+        }
+        slope /= 8.0;
+        vec2 p = (at * size / dpr + vec2(0.0, move)) / 46.0;
+        float v = 0.75 * noise(p) + 0.25 * noise(p * 2.7 + 9.0), up = clamp((v - 0.48) * 7.0, -1.0, 1.0); // raised or pressed
+        float s = dot(normalize(vec3(-slope * up * 2.6, 1.0)), normalize(vec3(lamp, 0.8))) - normalize(vec3(lamp, 0.8)).z;
+        vec3 shade = vec3(0.36, 0.43, 0.61);
+        c.rgb = s < 0.0 ? mix(c.rgb, c.rgb * shade, min(0.6, -s * 1.5)) : mix(c.rgb, vec3(c.a), min(0.6, s * 1.3));
+        gl_FragColor = c;
+      }`,
+  });
+  const scene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  scene.add(quad);
+  return { rt, mat, scene, cam: new THREE.Camera(), free() { rt.dispose(); mat.dispose(); quad.geometry.dispose(); } };
+}
+
 interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
 
-function Director({ live, place, hover, onOutline }: { live: Map<string, Live>; place: Place; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+function Director({ live, place, hover, relief, onOutline }: { live: Map<string, Live>; place: Place; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const made = useRef<ReturnType<typeof makeRelief> | null>(null);
+  useEffect(() => () => { made.current?.free(); made.current = null; }, []);
   useFrame(({ gl, scene, clock, size }, dt) => {
     const only = (g: THREE.Group | null) => { for (const l of live.values()) l.group.visible = l.group === g; };
     gl.autoClear = false;
@@ -48,7 +91,14 @@ function Director({ live, place, hover, onOutline }: { live: Map<string, Live>; 
         onOutline(key, o);
       }
     }
-    gl.setRenderTarget(null);
+    const r = relief ? (made.current ??= makeRelief()) : null, dpr = gl.getPixelRatio();
+    if (r) {
+      const w = Math.round(size.width * dpr), h = Math.round(size.height * dpr);
+      if (r.rt.width !== w || r.rt.height !== h) r.rt.setSize(w, h);
+      r.rt.viewport.set(0, 0, w, h);
+      r.rt.scissorTest = false;
+    }
+    gl.setRenderTarget(r?.rt ?? null);
     gl.setViewport(0, 0, size.width, size.height);
     gl.clear();
     for (const [key, l] of live) {
@@ -62,11 +112,27 @@ function Director({ live, place, hover, onOutline }: { live: Map<string, Live>; 
         l.group.rotation.set(SWAY * 0.6 * Math.sin(t * 0.53 + l.phase), 0, SWAY * Math.sin(t * 0.71 + l.phase * 1.7));
       }
       only(l.group);
-      gl.setViewport(p.left, size.height - p.top - p.size, p.size, p.size);
-      if (p.from > 0) { gl.setScissor(p.left, size.height - p.top - p.size, p.size, p.size - p.from); gl.setScissorTest(true); }
+      if (r) { // a target has a window of its own, in its pixels
+        r.rt.viewport.set(p.left, size.height - p.top - p.size, p.size, p.size).multiplyScalar(dpr);
+        r.rt.scissor.set(p.left, size.height - p.top - p.size, p.size, p.size - p.from).multiplyScalar(dpr);
+        r.rt.scissorTest = p.from > 0;
+        gl.setRenderTarget(r.rt);
+      } else gl.setViewport(p.left, size.height - p.top - p.size, p.size, p.size);
+      if (!r && p.from > 0) { gl.setScissor(p.left, size.height - p.top - p.size, p.size, p.size - p.from); gl.setScissorTest(true); }
       gl.clearDepth();
       gl.render(scene, l.cam);
       gl.setScissorTest(false);
+    }
+    if (r) {
+      gl.setRenderTarget(null);
+      gl.setViewport(0, 0, size.width, size.height);
+      r.mat.uniforms.size.value.set(r.rt.width, r.rt.height);
+      r.mat.uniforms.dpr.value = dpr;
+      r.mat.uniforms.move.value = -(gl.domElement.closest(".pl-index-page")?.querySelector(".pl-index")?.scrollTop ?? 0); // it stays on the plants when the page is scrolled
+      const a = (reliefNow().reliefAngle * Math.PI) / 180;
+      r.mat.uniforms.lamp.value.set(Math.cos(a), -Math.sin(a));
+      gl.clear();
+      gl.render(r.scene, r.cam);
     }
     gl.setViewport(0, 0, size.width, size.height);
   }, 1);
@@ -143,7 +209,7 @@ function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () =>
   return x1 > x0 ? { x: x0 / N, y: y0 / N, w: (x1 - x0) / N, h: (y1 - y0) / N, full } : null;
 }
 
-export function PlantStage({ plants, place, hover, onOutline }: { plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+export function PlantStage({ plants, place, hover, relief, onOutline }: { plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
   const live = useRef(new Map<string, Live>()).current;
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const first = plants.findIndex((p) => !seen.has(p.key)), shown = first < 0 ? plants : plants.slice(0, first + 1);
@@ -156,7 +222,7 @@ export function PlantStage({ plants, place, hover, onOutline }: { plants: { key:
           <group><group><PlantView spec={p.spec} /></group></group>
         </group>
       ))}
-      <Director live={live} place={place} hover={hover} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
+      <Director live={live} place={place} hover={hover} relief={relief} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
     </Canvas>
   );
 }

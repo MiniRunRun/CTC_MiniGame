@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery → Plants: raised and pressed in, mixed
+- Owner: a pressed edge inside the white, a mix of raised and pressed like their RELIEF tool, on all parts, only on **Gallery → Plants**. First tried on every page; taken back there before any commit.
+- **White shape**: a soft ridge / groove along its inside edge, turning over as it runs (`src/play/mixRelief.ts`, drawn once the shape stands still; hidden while a plant grows).
+- **Plants**: the same light and shade inside their edges, live while they turn (one screen pass in `PlantStage.tsx`, `makeRelief`). Materials and triangles unchanged. Haze look only.
+- **Words and buttons on that page**: under the mouse the white letters and the button's edge, also of the pressed one, show the relief (`hoverGlow.ts`).
+- Frame rate with and without the pass: the same in a background test tab (about 10 both ways with other tabs running). Not checked on a phone or while scrolling.
+
 ## 2026-12-13 — Nothing but the garden while it grows, full-bleed pictures, white that grows out
 - **Growing / Replay**: every panel and the white frame fade out completely (they were at 30 %). Left: the small progress line with Skip, at the top. All come back when it is done.
 - **Gallery → Gardens**: a picture fills its card to the edge, and the card has the picture's shape (rows of equal height). Pictures cut off by the screen's edge, saved before the camera opened wider for them, no longer show the cut.

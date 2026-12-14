@@ -11,6 +11,8 @@ import { usePlay } from "./playStore";
 import { plantKey } from "./Thumbs";
 import { N, PlantStage, type Outline, type Place } from "./PlantStage";
 import { outlinePath } from "./outline";
+import { mixRelief } from "./mixRelief";
+import { useLook } from "./look";
 
 interface Made { key: string; name: string; spec: PlantSpec; open: () => void }
 function useMade(): Made[] {
@@ -93,7 +95,7 @@ class Sheet {
 }
 
 export function PlantGallery() {
-  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null), shape = useRef<SVGPathElement>(null), sheetEl = useRef<HTMLDivElement>(null);
+  const made = useMade(), box = useRef<HTMLDivElement>(null), name = useRef<HTMLDivElement>(null), shape = useRef<SVGPathElement>(null), sheetEl = useRef<HTMLDivElement>(null), edge = useRef<HTMLCanvasElement>(null), haze = useLook() === "haze";
   const [room, setRoom] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const see = new ResizeObserver(([e]) => setRoom({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) }));
@@ -120,7 +122,20 @@ export function PlantGallery() {
   useEffect(() => {
     const now = performance.now();
     spots.forEach((_, i) => { if (!born.current.has(made[i].key)) born.current.set(made[i].key, now); });
-    let frame = 0;
+    let frame = 0, wait = 0;
+    edge.current?.classList.remove("show");
+    // inside its edge the shape is raised here and pressed in there (mixRelief.ts; owner, 2026-12-13), once it stands still
+    const press = (d: string) => {
+      const c = edge.current;
+      if (!c || !d || !room.w || !high) return;
+      const px = Math.min(1.5, Math.sqrt(1_400_000 / (room.w * high)));
+      c.width = Math.round(room.w * px); c.height = Math.round(high * px);
+      const g = c.getContext("2d", { willReadFrequently: true })!;
+      g.scale(px, px);
+      g.fill(new Path2D(d), "evenodd");
+      mixRelief(c, { px, rim: true, bevel: 11, depth: 9, wave: 85, seed: 77 });
+      c.classList.add("show");
+    };
     const draw = () => {
       let growing = false;
       const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
@@ -140,10 +155,11 @@ export function PlantGallery() {
       }));
       shape.current?.setAttribute("d", d);
       frame = growing ? requestAnimationFrame(draw) : 0;
+      if (!growing && haze) wait = window.setTimeout(press, 200, d);
     };
     draw();
-    return () => cancelAnimationFrame(frame);
-  }, [spots.length, room.w, high, made]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(wait); };
+  }, [spots.length, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [hover, setHover] = useState(-1), hoverKey = useRef<string | null>(null);
   hoverKey.current = made[hover]?.key ?? null;
@@ -175,6 +191,7 @@ export function PlantGallery() {
       <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
         <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
           <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
+          <canvas className="pl-sheet-edge" ref={edge} aria-hidden />
           {spots.map((s, i) => (
             <div key={made[i].key}>
               <button type="button" aria-label={`${made[i].name}: open in Construct`} onClick={(e) => { if (!e.detail) made[i].open(); }} style={{ left: s.left, top: s.top, width: s.size, height: s.size }} />
@@ -184,7 +201,7 @@ export function PlantGallery() {
         </div>
       </div>
       <div className="pl-index-live" aria-hidden>
-        <PlantStage plants={made} place={place} hover={hoverKey} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); measured((v) => v + 1); }} />
+        <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); measured((v) => v + 1); }} />
       </div>
       <div className={hover >= 0 ? "pl-sheet-name show" : "pl-sheet-name"} ref={name} aria-hidden>{made[hover]?.name}</div>
     </div>
