@@ -1097,7 +1097,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-pull-item { position: absolute; left: 0; top: 0; }
 .pl-pull-item button { position: relative; isolation: isolate; --mx: 50%; --my: 30%; display: block; width: 100%; height: 100%; padding: 0 calc(14px * var(--m-pad-x, 1)); border: 0; border-radius: var(--r); background: var(--con, var(--ed-bg)); color: var(--ink); font: inherit; font-size: var(--fs); font-weight: 500; white-space: nowrap; text-align: center; cursor: pointer; }
 .pl-pull-item button:disabled { color: var(--ink-off); cursor: default; }
-.laid .pl-pull:not(.down) .pl-pull-item button { padding-inline: 9px; }
+.pl-pull-base { position: absolute; right: 0; top: 0; height: 100%; pointer-events: none; }
+.pl-pull.down .pl-pull-item button { background: none; border-radius: 17px; }
 .pl-pull-item:not(.bare) button { animation: con-label 0.25s ease-out; }
 .pl-pull .pl-pull-more.wait { display: none; }
 .pl-pull-item.bare button { -webkit-text-fill-color: transparent; text-shadow: none !important; }

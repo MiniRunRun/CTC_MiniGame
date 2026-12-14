@@ -140,7 +140,7 @@ flowchart LR
 | Your plants | Haze：上方一条，一直在，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 上中 / 左下 |
 | Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Topiary Select）。点开后工具以圆泡泡冒出 | 下中 |
 | Haze 圆盘 | 点往外拉变大。外圈 = 大小，中圈 = Spread / Strength / Density 等，内圈 = Seeds | 左下 |
-| Haze Menu（三条杠，`PullMenu.tsx`） | 点开后从按钮里横向拉出，上方没空位时往下拉：Construct、Gallery、Save、Tips；开发时多外观切换和 Lab 链接 | 右上 |
+| Haze Menu（三条杠，`PullMenu.tsx`） | 花园里往下拉出，每项一个气泡、上下粘连；编辑器里横向拉出：Construct、Gallery、Save、Tips；开发时多外观切换和 Lab 链接 | 右上 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |

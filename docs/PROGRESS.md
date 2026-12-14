@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden menu: bubbles stuck to each other, downward
+- Owner: the menu should come out sticking together, downward, every entry a bubble. Construct / Gallery / Save / Tips are bubbles now (the garden bar's corners and soft light), each with a neck to the one above, the first to the white frame. They come out one after the other from behind the frame, which gets a little wider round the menu button meanwhile. Always downward in the garden; the editor's menu is as it was. This replaces the menu as one block of lines from earlier today.
+
 ## 2026-12-13 — Hollows in the brush circles' white and blue; brush circles 1.5 × as large
 - Owner, with pictures of Grow and the brush circles: every pressed-in part takes this floor and this shade, except on Gallery → Plants. Read as: the circles' (white floor, shade 146, 163, 200); before, the floor was a little grey and the shade greyer (`BLUE` / `GREY` in `relief.ts`). The picked picture too.
 - The brush circles are drawn 1.5 × as large, the white tile keeps its size. The largest one had no room for that, so circles start larger and grow less from least to most; the mouse's way stays about the same.

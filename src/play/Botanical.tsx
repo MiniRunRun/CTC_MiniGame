@@ -872,7 +872,7 @@ function GardenMenu() {
   const stands = useGarden((s) => s.plants.length > 0);
   return (
     <div className="pl-menu">
-      <PullMenu open={open} onOpen={setOpen} beside=".pl-strip" extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
+      <PullMenu open={open} onOpen={setOpen} bubbles extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
         <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
         {stands && <SaveButton />}

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 
 const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a panel this near an edge grows to it; gaps narrower than SLOT close; corners; edges this close line up
-const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-item, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
+const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-base, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
   // Construct
   + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-row-actions, .pl-templates, .pl-help";
 type Box = [x0: number, y0: number, x1: number, y1: number];
