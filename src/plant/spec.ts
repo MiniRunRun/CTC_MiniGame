@@ -157,6 +157,8 @@ export interface BuildSpec {
   /** Garden only, never saved: the most triangles a Pieces part may have; past it each primitive gets fewer
    *  segments (plant/build.ts template levels). */
   budget?: number;
+  /** Flower row only, never saved: the size of one screen pixel there (m). Pieces get no more segments than can be seen. */
+  sight?: number;
 }
 
 export type BuildPreset = "abstract" | "blocks" | "cubes";

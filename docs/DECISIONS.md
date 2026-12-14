@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — The flower row keeps real glass, with a smaller picture behind it
+
+**Choice:** plants without glass are left out of the picture three makes for glass, and that picture has half the screen's width and height.
+**Why:** the same look (compared pixel by pixel) at about the cost of no glass.
+**Alternatives considered:** the garden's lighter glass (`liteGlass`: cheaper still, but it no longer bends what is behind); hiding the neighbours.
+
 ## 2026-12-14 — While Grow plays, plants take turns reading their conditions
 
 **Choice:** conditions are read in turns and neighbour maps once per garden day, only during Grow / Replay.

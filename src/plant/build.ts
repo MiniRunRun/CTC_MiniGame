@@ -516,6 +516,21 @@ export function buildPart(source: THREE.BufferGeometry, input: BuildInput): THRE
   let tpl = template(input.spec.primitive, input.fine, 0);
   const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute("position").count) / 3;
   const budget = input.spec.budget;
+  // A view whose scale never changes (the flower row): segments of about a pixel are enough, and of pieces far smaller
+  // than a pixel only as many as there are pixels to fill (a 3 mm center had 22 000 of them, 380 000 triangles).
+  const sight = input.spec.sight;
+  if (sight) {
+    const wide = pieces.reduce((m, q) => Math.max(m, q.dims.x, q.dims.y, q.dims.z), 0) / sight;
+    level = wide < 4 ? 2 : wide < 16 ? 1 : 0;
+    if (level) tpl = template(input.spec.primitive, input.fine, level);
+    const r = span / sight, most = Math.max(64, Math.round(40 * r * r));
+    if (wide < 1 && pieces.length > most) {
+      const step = pieces.length / most, kept: Piece[] = [];
+      for (let i = 0; i < most; i++) { const q = pieces[Math.floor(i * step)]; kept.push({ ...q, dims: q.dims.clone().multiplyScalar(Math.min(2, Math.sqrt(step))) }); }
+      pieces.length = 0;
+      pieces.push(...kept);
+    }
+  }
   if (budget) while (level < 2 && pieces.length * tris(tpl) > budget) tpl = template(input.spec.primitive, input.fine, ++level);
   // Still past it at the simplest primitive (a part of hundreds of pieces, 2026-12-10: 462 spheres, 22 000 triangles
   // a leaf, ~40 million in the garden): keep an even share of the pieces, each a little bigger so they cover the same.

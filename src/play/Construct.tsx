@@ -79,12 +79,30 @@ function Spin({ spin, active = true, children }: { spin: React.RefObject<SpinSta
     </group>
   );
 }
+/** The flowers of the row never come nearer, so their pieces are built only as fine as the screen shows them there
+ *  (plant/build.ts sight; about 2.3 m over 1 800 – 2 300 pixels). The flower itself is not changed. */
+const SIGHT = 0.001;
+const sighted = new WeakMap<PlantSpec, PlantSpec>();
+function inSight(spec: PlantSpec, sight: number): PlantSpec {
+  let out = sighted.get(spec);
+  if (!out) {
+    // many small heads: a petal is 40 – 90 pixels long there, drawn with 48 rows; half the rows still give it one every 3
+    const small = spec.architecture.mode !== "single";
+    const parts = Object.fromEntries(Object.entries(spec.parts).map(([k, p]) => [k, {
+      ...p,
+      build: p.build.mode === "pieces" ? { ...p.build, sight } : p.build,
+      shape: small && (k === "petals" || k === "sepals") ? { ...p.shape, detail: 0.5 } : p.shape,
+    }])) as unknown as PlantSpec["parts"];
+    sighted.set(spec, (out = { ...spec, parts }));
+  }
+  return out;
+}
 /** One flower in the row: grown to `day` (null = its right end: finished, or the seedling when Seedling only). */
 function RowPlant({ spec, day }: { spec: PlantSpec; day: number | null }) {
   const seedling = useReveal((s) => s.seedling);
   const shown = useMemo(() => (day === null ? shownSpec(spec, seedling) : grownTo(seedling ? shownSpec(spec, true) : spec, seedling ? Math.min(day, seedlingDays(spec).cap) : day)), [spec, day, seedling]);
   // a seedling is about 0.3 tall: shown 2.2× so it fills the row's view like a grown flower does
-  return <group scale={seedling ? 2.2 : 1}><PlantView spec={shown} /></group>;
+  return <group scale={seedling ? 2.2 : 1}><PlantView spec={inSight(shown, seedling ? SIGHT / 2.2 : SIGHT)} /></group>;
 }
 /** A plant too tall or too wide for the view is drawn smaller, so all of it stays inside the frame (owner, 2026-12-13);
  *  the others keep their size. ROOM: what the frame leaves free above and below the ground and to the side, m. */
@@ -122,8 +140,43 @@ function RowDriver({ view }: { view: React.RefObject<RowView> }) {
   }, -1);
   return null;
 }
+/** Glass in the row, made cheaper with the same look (2026-12-14). Three draws all solid things once more into a picture
+ *  that glass then bends; the plants stand side by side, so those without glass need not be in it. GLASS_PICTURE: that
+ *  picture's size next to the screen's. */
+const GLASS_PICTURE = 0.5;
+type GlassHolder = { glass: boolean };
+function skipGlassPicture(mesh: THREE.Mesh, plant: GlassHolder) {
+  let start = 0, count = 0, skipped = false;
+  // a render target is only set here while three draws that picture (shadows have their own callbacks)
+  mesh.onBeforeRender = (gl, _scene, _camera, geometry) => {
+    if (plant.glass || !gl.getRenderTarget()) return;
+    ({ start, count } = geometry.drawRange);
+    geometry.setDrawRange(0, 0);
+    skipped = true;
+  };
+  mesh.onAfterRender = (_gl, _scene, _camera, geometry) => {
+    if (!skipped) return;
+    geometry.setDrawRange(start, count);
+    skipped = false;
+  };
+}
+function useGlassPicture(group: React.RefObject<THREE.Group | null>) {
+  const plant = useRef<GlassHolder>({ glass: true }), known = useRef(new WeakSet<THREE.Mesh>()), n = useRef(0);
+  useFrame(() => {
+    if (n.current++ % 12 || !group.current) return; // a plant is built in its own time: look again now and then
+    let glass = false;
+    group.current.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of [mesh.material].flat()) if (((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0) glass = true;
+      if (!known.current.has(mesh)) { known.current.add(mesh); skipGlassPicture(mesh, plant.current); }
+    });
+    plant.current.glass = glass;
+  });
+}
 function RowItem({ i, n, view, onClick, children }: { i: number; n: number; view: React.RefObject<RowView>; onClick: (e: ThreeEvent<MouseEvent>) => void; children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null);
+  useGlassPicture(g);
   useFrame(() => {
     const o = g.current;
     if (!o) return;
@@ -225,7 +278,7 @@ export function ConstructRow() {
         <button type="button" className="pl-pill go" disabled={!flowers.length} onClick={() => go("garden")}>Garden →</button>
       </div>
       <div className="pl-stage" onWheel={onWheel}>
-        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
+        <Canvas camera={{ position: [0, 0.75, 3.4], fov: 38 }} dpr={[1, 2]} onCreated={({ gl }) => { gl.transmissionResolutionScale = GLASS_PICTURE; }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} style={{ cursor: "grab", touchAction: "none" }}>
           <PageBackground kind="row" />
           <StudioLights />
           <RowDriver view={view} />

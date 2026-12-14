@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-14 — A lighter flower row in Construct
+
+Only the row; saved flowers, the editor and the garden are not changed.
+
+- **Glass** (`play/Construct.tsx` useGlassPicture, GLASS_PICTURE): for glass, three draws all solid things a second time into a picture that the glass bends. Plants without glass are now left out of it (they stand beside, not behind), and that picture has half the screen's width and height. The glass material itself is the same.
+- **Triangles** (`plant/build.ts` and `plant/spec.ts` sight, `Construct.tsx` inSight): pieces are built as fine as the screen shows them there, and small petals of plants with several flowers have half the rows. 26 → 8 million with flower 8 in the middle.
+- Measured against the committed version, in turn, twice each, same results (headless Chrome, 1440 × 900 at 1.5, development build): a picture took 8 – 35 ms, now 4 – 14 ms; the slowest view (flower 8) 34.5 → 14 ms. While sliding through four flowers 30 → 19 ms on average.
+- Look: the glass change alone, compared pixel by pixel in six views, differs in at most 425 of 11.7 million values (by more than 2 of 255). Triangles compared by eye in three views: no difference seen.
+- Still there: short stops of up to 0.19 s when a new flower comes into the row (before: up to 1.8 s in the first slide). Something standing beside a glass plant is no longer seen through its glass. Not checked: phone.
+- `npm run build` passes.
+
 ## 2026-12-14 — Growing runs smoothly in a full garden
 
 - **Turns** (`gardenStore.ts` calm, `GardenView.tsx` useTurn): while Grow or Replay plays, each plant looks at its conditions (light, water, crowding, stress …) only in its turn, about 5 plants a picture, 40 pictures at most between two looks; shade, root water and crowding are worked out once per garden day. At the end every plant gets one more turn.
