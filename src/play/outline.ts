@@ -3,7 +3,7 @@
 // How: on a grid, how far each spot is from the nearest plant; grown by MARGIN + JOIN and shrunk by JOIN again, which fills
 // the narrow places between two shapes with round necks and leaves the rest as it was. Then the edge is walked round.
 
-export const MARGIN = 17, JOIN = 17; // px: free room round a plant; how far apart two shapes still run together (about 2 ×)
+export const MARGIN = 48, JOIN = 17; // px: free room round a plant (at least 40 stay when it turns and sways; owner, 2026-12-13); how far apart two shapes still run together (about 2 ×)
 const CELL = 4;
 
 /** Squared distance to the nearest 0 of `f`, along one line (Felzenszwalb & Huttenlocher). */

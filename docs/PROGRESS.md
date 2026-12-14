@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery → Plants: 40 px of white round every plant
+- Owner: the white should reach farther, at least 40 px from a plant to the edge. `MARGIN` 17 → 48 (`outline.ts`; more than 40 because plants sway and the outline is rounded); plants lie as much farther apart (`GAP` follows it). Plants keep their size, so the page is longer.
+- Measured on the drawn picture while they turned, 14 plants: smallest distance 40.6 px at 1440×900, 45 px at 390×844.
+
 ## 2026-12-13 — Gallery → Plants: raised and pressed in, mixed
 - Owner: a pressed edge inside the white, a mix of raised and pressed like their RELIEF tool, on all parts, only on **Gallery → Plants**. First tried on every page; taken back there before any commit.
 - **White shape**: a soft ridge / groove along its inside edge, turning over as it runs (`src/play/mixRelief.ts`, drawn once the shape stands still; hidden while a plant grows).

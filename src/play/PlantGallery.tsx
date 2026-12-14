@@ -10,7 +10,7 @@ import type { PlantSpec } from "../plant/spec";
 import { usePlay } from "./playStore";
 import { plantKey } from "./Thumbs";
 import { N, PlantStage, type Outline, type Place } from "./PlantStage";
-import { outlinePath } from "./outline";
+import { MARGIN, outlinePath } from "./outline";
 import { mixRelief } from "./mixRelief";
 import { useLook } from "./look";
 
@@ -22,7 +22,7 @@ function useMade(): Made[] {
 
 const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
-const GAP = 22; // px free around every plant; two keep twice that
+const GAP = MARGIN + 5; // px free around every plant; two keep twice that, so their white shapes just run together
 const TAG = { w: 22, h: 14 }; // the number
 const BORN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.001 : 2.4; // s a new one takes to grow
 const SWELL = 0.35; // how long a spot goes on getting thicker, × the whole growth
