@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-14 — Browser tab icon: a glow circle
+
+- Owner: make the favicon a glow circle. There was none before (the browser's default showed).
+- `public/favicon.svg` (and `favicon.png`, 64 px, for browsers without SVG icons), linked in `index.html`: the garden's own green glow (`GLOW_GREEN` in `garden/brushGlow.ts`), spread wider so it still reads at 16 px.
+**Checked:** 16 to 128 px on white, light grey and dark; a Vite build in a scratch folder links both files relatively.
+**Not finished / known issues:** Week 9's copy on the class site does not have it yet.
+**Next:** update week 9's copy with the next version.
+
 ## 2026-12-15 — Less work for the graphics card: editor, sowing, growing
 
 - Owner: check whether the slow places are those of the pasted list, then least memory and fastest, then push. Looks and detail stay.

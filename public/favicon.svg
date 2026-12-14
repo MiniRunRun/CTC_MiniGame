@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The garden's glow circle (GLOW_GREEN and the fall-off of src/garden/brushGlow.ts), spread wider so it still reads at 16 px -->
+  <radialGradient id="g">
+    <stop offset="0.000" stop-color="#2bff5e" stop-opacity="1.000"/>
+    <stop offset="0.083" stop-color="#2bff5e" stop-opacity="1.000"/>
+    <stop offset="0.167" stop-color="#2bff5e" stop-opacity="0.999"/>
+    <stop offset="0.250" stop-color="#2bff5e" stop-opacity="0.958"/>
+    <stop offset="0.333" stop-color="#2bff5e" stop-opacity="0.865"/>
+    <stop offset="0.417" stop-color="#2bff5e" stop-opacity="0.733"/>
+    <stop offset="0.500" stop-color="#2bff5e" stop-opacity="0.581"/>
+    <stop offset="0.583" stop-color="#2bff5e" stop-opacity="0.429"/>
+    <stop offset="0.667" stop-color="#2bff5e" stop-opacity="0.290"/>
+    <stop offset="0.750" stop-color="#2bff5e" stop-opacity="0.176"/>
+    <stop offset="0.833" stop-color="#2bff5e" stop-opacity="0.091"/>
+    <stop offset="0.917" stop-color="#2bff5e" stop-opacity="0.034"/>
+    <stop offset="1.000" stop-color="#2bff5e" stop-opacity="0.000"/>
+  </radialGradient>
+  <circle cx="32" cy="32" r="32" fill="url(#g)"/>
+</svg>
