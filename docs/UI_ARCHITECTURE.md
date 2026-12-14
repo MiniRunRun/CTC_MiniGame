@@ -93,6 +93,32 @@ flowchart LR
 | Parts | Whole、Leaves、Petals、Stem、Center、Buds、Fruit |
 | Structure | Single、Branches、Spike、Cluster、None、Tree、Crown |
 | Advanced | 选中部位的形状参数，见下表 |
+| Keep | 随机时保留：Structure、Stem、Leaves、Flower |
+| 随机形状 | Mild、Medium、Wild |
+
+| 选中的部位 | 滑杆数 | 主要内容 |
+|---|---|---|
+| Whole | 约 6 | 高度、倾斜、叶数、叶大小、花大小（随 Structure 变） |
+| Leaves | 15 | 10 种叶形（含手绘）、数量、排列、角度、姿态 |
+| Petals | 5 | 4 种瓣形（含手绘）、数量、对称、层数、弯曲、展开 |
+| Stem | 6 | 直 / 弯 / 螺旋、长、粗、倾斜、分枝 |
+| Center | 14 | 类型、花心主体 10 种、雄蕊排列 13 种、花丝 10 种、花药 15 种、雌蕊 |
+| Buds | 14 | 萼片、12 种花苞形（含手绘）、层叠 |
+| Fruit | 6 | 数量、3 种果形、大小、弯曲、下垂、果壳 |
+
+每个部位还有颜色和 Build（Smooth / Pieces / Fused）。
+
+**右：Styling**
+
+| 区块 | 内容 |
+|---|---|
+| Editing | 现在改的是整株还是哪个部位 |
+| Variation（最上面，不随滚动） | How different（离现在多远）；Mix parts（各部位不同）、Whole plant（整株同一种）、选中的部位；Keep：Pattern、Color、Surface；Undo。下面 6 个随机结果，点一个就用，Six more 换一批 |
+| Pattern | None、Noise、Wave、Cells、Veins；形状、Scale、Distortion、Detail，其余在 More；Shows as：Color、Bumps、Shine、Metal、Glow、Holes，可以同时开 |
+| Color | 每个部位自由选色（色块或直接输入色号）；图案的颜色（1–4 个）；Solid / Gradient 和方向（图案没盖满颜色时）；Saturation、Contrast、Light map |
+| Surface | Roughness、Metal、Clarity；More 里有另外 4 个光感滑杆、4 个边缘滑杆、Start from 8 种材质、Effects 6 种 |
+| Drawing | 画风：Tone steps、Screen、Outline、Wobble，8 个起点。**作用于所有植物，不只这一朵** |
+| Advanced | 只在选中部位时有：全部材质、花纹、第二材质和混合 |
 
 **下方**：Save Your Preset（保存，然后直接进花园，花已拿在手上）。
 
