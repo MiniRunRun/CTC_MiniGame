@@ -22,6 +22,7 @@ export interface MixOptions {
   wave: number; // css px: size of the wave that turns parts over
   paper?: number; // 0 – 1: how white the shape itself becomes
   seed?: number;
+  middle?: [number, number, number]; // css px from the edge where it starts to get brighter and where it is brightest; how much, 0 – 1
   rim?: boolean; // only a ridge or a groove along the edge; the middle stays flat and clean
 }
 const SHADE = [92, 110, 156], ELEV = (36 * Math.PI) / 180, SPREAD = 0.3, GLOSS = 18;
@@ -77,6 +78,10 @@ export function mixRelief(c: HTMLCanvasElement, o: MixOptions) {
     const nz = 1 / Math.hypot(1, dx, dy), nx = -dx * nz, ny = -dy * nz;
     let s = Math.min(0, field[i]) * 26; // less light on a floor
     for (const l of lamps) s += l[7] * ((Math.max(0, nx * l[0] + ny * l[1] + nz * l[2]) - l[2]) * 190 + (Math.max(0, nx * l[3] + ny * l[4] + nz * l[5]) ** GLOSS - l[6]) * 50);
+    if (o.middle) { // no light on the outermost line, or it reads as a white border
+      const out = clamp(dist[i] / (4 * o.px), 0, 1), m = clamp((dist[i] / o.px - o.middle[0]) / (o.middle[1] - o.middle[0]), 0, 1);
+      s = s * (s > 0 ? out : 1) + m * m * (3 - 2 * m) * o.middle[2] * 85 * a;
+    }
     const white = paper * a, dark = clamp(-s * 1.5, 0, 225) * Math.min(1, a * 1.2), light = clamp(s * 3, 0, 255) * a;
     // white paper, then shade or light on it
     const over = s < 0 ? dark : light, out = over + white * (1 - over / 255), k = out ? over / out : 0;

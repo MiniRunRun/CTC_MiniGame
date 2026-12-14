@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery → Plants calmer; more room round pressed words
+- **Plants page** (owner): no growth animation any more. It waits ("Loading 5 / 14") until every plant can be drawn, then all fades in together, also on a second visit. The code of the growth is gone (`orderOf`, `thick`, `from`).
+- The shape is light grey inside (`#e6e8ec`, the owner's sample), its middle a little brighter, its raised / pressed edge much wider and softer, no white line round it.
+- **Pressed words** (owner: too little padding round "Top"): every button that can be pressed in was measured. Now about 12 px beside the word and 7 px above and below: view (Top / Front / Side), Area / Row options, tool panels, object types and materials (3 in a row), Grow, Keep, Parts, Structure, Start from, the garden bar's bubbles ("Objects"). Before: 4 – 9 px and 3 – 5 px. Haze only; the bubbles' smallest width is in `barSizes`.
+- **Known:** on a phone (390 px) the garden bar with a section open is wider than the screen; it was before this too. The first visit to Plants took about 35 s for 14 plants in a background test tab; not timed in a visible one.
+
 ## 2026-12-13 — Gallery → Plants: 40 px of white round every plant
 - Owner: the white should reach farther, at least 40 px from a plant to the edge. `MARGIN` 17 → 48 (`outline.ts`; more than 40 because plants sway and the outline is rounded); plants lie as much farther apart (`GAP` follows it). Plants keep their size, so the page is longer.
 - Measured on the drawn picture while they turned, 14 plants: smallest distance 40.6 px at 1440×900, 45 px at 390×844.

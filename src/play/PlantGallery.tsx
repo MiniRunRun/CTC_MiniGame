@@ -24,35 +24,7 @@ const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
 const GAP = MARGIN + 5; // px free around every plant; two keep twice that, so their white shapes just run together
 const TAG = { w: 22, h: 14 }; // the number
-const BORN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.001 : 2.4; // s a new one takes to grow
-const SWELL = 0.35; // how long a spot goes on getting thicker, × the whole growth
-const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
-
 const outlines = new Map<string, Outline>(); // by plant key, kept for the visit
-
-/** When the growth comes to each field of a plant, 0 – 1: from its foot along its stem and out into what hangs on it
- *  (owner, 2026-12-13: "not scaled up, it should grow out"). */
-const orders = new WeakMap<Outline, Float32Array>();
-function orderOf(o: Outline): Float32Array {
-  const had = orders.get(o);
-  if (had) return had;
-  const way = new Float32Array(N * N).fill(1e6), low: number[] = [];
-  for (let i = (Math.round((o.y + o.h) * N) - 3) * N; i < N * N; i++) if (o.full[i]) low.push(i);
-  low.sort((a, b) => (a % N) - (b % N));
-  if (low.length) way[low[low.length >> 1]] = 0; // one spot, in the middle of its foot
-  // the way through the plant; over a gap it counts 2.5 times, so loose pieces are reached too
-  const from = (i: number, j: number, far: number) => { const v = way[j] + far * (o.full[i] ? 1 : 2.5); if (v < way[i]) { way[i] = v; return true; } return false; };
-  for (let k = 0, more = true; more && k < 24; k++) {
-    more = false;
-    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; for (const [j, d] of [[i - 1, 1], [i - N, 1], [i - N - 1, 1.414], [i - N + 1, 1.414]]) if (from(i, j, d)) more = true; }
-    for (let y = N - 2; y > 0; y--) for (let x = N - 2; x > 0; x--) { const i = y * N + x; for (const [j, d] of [[i + 1, 1], [i + N, 1], [i + N + 1, 1.414], [i + N - 1, 1.414]]) if (from(i, j, d)) more = true; }
-  }
-  let most = 1;
-  for (let i = 0; i < way.length; i++) if (o.full[i] && way[i] < 1e6) most = Math.max(most, way[i]);
-  const out = way.map((v, i) => Math.min(1, 0.75 * Math.min(1, v / most) + 0.25 * Math.max(0, (o.y + o.h - Math.floor(i / N) / N) / o.h)));
-  orders.set(o, out);
-  return out;
-}
 
 /** Where a plant lies, px: its square (the empty edges may reach past the sheet), and its number. */
 interface Spot { left: number; top: number; size: number; tagX: number; tagY: number }
@@ -102,9 +74,9 @@ export function PlantGallery() {
     see.observe(box.current!);
     return () => see.disconnect();
   }, []);
-  // They come one by one, in their order, each when its outline is known: those that lie there never move
-  const [, measured] = useState(0);
-  const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null), born = useRef(new Map<string, number>());
+  // Each gets its place when its outline is known, in their order
+  const [stands, setStands] = useState<ReadonlySet<string>>(new Set()); // the plants that can be drawn; outlines last longer than they do
+  const laid = useRef<{ sheet: Sheet; keys: string[]; spots: Spot[] } | null>(null);
   const unit = Math.min(300, Math.max(room.w < 600 ? 104 : 150, Math.sqrt((room.w * room.h * 0.46) / Math.max(1, made.length))));
   if (room.w) {
     const l = laid.current;
@@ -116,59 +88,42 @@ export function PlantGallery() {
     }
   }
   const spots = laid.current?.spots ?? [], high = laid.current?.sheet.height ?? 0;
-  const grown = (key: string) => { const t = born.current.get(key); return t === undefined ? 0 : ease((performance.now() - t) / 1000 / BORN); };
+  // nothing is shown until every plant is ready; then all of it comes at once (owner, 2026-12-13: "no growing")
+  const ready = made.length > 0 && spots.length === made.length && made.every((m) => stands.has(m.key));
+  const [shown, setShown] = useState(false);
 
-  // the white shape; drawn again while a new one grows
   useEffect(() => {
-    const now = performance.now();
-    spots.forEach((_, i) => { if (!born.current.has(made[i].key)) born.current.set(made[i].key, now); });
-    let frame = 0, wait = 0;
-    edge.current?.classList.remove("show");
-    // inside its edge the shape is raised here and pressed in there (mixRelief.ts; owner, 2026-12-13), once it stands still
-    const press = (d: string) => {
-      const c = edge.current;
-      if (!c || !d || !room.w || !high) return;
+    if (!ready || !room.w || !high) return;
+    const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
+      const o = outlines.get(made[i].key)!, one = s.size / N;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (o.full[y * N + x]) {
+        const x0 = x;
+        while (x + 1 < N && o.full[y * N + x + 1]) x++; // a row at a time
+        put(s.left + x0 * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one);
+      }
+      put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h);
+    }));
+    shape.current?.setAttribute("d", d);
+    // inside its edge the shape is raised here and pressed in there (mixRelief.ts; owner, 2026-12-13)
+    const c = edge.current;
+    if (c && haze) {
       const px = Math.min(1.5, Math.sqrt(1_400_000 / (room.w * high)));
       c.width = Math.round(room.w * px); c.height = Math.round(high * px);
       const g = c.getContext("2d", { willReadFrequently: true })!;
       g.scale(px, px);
       g.fill(new Path2D(d), "evenodd");
-      mixRelief(c, { px, rim: true, bevel: 11, depth: 9, wave: 85, seed: 77 });
-      c.classList.add("show");
-    };
-    const draw = () => {
-      let growing = false;
-      const d = outlinePath(room.w, high, (put) => spots.forEach((s, i) => {
-        const g = grown(made[i].key), o = outlines.get(made[i].key)!, one = s.size / N, born = g < 1 ? orderOf(o) : null;
-        if (g < 1) growing = true;
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (o.full[y * N + x]) {
-          const x0 = x;
-          if (born) { // each spot once the growth has come to it; it thickens from then on
-            const age = (g * (1 + SWELL) - born[y * N + x]) / SWELL;
-            if (age > 0) put(s.left + x * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one, ease(age));
-            continue;
-          }
-          while (x + 1 < N && o.full[y * N + x + 1]) x++; // a row at a time
-          put(s.left + x0 * one, s.top + y * one, s.left + (x + 1) * one, s.top + (y + 1) * one);
-        }
-        if (g > 0.25) put(s.tagX, s.tagY, s.tagX + TAG.w - 8, s.tagY + TAG.h, ease((g - 0.25) / 0.5));
-      }));
-      shape.current?.setAttribute("d", d);
-      frame = growing ? requestAnimationFrame(draw) : 0;
-      if (!growing && haze) wait = window.setTimeout(press, 200, d);
-    };
-    draw();
-    return () => { cancelAnimationFrame(frame); window.clearTimeout(wait); };
-  }, [spots.length, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
+      mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [22, 85, 0.42], seed: 77 });
+    }
+    setShown(true);
+  }, [ready, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [hover, setHover] = useState(-1), hoverKey = useRef<string | null>(null);
   hoverKey.current = made[hover]?.key ?? null;
   const place: Place = (key) => {
-    const i = laid.current?.keys.indexOf(key) ?? -1, s = laid.current?.spots[i], o = outlines.get(key);
-    if (!s || !o || !sheetEl.current || !box.current) return null;
-    const a = sheetEl.current.getBoundingClientRect(), b = box.current.getBoundingClientRect(), g = grown(key);
-    const up = g * (1 + SWELL) - 0.2; // it comes up a little behind the white
-    return { left: a.left - b.left + s.left, top: a.top - b.top + s.top, size: s.size, from: g >= 1 ? 0 : Math.min(s.size, Math.max(0, (o.y + o.h * (1 - Math.max(0, up))) * s.size)) };
+    const i = laid.current?.keys.indexOf(key) ?? -1, s = laid.current?.spots[i];
+    if (!ready || !s || !sheetEl.current || !box.current) return null;
+    const a = sheetEl.current.getBoundingClientRect(), b = box.current.getBoundingClientRect();
+    return { left: a.left - b.left + s.left, top: a.top - b.top + s.top, size: s.size };
   };
   /** The plant under the mouse, by its outline: squares overlap, plants don't. */
   const under = (x: number, y: number) => spots.findIndex((s, i) => {
@@ -187,7 +142,8 @@ export function PlantGallery() {
     setHover(at(e));
   };
   return (
-    <div className="pl-index-page">
+    <div className={shown ? "pl-index-page shown" : "pl-index-page"}>
+      {!shown && made.length > 0 && <p className="pl-index-wait" role="status">Loading {stands.size} / {made.length}</p>}
       <div className="pl-index" ref={box} onScroll={() => setHover(-1)}>
         <div className={hover >= 0 ? "pl-sheet over" : "pl-sheet"} ref={sheetEl} style={{ height: high }} onPointerMove={move} onPointerLeave={() => setHover(-1)} onClick={(e) => { const i = at(e); if (i >= 0) made[i].open(); }}>
           <svg aria-hidden><path ref={shape} fillRule="evenodd" /></svg>
@@ -201,7 +157,7 @@ export function PlantGallery() {
         </div>
       </div>
       <div className="pl-index-live" aria-hidden>
-        <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); measured((v) => v + 1); }} />
+        <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); setStands((v) => new Set(v).add(key)); }} />
       </div>
       <div className={hover >= 0 ? "pl-sheet-name show" : "pl-sheet-name"} ref={name} aria-hidden>{made[hover]?.name}</div>
     </div>

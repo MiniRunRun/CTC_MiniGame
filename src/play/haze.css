@@ -124,7 +124,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-axes .ax-label { font-size: 24px !important; }
 .pl-app.haze .pl-axes .ax-label { font-weight: 500; }
 .pl-app.haze .pl-axes .pl-view { flex-direction: column; margin: 0; padding: 0; background: none; }
-.pl-app.haze .pl-axes .pl-view button { height: 19px; min-width: 0; padding: 0 8px; border: 0; border-radius: 999px; text-align: left; cursor: pointer; }
+.pl-app.haze .pl-axes .pl-view button { height: 24px; min-width: 0; padding: 0 12px; border: 0; border-radius: 999px; text-align: left; cursor: pointer; }
 .pl-app.haze .pl-screen.garden .pl-tip { top: var(--m); }
 /* the opened strip stands where its tab was */
 .pl-app.haze .pl-plants-body { border-bottom-left-radius: var(--r) !important; }
@@ -149,6 +149,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 
 /* ── The garden's frame (PanelFrame.tsx) ── one white shape with one outer glow; what stands on it has none */
 .pl-app.haze .pl-frame { filter: var(--glow-f); }
+.pl-app.haze .pl-sheet svg { filter: drop-shadow(0 0 9px var(--aura)); } /* no white line round it (owner, 2026-12-13) */
 .pl-app.gloss.haze .pl-screen.laid :is(.pl-axes, .pl-strip .pl-plants-body, .pl-dial2, .pl-grow, .pl-dock > *, .pl-tip) { background: none; box-shadow: none; }
 .pl-app.haze .pl-screen.laid :is(.pl-bar, .pl-pull-row) { filter: none; }
 /* the bubbles and their necks: lit outside the frame only, so nothing is drawn across where they leave it */
@@ -174,6 +175,18 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
   /* from top: the light on the letter's floor, the soft rise of its walls (the edge of the type itself is hard), the lip */
   --p: var(--m-print, 1); --s: var(--m-soft, 1);
   text-shadow: calc(0.9px * var(--p)) calc(1.1px * var(--p)) calc(1.7px * var(--s)) rgba(246, 248, 252, 0.4), 0 0 calc(1.3px * var(--s)) rgba(128, 138, 164, 0.6), calc(-0.5px * var(--p)) calc(-0.6px * var(--p)) calc(2.4px * var(--s)) rgba(128, 142, 178, 0.4), calc(1.3px * var(--p)) calc(1.6px * var(--p)) calc(2.2px * var(--s)) rgba(255, 255, 255, 0.95); }
+/* room between a pressed word and its hollow (owner, 2026-12-13): about 12 px beside it, 7 above and below. The editor is
+   drawn at about 0.8, so its numbers are larger. */
+.pl-app.haze .pl-brush-opts { gap: 2px; }
+.pl-app.haze .pl-brush-opts button { padding: 6px 12px; }
+.pl-app.haze .pl-shape button { padding: 6px 13px; }
+.pl-app.haze .pl-shape .pl-shape-types { grid-template-columns: repeat(3, 1fr); }
+.pl-app.haze .pl-shape .pl-shape-types button { padding: 6px 4px; }
+.pl-app.haze .pl-grow-spans button, .pl-app.haze .pl-screen.laid .pl-grow button { padding-inline: 14px; }
+.pl-app.haze :is(.ed-locks, .ss-start) { gap: 0; }
+.pl-app.haze :is(.ed-locks button, .ss-start button) { height: 28px; padding: 0 12px; border-radius: 999px; }
+.pl-app.haze .ed-grid button { height: 30px; }
+.pl-app.haze .ed-menu-look button { padding: 8px 12px; }
 /* growing: the frame is gone, so the progress line stands alone as a bubble at the top */
 .pl-app.gloss.haze .pl-screen.laid.growing .pl-grow { top: calc(var(--m) * 2); padding: 4px 14px; border-radius: 18px; background: #fff; box-shadow: var(--glow); }
 /* the flowers along the top: a roomier frame, the flower stands on the hollow's floor, clear of its walls (owner, 2026-12-13) */

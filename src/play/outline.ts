@@ -18,30 +18,27 @@ function pass(f: Float32Array, n: number, d: Float32Array, v: Int32Array, z: Flo
   k = 0;
   for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + f[v[k]]; }
 }
-/** Distance of every cell to the nearest one for which `is` holds, in cells. `is` may give a squared head start instead: a
- *  spot that counts as that much farther away, so it reaches less far. */
-function distance(W: number, H: number, is: (i: number) => boolean | number) {
+/** Distance of every cell to the nearest one for which `is` holds, in cells. */
+function distance(W: number, H: number, is: (i: number) => boolean) {
   const out = new Float32Array(W * H), n = Math.max(W, H), f = new Float32Array(n), d = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1);
-  for (let i = 0; i < out.length; i++) { const v = is(i); out[i] = v === true ? 0 : v === false ? 1e9 : v; }
+  for (let i = 0; i < out.length; i++) out[i] = is(i) ? 0 : 1e9;
   for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = out[y * W + x]; pass(f, H, d, v, z); for (let y = 0; y < H; y++) out[y * W + x] = d[y]; }
   for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = out[y * W + x]; pass(f, W, d, v, z); for (let x = 0; x < W; x++) out[y * W + x] = Math.sqrt(d[x]); }
   return out;
 }
 
-/** `stamp(put)` marks what is there with put(x0, y0, x1, y1), px; `thick` 0 – 1: how much of its free room it has already
- *  (while it grows). Returns the outline as an SVG path. */
-export function outlinePath(width: number, height: number, stamp: (put: (x0: number, y0: number, x1: number, y1: number, thick?: number) => void) => void): string {
+/** `stamp(put)` marks what is there with put(x0, y0, x1, y1), px. Returns the outline as an SVG path. */
+export function outlinePath(width: number, height: number, stamp: (put: (x0: number, y0: number, x1: number, y1: number) => void) => void): string {
   const q = Math.max(CELL, Math.sqrt((width * height) / 160_000)), pad = Math.ceil((MARGIN + JOIN) / q) + 3;
-  const W = Math.ceil(width / q) + 2 * pad, H = Math.ceil(height / q) + 2 * pad, there = new Float32Array(W * H).fill(1e9);
+  const W = Math.ceil(width / q) + 2 * pad, H = Math.ceil(height / q) + 2 * pad, there = new Uint8Array(W * H);
   const far = (MARGIN + JOIN) / q, near = JOIN / q;
   let any = false;
-  stamp((x0, y0, x1, y1, thick = 1) => {
-    const start = far * far - (near + (far - near) * thick) ** 2; // at 0 it reaches only as far as the shrinking takes back
+  stamp((x0, y0, x1, y1) => {
     const b = Math.min(H - 1, Math.round(y1 / q) + pad), r = Math.min(W - 1, Math.round(x1 / q) + pad);
-    for (let y = Math.max(0, Math.round(y0 / q) + pad); y <= b; y++) for (let x = Math.max(0, Math.round(x0 / q) + pad); x <= r; x++) { const i = y * W + x; if (start < there[i]) there[i] = start; any = true; }
+    for (let y = Math.max(0, Math.round(y0 / q) + pad); y <= b; y++) for (let x = Math.max(0, Math.round(x0 / q) + pad); x <= r; x++) { there[y * W + x] = 1; any = true; }
   });
   if (!any) return "";
-  const d1 = distance(W, H, (i) => there[i]), d2 = distance(W, H, (i) => d1[i] >= far);
+  const d1 = distance(W, H, (i) => there[i] === 1), d2 = distance(W, H, (i) => d1[i] >= far);
   let f = d2.map((v) => v - near);
   for (let k = 0; k < 3; k++) { // the grid's small steps go
     const g = f.slice();

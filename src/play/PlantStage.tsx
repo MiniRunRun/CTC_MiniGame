@@ -18,9 +18,8 @@ export const N = 96;
 const SIDES = 10; // looks from this many sides
 const TURN = 0.32, TURN_HOVER = 1.15, SWAY = 0.035; // rad per s, rad
 
-/** Where a plant is drawn now, px in the view; null = not there (yet) or out of sight. `from`: only what is below this
- *  line, px in its square, while it grows up out of the ground. */
-export type Place = (key: string) => { left: number; top: number; size: number; from: number } | null;
+/** Where a plant is drawn now, px in the view; null = not there (yet) or out of sight. */
+export type Place = (key: string) => { left: number; top: number; size: number } | null;
 
 /** The plants' own relief (owner, 2026-12-13: "a mix of raised and pressed in, also on the pictures"): the picture of all
  *  plants is drawn once more with light and shade inside its edges, raised here and pressed in there, like mixRelief.ts.
@@ -96,7 +95,6 @@ function Director({ live, place, hover, relief, onOutline }: { live: Map<string,
       const w = Math.round(size.width * dpr), h = Math.round(size.height * dpr);
       if (r.rt.width !== w || r.rt.height !== h) r.rt.setSize(w, h);
       r.rt.viewport.set(0, 0, w, h);
-      r.rt.scissorTest = false;
     }
     gl.setRenderTarget(r?.rt ?? null);
     gl.setViewport(0, 0, size.width, size.height);
@@ -114,14 +112,10 @@ function Director({ live, place, hover, relief, onOutline }: { live: Map<string,
       only(l.group);
       if (r) { // a target has a window of its own, in its pixels
         r.rt.viewport.set(p.left, size.height - p.top - p.size, p.size, p.size).multiplyScalar(dpr);
-        r.rt.scissor.set(p.left, size.height - p.top - p.size, p.size, p.size - p.from).multiplyScalar(dpr);
-        r.rt.scissorTest = p.from > 0;
         gl.setRenderTarget(r.rt);
       } else gl.setViewport(p.left, size.height - p.top - p.size, p.size, p.size);
-      if (!r && p.from > 0) { gl.setScissor(p.left, size.height - p.top - p.size, p.size, p.size - p.from); gl.setScissorTest(true); }
       gl.clearDepth();
       gl.render(scene, l.cam);
-      gl.setScissorTest(false);
     }
     if (r) {
       gl.setRenderTarget(null);
