@@ -110,28 +110,58 @@ function useBuildTurn() {
 //    GPU driver works in parallel where it can) as soon as the seed is picked. They stay mounted while that seed is
 //    in hand: three.js frees a program once no material uses it, so unmounting them would throw the work away.
 const WARM_LAYER = 31;
+let compiling = 0;
+/** Shaders are still being made ahead of time (Grow waits for them, play/GrowRun.tsx). */
+export const warming = () => compiling > 0 || (warmDraw.on && undrawn > 0);
+/** On while a wait is expected (a screen loading, Grow getting ready): the warm-up may draw its plants once, far below the
+ *  garden. Only a real drawing makes the shadow shaders too, and it holds the page for a moment. */
+export const warmDraw = { on: false };
+let undrawn = 0, drawnIn = -1;
+/** The seed in hand, and the kinds that have yet to grow: Grow finds them ready (2026-12-14). */
+const WARM_KINDS = 6;
 function SeedWarmup() {
   const seed = useGarden((s) => s.seed);
+  const ids = useGarden(useShallow((s) => {
+    const out = new Set<string>();
+    for (const p of s.plants) {
+      if (out.size >= WARM_KINDS) break;
+      if (s.kinds[p.kind] && s.kinds[p.kind] !== seed && (!p.fate || s.day - p.sowDay < (p.endAge ?? 0))) out.add(p.kind);
+    }
+    return [...out];
+  }));
+  const kinds = useGarden.getState().kinds;
+  return <><KindWarmup seed={seed} />{ids.map((id) => kinds[id] && <KindWarmup key={id} seed={kinds[id]} />)}</>;
+}
+function KindWarmup({ seed }: { seed: PlantSpec }) {
   const env = useGarden((s) => s.env);
   const { gl, camera, scene } = useThree();
   const specs = useMemo(() => {
     const { timing, cycle } = kindInfo(seed, env);
     const parts = gardenParts(seed.parts);
-    // quiet look at the other ages, the Styling in bloom (bloomStyle.ts)
-    const quiet = gardenParts(quietParts(seed.parts));
-    return [0, timing.life * 0.3, bloomDay(timing), timing.life * 0.7, timing.life + timing.decline * 0.5].map<PlantSpec>((day) => ({
+    // organs come out styled or plain (organStyle below)
+    const plain = gardenParts(styledParts(seed.parts, 0));
+    return [timing.life * 0.3, bloomDay(timing), timing.life * 0.7, timing.life + timing.decline * 0.5].flatMap((day) => [parts, plain].map<PlantSpec>((look) => ({
       ...seed,
-      parts: inBloom(timing, day) ? parts : quiet,
+      parts: look,
       growth: { ...seed.growth, on: true, auto: false, timing, day, speed: cycle / 10, underground: false },
-    }));
+    })));
   }, [seed]); // eslint-disable-line react-hooks/exhaustive-deps
   // drivers, so they are drawn the garden's way (stems in the shader, Plant.tsx) and those shaders get compiled
   const drivers = useMemo<PlantDriver[]>(() => specs.map((sp) => ({ day: sp.growth.day })), [specs]);
   const group = useRef<THREE.Group>(null);
   // never drawn: every piece on the warm layer, also pieces that mount a little later
-  const hide = () => group.current?.traverse((o) => o.layers.set(WARM_LAYER));
+  const step = useRef<"make" | "draw" | "done">("make");
+  const layer = (n: number) => group.current?.traverse((o) => o.layers.set(n));
+  const hide = () => layer(WARM_LAYER);
   useLayoutEffect(hide);
-  useFrame(hide);
+  useFrame(({ gl: { info } }) => {
+    if (step.current !== "draw" || !warmDraw.on || drawnIn === info.render.frame) return hide();
+    drawnIn = info.render.frame; // one kind a picture, so the wait can end in between
+    layer(0); // this one picture
+    step.current = "done";
+    undrawn--;
+  });
+  useEffect(() => { undrawn++; return () => { if (step.current !== "done") undrawn--; step.current = "make"; }; }, []);
   // Its own garden batcher, so the batched shaders the garden will draw this seed with get compiled (they share the
   // garden's materials). The batches appear on the next frame, so compile a moment after mounting.
   const batcher = useMemo(() => new GardenBatcher(), []);
@@ -140,12 +170,13 @@ function SeedWarmup() {
       const g = group.current;
       if (!g) return;
       hide();
-      gl.compileAsync(g, camera, scene).catch(() => {});
+      compiling++;
+      gl.compileAsync(g, camera, scene).catch(() => {}).then(() => { compiling--; if (step.current === "make") step.current = "draw"; });
     }, 150);
     return () => clearTimeout(id);
   }, [specs, gl, camera, scene]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <group ref={group} position={[0, -20, 0]}>
+    <group ref={group} position={[0, -500, 0]}>
       <BatchContext.Provider value={batcher}>
         {specs.map((sp, i) => <PlantView key={i} spec={sp} driver={drivers[i]} />)}
         <BatchRunner batcher={batcher} />

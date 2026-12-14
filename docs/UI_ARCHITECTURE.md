@@ -271,3 +271,7 @@ flowchart LR
 - Grow 期间不能操作
 - 左键用工具、右键转视角
 - 选中部位时左右两边一起变
+
+## Changing screens (2026-12-14)
+
+Old screen fades out → "Loading" on the haze paper (the word only after 0.5 s) → the screen fades in, its panels 0.45 s later. Guides start once it stands. Grow shows "Getting ready" before "Growing".

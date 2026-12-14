@@ -30,6 +30,7 @@ import { Slider } from "../ui/controls";
 import type { Recipe } from "../lab/labStore";
 import { usePlay, type Flower } from "./playStore";
 import { Guide } from "./Guide";
+import { SceneReady } from "./SceneReady";
 import { AxisTile, ViewBridge } from "./AxisTile";
 import { VariationHead, VariationTiles } from "./Variation";
 import { TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
@@ -238,6 +239,7 @@ export function ConstructRow() {
             );
           })}
           <LookAt y={0.45} />
+          <SceneReady />
         </Canvas>
         <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => setCurrent(wrap(current - 1))}>◀</button>
         <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => setCurrent(wrap(current + 1))}>▶</button>
@@ -815,6 +817,7 @@ export function FlowerEditor() {
         </PartPickContext.Provider>
         <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
         <FitBig spec={spec} plant={plant} />
+        <SceneReady />
         <ViewBridge />
       </Canvas>
 

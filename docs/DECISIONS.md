@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — Screens are built unseen, then shown
+
+**Choice:** one curtain in `PlayApp` (`hold.ts`); each 3D screen reports through `SceneReady`, with a time limit. Grow has its own short preparation.
+**Why:** building plants and shaders stops the page for seconds; done during the entrance motion it looks stuck (owner).
+**Alternatives considered:** keeping all screens mounted (too much graphics memory); loading everything at the start (a long first wait).
+
 ## 2026-12-13 — The parametric pattern replaces Looks and fixed patterns for players
 - **Choice:** Styling offers Variation and one pattern with sliders; Looks and the old patterns leave the panel but stay in the code. A part's main color is always the pattern's first color. How busy a pattern gets has one shared limit.
 - **Why:** owner's yes after the trial page. Saved flowers must keep their look; plants that don't show their Styling yet need a color that fits; each slider alone can be fine and all together noise.

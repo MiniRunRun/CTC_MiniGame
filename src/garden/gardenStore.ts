@@ -793,11 +793,15 @@ export const useGarden = create<GardenState>((set, get) => ({
   },
   advance: (days) => {
     // in quarter-day steps, like ticks, so a long jump plays the same garden as playing it frame by frame
+    // all steps first, then one change: every change has all plants look whether they are to be drawn anew
+    const from = get();
+    let s = from;
     for (let left = days; left > 1e-9; ) {
       const d = Math.min(0.25, left);
       left -= d;
-      stepGarden(d);
+      s = stepGarden(s, d);
     }
+    if (s !== from) set({ day: s.day, plants: s.plants, field: s.field, stress: s.stress, steady: s.steady });
   },
 }));
 
@@ -819,10 +823,9 @@ function careUnder(s: GardenState, x: number, z: number, which: "sun" | "water" 
 
 /** One step of garden time (tick / advance): plants settle, and every quarter day water runs, seeds sow, the soil
  *  and the plants' stress move on. */
-function stepGarden(days: number) {
-  const get = useGarden.getState, set = useGarden.setState;
+function stepGarden(s: GardenState, days: number): GardenState {
   {
-    const s = get();
+    let care: Partial<GardenState> = {};
     const dt = days, speedK = 1;
     const day = s.day + dt * speedK;
     let plants = settle(s.plants, s, s.day, day);
@@ -841,10 +844,10 @@ function stepGarden(days: number) {
       if (soilStep(plants, s, day, stepDays)) field = { ...(field === s.field ? s.field : field), v: s.field.v + 1 };
       const st = stressStep({ ...s, plants }, day, stepDays);
       plants = st.plants;
-      set({ stress: st.stress, steady: st.steady });
+      care = { stress: st.stress, steady: st.steady };
     }
     plants = holdFinal(plants, s, day);
-    set({ day, ...(plants === s.plants ? {} : { plants }), ...(field === s.field ? {} : { field }) });
+    return { ...s, ...care, day, plants, field };
   }
 }
 

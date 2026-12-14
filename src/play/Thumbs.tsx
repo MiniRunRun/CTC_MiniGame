@@ -12,9 +12,12 @@ import type { Recipe } from "../lab/labStore";
 import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import type { PlantMotion } from "../scene/animation";
 import { ensureAlong } from "../plant/build";
+import { held, useWait } from "./hold";
+import { keepThumb, keptThumb, readThumbs, thumbsRead } from "./thumbStore";
 
 const cache = new Map<string, string>(); // key → data URL
 const SIZE = 168; // px, 2× the 84 px tile
+const AHEAD = 4; // pictures whose plants are made ready at once
 export const FRAMES = 12; // let materials and textures settle before the snapshot
 
 /** True while something is being dragged (a slider, the plant): the pictures wait, so they never make it stutter. */
@@ -46,15 +49,23 @@ export function fitCamera(camera: THREE.Camera, obj: THREE.Object3D, margin = 1.
   cam.lookAt(center);
 }
 
-/** Renders the plant, fits the camera to its bounds, waits for materials to settle, then hands back the picture. */
-function Shot({ spec, onShot }: { spec: PlantSpec; onShot: (url: string) => void }) {
-  const { camera, gl } = useThree();
+/** Renders the plant, fits the camera to its bounds, waits for materials to settle, then hands back the picture. The next
+ *  few wait unseen beside it (`on` false), so the driver makes their shaders meanwhile, side by side. */
+function Shot({ spec, on, onShot }: { spec: PlantSpec; on: boolean; onShot: (url: string) => void }) {
+  const { camera, gl, scene } = useThree();
   const group = useRef<THREE.Group>(null);
-  const n = useRef(0);
+  const n = useRef(0), made = useRef(false);
+  useEffect(() => {
+    gl.debug.checkShaderErrors = false; // quicker (SceneReady.tsx)
+    const done = () => { made.current = true; };
+    gl.compileAsync(group.current!, camera, scene).then(done, done);
+  }, [gl, camera, scene]);
   useFrame(() => {
+    if (group.current) group.current.visible = on && made.current;
+    if (!on || !made.current) return;
     n.current += 1;
     if (n.current === 3 && group.current) fitCamera(camera, group.current);
-    if (n.current === FRAMES) onShot(gl.domElement.toDataURL("image/png"));
+    if (n.current === (held() ? 6 : FRAMES)) onShot(gl.domElement.toDataURL("image/png"));
   });
   return <group ref={group}><PlantView spec={spec} /></group>;
 }
@@ -69,15 +80,17 @@ export function usePlantThumbs(items: { key: string; spec: PlantSpec }[]) {
   // Seedling only (reveal.ts): the pictures show the seedling; a key of their own, so switching keeps both sets
   const seedling = useReveal((s) => s.seedling);
   const k = (key: string) => (seedling ? key + ":seedling" : key);
+  useEffect(() => { if (!thumbsRead()) void readThumbs.then(() => bump((v) => v + 1)); }, []);
+  if (thumbsRead()) for (const it of items) if (!cache.has(k(it.key))) { const url = keptThumb(shownSpec(it.spec, seedling)); if (url) cache.set(k(it.key), url); }
   const todo = items.filter((it) => !cache.has(k(it.key)));
-  const first = todo[0];
-  const next = first && { key: k(first.key), spec: shownSpec(first.spec, seedling) };
+  useWait(todo.length > 0 && held());
+  const next = thumbsRead() ? todo.slice(0, AHEAD).map((it) => ({ key: k(it.key), spec: shownSpec(it.spec, seedling) })) : [];
   // Portalled to <body>, outside the zoomed editor UI, so the picture is always SIZE pixels.
-  const baker = next ? createPortal(
+  const baker = next.length ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
       <Canvas key="baker" frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true, alpha: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ fov: 36 }}>
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
-        <Shot key={next.key} spec={next.spec} onShot={(url) => { cache.set(next.key, url); bump((v) => v + 1); }} />
+        {next.map((it, i) => <Shot key={it.key} spec={it.spec} on={!i} onShot={(url) => { cache.set(it.key, url); keepThumb(it.spec, url); bump((v) => v + 1); }} />)}
       </Canvas>
     </div>,
     document.body,
@@ -119,6 +132,7 @@ export function useLookPictures(recipes: Recipe[]) {
   const busy = useBusy();
   const keys = useMemo(() => recipes.map((r) => `ball:${r.name}:${JSON.stringify([r.a, r.mix])}`), [recipes]);
   const i = keys.findIndex((k) => !cache.has(k));
+  useWait(i >= 0 && held());
   const baker = i >= 0 ? createPortal(
     <div className="ed-thumb-baker" aria-hidden>
       <Canvas frameloop={busy ? "never" : "always"} gl={{ preserveDrawingBuffer: true }} dpr={1} style={{ width: SIZE, height: SIZE }} camera={{ position: [0, 0, 0.62], fov: 17.2 }}>

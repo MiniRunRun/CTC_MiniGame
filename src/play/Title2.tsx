@@ -18,6 +18,8 @@ import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, type PlantSpec } from "../plant/spec";
 import { VINE_DAYS, type VineOrgan, type VineSkeleton } from "../plant/vineLayout";
 import { PageBackground } from "./haze";
+import { held } from "./hold";
+import { SceneReady } from "./SceneReady";
 import { usePlay } from "./playStore";
 import STARTERS from "./starters.json";
 import { glowMaterial, SHEET, tuneWord, wordField } from "./glowWord";
@@ -224,7 +226,7 @@ function Trail({ onMove }: { onMove: () => void }) {
 }
 
 /** The word: lit inside and out, its aura bending away into the haze (glowWord.ts). */
-function Word({ font }: { font: string }) {
+function Word({ font, demo }: { font: string; demo?: boolean }) {
   const { field, mat } = useMemo(() => { const field = wordField("Phytopia", font); return { field, mat: glowMaterial(field) }; }, [font]);
   useEffect(() => () => { mat.dispose(); field.texture.dispose(); field.ink.dispose(); field.fog.dispose(); }, [mat, field]);
   const tune = useTitleTune();
@@ -233,6 +235,7 @@ function Word({ font }: { font: string }) {
     const u = mat.uniforms, t = titleTune();
     tuneWord(mat, t);
     if (round.current !== entrance) { round.current = entrance; since.current = 0; }
+    if (!demo && held()) since.current = 0; // it starts when the screen is shown
     if (!still()) { u.uT.value += dt * t.speed; since.current += Math.min(dt, 0.1); } // the plants being built doesn't swallow it
     const x = still() ? 1 : THREE.MathUtils.clamp((since.current - t.enterDelay) / Math.max(0.05, t.enterTime), 0, 1);
     u.uIn.value = t.enter === 1 ? x : x * x * (3 - 2 * x); // slow in, slow out; written letters each have their own
@@ -303,9 +306,10 @@ export function Title2({ font, demo }: { font: string; demo?: boolean }) {
         <PageBackground kind="title" always />
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <Frame sheet={STAGE} fill={FILL} />
-        <Word font={font} />
+        <Word font={font} demo={demo} />
         <Trail onMove={onMove} />
         <Grain />
+        {!demo && <SceneReady />}
       </Canvas>
       <span className="pl-t start">{moved ? "Click to start" : "Move, and it grows"}</span>
     </button>

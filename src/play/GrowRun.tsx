@@ -6,13 +6,20 @@
 // Grow; plants already done stay as they are.
 // Played live, not calculated then replayed: every frame the garden is stepped forward along a slow-in, slow-out
 // curve and the state it reaches is recorded, so Replay shows the same growth again without growing it twice.
+// First it gets ready (owner, 2026-12-14: "load first, then start to grow, but keep that time in check"): every plant takes
+// its first step and the shaders are made while the garden stands still, READY ms at most; only then the clock starts.
 // Reset puts the garden back as it was before that Grow.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
 import { belongsTo, packGarden } from "./gardenSave";
 import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
+import { gardenSettled, warmDraw, warming } from "../garden/GardenView";
 import type { EnvField } from "../garden/envField";
+
+const READY = 2500, SMOOTH = 70; // ms
+/** A slow picture makes the growth slower for a moment; it never jumps ahead by more than this (s). */
+const LONGEST = 0.25;
 
 const ease = (t: number) => t * t * (3 - 2 * t); // slow in, slow out, no overshoot
 
@@ -21,8 +28,8 @@ interface Run {
   from: number;
   to: number;
   seconds: number;
-  /** grow: growing live; replay: showing the recorded frames; done: paused for the player. */
-  phase: "grow" | "replay" | "done";
+  /** ready: getting ready; grow: growing live; replay: showing the recorded frames; done: paused for the player. */
+  phase: "ready" | "grow" | "replay" | "done";
   /** of the play: 0 → 1 */
   at: number;
   frames: { t: number; s: Snap }[];
@@ -46,11 +53,13 @@ const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.wat
 const snap = (): Snap => { const g = useGarden.getState(); return { plants: g.plants, field: g.field, stress: g.stress, steady: g.steady, day: g.day }; };
 
 function play(r: Run) {
-  const t0 = performance.now() - r.at * r.seconds * 1000;
+  let last = performance.now();
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const step = () => {
     if (run !== r || r.phase === "done") return;
-    r.at = still ? 1 : Math.min(1, (performance.now() - t0) / 1000 / r.seconds);
+    const now = performance.now();
+    r.at = still ? 1 : Math.min(1, r.at + Math.min(LONGEST, (now - last) / 1000) / r.seconds);
+    last = now;
     if (r.phase === "grow") {
       const want = r.from + (r.to - r.from) * ease(r.at);
       const g = useGarden.getState();
@@ -68,6 +77,24 @@ function play(r: Run) {
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Waits until the plants stand as they start and the pictures go by smoothly, then calls `go`. */
+function getReady(r: Run, go: () => void) {
+  const t0 = performance.now();
+  let last = t0, n = 0, good = 0;
+  const look = () => {
+    if (run !== r || r.phase !== "ready") { warmDraw.on = false; return; }
+    const now = performance.now();
+    if (n === 2) warmDraw.on = true; // "Getting ready" is on the screen by now
+    good = ++n > 4 && now - last < SMOOTH && gardenSettled() && !warming() ? good + 1 : 0;
+    last = now;
+    r.at = Math.min(1, (now - t0) / READY);
+    changed();
+    if (good >= 3 || r.at >= 1) { r.at = 0; warmDraw.on = false; return go(); }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 }
 
 /** Another garden is opened: the last Grow is not its own. */
@@ -102,7 +129,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   const stands = useGarden((s) => s.plants.length > 0); // something to make a picture of
   // leaving the garden mid-cycle: finish it at once, so the garden isn't left half way
   useEffect(() => () => {
-    if (run?.phase === "grow") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }
+    if (run?.phase === "grow" || run?.phase === "ready") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }
     if (run?.phase === "replay") useGarden.setState({ ...run.frames[run.frames.length - 1].s });
     if (run) { run.phase = "done"; changed(); }
   }, []);
@@ -114,12 +141,13 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
     const g = useGarden.getState();
     const span = growthLeft(g);
     if (span <= 0) return;
-    run = { from: g.day, to: g.day + span, seconds: Math.min(18, Math.max(11, 10 + span / 40)), phase: "grow", at: 0, frames: [], setup, cycle: ++cycles };
+    run = { from: g.day, to: g.day + span, seconds: Math.min(18, Math.max(11, 10 + span / 40)), phase: "ready", at: 0, frames: [], setup, cycle: ++cycles };
     g.select([]);
     useGarden.setState({ playing: false });
     onStart();
     changed();
-    play(run);
+    const r = run;
+    getReady(r, () => { r.phase = "grow"; changed(); play(r); });
   };
   const replay = () => {
     if (!run || !run.frames.length) return;
@@ -132,7 +160,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   };
   const skip = () => {
     if (!run) return;
-    if (run.phase === "grow") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); run.frames.push({ t: 1, s: snap() }); }
+    if (run.phase === "grow" || run.phase === "ready") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); run.frames.push({ t: 1, s: snap() }); }
     else useGarden.setState({ ...run.frames[run.frames.length - 1].s });
     run.at = 1;
     run.phase = "done";
@@ -151,8 +179,8 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
     <div className="pl-grow">
       {busy ? (
         <>
-          <span className="pl-grow-note">{r.phase === "replay" ? "Replaying" : "Growing"}</span>
-          <span className="pl-grow-meter"><i style={{ width: `${100 * ease(r.at)}%` }} /></span>
+          <span className="pl-grow-note">{{ ready: "Getting ready", grow: "Growing", replay: "Replaying", done: "" }[r.phase]}</span>
+          <span className="pl-grow-meter"><i style={{ width: r.phase === "ready" ? 0 : `${100 * ease(r.at)}%` }} /></span>
           <button type="button" onClick={skip}>Skip</button>
         </>
       ) : (

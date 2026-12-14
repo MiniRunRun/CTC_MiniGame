@@ -1,7 +1,8 @@
 // Player site (the public page): Title → Construct 造花 (row + editor) → Botanical Garden 植物园.
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LEAVE, held, startLoading, useHold, useLoading } from "./hold";
 import { lookClass, useLook } from "./look";
 import "./play.css";
 import "./haze.css";
@@ -185,8 +186,19 @@ function useHoverPill() {
 }
 
 export default function PlayApp() {
-  const screen = usePlay((s) => s.screen);
+  // `screen` is the one to show; it changes only after the old one has faded out (hold.ts)
+  const to = usePlay((s) => s.screen);
+  const [screen, setScreen] = useState(to);
   const root = useRef<HTMLDivElement>(null);
+  const phase = useLoading(root, screen);
+  useEffect(() => {
+    if (to === screen) { if (useHold.getState().phase === "leave") useHold.setState({ phase: "still" }); return; }
+    const change = () => { startLoading(to !== "gallery"); setScreen(to); };
+    if (held()) return change();
+    useHold.setState({ phase: "leave" });
+    const t = setTimeout(change, LEAVE);
+    return () => clearTimeout(t);
+  }, [to, screen]);
   useGlassPointer();
   useHoverPill();
   useHoverGlow();
@@ -195,7 +207,8 @@ export default function PlayApp() {
   useRelief(root, look === "haze");
   const laid = screen === "garden" && look === "haze"; // has these in its menu
   return (
-    <div className={`pl-app${lookClass(look)}`} ref={root}>
+    <div className={`pl-app${lookClass(look)} ${phase}`} ref={root}>
+      {phase === "load" && <p className="pl-loading" role="status">Loading</p>}
       {screen === "title" && <TitleScreen />}
       {screen === "construct" && <ConstructRow />}
       {screen === "edit" && <FlowerEditor />}

@@ -7,9 +7,11 @@
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
 import { isShrub, topiaryOf } from "../garden/topiary";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
-import GardenView from "../garden/GardenView";
+import GardenView, { catchUp, gardenSettled, warmDraw, warming } from "../garden/GardenView";
+import { useHold } from "./hold";
+import { SceneReady } from "./SceneReady";
 import { useShallow } from "zustand/react/shallow";
 import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, plantRoom, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
@@ -896,7 +898,11 @@ const GUIDE: GuideStep[] = [
 
 type Side = "species" | "scene" | "light";
 
+const ready = () => gardenSettled() && !warming();
 export function Botanical() {
+  // built while nobody looks: all plants at once (GardenView's BUILD_QUEUE lets in one or two a frame otherwise)
+  const loading = useHold((s) => s.phase === "load");
+  useLayoutEffect(() => { catchUp.on = warmDraw.on = loading; return () => { catchUp.on = warmDraw.on = false; }; }, [loading]);
   // Plant is picked on arrival, so the brush panel shows right away (owner, 2026-12-09); the flower in hand comes
   // from the Your plants drawer. Clicking a tool picks it; clicking it again puts it down.
   const [tool, setTool] = useState<Tool | null>("seeds");
@@ -985,6 +991,7 @@ export function Botanical() {
       <div className="pl-stage">
         <GardenView sky={sky}>
           <ViewBridge />
+          <SceneReady settled={ready} />
         </GardenView>
         <div className="pl-axes"><AxisTile /><ViewSwitch auto={tool === "sun" || tool === "water" || tool === "nutr" || tool === "wind"} />{!haze && <ShapesToggle />}</div>
         {haze ? (

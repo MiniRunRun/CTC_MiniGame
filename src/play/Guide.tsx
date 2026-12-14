@@ -3,6 +3,7 @@
 // (playStore.seen) from the moment it starts, also when the player leaves halfway (owner, 2026-12-13). "?" and Tips bring it
 // back. The page stays usable meanwhile: doing the thing itself is as good as pressing Next.
 import { useEffect, useRef, useState } from "react";
+import { useHold } from "./hold";
 import { usePlay } from "./playStore";
 
 export interface GuideStep {
@@ -17,13 +18,14 @@ export interface GuideStep {
 const GAP = 16, EDGE = 12;
 
 /** `wait`: keep out of the way for now (the garden is growing), and go on afterwards. */
-export function Guide({ id, steps, wait = false }: { id: string; steps: GuideStep[]; wait?: boolean }) {
+export function Guide({ id, steps, wait: busy = false }: { id: string; steps: GuideStep[]; wait?: boolean }) {
+  const wait = useHold((s) => s.phase !== "still") || busy; // not before the screen stands
   const seen = usePlay((s) => !!s.seen[id]);
   const [n, setN] = useState(0), [on, setOn] = useState(!seen);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!seen) { setN(0); setOn(true); usePlay.getState().seeTip(id); } }, [seen, id]);
   const step = steps[n], starts = !!step?.starts;
-  useEffect(() => { if (wait && starts) setN((k) => k + 1); }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (busy && starts) setN((k) => k + 1); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   // follows its target: panels slide in and fold, the window changes size
   useEffect(() => {
     if (!on || wait || !step) return;

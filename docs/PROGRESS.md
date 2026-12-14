@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-14 — Screens load first, then show themselves; Grow gets ready first
+
+Owner: load every screen completely, then show it with its motion; Grow too, with its loading time kept in check.
+
+- **Screens** (`play/hold.ts`, `play/SceneReady.tsx`, `PlayApp.tsx`): the old screen fades out, the new one is built unseen ("Loading"), then fades in and its entrance starts. It waits for plants, shaders (`compileAsync`), small pictures and type; 9 s at most (a blocked page can overrun it).
+- **Small pictures** (`Thumbs.tsx`, `thumbStore.ts`): kept in the browser (IndexedDB `phytopia-thumbs`, per site version); four plants get their shaders made side by side.
+- **Grow** (`GrowRun.tsx`, warm-up in `GardenView.tsx`): "Getting ready" first, 2.5 s at most between pictures; shadow shaders and the plain look are now made there too. A slow picture moves the growth on by 0.25 s at most.
+- **Garden steps** (`gardenStore.ts` advance): all quarter-day steps of a picture make one change instead of one each.
+- Measured in a fresh Chrome without any shader cache: title shown after 1.4 s, row 4.7 s, editor 11.6 s (first visit only: the time limit ended the wait, the last small pictures came in afterwards), garden about 7 s; afterwards no stop over 0.2 s in title, row and editor, one of 0.3–0.4 s in the garden. Grow with 150 plants: ready in about 0.8 s, no shader made during the part checked; a picture took 217 ms on average while growing (307 before the single change, with the profiler on, development build).
+- Still slow: growing itself in a full garden (plants drawn anew by React, shade / water / crowding maps), and the row is heavy for the graphics card. Not checked: phone, Gallery, production build timings.
+
 ## 2026-12-13 — The parametric pattern is in the player's Styling
 - Owner: "do it like this" after the trial page. Styling is now **Variation** (How different, Mix parts / Whole plant / the part, Keep Pattern · Color · Surface, Undo, six results to pick from), **Pattern** (Noise, Wave, Cells, Veins; Scale, Distortion, Detail, the rest under More; "Shows as" Color, Bumps, Shine, Metal, Glow, Holes), **Color** (with the pattern's colors), **Surface** (Roughness, Metal, Clarity; the rest, Edge, Start from and Effects under More). Files: `Variation.tsx`, `patternStyle.ts`, `SimpleStyle.tsx`.
 - Taken off the panel: Looks (26), the eight old patterns, the old Randomizer. Their code stays (Lab, a part's Advanced, saved flowers). A part with an older look says so and keeps it until a pattern is picked.

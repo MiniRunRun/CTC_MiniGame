@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useGallery, type Shot } from "./galleryStore";
 import { PlantGallery } from "./PlantGallery";
 import { HazeBackdrop } from "./haze";
+import { useWait } from "./hold";
 import { useLook } from "./look";
 import { usePlay } from "./playStore";
 import { useGarden } from "../garden/gardenStore";
@@ -63,6 +64,7 @@ export function Gallery() {
   const shots = useGallery((s) => s.shots);
   const [failed, setFailed] = useState(false);
   useEffect(() => { useGallery.getState().load().catch(() => setFailed(true)); }, []);
+  useWait(!shots && !failed);
   const [filter, setFilter] = useState<{ star?: boolean; flower?: string }>({});
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
