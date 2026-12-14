@@ -2,6 +2,7 @@
 // Players never see the owner's tools (Flower Builder #builder, Lab #lab, Digital Garden #digital).
 // Layout and flow: docs/GARDEN_UX.md §8 (owner's sketches). This is a working skeleton to build on.
 import { useEffect, useRef, useState } from "react";
+import { Help } from "./Help";
 import { LoadBar } from "./LoadBar";
 import { LEAVE, held, startLoading, useHold, useLoading } from "./hold";
 import { lookClass, useLook } from "./look";
@@ -17,12 +18,6 @@ import { Gallery } from "./Gallery";
 import { Botanical } from "./Botanical";
 
 /** "?" shows every tip again. */
-function Help() {
-  return (
-    <button type="button" className="pl-help" title="Show tips again" onClick={() => usePlay.setState({ seen: {} })}>?</button>
-  );
-}
-
 // Hover light: tell the hovered control where the pointer is (--mx / --my in px), so its soft light follows the pointer
 // (play.css "Hover light").
 const GLASS = ".pl-con-tools button, .pl-con-name, .pl-pill, .pl-arrow, .pl-help, .pl-chip, .pl-tools button, .pl-dial, .pl-app .ghost, .pl-app .pattern-picker button, .pl-app .choice button, .ed-grid button, .ed-save, .ed-rand, .ed-navpill button, .pl-pull-item button, .ed-menu, .ed-drawer-tab, .ed-menu-list button, .ed-class-row button, .pl-look button, .ed-menu-look button, .ed-ask-row button";
@@ -206,7 +201,6 @@ export default function PlayApp() {
   useEnglishOnly(root);
   const look = useLook();
   useRelief(root, look === "haze");
-  const laid = screen === "garden" && look === "haze"; // has these in its menu
   return (
     <div className={`pl-app${lookClass(look)} ${phase}`} ref={root}>
       {(phase === "load" || phase === "in") && <LoadBar />}
@@ -215,7 +209,7 @@ export default function PlayApp() {
       {screen === "edit" && <FlowerEditor />}
       {screen === "garden" && <Botanical />}
       {screen === "gallery" && <Gallery />}
-      {screen !== "title" && screen !== "gallery" && !laid && <Help />}
+      {(screen === "construct" || screen === "garden") && <Help />} {/* the editor has its own, drawn at its scale */}
     </div>
   );
 }

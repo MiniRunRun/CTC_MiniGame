@@ -1,4 +1,4 @@
-// The loading bar (owner, 2026-12-14: "a progress bar, in the look we have"): one line, white with the glow of the other pieces.
+// The loading bar (owner, 2026-12-14: "a progress bar, in the look we have"): the sliders' white bar, with their upright line gliding to the right.
 // `value` (0 – 1) when the place knows it; otherwise it follows what the screen still waits for (hold.ts).
 import { useEffect, useRef } from "react";
 import { progress, useHold } from "./hold";
@@ -13,7 +13,7 @@ export function LoadBar({ value }: { value?: number }) {
       if (!b) return;
       // moved by transform: that keeps going while the page itself is busy building plants
       b.style.transition = `transform ${seconds}s cubic-bezier(0.1, 0.8, 0.25, 1)`;
-      b.style.transform = `translateX(${(to - 1) * 100}%)`;
+      b.style.transform = `translateX(${to * 100}%)`;
       line.current?.setAttribute("aria-valuenow", String(Math.round(real * 100)));
     };
     if (value !== undefined) return show(value, value, 0.3);

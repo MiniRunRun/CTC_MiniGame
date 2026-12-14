@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-14 — Leading of the running text, the loading bar as a slider
+
+- Owner: small text 1.5 pt more leading (guide bubbles, hints, tips, every paragraph, slider names: `play.css`), Top / Front / Side 1.5 pt closer (`haze.css`). In CSS 1.5 pt is 2 px. Labels on buttons keep theirs. It is added on top of the #motion panel's Leading.
+- Owner: Tips out of the ☰ menus; a "?" of its own on the white frame instead, like Construct's (`play/Help.tsx`): in the garden on the right under the menu (the tool's panel keeps below it, hidden while growing), in the editor on the inner side of the Styling column.
+- Owner: the gaps between the pieces of Plant Form and Styling a little wider (`--slit`, 13 → 18 px before the screen's zoom).
+- Owner: the loading bar looks like the sliders: their white bar, with the upright line gliding from left to right, nothing filled (replaces the filled line below).
+- Not checked: phone.
+
 ## 2026-12-14 — A loading bar instead of the word "Loading"
 
 - Owner: a progress bar in the look we have; only the line, no bubble round it, in the colors and glow of the other pieces. `play/LoadBar.tsx`: white line with `--glow`, filled in `--ink`. On every screen, and on Gallery → Plants instead of "Loading 3 / 15".

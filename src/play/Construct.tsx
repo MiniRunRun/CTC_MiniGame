@@ -6,6 +6,7 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
+import { Help } from "./Help";
 import { PanelFrame, reframe } from "./PanelFrame";
 import { roomOf } from "./fit";
 import { useLook } from "./look";
@@ -533,7 +534,6 @@ function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Leave | null>(null), haze = useLook() === "haze";
   const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
-  const tips = () => { setAsk(null); usePlay.setState({ seen: {} }); };
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
     <div className={haze ? "pl-menu" : "ed-nav"}>
@@ -541,7 +541,6 @@ function EditorNav({ save }: { save: () => void }) {
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
         <button type="button" onClick={() => leave("gallery")}>Gallery</button>
-        <button type="button" title="Show tips again" onClick={() => { setOpen(false); tips(); }}>Tips</button>
       </PullMenu>
       {ask && (
         <div className="ed-ask" role="dialog" aria-label="Leave the editor">
@@ -942,6 +941,7 @@ export function FlowerEditor() {
       </aside>
 
       <button type="button" className="ed-save" onClick={() => usePlay.getState().saveEditing(name)}>Save Your Preset</button>
+      <Help />
       </div>
       <Guide id="guide-edit" steps={[
         { at: ".ed-panel.left .ed-sec.parts", side: "right", text: "Pick a part here, or click it on the flower." },

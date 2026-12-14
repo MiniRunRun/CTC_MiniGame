@@ -879,7 +879,6 @@ function GardenMenu() {
         <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
         <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
         {stands && <SaveButton />}
-        <button type="button" title="Show tips again" onClick={() => { setOpen(false); usePlay.setState({ seen: {} }); }}>Tips</button>
       </PullMenu>
     </div>
   );
