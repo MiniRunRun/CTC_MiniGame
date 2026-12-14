@@ -20,7 +20,7 @@ export function LookSwitch({ className = "pl-look" }: { className?: string }) {
 
 /** The owner's labs, reachable from the player site (owner, 2026-12-09: "I must still be able to go in and out of my
  *  labs freely"). Plain hash links; every lab page has the tab bar back to the player. */
-const LABS = [["#builder", "Builder"], ["#lab", "Lab"], ["#digital", "Digital"], ["#motion", "Motion"]] as const;
+const LABS = [["#builder", "Builder"], ["#lab", "Lab"], ["#digital", "Digital"], ["#motion", "Motion"], ["#pattern", "Pattern"]] as const;
 export function LabLinks({ className = "pl-labs" }: { className?: string }) {
   return (
     <nav className={className} aria-label="Labs">

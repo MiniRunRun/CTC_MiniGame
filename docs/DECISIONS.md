@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Patterns come from one parametric field (on trial)
+- **Choice:** four generators in one shader (`scene/field.ts`); their result drives several surface properties at once. Every setting is a uniform. Old patterns and Looks stay in the code.
+- **Why:** owner: presets feel premade. What makes results differ is distortion, layers and what the pattern drives, not more pattern names; uniforms let sliders move without recompiling.
+- **Alternatives considered:** more presets; sliders on each of the old patterns (most have their own shader, so nothing combines); replacing them at once (saved flowers would change).
+
 ## 2026-12-13 — Hollows have a white floor and a blue shade
 - **Choice:** floor as white as the paper, shade rgb(146, 163, 200), a faint line of it all round; Gallery → Plants keeps its grey one.
 - **Why:** picked by the owner from three versions side by side.

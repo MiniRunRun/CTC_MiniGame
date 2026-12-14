@@ -28,7 +28,7 @@ interface Specimen {
   blade: boolean; // thin double-sided sheet: stood up to face the camera
 }
 
-const STILL: PlantMotion = {
+export const STILL: PlantMotion = {
   stemSway: 0,
   stemGlitch: 0,
   stemGlitchBlock: 0.4,
@@ -37,7 +37,7 @@ const STILL: PlantMotion = {
   whole: { glitch: 0, glitchBlock: 0.4, speed: 0.5 },
 };
 
-function makeSpecimens(): Specimen[] {
+export function makeSpecimens(): Specimen[] {
   const p = DEFAULT_SPEC.parts;
   const petal = { ...p.petals.shape, size: 0.24, curvature: 0.15 };
   const leaf = { ...p.leaves.shape, size: 0.24 };

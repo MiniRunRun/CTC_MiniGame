@@ -4,7 +4,7 @@
 // The mode id "garden" is the Builder (its old name).
 import { useSyncExternalStore } from "react";
 
-export type Mode = "play" | "garden" | "lab" | "digital" | "motion";
+export type Mode = "play" | "garden" | "lab" | "digital" | "motion" | "pattern";
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
@@ -13,7 +13,7 @@ const subscribe = (cb: () => void) => {
 export function useMode(): Mode {
   return useSyncExternalStore(subscribe, () => {
     const h = window.location.hash;
-    return h === "#lab" ? "lab" : h === "#motion" ? "motion" : h === "#digital" ? "digital" : h === "#builder" ? "garden" : "play";
+    return h === "#lab" ? "lab" : h === "#motion" ? "motion" : h === "#pattern" ? "pattern" : h === "#digital" ? "digital" : h === "#builder" ? "garden" : "play";
   });
 }
 export function goTo(mode: Mode) {
@@ -28,6 +28,7 @@ export default function ModeTabs() {
       <a href="#lab" className={mode === "lab" ? "on" : ""}>Lab 实验室</a>
       <a href="#digital" className={mode === "digital" ? "on" : ""}>Digital Garden 数字花园</a>
       <a href="#motion" className={mode === "motion" ? "on" : ""}>Motion 动效</a>
+      <a href="#pattern" className={mode === "pattern" ? "on" : ""}>Pattern 图案</a>
       <a href="#" title="The player site 玩家页">Player 玩家页</a>
     </nav>
   );

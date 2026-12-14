@@ -1,6 +1,7 @@
 // Flower settings ("specs"): plain data the sliders edit and the 3D builders read.
 // Units: meters and degrees. Keep this file free of three.js so specs stay small, saveable JSON.
 // "drawn" shapes use a width profile (see profile.ts) the player drew on a drawing pad.
+import type { FieldSpec } from "../scene/field";
 import { sampleProfile } from "./profile";
 import type { DeathStyle } from "./growth";
 import type { FlowerHabit } from "./habit";
@@ -488,6 +489,8 @@ export interface MaterialSpec {
    *  it plain too (2026-12-11: sunless plants came out all Pixel Art). */
   plain?: boolean;
   pattern: PatternSpec;
+  /** Field 图案场 (scene/field.ts): the one parametric pattern, on trial on #pattern. Missing = off. */
+  field?: FieldSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
   petal?: number; // 0 – 1 petal look 花瓣质感 (Natural on petals, scene/petalLook.ts); missing = PETAL_LOOK_DEFAULT

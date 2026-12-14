@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — Trial page #pattern: four generators instead of presets
+- Owner: the Looks feel premade; can they be sliders that make really different things? Agreed: a trial page first.
+- **`src/scene/field.ts`**: Noise, Wave, Cells, Veins, each with a Shape slider between its extremes, then scale, distortion, coverage, stretch, layers, softness, detail, irregular, direction, color steps, seed. One pattern can drive color, bumps, gloss, metal, glow and holes at once. `material.field` is optional; missing = off, so saved flowers stay the same.
+- **`#pattern`** (`src/pattern/`, owner only): an old Look and the new pattern on the same flower, 12 variations on petals (click one to go on from it), a Variation slider with four locks, undo, Copy. Nothing is saved. The global Drawing is left out there (the owner's is on 2 color steps, which hid the soft colors).
+- Checked at 1440×900: all four generators, bumps, gloss, metal, holes, glow; no console errors. One close-up flower per frame: old Look (Pearl Cells) 5.4 ms, new 4.8 (noise) – 9.1 ms (cells with bumps).
+- Not finished: not in the player's editor; speed with a full garden not measured; phone not checked.
+- **Next:** if the owner likes it: the Styling panel, then Variation + locks for players, Drawing as a global setting.
+
 ## 2026-12-13 — Editor sections fold without glitches, and softly
 - Owner: folding Randomizer / Parts / Structure / Advanced glitched and cropped; the later, the blurrier, no crisp cut. Causes: the animation was let go before React drew the folded state (open again for a frame); the white frame was a frame behind the words; it stayed full width and vanished in one step at 1 px.
 - Now (`Sec` in `Construct.tsx`, `PanelFrame.tsx`): folded state first, then let go; the frame is redrawn on every step; the white draws in to its title's width as the height goes (owner's picture: a thin full-width strip half-way), and is as narrow as the title before it gets thin (`data-full` = the open height while it folds). The content is gone by half-way, so no word stands outside the white. In Haze the content blurs, fades and thins out towards its lower end (`--soft`) instead of being clipped. Flat and Gloss keep their drop shape. A mouse click leaves no focus line; with the keyboard it is a soft one.
