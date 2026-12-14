@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — The bar's bubbles shaped like the menu's
+- Owner: Brush · Area · Row take the bubble shape of Construct · Gallery · Save · Tips. Same height (36 px, was 56), same round ends, same soft neck between two of them, same 9 px apart (`GardenBar.tsx` `bridge`, `motion.ts` `barSizes`). Care's and Build's too. All of one bar keep one width.
+
 ## 2026-12-13 — CARE · PLANT · BUILD · CLEAR lower
 - Owner: the same margin as the flowers along the top, half of what it was. The bar stands 13 px (`--m`) from the bottom edge instead of 26, at every size. Its bubbles and the white frame come down with it.
 

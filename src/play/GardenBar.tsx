@@ -12,7 +12,7 @@ export interface BarTool { id: string; label: string; hint: string; off?: boolea
 export interface BarGroup { id: string; title: string; tools: BarTool[] }
 
 /** Sizes in px; x = 0 is the middle of the bar, y = 0 its upper edge. */
-const H = 48, GAP = 26, AIR = 8; // AIR: 0.5rem round every bubble, to the next one and to the bar; bubbles and names: barSizes
+const H = 48, GAP = 26, AIR = 9; // AIR: from a bubble to the next one and to the bar, as in the menu (PullMenu.tsx); bubbles and names: barSizes
 const TIME = 0.55, BACK = 1.6, STEP = 0.2; // seconds a bubble takes; closing is this much quicker; one after the other
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 const grownAt = (t: number) => (t <= 0 ? 0 : 0.2 + 0.8 * ease(t / 0.8));
@@ -25,22 +25,20 @@ function box(x: number, y: number, { w, h, c }: Box) {
   const a = (dx: number, dy: number) => `a${c} ${c} 0 0 1 ${f(dx, dy)}`;
   return `M${f(x - w + c, y - h)}H${(x + w - c).toFixed(2)}${a(c, c)}V${(y + h - c).toFixed(2)}${a(-c, c)}H${(x - w + c).toFixed(2)}${a(-c, -c)}V${(y - h + c).toFixed(2)}${a(c, -c)}Z`;
 }
-/** The neck from the edge at x straight up to the lower side of a bubble at (x, y): wide at both ends, pinched in the middle. */
-function neck(x: number, y: number, { w, h }: Box, pinch: number) {
-  const base = w * 0.62, foot = 8, low = y + h - 0.5; // foot: how far it reaches in under the bar
-  const in_ = base - base * 0.72 * pinch, k = base * 0.72 * pinch;
-  const side = (s: number) => ({ b: f(x + s * base, foot), c: f(x + s * in_, 0), q: f(x + s * base, low), d: f(x + s * (base - k), low) });
-  const l = side(-1), m = side(1);
-  return `M${l.b}C${l.c} ${l.d} ${l.q}L${f(x, y)}L${m.q}C${m.d} ${m.c} ${m.b}Z`;
+/** The neck from the edge at x straight up to the lower side of a bubble at (x, y): wide at both ends, pinched in the middle,
+ *  as soft as the ones between the bubbles. */
+function neck(x: number, y: number, { w, h, c }: Box, pinch: number) {
+  const low = y + h, foot = 8, m = low / 2, e = Math.min(22, w - c), s = e - (e - 9) * pinch; // foot: how far it reaches in under the bar
+  return `M${f(x - e, foot)}V0Q${f(x - s, 0)} ${f(x - s, m)}Q${f(x - s, low)} ${f(x - e, low - 1)}H${(x + e).toFixed(2)}Q${f(x + s, low)} ${f(x + s, m)}Q${f(x + s, 0)} ${f(x + e, 0)}V${foot}Z`;
 }
-/** Between two bubbles side by side, at x = a and b, both at y: thin in the middle. */
+/** Between two bubbles side by side, at x = a and b, both at y: the menu's neck (PullMenu.tsx, gumAcross; owner, 2026-12-13).
+ *  It leaves their round ends where they slope by 45°, so there is no edge between them. */
 function bridge(a: number, A: Box, b: number, B: Box, y: number): string {
   if (a > b) return bridge(b, B, a, A, y); // always drawn the same way round, or it would cut a hole where it meets a bubble
-  const s = Math.min(A.h * 0.45, B.h * 0.45, 11), thin = s * 0.45;
-  const into = ({ h, c }: Box) => 0.5 + c - Math.sqrt(c * c - Math.max(0, s - (h - c)) ** 2); // it may begin where the corner already bends
-  const p = a + A.w - into(A), q = b - B.w + into(B), m = (p + q) / 2;
-  if (q <= p) return ""; // still inside each other: the bubbles alone are one shape
-  return `M${f(p, y - s)}Q${f(p, y - thin)} ${f(m, y - thin)}Q${f(q, y - thin)} ${f(q, y - s)}V${(y + s).toFixed(2)}Q${f(q, y + thin)} ${f(m, y + thin)}Q${f(p, y + thin)} ${f(p, y + s)}Z`;
+  const slope = ({ h, c }: Box) => ({ into: c * 0.293, up: h - c * 0.293 - 1 }), l = slope(A), r = slope(B);
+  const p = a + A.w, q = b - B.w, m = (p + q) / 2, thin = Math.min(l.up, r.up) / 2, k = Math.min(1, Math.max(0, (q - p) / 2));
+  if (q + r.into <= p + l.into - 2 * Math.max(l.into, r.into)) return ""; // still inside each other: the bubbles alone are one shape
+  return `M${f(p - l.into, y - l.up)}Q${f(p + k, y - thin)} ${f(m, y - thin)}Q${f(q - k, y - thin)} ${f(q + r.into, y - r.up)}V${(y + r.up).toFixed(2)}Q${f(q - k, y + thin)} ${f(m, y + thin)}Q${f(p + k, y + thin)} ${f(p - l.into, y + l.up)}Z`;
 }
 /** The bubble joined to the bar: the middle one. */
 const rootOf = (n: number) => Math.floor((n - 1) / 2);
