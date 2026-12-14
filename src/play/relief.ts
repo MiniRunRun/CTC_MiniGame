@@ -9,7 +9,7 @@ import { useEffect, type RefObject } from "react";
 import { onMotion, reliefNow } from "./motion";
 
 /** What looks pressed in while it is picked. haze.css lists the same ones. */
-const PICKED = ":is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button, .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on, .pl-plant.on > button:first-child, .pl-shot.on .pic, .pl-grow .pl-grow-go";
+const PICKED = ":is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button, .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on, .pl-plant.on > button:first-child, .pl-grow .pl-grow-go";
 /** … and while it is held down. */
 const HELD = ":is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-grow-go, .ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .pl-view button, .pl-shape button, .pl-brush-opts button, .ss-chips button)";
 

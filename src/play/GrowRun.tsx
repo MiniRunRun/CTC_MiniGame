@@ -10,7 +10,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
-import { packGarden } from "./gardenSave";
+import { belongsTo, packGarden } from "./gardenSave";
 import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import type { EnvField } from "../garden/envField";
 
@@ -80,7 +80,7 @@ async function saveImage(): Promise<"Saved" | "Nothing to save" | "Couldn't save
     if (!pic) return "Nothing to save";
     const g = useGarden.getState();
     const flowers = [...new Set(g.plants.map((p) => g.kindMeta[p.kind]?.name).filter((n): n is string => !!n))];
-    await useGallery.getState().add({ ...pic, flowers, garden: JSON.stringify(packGarden()) });
+    belongsTo(await useGallery.getState().add({ ...pic, flowers, garden: JSON.stringify(packGarden()) }));
     return "Saved";
   } catch { return "Couldn't save"; } // no room left, or storage blocked (private window)
 }

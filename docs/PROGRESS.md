@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — The garden goes on by itself while the player is away; a picked picture looks as before
+- **Away** (`garden/away.ts`, `enterGarden` / `leaveGarden` in `gardenSave.ts`): leaving the garden (another page, another tab, closing) starts the clock; coming back makes up for the real hours at once. A seedling takes 21 – 39 h to full flower. What stood in flower withers after 6 – 72 h, later ones after 40 – 96 h; remains are gone after 20 h. One comes up for each that goes, a few more while there are fewer than 60. About 40 % of the new ones differ a little from their parent (petals, size, hue), at most 7 kinds in a garden. Under 3 minutes nothing changes; after 45 days nothing more.
+- **Gallery**: a picture is tied to its garden. Opening another one keeps the garden as it is now with its picture, with the time it was left, so every saved garden goes on growing on its own. The picture itself stays as it was taken. The last Grow can't be replayed once the garden has changed while away.
+- **Picked picture** (Haze): the soft white pressed-in card from before `relief.ts` is back, without the hard blue and white rim; "Open garden" also shows while a picture is picked.
+- Checked: 50 plants after 6 h, 1, 3, 10, 45 days (50 → 62, 64, 65, 67 alive, 2 ms at most), a 5-plant garden after 45 days (70), two pictures opened in turn, no errors. Real hours were simulated, not waited for. Not checked: phone; vines, topiaries, grass don't change while away.
+
 ## 2026-12-13 — Gallery → Plants: sticky threads between the shapes
 - Owner: more strands between the links, many and finer. In every gap up to 210 px wide, threads run from edge to edge: thick at their feet, 2 – 3 px in the middle (some thicker), a little bent, short gaps first (`threads` in `outline.ts`). The same on every visit. They are part of the same path, now filled with the nonzero rule.
 

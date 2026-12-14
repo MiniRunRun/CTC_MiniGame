@@ -19,7 +19,7 @@ import type { MaterialType, PartName, PlantSpec } from "../plant/spec";
 import { STARTERS } from "../lab/labStore";
 import { LookTiles } from "./Construct";
 import { ColorField } from "./SimpleStyle";
-import { startGardenSave } from "./gardenSave";
+import { enterGarden, leaveGarden, startGardenSave } from "./gardenSave";
 import { ENV_DEFAULT } from "../plant/environment";
 import { FRAME_TYPES, PROP_TYPES, ROW_BUILD, SHAPE_PICKS, type ShapePick } from "../garden/props";
 import { lookOf, SHAPE_MATS, type ShapeMat } from "../garden/shapeMaterials";
@@ -30,7 +30,7 @@ import { Tip } from "./Tip";
 import { plantKey, usePlantThumbs } from "./Thumbs";
 import { GardenBar } from "./GardenBar";
 import { GardenDial } from "./GardenDial";
-import { GrowBar, SaveButton, useGrowing } from "./GrowRun";
+import { forgetRun, GrowBar, SaveButton, useGrowing } from "./GrowRun";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
 import { PanelFrame } from "./PanelFrame";
@@ -904,7 +904,12 @@ export function Botanical() {
     // No global controls (owner, 2026-12-11: "only the brushes"): sun, water and wind stay at their defaults (as
     // designed), also in gardens saved with other values. The Sun, Water and Wind brushes change them where painted.
     useGarden.getState().setEnv({ ...ENV_DEFAULT });
-    return () => useGarden.getState().setPlaying(false);
+    // …but while the player is away it goes on slowly by itself (owner, 2026-12-13; garden/away.ts)
+    const back = () => { if (enterGarden()) forgetRun(); }; // the last Grow can't be replayed on another garden
+    const seen = () => (document.hidden ? leaveGarden() : back());
+    back();
+    document.addEventListener("visibilitychange", seen);
+    return () => { document.removeEventListener("visibilitychange", seen); leaveGarden(); useGarden.getState().setPlaying(false); };
   }, []);
   useEffect(() => {
     useGarden.getState().setBrush({ mode: tool ? TOOL_BRUSH[tool] : "look" });

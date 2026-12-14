@@ -276,6 +276,8 @@ to see all of it.
 
 ## Growth cycles / 生长循环 (owner, 2026-12-11; replaces "Set up, then let it grow")
 
+**While away (owner, 2026-12-13):** with the player in the garden it grows only on Grow. Once they leave, it goes on slowly in real hours: seedlings flower after 1 – 1.5 days, flowers wither after some days and drop seed, some seedlings differ from their parent. The player comes back to other flowers (`garden/away.ts`).
+
 The garden grows by growth cycles, not by days, years or seasons: no timeline, no time controls, no speed, no span to
 pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save image**.
 - **Construct** shows the finished, fully grown plant (no Seedling only, Show grown or preview timeline). Save Your

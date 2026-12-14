@@ -15,6 +15,8 @@ export interface Shot {
   h: number;
   /** The garden itself (gardenSave.ts packGarden, as JSON), to go back to; not in pictures saved before 2026-12-13. */
   garden?: string;
+  /** When that garden was last left, ms, if not when the picture was saved: it goes on from there (garden/away.ts). */
+  left?: number;
 }
 
 const STORE = "pictures";
@@ -39,7 +41,9 @@ interface GalleryState {
   /** Newest first; null = not read yet. */
   shots: Shot[] | null;
   load: () => Promise<void>;
-  add: (s: Omit<Shot, "id" | "at" | "star">) => Promise<void>;
+  add: (s: Omit<Shot, "id" | "at" | "star">) => Promise<string>;
+  /** The garden of a picture as it is now; the picture stays. */
+  update: (id: string, patch: Pick<Shot, "garden" | "left">) => Promise<void>;
   star: (id: string) => Promise<void>;
   remove: (ids: string[]) => Promise<void>;
 }
@@ -55,6 +59,14 @@ export const useGallery = create<GalleryState>((set, get) => ({
     const shot: Shot = { ...s, id: crypto.randomUUID(), at: Date.now(), star: false };
     await run("readwrite", (st) => { st.put(shot); });
     set({ shots: [shot, ...(get().shots ?? [])] });
+    return shot.id;
+  },
+  update: async (id, patch) => {
+    const s = get().shots?.find((x) => x.id === id);
+    if (!s) return;
+    const next = { ...s, ...patch };
+    await run("readwrite", (st) => { st.put(next); });
+    set({ shots: get().shots!.map((x) => (x.id === id ? next : x)) });
   },
   star: async (id) => {
     const s = get().shots?.find((x) => x.id === id);

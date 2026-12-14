@@ -9,7 +9,7 @@ import { HazeBackdrop } from "./haze";
 import { useLook } from "./look";
 import { usePlay } from "./playStore";
 import { useGarden } from "../garden/gardenStore";
-import { gardenMark, hasGarden, openGarden, packGarden, startGardenSave } from "./gardenSave";
+import { gardenMark, hasGarden, openGarden, packGarden, standing, startGardenSave } from "./gardenSave";
 import { forgetRun } from "./GrowRun";
 import { zip } from "./zip";
 
@@ -23,18 +23,20 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 const pictured = (s: Shot): s is Shot & { blob: Blob } => !!s.blob;
-/** Goes back to a picture's garden. */
+/** Goes back to a picture's garden, which has gone on growing since (garden/away.ts). */
 async function visit(shot: Shot) {
   if (!shot.garden) return;
   startGardenSave(); // the last garden, if it wasn't loaded on this visit yet
-  const now = packGarden(), mark = gardenMark(now);
+  const now = packGarden(), mark = gardenMark(now), { from, left } = standing();
   await useGallery.getState().load();
-  if (hasGarden() && !useGallery.getState().shots?.some((s) => s.garden && gardenMark(JSON.parse(s.garden)) === mark)) {
+  if (from === shot.id) return usePlay.getState().go("garden"); // it is the one that stands
+  if (from && useGallery.getState().shots?.some((s) => s.id === from)) await useGallery.getState().update(from, { garden: JSON.stringify(now), left });
+  else if (hasGarden() && !useGallery.getState().shots?.some((s) => s.garden && gardenMark(JSON.parse(s.garden)) === mark)) {
     const g = useGarden.getState(), flowers = [...new Set(g.plants.map((p) => g.kindMeta[p.kind]?.name).filter((n): n is string => !!n))];
-    await useGallery.getState().add({ w: 0, h: 0, flowers, garden: JSON.stringify(now) });
+    await useGallery.getState().add({ w: 0, h: 0, flowers, garden: JSON.stringify(now), left });
   }
   forgetRun();
-  openGarden(shot.garden);
+  openGarden(shot.garden, shot.id, shot.left ?? shot.at);
   usePlay.getState().go("garden");
 }
 async function exportShots(all: Shot[]) {
@@ -51,7 +53,7 @@ function Tile({ shot, on, onPick, onFail }: { shot: Shot; on: boolean; onPick: (
   return (
     <div className={on ? "pl-shot on" : "pl-shot"} style={{ "--ratio": shot.w && shot.h ? Math.min(2.2, Math.max(0.7, shot.w / shot.h)) : 1.2 } as CSSProperties}>
       <button type="button" className="pic" aria-pressed={on} aria-label={`Picture of ${shot.flowers.join(", ") || "the garden"}, ${stamp(shot.at)}`} onClick={onPick}>{shot.blob ? url && <img src={url} alt="" /> : <span>{`Garden of ${new Date(shot.at).toLocaleDateString("en", { day: "numeric", month: "long" })}, ${pad(new Date(shot.at).getHours())}:${pad(new Date(shot.at).getMinutes())}`}</span>}</button>
-      {shot.garden && <button type="button" className="pl-pill open" title="Back to this garden, as it was" onClick={() => void visit(shot).catch(onFail)}>Open garden</button>}
+      {shot.garden && <button type="button" className="pl-pill open" title="Back to this garden. It has gone on growing since" onClick={() => void visit(shot).catch(onFail)}>Open garden</button>}
       <button type="button" className="star" aria-pressed={shot.star} title={shot.star ? "Remove star" : "Star"} onClick={() => void useGallery.getState().star(shot.id)}>{shot.star ? "★" : "☆"}</button>
     </div>
   );

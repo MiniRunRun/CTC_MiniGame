@@ -1060,7 +1060,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-shot .star { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: calc(18px * var(--m-type, 1)) !important; line-height: 1; cursor: pointer; }
 .pl-shot .pic > span { font-size: calc(13px * var(--m-type, 1)); }
 .pl-app .pl-shot .pl-pill.open { position: absolute !important; left: 50%; bottom: 12px; translate: -50% 0; height: 34px; opacity: 0; transition: opacity var(--m-fade) ease-out; white-space: nowrap; }
-.pl-shot:is(:hover, :focus-within) .pl-pill.open { opacity: 1; }
+.pl-shot:is(.on, :hover, :focus-within) .pl-pill.open { opacity: 1; }
 @media (hover: none) { .pl-shot .pl-pill.open { opacity: 1; } }
 .pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }
 

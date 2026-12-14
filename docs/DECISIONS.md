@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Gardens live on in real hours while the player is away
+- **Choice:** no simulation runs meanwhile; on return the missed hours are worked out at once (`garden/away.ts`), with chances taken from the plants' ids. Replaces "the garden waits at its day" for the time away; with the player there it still grows only on Grow.
+- **Why:** owner: once the player leaves, the garden grows by itself, slowly, so next time they see other flowers. A static site has no server to run it on.
+- **Alternatives considered:** playing the garden's own days for the time away (a Grow holds at full flower, and stepping weeks is slow); keeping the saved garden frozen and growing a copy (two gardens per picture).
+
 ## 2026-12-13 — A garden flower takes a third of the Grow to open
 - **Choice:** garden timing stretches `open` to 0.55 × (leafy growth + flowering) days instead of the family's real 1 – 3 days; per-petal phases replace the spring.
 - **Why:** owner: "too fast, too careless". In real days an opening is gone in three frames.

@@ -59,6 +59,8 @@ export interface GardenPlant {
   endAge?: number;
   /** Its care quality when Grow started it (0 – 1, with its own luck): sets its fate, size and Styling tier. */
   cq?: number;
+  /** Real hours it stays in flower yet while the player is away (away.ts). */
+  left?: number;
 }
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
@@ -1036,7 +1038,7 @@ export function worldStroke(v: GardenVine, props: GardenProp[]): number[] {
 /** Seeds closer than this × their spacing are refused: plants of one kind would stand in each other (2026-12-13, was
  *  0.35 for all); different kinds still grow close, small ones under tall ones. */
 const SOW_CLOSEST = 0.6, SOW_CLOSEST_MIXED = 0.35;
-function hasRoom(living: GardenPlant[], kinds: Record<string, PlantSpec>, spec: PlantSpec, x: number, z: number, k = 1): boolean {
+export function hasRoom(living: GardenPlant[], kinds: Record<string, PlantSpec>, spec: PlantSpec, x: number, z: number, k = 1): boolean {
   const gap = spacingOf(spec), own = sameKind(kinds, spec);
   return living.every((p) => {
     const r = Math.max(gap, spacingOf(kinds[p.kind] ?? spec)) * (p.kind === own ? SOW_CLOSEST : SOW_CLOSEST_MIXED) * k;

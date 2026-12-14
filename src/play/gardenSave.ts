@@ -1,6 +1,7 @@
 // Player garden saving: the garden (species, plants, garden day, environment) is kept in localStorage and put back
-// on the next visit, at the day it was left: it only grows while the player runs it (owner, 2026-12-10).
+// on the next visit. While the player is away it goes on slowly by itself (owner, 2026-12-13; garden/away.ts).
 import { fateEnd, kindInfo, timingOf, useGarden, type GardenPlant, type GardenVine } from "../garden/gardenStore";
+import { growAway } from "../garden/away";
 import { hostOf, strokeFrame, type GardenProp } from "../garden/props";
 import type { PlantSpec } from "../plant/spec";
 import { ENV_DEFAULT } from "../plant/environment";
@@ -66,8 +67,7 @@ function putGarden(s: any) {
       sunMark: unpackField("sunMark" in s.field ? s.field.sunMark : s.field.sun), waterMark: unpackField("sunMark" in s.field ? s.field.waterMark : s.field.water), nutrMark: "sunMark" in s.field ? unpackField(s.field.nutrMark) : unpackField(s.field.nutr).map((v) => Math.max(0, v)), v: 1 } });
   }
   useGarden.getState().restore({ kinds, kindMeta: s.kindMeta ?? {}, plants, day, env: { ...ENV_DEFAULT, ...(s.env ?? {}) } });
-  // Stress and steadiness as they were. The garden doesn't grow while the player is away (set up, then let it grow,
-  // owner 2026-12-10): it waits at its day until they run it.
+  // Stress and steadiness as they were. What grew meanwhile is made up for in enterGarden.
   if (s.stress && typeof s.stress === "object") useGarden.setState({ stress: s.stress });
   if (s.steady && typeof s.steady === "object") useGarden.setState({ steady: s.steady });
 }
@@ -76,13 +76,51 @@ function putGarden(s: any) {
  *  count). */
 export const gardenMark = ({ kinds, plants, vines, props, topiaries, shapes, field }: ReturnType<typeof packGarden>) => JSON.stringify([kinds, plants, vines, props, topiaries, shapes, field?.grass, field?.grassC, field?.path, field?.height, field?.pebble]);
 
-/** Back to a garden kept with a picture (Gallery): everything that stands now makes room for it. */
-export function openGarden(packed: string) {
+// The garden lives on while the player isn't in it (garden/away.ts): from `leftAt` on the hours count, and are made up for
+// when they come back. `from`: the picture in the Gallery this garden was opened from or last saved as; it is the same garden.
+let here = false, leftAt = 0, from: string | null = null;
+export const standing = () => ({ from: hasGarden() ? from : null, left: here || !leftAt ? Date.now() : leftAt });
+export const belongsTo = (shot: string) => { from = shot; };
+
+/** Back to a garden kept with a picture (Gallery): everything that stands now makes room for it. `left`: when it was left. */
+export function openGarden(packed: string, shot: string, left: number) {
   startGardenSave(); // else the last garden would be loaded over it
   const s = JSON.parse(packed), g = useGarden.getState();
   useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], topiaries: [], selTopiary: null, selProp: null, selVine: null, stress: {}, steady: {}, playing: false, field: { ...emptyField(), v: g.field.v + 1 } });
   putGarden(s);
   useGarden.setState((x) => ({ field: { ...x.field, v: g.field.v + 2 } }));
+  from = shot;
+  leftAt = left;
+}
+
+/** The player is in the garden (again). Returns whether it has changed meanwhile. */
+export function enterGarden(): boolean {
+  startGardenSave();
+  if (here) return false;
+  const hours = leftAt ? (Date.now() - leftAt) / 3_600_000 : 0;
+  here = true;
+  const changed = hours > 0.05 && growAway(hours);
+  if (changed) write();
+  return changed;
+}
+/** … and gone: to another page, another tab, or away. */
+export function leaveGarden() {
+  if (!here) return;
+  leftAt = Date.now();
+  here = false;
+  write();
+}
+
+let timer = 0;
+function write() {
+  window.clearTimeout(timer);
+  timer = 0;
+  if (!hasGarden()) from = null; // cleared: what is planted next is another garden
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify({ ...packGarden(), savedAt: here || !leftAt ? Date.now() : leftAt, from }));
+  } catch {
+    // full or blocked: this visit only
+  }
 }
 
 /** Load the saved garden once, then save whenever it changes (at most every 2 s, and when the page closes). */
@@ -91,19 +129,14 @@ export function startGardenSave() {
   started = true;
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE) ?? "null");
-    if (s && Array.isArray(s.plants) && s.kinds) putGarden(s);
+    if (s && Array.isArray(s.plants) && s.kinds) {
+      putGarden(s);
+      leftAt = s.savedAt ?? 0;
+      from = s.from ?? null;
+    }
   } catch {
     // broken save: keep the empty garden
   }
-  let timer = 0;
-  const write = () => {
-    timer = 0;
-    try {
-      localStorage.setItem(STORAGE, JSON.stringify({ ...packGarden(), savedAt: Date.now() }));
-    } catch {
-      // full or blocked: this visit only
-    }
-  };
   useGarden.subscribe(() => {
     if (!timer) timer = window.setTimeout(write, 2000);
   });
