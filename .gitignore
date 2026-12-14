@@ -5,5 +5,3 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# trial fonts for the title (src/play/titleFont.ts): licensed for testing only, so they stay on this computer
-public/fonts/

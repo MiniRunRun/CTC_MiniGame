@@ -1,4 +1,4 @@
-/* Body text (owner, 2026-12-13): Focal, a trial font, in public/fonts/, which git ignores (see titleFont.ts). Without it,
+/* Body text (owner, 2026-12-13): Focal, in public/fonts/ (see titleFont.ts). Without it,
    the grotesk that was there before. */
 @font-face { font-family: "Focal Trial"; font-weight: 400 700; font-display: swap; src: url("/fonts/Focal-Medium-Trial.otf") format("opentype"); }
 /* Player site (src/play/) look, after the owner's sketches (GARDEN_UX.md §8):

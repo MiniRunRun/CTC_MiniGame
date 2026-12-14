@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — The owner's fonts go online
+
+**Choice:** Michaux Light (cover, names) and Focal Medium (small type) are in the repository and on the website.
+**Why:** visitors saw a substitute; the owner confirmed holding a license for both. Replaces "Trial fonts stay out of the repository" (2026-12-13). The files are still the foundries' test versions: put the licensed ones in their place when they are at hand.
+**Alternatives considered:** a free font that looks similar (the cover's strokes are drawn for Michaux).
+
 ## 2026-12-14 — Everything sticks to the frame
 
 **Choice:** cards, plants and popups are joined to the white frame by the thin neck (16 – 18 px) or run into it with a round corner; in the Gallery the frame's glow lies under them. Words stand 0.5rem (`--m`) from the edge, the white line is 14 px (`BAND`).

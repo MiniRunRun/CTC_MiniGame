@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-14 — Fonts online
+
+- Michaux Light and Focal Medium are published with the site (the owner holds the license); their path now works under the site's sub-path.
+
 ## 2026-12-14 — One page per plant, the frame holds everything, new flowers (pushed)
 
 - **Construct's row** is one large plant at a time (`play/Row.tsx`, `PlantPage.tsx`), its name across the middle of the frame (`frameWord.ts`), its own numbers on top. Gallery → Plants opens the same page, with a way back. The three-flower row and the old plant page are gone.
@@ -25,7 +29,7 @@ Template:
   - Coming back to the garden always waited 9 s: the warm-up counted pictures, which stand still while a screen loads. 10.8 → 2.6 s.
   - The plant page kept a full-size glass picture for every plant seen: 1 GB more each round, 6.9 GB after four. Cameras are used again now, and that picture has half the size.
   - Mosaic Lotus held the page 1.6 s: finding the nearest piece for every link (`plant/build.ts` nearestOf; same piece in 30 000 random trials).
-**Not finished / known issues:** on a computer that never made these shaders (no system cache either) the first visit is slow: cover 3.8 s, row 7 s, editor 14 s, and up to 10 s standing still while going through the flowers; the second time about 2 – 3 s. Next: make the shaders ahead, or fewer kinds. Not checked: phone, a weak graphics card, slow network. `motion.json` and the trial fonts stay on the owner's computer, so spacing and type differ a little online.
+**Not finished / known issues:** on a computer that never made these shaders (no system cache either) the first visit is slow: cover 3.8 s, row 7 s, editor 14 s, and up to 10 s standing still while going through the flowers; the second time about 2 – 3 s. Next: make the shaders ahead, or fewer kinds. Not checked: phone, a weak graphics card, slow network. `motion.json` stays on the owner's computer, so spacing differs a little online.
 
 ## 2026-12-14 — Leading of the running text, the loading bar as a slider
 
