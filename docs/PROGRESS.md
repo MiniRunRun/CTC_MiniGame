@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden menu: a row of bubbles from the button to the flowers
+- Owner, with a picture of the hanging bubbles over a broken frame: pull out sideways, and join the flower panel on the left. Construct · Gallery · Save · Tips are a row of bubbles now, stuck to the white round the menu button, to each other and to the strip of flowers (`PullMenu.tsx`).
+- The chain always reaches: with too little room the strip gets shorter while the menu is open (Grow moves along if it must), with more room the bubbles get longer (40 px at most), then the strip. Closed, everything is as before. Under about 650 px of width the bubbles hang down, as before.
+- The picture's broken frame didn't come back in a freshly loaded page, and there was no console error; probably a page with old and new code mixed after an edit.
+- Checked at 560, 820, 1440 and 1900 px wide, open and closed.
+
 ## 2026-12-13 — Hollows: white floor, blue shade (settled)
 - The owner's picture of Grow was first read as "use this grey" and every hollow was made grey for one commit (2375475). Shown three versions side by side, the owner picked the one before it: white floor, shade 146, 163, 200, a faint line all the way round (`BLUE` in `relief.ts`). The picked picture in the Gallery has it too; Gallery → Plants keeps the grey one.
 - Checked at 1440×900: garden, editor, Gallery.

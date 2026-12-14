@@ -1,7 +1,8 @@
 // The menu, top right in the garden and the editor: three bars, and on a click its entries are pulled out of the button
 // sideways, one out of the other, each joined to the next by a small neck like the garden bar's CARE · PLANT · BUILD
-// (owner, 2026-12-13). In the editor sideways; in the garden (`bubbles`) downward: every entry is a bubble of its own below
-// the white frame, stuck to the one above it, like the garden bar's tools (owner, same day).
+// (owner, 2026-12-13). In the garden (`bubbles`) every entry is a bubble of its own in a row from the white round the button
+// to the strip of flowers, stuck to both and to each other (owner, same day): the strip gives way, or the bubbles get longer,
+// so the chain always reaches. Where a screen is too narrow for that, the bubbles hang down from the button instead.
 // One after the other (owner, same day): an entry slides out from under the one before it at that one's length, then
 // stretches to its own, then its word comes in, and only then the next one starts. One clock outside React, running only while something moves.
 import { Children, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -10,8 +11,9 @@ import menuLine from "./figma/menu-line.svg";
 
 const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2;
 // ^ px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker
-/** The garden's bubbles, px: height, corners, between two of them, their least width, from the column to the screen's white band. */
-const TALL = 40, ROUND = 17, AIR = 9, LEAST = 92, SIDE = 13;
+/** The garden's bubbles, px: height, corners, between two of them. Hanging down: their least width, to the screen's white band.
+ *  In a row: the line they stand on, how tall the white at the button gets, how much longer one may get, what the strip keeps. */
+const TALL = 40, ROUND = 17, AIR = 9, LEAST = 92, SIDE = 13, LINE = 33, LOW = 36, BASE = 69, MORE = 40, KEEP = 150;
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
 /** From a piece ending at `a` to the next one starting at `b`, around the line `m`. */
@@ -27,7 +29,12 @@ const bubble = (x: number, y: number, w: number, h: number) => { const c = Math.
 const gum = (a: number, b: number, m: number) => { const s = 8, e = 22, y = (a + b) / 2;
   return `M${m - e} ${a - 1}Q${m - s} ${a} ${m - s} ${y}Q${m - s} ${b} ${m - e} ${b + 1}H${m + e}Q${m + s} ${b} ${m + s} ${y}Q${m + s} ${a} ${m + e} ${a - 1}Z`; };
 
-export function PullMenu({ open, onOpen, bubbles: down = false, children, extra }: {
+/** The same neck between two bubbles in a row: it leaves their round ends (ROUND) where they slope by 45°, so there is no edge
+ *  between them. `k`: how far it has formed. */
+const gumAcross = (a: number, b: number, m: number, k = 1) => { const s = 6 * k, e = 12 * k, x = (a + b) / 2;
+  return `M${a - 5} ${m - e}V${m + e}Q${a + 1} ${m + s} ${x} ${m + s}Q${b - 1} ${m + s} ${b + 5} ${m + e}V${m - e}Q${b - 1} ${m - s} ${x} ${m - s}Q${a + 1} ${m - s} ${a - 5} ${m - e}Z`; };
+
+export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
   open: boolean; onOpen: (open: boolean) => void; bubbles?: boolean; children: ReactNode; extra?: ReactNode;
 }) {
   const items = Children.toArray(children), n = items.length;
@@ -39,30 +46,57 @@ export function PullMenu({ open, onOpen, bubbles: down = false, children, extra 
     const b = button.current;
     if (!b) return;
     const W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
+    const strip = bubbles ? root.current!.closest(".laid")?.querySelector<HTMLElement>(".pl-strip") : null, grow = strip?.parentElement?.querySelector<HTMLElement>(".pl-grow");
+    for (const el of [strip, grow]) if (el) { el.style.width = el.style.maxWidth = el.style.marginLeft = ""; }
+    for (const p of list) p.style.width = ""; // their own widths, to measure
+    let own = list.map((p) => p.offsetWidth), reach = 0, give = 0, down = bubbles;
+    if (strip) {
+      const q = strip.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = x - q.right, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
+      const longer = Math.min(MORE, Math.max(0, (free - need) / n));
+      reach = need + n * longer;
+      if (x - reach >= q.left + KEEP) {
+        down = false;
+        own = own.map((w) => w + longer);
+        give = (reach - free) * ease(clock.current / (STEP * n * 0.6)); // it has made room before they get there
+        if (give) { strip.style.maxWidth = "none"; strip.style.width = `${q.width - give}px`; strip.style.marginLeft = `${-give / 2}px`; }
+        const g = grow?.getBoundingClientRect(), over = g ? g.right + 24 - (q.right - give) : 0;
+        if (grow && give > 0 && over > 0) grow.style.marginLeft = `${-over}px`; // Grow goes on hanging from the strip
+        reach = free + give; // where the strip ends now
+      }
+    }
+    const row = bubbles && !down;
+    root.current!.classList.toggle("down", down);
     // across: to the left of the button, read from left to right, so the last entry comes out first
     const order = down ? list : [...list].reverse();
-    for (const p of list) p.style.width = ""; // their own widths, to measure
-    const own = order.map((p) => p.offsetWidth), widest = Math.max(LEAST, ...own);
-    let at = down ? H : 0, d = "", long = W; // the far edge and the length of the piece before: first the button's own
-    const mid = W - SIDE - widest / 2; // the middle of the bubbles; the white round the button grows until it holds them
-    if (base.current) base.current.style.width = `${W + (widest + 2 * SIDE - W) * ease(clock.current / OUT)}px`;
+    if (!down) own.reverse();
+    const widest = Math.max(LEAST, ...own);
+    let at = down ? H : 0, d = "", long = down || !row ? W : 40; // the far edge and the length of the piece before: first the button's own
+    const mid = W - SIDE - widest / 2; // the middle of hanging bubbles; the white round the button grows until it holds them
+    if (base.current) {
+      const t = ease(clock.current / OUT);
+      base.current.style.width = `${W + (down ? widest + 2 * SIDE - W : 0) * t}px`;
+      base.current.style.height = `${H + (row ? BASE - H : 0) * t}px`;
+    }
     order.forEach((p, k) => {
       const t = clock.current - k * STEP, out = ease(t / OUT), w = long + ((down ? widest : own[k]) - long) * ease((t - OUT) / LONG);
-      const gap = (down ? AIR : GAP) * out, h = down ? TALL : H, far = at + gap + (down ? h : w) * out;
-      p.style.translate = down ? `${mid - w / 2}px ${far - h}px` : `${-far}px 0px`;
+      const gap = (bubbles ? AIR : GAP) * out, h = down ? TALL : row ? LOW : H, far = at + gap + (down ? h : w) * out;
+      p.style.translate = down ? `${mid - w / 2}px ${far - h}px` : `${-far}px ${row ? LINE - h / 2 : 0}px`;
       p.style.width = `${w}px`;
       p.style.height = `${h}px`;
       p.style.visibility = t > 0 ? "" : "hidden";
       p.style.zIndex = `${-k - 1}`;
       p.classList.toggle("bare", t < OUT + LONG - 0.001); // its word comes last
-      if (t > 0 && down) d += bubble(mid - w / 2, far - h, w, h);
-      if (t > 0 && gap > 1) d += down ? gum(at, at + gap, mid) : link(-at - gap, -at, H / 2);
+      if (t > 0 && bubbles) d += down ? bubble(mid - w / 2, far - h, w, h) : bubble(-far, LINE - h / 2, w, h);
+      if (t > 0 && gap > 1) d += down ? gum(at, at + gap, mid) : row ? gumAcross(-at - gap, -at, LINE) : link(-at - gap, -at, H / 2);
       if (t > 0) { at = far; long = w; }
     });
-    if (down && neck.current) neck.current.style.clipPath = `inset(${H - 1}px -900px -900px -900px)`; // they come out from behind the frame
+    // the last one sticks to the strip when it comes near
+    if (row && at > 0 && reach - at < 2 * AIR) d += gumAcross(-reach, -at, LINE, Math.min(1, 2 - (reach - at) / AIR));
+    // they come out from behind the frame, and lay no shade on it
+    if (bubbles && neck.current) neck.current.style.clipPath = down ? `inset(${H - 1}px -900px -900px -900px)` : `inset(-900px 0px -900px ${1 - reach}px)`;
     path.current?.setAttribute("d", d);
     if (more.current) {
-      more.current.style.top = `${(down ? at : H) + 8}px`;
+      more.current.style.top = `${(down ? at : row ? BASE : H) + 8}px`;
       more.current.classList.toggle("wait", clock.current < STEP * n - 0.05);
     }
     reframe();
@@ -70,6 +104,13 @@ export function PullMenu({ open, onOpen, bubbles: down = false, children, extra 
   const latest = useRef(paint);
   latest.current = paint;
   useLayoutEffect(paint); // an entry's words may have changed
+
+  useEffect(() => {
+    if (!bubbles) return;
+    const again = () => latest.current();
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
+  }, [bubbles]);
 
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, end = STEP * n;
@@ -97,9 +138,9 @@ export function PullMenu({ open, onOpen, bubbles: down = false, children, extra 
   }, [open]);
 
   return (
-    <div className={down ? "pl-pull down" : "pl-pull"} ref={root}>
+    <div className={bubbles ? "pl-pull bubbles" : "pl-pull"} ref={root}>
       <div className="pl-pull-row">
-        {down && <div className="pl-pull-base" ref={base} />}
+        {bubbles && <div className="pl-pull-base" ref={base} />}
         <svg className="pl-pull-necks" ref={neck} width={1} height={1} aria-hidden><path ref={path} /></svg>
         <button type="button" ref={button} className="ed-menu" aria-label="Menu" aria-expanded={open} onClick={() => onOpen(!open)}>
           <img src={menuLine} alt="" /><img src={menuLine} alt="" /><img src={menuLine} alt="" />
