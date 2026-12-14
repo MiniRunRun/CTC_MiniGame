@@ -9,6 +9,7 @@
 // pill); if React rewrites the button's text it is simply made again.
 import { useEffect } from "react";
 import { mixRelief } from "./mixRelief";
+import { reliefNow } from "./motion";
 
 const ROOM = 16; // px around the button for the aura
 const REACH = { min: 15, max: 34, part: 0.42 }; // the mask's radius: this part of the word's width
@@ -101,7 +102,7 @@ export function useHoverGlow() {
       on = null;
       glow.classList.remove("show");
       if (now) glow.remove();
-      else window.setTimeout(() => glow.remove(), 1500); // after it has faded
+      else window.setTimeout(() => glow.remove(), reliefNow().hoverTime * 1000 + 300); // after it has faded
     };
     const start = (el: HTMLElement, still: boolean) => {
       el.querySelectorAll("hover-glow").forEach((g) => g.remove());

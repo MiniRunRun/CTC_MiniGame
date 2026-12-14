@@ -30,6 +30,7 @@ const GROUPS: { title: string; note: string; defs: Def[] }[] = [
   ] },
   { title: "速度 Speed", note: "展开和渐变的快慢（不再有回弹和放大）", defs: [
     { k: "spring", label: "Move time 动作时长", min: 0.1, max: 1.5, step: 0.01, unit: "s" },
+    { k: "hoverTime", label: "Hover light 悬停的光出现 / 消失", min: 0.1, max: 3, step: 0.05, unit: "s" },
     { k: "fade", label: "Fade 光影渐变", min: 0.05, max: 1, step: 0.01, unit: "s" },
   ] },
   { title: "悬停 Hover", note: "鼠标移上去时浮起多高", defs: [

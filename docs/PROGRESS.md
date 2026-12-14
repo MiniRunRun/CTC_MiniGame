@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — Hover light comes and goes very slowly; the bubble slides in every row
+- Owner: a very slow ease in and out for the hover bubble, and the bubble that slides to the next button again. Haze: the bubble, the white word and the light spot take 1.2 s, soft at both ends (`--hover`; new slider "Hover light" in #motion → Speed, `hoverTime`). The slide itself keeps its speed from #motion.
+- The sliding bubble now also works in Construct's row (Edit, New flower, Duplicate, Delete), Keep, Start from, Area / Row options, tool panels, Top / Front / Side. Entered again while it fades, it slides on from where it stands.
+
 ## 2026-12-13 — Tool bubbles with the bar's corners
 - Owner: Brush / Area / Row should have the same round corners as CARE · PLANT · BUILD · CLEAR. `barSizes` corner 13 → 17 px, which is what the bar's corners look like; the hollow of the picked one follows. The links between bubbles (`bridge` in `GardenBar.tsx`) start a little farther in, so they stay joined.
 

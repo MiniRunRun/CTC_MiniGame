@@ -5,7 +5,8 @@ import saved from "./motion.json";
 
 /** The hover pill's slide between items (owner, 2026-12-09: design the curve on #motion). Missing from an older
  *  motion.json → these defaults; #motion's Save writes them into the file. x1 y1 x2 y2 = a CSS cubic-bezier. */
-export const SLIDE_DEFAULT = { slideTime: 0.18, slideX1: 0.2, slideY1: 0.8, slideX2: 0.2, slideY2: 1 };
+export const SLIDE_DEFAULT = { slideTime: 0.18, slideX1: 0.2, slideY1: 0.8, slideX2: 0.2, slideY2: 1,
+  hoverTime: 1.2 }; // s a hovered button's light takes to come and to go (Haze)
 /** Type and the room inside buttons, for the whole player site (owner, 2026-12-13). typeSize, leading, padX: × the
  *  design's own; kerning: em added between letters; padY: px added above and below a button's word. */
 export const TYPE_DEFAULT = { typeSize: 1, leading: 1, kerning: 0, padX: 1, padY: 0 };
@@ -37,6 +38,7 @@ export function applyMotion(m: Motion, el: HTMLElement = document.documentElemen
   const v: Record<string, string> = {
     "--m-slide": `${sl.slideTime * slow}s`,
     "--m-slide-ease": `cubic-bezier(${sl.slideX1}, ${sl.slideY1}, ${sl.slideX2}, ${sl.slideY2})`,
+    "--m-hover": `${sl.hoverTime * slow}s`,
     "--m-spring": `${m.spring * slow}s`,
     ...NO_BOUNCE,
     "--m-fade": `${m.fade * slow}s`,

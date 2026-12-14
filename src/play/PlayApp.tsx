@@ -136,7 +136,9 @@ function useEnglishOnly(root: React.RefObject<HTMLElement | null>) {
 
 // Flat hover: in a group of choices, one white pill slides to the hovered button (play.css "Flat hover"). The pill is a
 // plain DOM node appended to the group; React never touches it (it only inserts and removes its own children).
-const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools, .pl-look";
+const GROUPS = ".ed-grid, .pl-app .choice, .ed-navpill, .pl-chips, .ed-menu-list, .pl-tools, .pl-look"
+  // Haze: every row of choices, and the buttons under the flowers in Construct (owner, 2026-12-13: "I like it sliding to the next button")
+  + ", .pl-app.haze :is(.pl-row-actions, .ss-chips, .ss-start, .ed-locks, .pl-brush-opts, .pl-shape-row, .pl-shape-types, .pl-grow-spans, .pl-view)";
 function useHoverPill() {
   useEffect(() => {
     let group: HTMLElement | null = null;
@@ -165,7 +167,8 @@ function useHoverPill() {
       const p = pillOf(g);
       // A fresh pill appears in place (fades in); after that it slides between items. Never outside the group: clamped
       // to the group's inner box (owner, 2026-12-09).
-      const fresh = !p.classList.contains("show");
+      // One that is still fading out slides on from where it stands.
+      const fresh = !p.classList.contains("show") && +getComputedStyle(p).opacity < 0.05;
       p.classList.toggle("instant", fresh);
       const x0 = Math.max(item.offsetLeft, 0), y0 = Math.max(item.offsetTop, 0);
       const x1 = Math.min(item.offsetLeft + item.offsetWidth, g.clientWidth), y1 = Math.min(item.offsetTop + item.offsetHeight, g.clientHeight);

@@ -52,7 +52,15 @@
 /* ── Bubbles: every button Gloss draws as a glossy pill ── */
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go) {
   background: var(--bubble); color: var(--ink); box-shadow: var(--lift) !important; }
-.pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: 0 0 8px 1px rgba(146, 163, 200, 0.45); }
+.pl-app.gloss.haze .hover-pill { background: var(--bubble); box-shadow: 0 0 8px 1px rgba(146, 163, 200, 0.45);
+  transition: translate var(--m-slide) var(--m-slide-ease), width var(--m-slide) var(--m-slide-ease), height var(--m-slide) var(--m-slide-ease), opacity var(--hover); }
+.pl-app.gloss.haze .hover-pill.instant { transition: opacity var(--hover); }
+/* the light of a hovered button comes and goes very slowly, with a soft start and a soft end (owner, 2026-12-13); the bubble
+   still slides to the next button at the speed it had. Its time: #motion → Speed */
+.pl-app.haze { --hover: var(--m-hover, 1.2s) cubic-bezier(0.65, 0, 0.35, 1); }
+.pl-app.gloss.haze.haze :is(.pl-pill, .pl-arrow, .pl-help, .pl-global, .ghost, .ed-save, .ed-rand, .ed-menu, .ed-drawer-tab, .pl-grow-go):not(.on, :active) { transition: background-color var(--hover), box-shadow var(--hover), color var(--hover); }
+.pl-app.gloss.haze.haze :is(button, a, .pl-chip)::after { transition: opacity var(--hover); }
+.pl-app.gloss.haze.haze .pl-row-actions .pl-pill.quiet:hover:not(.on) { background: none !important; box-shadow: none !important; } /* the sliding bubble is its light */
 .pl-app.gloss.haze .pl-chip:not(.on) { background: none; box-shadow: none; }
 .pl-app.gloss.haze .pl-pill.quiet { background: none; box-shadow: none; }
 /* Hover is Gloss's (owner, 2026-12-13: "the mouse hover interaction should be the same as Gloss"): the soft light that
@@ -70,7 +78,7 @@
 .pl-app.gloss.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu):hover { box-shadow: 0 0 2px rgba(120, 138, 180, 0.4), 0 0 16px 4px rgba(146, 163, 200, 0.7) !important; }
 
 /* the part of the word under the mouse glows like the title (hoverGlow.ts) */
-hover-glow { position: absolute; inset: -16px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity min(var(--m-fade), 0.5s) ease-in-out;
+hover-glow { position: absolute; inset: -16px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity var(--hover);
   -webkit-mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 15%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.25) 75%, transparent); mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 15%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.25) 75%, transparent); }
 hover-glow.show { opacity: 1; }
 hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 0 1.5px rgba(104, 124, 170, 0.95), 0 0 4px rgba(120, 140, 186, 0.9), 0 0 9px rgba(146, 163, 200, 0.95), 0 0 15px rgba(146, 163, 200, 0.8); }
@@ -98,7 +106,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* ── Picked or not ── paler until it is picked, hovered or reached by keyboard */
 .pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
   .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button) {
-  color: var(--ink-off) !important; transition: color 0.2s ease-in-out, background-color 0.2s ease-in-out; }
+  color: var(--ink-off) !important; transition: color var(--hover), background-color var(--hover); }
 .pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
   .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
   color: var(--ink) !important; }
