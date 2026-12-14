@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-13 — Garden menu: no underline, "Save", half the spacing
+- Owner: the menu's words have the same hover as everything else (the light on the word), no underline. "Save image" is "Save" now, also in the empty Gallery's text. In the garden the space between the words is half of what it was, downward and sideways (`NEAR`, `LOW` in `PullMenu.tsx`, padding in `play.css`); the editor's menu keeps its own.
+- Owner: "not all of them picked; the hollows are too deep, everywhere a little paler". Mild / Medium / Wild and Mix parts / Whole plant are words like the other choices; only the one used last is pressed in. All hollows are shallower and lighter (`RELIEF_DEFAULT`: depth 0.27 → 0.2, light 0.85 → 0.6; still on #motion), the picked picture too.
+
 ## 2026-12-13 — Buttons with an outer glow are pressed in now (Haze)
 - Owner, with a picture of "Edit 1 / New flower" beside the picked "Construct": everything with that outer glow gets the second one's look. Every button that stands on its own (Edit, New flower, ← Garden, Open garden, Mild / Medium / Wild, Mix parts, Whole plant, Save Your Preset, the flower's name, the editor's menu and what it pulls out) is a hollow from `relief.ts` with a printed word. List: `ALWAYS` in `relief.ts`, the same in `haze.css`.
 - The floor is white, so they read on the haze too. The word is a little darker than a picked one (they start something); under the mouse it turns ink, held down the floor gets darker. Panels, groups of buttons and sliders keep their glow.

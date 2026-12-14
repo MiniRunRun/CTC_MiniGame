@@ -91,7 +91,7 @@ export function SaveButton() {
     setNote(await saveImage());
     setTimeout(() => setNote(""), 1800);
   };
-  return <button type="button" disabled={!!note} title="Picture and garden into the Gallery" onClick={() => void save()}>{note || "Save image"}</button>;
+  return <button type="button" disabled={!!note} title="Picture and garden into the Gallery" onClick={() => void save()}>{note || "Save"}</button>;
 }
 
 /** `save`: Save image stands here too (in Haze it is in the menu). */

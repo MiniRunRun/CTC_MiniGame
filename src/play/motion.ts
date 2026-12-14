@@ -13,7 +13,7 @@ export const TYPE_DEFAULT = { typeSize: 1, leading: 1, kerning: 0, padX: 1, padY
 /** The hollow of what is picked (relief.ts; owner, 2026-12-13). Depth and Wall: × half the button's smaller side; Soft: how
  *  gently the wall leaves the paper (0 = a straight slope with an edge); Light: how strong; Angle: where it comes from, °
  *  (0 = right, 90 = below, 225 = top left); Sheen: the gleam on the lit side; Word: how deep the word is printed. */
-export const RELIEF_DEFAULT = { reliefDepth: 0.27, reliefWall: 0.5, reliefSoft: 0.4, reliefLight: 0.85, reliefAngle: 222, reliefSheen: 1, reliefWord: 1 };
+export const RELIEF_DEFAULT = { reliefDepth: 0.2, reliefWall: 0.5, reliefSoft: 0.4, reliefLight: 0.6, reliefAngle: 222, reliefSheen: 1, reliefWord: 1 };
 export type Motion = typeof saved & Partial<typeof SLIDE_DEFAULT & typeof TYPE_DEFAULT & typeof RELIEF_DEFAULT>;
 export const SAVED: Motion = saved;
 /** A motion with every value filled in. */

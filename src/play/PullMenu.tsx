@@ -8,7 +8,7 @@ import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { reframe } from "./PanelFrame";
 import menuLine from "./figma/menu-line.svg";
 
-const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker
+const GAP = 12, OUT = 0.2, LONG = 0.13, STEP = OUT + LONG + 0.04, BACK = 2.2, NEAR = 3, LOW = 8; // px between two pieces; seconds to slide out, to stretch, until the next one starts; closing is this much quicker; px between two entries in the garden and how much lower they are there: its words stand half as far apart (owner, 2026-12-13; sideways: the padding in play.css)
 const ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (6 * x - 15) + 10); };
 
 /** From a piece ending at `a` to the next one starting at `b`, around the line `m`. `down`: the same, turned by 90°. */
@@ -28,7 +28,8 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
   const paint = () => {
     const b = button.current;
     if (!b) return;
-    const W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
+    root.current!.classList.toggle("down", down);
+    const laid = !!root.current!.closest(".laid"), tall = down && laid ? -LOW : 0, W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
     // across: to the left of the button, read from left to right, so the last entry comes out first
     const order = down ? list : [...list].reverse();
     for (const p of list) p.style.width = ""; // their own widths, to measure
@@ -36,9 +37,10 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
     let at = down ? H : 0, d = "", long = W; // the far edge and the length of the piece before: first the button's own
     order.forEach((p, k) => {
       const t = clock.current - k * STEP, out = ease(t / OUT), w = long + ((down ? widest : own[k]) - long) * ease((t - OUT) / LONG);
-      const gap = GAP * out, far = at + gap + (down ? H : w) * out;
-      p.style.translate = down ? `${W - w}px ${far - H}px` : `${-far}px 0px`;
+      const gap = (laid ? NEAR : GAP) * out, h = H + tall * out, far = at + gap + (down ? h : w) * out;
+      p.style.translate = down ? `${W - w}px ${far - h}px` : `${-far}px 0px`;
       p.style.width = `${w}px`;
+      p.style.height = `${h}px`;
       p.style.visibility = t > 0 ? "" : "hidden";
       p.style.zIndex = `${-k - 1}`;
       p.classList.toggle("bare", t < OUT + LONG - 0.001); // its word comes last
@@ -60,9 +62,10 @@ export function PullMenu({ open, onOpen, beside, children, extra }: {
     if (!open) return;
     const measure = () => {
       if (!beside) { setDown(false); latest.current(); return; }
+      root.current!.classList.remove("down"); // as wide as they are sideways
       const left = button.current!.getBoundingClientRect().left, screen = root.current!.closest(".pl-screen, .ed") ?? document;
       const edge = Math.max(0, ...[...screen.querySelectorAll(beside)].map((el) => el.getBoundingClientRect().right));
-      const need = pieces.current.slice(0, n).reduce((sum, p) => { if (!p) return sum; p.style.width = ""; return sum + p.offsetWidth + GAP; }, 0);
+      const need = pieces.current.slice(0, n).reduce((sum, p) => { if (!p) return sum; p.style.width = ""; return sum + p.offsetWidth + (root.current!.closest(".laid") ? NEAR : GAP); }, 0);
       setDown(need > left - edge - 8);
       latest.current();
     };

@@ -9,9 +9,9 @@ import { useEffect, type RefObject } from "react";
 import { onMotion, reliefNow } from "./motion";
 
 /** What looks pressed in while it is picked. haze.css lists the same ones. */
-const PICKED = ":is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button, .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global).on, .pl-plant.on > button:first-child, .pl-grow .pl-grow-go";
+const PICKED = ":is(.ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .ed-menu-look button, .pl-con-tools button, .pl-shape button, .ss-chips button, .ed-locks button, .pl-brush-opts button, .pl-grow-spans button, .pl-view button, .pl-chip, .pl-guide button, .ed-fine, .ed-class-row button, .pattern-tile, .pattern-picker button, .pl-pill, .pl-global, .ed-rand).on, .pl-plant.on > button:first-child, .pl-grow .pl-grow-go";
 /** Always pressed in: every button that stands on its own (owner, 2026-12-13; they had an outer glow before). */
-const ALWAYS = ":is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *)";
+const ALWAYS = ":is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *)";
 /** … and while it is held down. */
 const HELD = ":is(.pl-pill, .pl-arrow, .pl-help, .ed-save, .ed-rand, .ed-menu, .pl-grow-go, .ed-grid button, .choice button, .pl-tools button, .ed-navpill button, .ed-menu-list button, .pl-look button, .pl-view button, .pl-shape button, .pl-brush-opts button, .ss-chips button)";
 

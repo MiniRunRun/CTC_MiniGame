@@ -279,7 +279,7 @@ to see all of it.
 **While away (owner, 2026-12-13):** with the player in the garden it grows only on Grow. Once they leave, it goes on slowly in real hours: seedlings flower after 1 – 1.5 days, flowers wither after some days and drop seed, some seedlings differ from their parent. The player comes back to other flowers (`garden/away.ts`).
 
 The garden grows by growth cycles, not by days, years or seasons: no timeline, no time controls, no speed, no span to
-pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save image**.
+pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save**.
 - **Construct** shows the finished, fully grown plant (no Seedling only, Show grown or preview timeline). Save Your
   Preset goes straight to the Garden with that plant in hand (Plant tool picked).
 - **Plant** sows seeds. Nearly all come up (90 – 100 %); each seed's spot is marked on the ground (dark soil, a pale
@@ -336,7 +336,7 @@ pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … 
   poor → never comes up or withers and falls; poor → stays a seedling; ordinary → plain flowers; good → partly
   styled (some petals); excellent → as designed, taller and with more, bigger flowers.
 - After a cycle: **Grow**, **Replay** (the cycle again from the frames recorded while it grew, not grown twice),
-  **Reset** (the garden as before that Grow) and **Save image** (PNG without background, into the Gallery, from where pictures are exported and the garden can be opened again). The result is kept by default (no Keep).
+  **Reset** (the garden as before that Grow) and **Save** (PNG without background, into the Gallery, from where pictures are exported and the garden can be opened again). The result is kept by default (no Keep).
 - Defaults: Plants can die = Off (conditions change the look, structure and growth rate first); Styling shows =
   Always (the designed colours, materials and patterns stay recognisable). Natural ageing stays, with a longer mature
   time (× 1.6) and a shorter decay (× 0.35).
@@ -461,7 +461,7 @@ the result.
 
 Also built: fixed views **3D · Top · Front · 45° · Low** (2026-12-10). 3D turns freely; Top looks straight down
 for planning water and planting (the ground brushes go there on their own); Front, 45° and Low are set angles for
-composing the picture, the same every time (Let it grow → Save image). Fixed views don't turn; zoom still works.
+composing the picture, the same every time (Let it grow → Save). Fixed views don't turn; zoom still works.
 Below them, when the garden has shapes: **Shapes | Hidden** (2026-12-10). Hidden takes the placed shapes out of
 the picture (and their shadows), leaving the vines grown on them as if on nothing; the Shape tool still shows them
 while in hand. A view setting, not saved.

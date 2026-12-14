@@ -93,7 +93,7 @@ export function Gallery() {
       {plants ? <PlantGallery /> : <><div className="pl-gal-grid">
         {shown.map((s) => <Tile key={s.id} shot={s} on={picked.includes(s.id)} onPick={() => pick(s.id)} onFail={() => setNote("This garden couldn't be opened")} />)}
       </div>
-      {!shown.length && <p className="pl-gal-none">{failed ? "This browser doesn't let the page keep pictures" : !shots ? "" : shots.length ? "No pictures here" : "No pictures yet. Grow your garden, then press Save image"}</p>}
+      {!shown.length && <p className="pl-gal-none">{failed ? "This browser doesn't let the page keep pictures" : !shots ? "" : shots.length ? "No pictures here" : "No pictures yet. Grow your garden, then press Save"}</p>}
       {shown.length > 0 && (
         <div className="pl-grow">
           <span className="pl-grow-note">{note || (chosen.length ? `${chosen.length} picked` : `${shown.length} picture${shown.length > 1 ? "s" : ""}`)}</span>

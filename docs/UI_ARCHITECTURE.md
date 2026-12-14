@@ -50,7 +50,7 @@ flowchart LR
 | 混种几种花 | Garden → Your plants → 点一种，Shift 点其他 → 拖 | 4 |
 | 让花长得更好 | Sun / Water / Feed 刷 → Grow | 3 |
 | 不满意，重来 | Reset → 改 → Grow | 3 |
-| 留下作品 | Garden → Save image → Gallery → 筛选、挑选 → Export | 4 |
+| 留下作品 | Garden → Save → Gallery → 筛选、挑选 → Export | 4 |
 | 清掉枯萎的残骸 | Clean → 拖 | 2 |
 
 ## 4. 画面内容
@@ -140,7 +140,7 @@ flowchart LR
 | Your plants | Haze：上方一条，一直在，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 上中 / 左下 |
 | Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Topiary Select）。点开后工具以圆泡泡冒出 | 下中 |
 | Haze 圆盘 | 点往外拉变大。外圈 = 大小，中圈 = Spread / Strength / Density 等，内圈 = Seeds | 左下 |
-| Haze Menu（三条杠，`PullMenu.tsx`） | 点开后从按钮里横向拉出，上方没空位时往下拉：Construct、Gallery、Save image、Tips；开发时多外观切换和 Lab 链接 | 右上 |
+| Haze Menu（三条杠，`PullMenu.tsx`） | 点开后从按钮里横向拉出，上方没空位时往下拉：Construct、Gallery、Save、Tips；开发时多外观切换和 Lab 链接 | 右上 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |
@@ -195,11 +195,11 @@ flowchart LR
 | 没有可长的 | ▶ Grow（不可用） | 正常 |
 | 有新种子 | ▶ Grow | 正常 |
 | 正在长（5–10 秒） | Growing、进度条、Skip | 工具和面板变淡、不能点 |
-| 长完 | ▶ Grow、Replay、Reset、Save image | 正常 |
+| 长完 | ▶ Grow、Replay、Reset、Save | 正常 |
 | 重播 | Replaying、进度条、Skip | 工具和面板变淡、不能点 |
 
 - **Reset**：回到上一次 Grow 之前的样子。
-- **Save image**：园子里有植物就能存。透明背景 PNG（不含天空、地面、阴影、界面），进 Gallery。
+- **Save**：园子里有植物就能存。透明背景 PNG（不含天空、地面、阴影、界面），进 Gallery。
 - **Gallery**（花园右上角 Gallery →）：筛选 All / Starred / 按花；点图挑选；Clear、Delete、Export（一张 = PNG，多张 = ZIP；没挑 = 当前显示的全部）。图和花园只存在这个浏览器里。图上的 **Open garden** 回到那座花园（现在的花园会先自动存进 Gallery；2026-12-13 以前存的图没有花园）。
 - **按钮（Haze）**：单独站着的按钮都是压进去的凹槽、字印在里面；只有面板、按钮组和滑条往外发光。
 - **离开后**：离开花园（换页面、换标签、关掉）后它按真实时间自己慢慢长：开花约 1 – 1.5 天，开过会枯、落种，新长出来的有些和原来不同。Gallery 里每张图的花园也各自继续长，图片本身不变。

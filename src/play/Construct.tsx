@@ -859,6 +859,7 @@ export function FlowerEditor() {
   const plant = useRef<THREE.Group>(null);
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
+  const [rolled, setRolled] = useState({ form: "", style: "" }); // the Randomizer used last in each panel
   const [moreLooks, setMoreLooks] = useState(false);
   const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
   return (
@@ -887,7 +888,7 @@ export function FlowerEditor() {
         <Sec title="Randomizer">
           <div className="ed-rand-row">
             {(["mild", "medium", "wild"] as const).map((lv) => (
-              <button key={lv} type="button" className="ed-rand" onClick={() => usePlant.setState((st) => ({ spec: randomForm(st.spec, lv) }))}>
+              <button key={lv} type="button" className={`ed-rand${rolled.form === lv ? " on" : ""}`} onClick={() => { setRolled((r) => ({ ...r, form: lv })); usePlant.setState((st) => ({ spec: randomForm(st.spec, lv) })); }}>
                 {{ mild: "Mild", medium: "Medium", wild: "Wild" }[lv]}
               </button>
             ))}
@@ -921,9 +922,9 @@ export function FlowerEditor() {
           <div className="ed-style-rand">
             <h4>Randomizer</h4>
             <div className="ed-rand-row">
-              <button type="button" className="ed-rand" title="A different texture on every part" onClick={() => randomStyle("parts")}>Mix parts</button>
-              <button type="button" className="ed-rand" title="One texture on the whole plant" onClick={() => randomStyle("one")}>Whole plant</button>
-              {sel !== "whole" && <button type="button" className="ed-rand" title="Only the picked part" onClick={() => randomStyle("this")}>{GRID_PARTS.find((t) => t.value === sel)?.label}</button>}
+              <button type="button" className={`ed-rand${rolled.style === "parts" ? " on" : ""}`} title="A different texture on every part" onClick={() => { setRolled((r) => ({ ...r, style: "parts" })); randomStyle("parts"); }}>Mix parts</button>
+              <button type="button" className={`ed-rand${rolled.style === "one" ? " on" : ""}`} title="One texture on the whole plant" onClick={() => { setRolled((r) => ({ ...r, style: "one" })); randomStyle("one"); }}>Whole plant</button>
+              {sel !== "whole" && <button type="button" className={`ed-rand${rolled.style === "this" ? " on" : ""}`} title="Only the picked part" onClick={() => { setRolled((r) => ({ ...r, style: "this" })); randomStyle("this"); }}>{GRID_PARTS.find((t) => t.value === sel)?.label}</button>}
             </div>
             <LockRow which="style" items={[["color", "Color"], ["material", "Material"]]} />
           </div>
