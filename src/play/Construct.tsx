@@ -520,7 +520,7 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
  *  pressed now". Leaving used window.confirm, which some embedded browsers (like the app's preview pane) never show:
  *  the click then silently did nothing. Now leaving asks in the page itself (.ed-ask under the pill): Save (saves
  *  this flower, then goes), Don't save, Cancel. Since 2026-12-13 its entries are pulled out of the ☰ (PullMenu.tsx). */
-type Leave = "construct" | "garden";
+type Leave = "construct" | "garden" | "gallery";
 function EditorNav({ save }: { save: () => void }) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState<Leave | null>(null);
@@ -532,11 +532,12 @@ function EditorNav({ save }: { save: () => void }) {
       <PullMenu open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
+        <button type="button" onClick={() => leave("gallery")}>Gallery</button>
         <button type="button" title="Show tips again" onClick={() => { setOpen(false); tips(); }}>Tips</button>
       </PullMenu>
       {ask && (
         <div className="ed-ask" role="dialog" aria-label="Leave the editor">
-          <p>{ask === "garden" ? "Go to the garden." : "Back to Construct."} Save this flower first?</p>
+          <p>{ask === "garden" ? "Go to the garden." : ask === "gallery" ? "Go to the Gallery." : "Back to Construct."} Save this flower first?</p>
           <div className="ed-ask-row">
             <button type="button" className="ed-ask-save" onClick={() => { save(); go(ask); setAsk(null); }}>Save</button>
             <button type="button" onClick={() => { go(ask); setAsk(null); }}>Don't save</button>

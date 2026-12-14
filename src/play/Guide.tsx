@@ -1,5 +1,6 @@
 // Guide bubbles (owner, 2026-12-13: "at the start of Construct, bubbles that show players how to begin"): a few short
-// steps, each in a bubble that points at the thing it is about. Shown once per screen (playStore.seen); "?" brings them
+// steps, each in a bubble that points at the thing it is about. Only on the first visit to a screen: it counts as seen
+// (playStore.seen) from the moment it starts, also when the player leaves halfway (owner, 2026-12-13). "?" and Tips bring it
 // back. The page stays usable meanwhile: doing the thing itself is as good as pressing Next.
 import { useEffect, useRef, useState } from "react";
 import { usePlay } from "./playStore";
@@ -10,18 +11,22 @@ export interface GuideStep {
   text: string;
   /** Which side of it the bubble stands on. */
   side: "top" | "bottom" | "left" | "right";
+  /** Doing it starts what the guide waits for (`wait`), so it is done then. */
+  starts?: boolean;
 }
 const GAP = 16, EDGE = 12;
 
-export function Guide({ id, steps }: { id: string; steps: GuideStep[] }) {
+/** `wait`: keep out of the way for now (the garden is growing), and go on afterwards. */
+export function Guide({ id, steps, wait = false }: { id: string; steps: GuideStep[]; wait?: boolean }) {
   const seen = usePlay((s) => !!s.seen[id]);
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(0), [on, setOn] = useState(!seen);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!seen) setN(0); }, [seen]);
-  const step = steps[n];
+  useEffect(() => { if (!seen) { setN(0); setOn(true); usePlay.getState().seeTip(id); } }, [seen, id]);
+  const step = steps[n], starts = !!step?.starts;
+  useEffect(() => { if (wait && starts) setN((k) => k + 1); }, [wait]); // eslint-disable-line react-hooks/exhaustive-deps
   // follows its target: panels slide in and fold, the window changes size
   useEffect(() => {
-    if (seen || !step) return;
+    if (!on || wait || !step) return;
     let frame = 0, missing = 0;
     const place = () => {
       frame = requestAnimationFrame(place);
@@ -46,9 +51,8 @@ export function Guide({ id, steps }: { id: string; steps: GuideStep[] }) {
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [seen, step]);
-  useEffect(() => { if (!seen && n >= steps.length) usePlay.getState().seeTip(id); }, [seen, n, steps.length, id]);
-  if (seen || !step) return null;
+  }, [on, wait, step?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on || wait || !step) return null;
   const last = n === steps.length - 1;
   return (
     <div className={`pl-guide ${step.side}`} ref={box} role="note" aria-live="polite">
@@ -56,7 +60,7 @@ export function Guide({ id, steps }: { id: string; steps: GuideStep[] }) {
         <p>{step.text}</p>
         <div>
           <span>{n + 1} / {steps.length}</span>
-          {!last && <button type="button" onClick={() => usePlay.getState().seeTip(id)}>Skip</button>}
+          {!last && <button type="button" onClick={() => setOn(false)}>Skip</button>}
           <button type="button" className="on" onClick={() => setN(n + 1)}>{last ? "Start" : "Next"}</button>
         </div>
       </div>

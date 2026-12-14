@@ -242,7 +242,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
    - Built as a skeleton (2026-12-08, `src/play/`): the public page (no URL hash) is the player site; the owner tools moved to `#builder`, `#lab` and `#digital`. What is still missing: `GARDEN_UX.md` §8.7.
    - **Intro:** no text page.
      - The title sits over a live 3D garden.
-     - Then 3–4 learn-by-doing tips appear where they are needed.
+     - Then a short step-by-step guide on the first visit to Construct, the editor and the garden (7 steps: pick, sow, brush, care, grow, look around, save).
      - The tips are skipped on later visits; a "?" button shows them again. The title shows on every visit.
    - Bottom: a timeline.
 

@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-13 — A step-by-step guide in the garden; Gallery in the editor's menu
+- Owner: the garden needs step-by-step instructions too, on the first visit and not on the second. Seven bubbles (`GUIDE` in `Botanical.tsx`, drawn by `Guide.tsx`): pick a flower, drag it on the ground, the brush dial, Care and Build, Grow, the view, the menu. It replaces the garden's one long tip in Haze. While the garden grows it keeps out of the way; pressing Grow counts as doing that step.
+- A guide counts as seen from the moment it starts, so leaving halfway doesn't bring it back. This holds for Construct's and the editor's too. Tips in the menu shows it again. Players who were in the garden before today see it once.
+- The editor's menu has Gallery beside Back, Garden and Tips, with the same question about saving first.
+- Four entries didn't fit beside the Classification strip: it gets a little shorter while the menu is open.
+- Checked at 1440 wide: all seven steps, the second visit, Tips, Grow halfway; the editor's menu also at 1100.
+
 ## 2026-12-13 — The bar's bubbles shaped like the menu's
 - Owner: Brush · Area · Row take the bubble shape of Construct · Gallery · Save · Tips. Same height (36 px, was 56), same round ends, same soft neck between two of them, same 9 px apart (`GardenBar.tsx` `bridge`, `motion.ts` `barSizes`). Care's and Build's too. All of one bar keep one width.
 

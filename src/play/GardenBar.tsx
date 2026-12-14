@@ -123,12 +123,12 @@ export function GardenBar({ groups, open, onOpen, active, asking, onTool }: {
       {groups.map((g, i) => (
         <div key={g.id} className="pl-con-tools" ref={(el) => { boxes.current[i] = el; }} inert={open !== g.id}>
           {g.tools.map((t) => (
-            <button key={t.id} type="button" className={asking === t.id ? "asking" : active === t.id ? "on" : ""} aria-pressed={active === t.id} disabled={t.off} title={t.hint} onClick={() => onTool(t.id)}>{asking === t.id ? "Sure?" : t.label}</button>
+            <button key={t.id} type="button" data-tool={t.id} className={asking === t.id ? "asking" : active === t.id ? "on" : ""} aria-pressed={active === t.id} disabled={t.off} title={t.hint} onClick={() => onTool(t.id)}>{asking === t.id ? "Sure?" : t.label}</button>
           ))}
         </div>
       ))}
       {groups.map((g, i) => (
-        <button key={g.id} type="button" ref={(el) => { names.current[i] = el; }} className={open === g.id ? "pl-con-name on" : "pl-con-name"} aria-expanded={open === g.id}
+        <button key={g.id} type="button" data-group={g.id} ref={(el) => { names.current[i] = el; }} className={open === g.id ? "pl-con-name on" : "pl-con-name"} aria-expanded={open === g.id}
           onClick={() => onOpen(open === g.id ? null : g.id)}>{g.title}</button>
       ))}
     </nav>

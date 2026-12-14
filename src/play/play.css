@@ -259,6 +259,8 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Navigation (top right) */
 .ed-nav:has([aria-expanded="true"]) { z-index: 7 !important; } /* its entries may reach over Classification */
+.ed-drawer-body { transition: margin-right 0.4s ease-in-out; }
+.ed-ui:has(.ed-nav .ed-menu[aria-expanded="true"]) .ed-drawer-body { margin-right: 34px; } /* Classification makes room for the last of them */
 .ed-nav { position: absolute; right: var(--m); top: var(--m); z-index: 4; display: flex; gap: var(--m); }
 .ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: var(--r); background: var(--ed-bg); }
 .ed-navpill button { border: 0; background: none; font-size: var(--fs); font-weight: 500; width: 64px; height: 36px; border-radius: var(--r); }

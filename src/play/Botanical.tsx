@@ -33,6 +33,7 @@ import { GardenDial } from "./GardenDial";
 import { forgetRun, GrowBar, SaveButton, useGrowing } from "./GrowRun";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
+import { Guide, type GuideStep } from "./Guide";
 import { PanelFrame } from "./PanelFrame";
 import { RenderSwitch } from "./RenderSwitch";
 import { rootsOf, spreadOf, SPREAD_WORDS } from "../plant/roots";
@@ -882,6 +883,17 @@ function GardenMenu() {
   );
 }
 
+/** The first visit, step by step (owner, 2026-12-13): pick, sow, brush, care, grow, look, keep. */
+const GUIDE: GuideStep[] = [
+  { at: ".pl-strip .pl-plant", side: "bottom", text: "These are your flowers. Pick one to plant. Shift-click more to mix them." },
+  { at: "[data-tool=area]", side: "top", text: "Now drag over the ground. Brush scatters seeds, Area fills a patch, Row plants in lines." },
+  { at: ".pl-dial2", side: "right", text: "Your brush. Pull a dot outward for a bigger brush or more seeds, push it in for less." },
+  { at: "[data-group=care]", side: "top", text: "Sun, water, food and wind shape how every plant grows. Paint them on the ground. Build adds paths, objects and more." },
+  { at: ".pl-grow", side: "bottom", starts: true, text: "Ready? Press Grow and watch your garden come up." },
+  { at: ".pl-axes", side: "bottom", text: "Look around: drag here to turn the view, or go straight to Top, Front or Side." },
+  { at: ".pl-menu .ed-menu", side: "bottom", text: "Save a picture of your garden here; it goes to the Gallery. While you are away, the garden grows on." },
+];
+
 type Side = "species" | "scene" | "light";
 
 export function Botanical() {
@@ -1025,7 +1037,8 @@ export function Botanical() {
           <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>← Construct</button>
           <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery →</button>
         </div>}
-        <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />
+        {!haze && <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />}
+        {haze && <Guide id="guide-garden" steps={GUIDE} wait={growing} />}
       </div>
     </div>
   );

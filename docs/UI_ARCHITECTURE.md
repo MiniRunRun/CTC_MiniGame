@@ -84,7 +84,7 @@ flowchart LR
 | 植物信息 | 科名、喜好（如 Sun-loving）、两个按钮 |
 | Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
 | 名字 | 输入框 Name your Flower |
-| 导航 | ← Back、Garden、Tips |
+| 导航 | Back、Garden、Gallery、Tips。离开前先问要不要保存 |
 | ☰ 菜单 | 同样的导航，加 Haze / Flat / Gloss |
 
 **左：Plant Form**
@@ -140,7 +140,7 @@ flowchart LR
 | Your plants | Haze：上方一条，一直在，放不下就横向滚动；Flat / Gloss：抽屉。点 = 拿在手上；Shift 点 = 混种；✎ 编辑；+ 新花 | 上中 / 左下 |
 | Haze 工具条 | CARE（Sun Water Feed Wind Thin Clean）· PLANT（Brush Area Row）· BUILD（Path Ground Grass Objects Topiary Select）。点开后工具以圆泡泡冒出 | 下中 |
 | Haze 圆盘 | 点往外拉变大。外圈 = 大小，中圈 = Spread / Strength / Density 等，内圈 = Seeds | 左下 |
-| Haze Menu（三条杠，`PullMenu.tsx`） | 花园里横向拉出，每项一个气泡，左边连到花的面板（窄屏往下）；编辑器里横向拉出：Construct、Gallery、Save、Tips；开发时多外观切换和 Lab 链接 | 右上 |
+| Haze Menu（三条杠，`PullMenu.tsx`） | 花园里横向拉出，每项一个气泡，左边连到花的面板（窄屏往下）；花园里是 Construct、Gallery、Save、Tips，编辑器里是 Back、Garden、Gallery、Tips；开发时多外观切换和 Lab 链接 | 右上 |
 | Species、Scene、Light | 三个侧面板，见下 | 右上 |
 | 工具面板 | 当前工具的设置 | 右下 |
 | Grow 条 | 见第 6 节 | 下中 |
@@ -156,7 +156,7 @@ flowchart LR
 | Light | Soft / Cinema；Environment；Cinema 时多一个 Darkness |
 
 ### 4.5 所有画面共用
-- **提示气泡**：每个画面第一次进来时一条，Got it 关掉。
+- **分步引导**（`Guide.tsx`）：Construct、编辑器、花园第一次进来时一步步指着讲，Next / Skip；开始过就算看过，第二次进来不再出现，菜单里的 Tips 可以再看。花园共 7 步：选花、撒种、圆盘、Care、Grow、视角、菜单；生长时先让开。旧外观的花园仍是一条提示，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
 - **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 也用它；编辑器不用：每块保留自己的形状，标签立在面板上，用弧形脖子相连）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，只在本地开发时出现；正式网站上仍可用地址（#builder 等）打开。封面的参数在 #motion → Cover。
