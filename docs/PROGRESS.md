@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Hollows back to Grow's grey
+- Owner: the picture of Grow was the one meant, not the brush circles. Every hollow has Grow's floor (about #f0f1f2) and shade (about #dfe1e8) again; the white-and-blue version of earlier today is gone from `relief.ts`. The picked picture in the Gallery is matched to it.
+
 ## 2026-12-13 — Garden menu: bubbles stuck to each other, downward
 - Owner: the menu should come out sticking together, downward, every entry a bubble. Construct / Gallery / Save / Tips are bubbles now (the garden bar's corners and soft light), each with a neck to the one above, the first to the white frame. They come out one after the other from behind the frame, which gets a little wider round the menu button meanwhile. Always downward in the garden; the editor's menu is as it was. This replaces the menu as one block of lines from earlier today.
 
