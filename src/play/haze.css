@@ -187,7 +187,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
   --floor: #fff; --word: linear-gradient(#7d869e, #7d869e); --p: var(--m-print, 1); --s: var(--m-soft, 1);
   background: var(--word) text, var(--relief, none) center / 100% 100% no-repeat border-box, var(--floor) !important; box-shadow: none !important; color: var(--ink) !important; -webkit-text-fill-color: transparent; text-shadow: var(--printed); }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):active:not(:disabled) { --floor: #eceef4; }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
 .pl-app.haze .pl-pull-row { filter: none; }
 .pl-app.gloss.haze.haze :is(.pl-pill:not(.quiet, .framed .pl-top *), .ed .pl-pull-item button) { padding-inline: 19px; } /* room between the word and the wall */
@@ -195,9 +195,9 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.gloss.haze.haze .ed-rand:not(.on, :active) { background: none !important; box-shadow: none !important; color: var(--ink-off); }
 .pl-app.gloss.haze.haze .ed-rand:is(:hover, :focus-visible) { color: var(--ink); }
 /* a picked picture: a soft pressed-in card, white inside, as before relief.ts (owner, 2026-12-13: "bring back the old effect") */
-.pl-app.gloss.haze.haze.haze .pl-shot.on .pic { --d: 2.6; background: #f6f7f9 !important; outline-color: transparent; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade);
-  box-shadow: inset calc(0.6px * var(--d)) calc(0.8px * var(--d)) calc(1.8px * var(--d)) rgba(96, 112, 154, 0.2), inset calc(1.4px * var(--d)) calc(1.9px * var(--d)) calc(3.6px * var(--d)) rgba(96, 112, 154, 0.2),
-    inset calc(2.4px * var(--d)) calc(3.2px * var(--d)) calc(6.5px * var(--d)) rgba(96, 112, 154, 0.16), inset calc(-1.2px * var(--d)) calc(-1.6px * var(--d)) calc(2.6px * var(--d)) rgba(255, 255, 255, 0.95),
+.pl-app.gloss.haze.haze.haze .pl-shot.on .pic { --d: 2.6; background: #fff !important; outline-color: transparent; transition: box-shadow var(--m-fade) ease-out, background-color var(--m-fade);
+  box-shadow: inset calc(0.6px * var(--d)) calc(0.8px * var(--d)) calc(1.8px * var(--d)) rgba(146, 163, 200, 0.32), inset calc(1.4px * var(--d)) calc(1.9px * var(--d)) calc(3.6px * var(--d)) rgba(146, 163, 200, 0.32),
+    inset calc(2.4px * var(--d)) calc(3.2px * var(--d)) calc(6.5px * var(--d)) rgba(146, 163, 200, 0.28), inset calc(-1.2px * var(--d)) calc(-1.6px * var(--d)) calc(2.6px * var(--d)) rgba(255, 255, 255, 0.95),
     inset calc(-2.2px * var(--d)) calc(-2.8px * var(--d)) calc(5px * var(--d)) rgba(255, 255, 255, 0.7), calc(0.6px * var(--d)) calc(0.9px * var(--d)) calc(1.8px * var(--d)) rgba(255, 255, 255, 0.9) !important; }
 .pl-app.haze { --print: linear-gradient(#949bb0, #949bb0); }
 .pl-app.haze :is(button, input, a, label, .pl-chip, .pl-pill, .pl-global) { --p: var(--m-print, 1); --s: var(--m-soft, 1);

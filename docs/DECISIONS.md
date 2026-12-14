@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Hollows have a white floor and a blue shade
+- **Choice:** floor as white as the paper, shade rgb(146, 163, 200), a faint line of it all round; Gallery → Plants keeps its grey one.
+- **Why:** picked by the owner from three versions side by side.
+- **Alternatives considered:** pale grey floor with a grey-blue shade; the same, deeper (the first version).
+
 ## 2026-12-13 — Buttons are hollows, panels glow
 - **Choice:** in Haze a button that stands alone is always pressed in with a printed word; only surfaces (panels, groups, the frame) have the outer glow.
 - **Why:** owner's request. It also separates what can be pressed from what carries it.
