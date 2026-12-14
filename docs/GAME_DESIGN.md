@@ -211,6 +211,7 @@ Full screens, notes and open questions: `docs/GARDEN_UX.md` §8. Players see onl
      - Click a part to select it. Hovering a part does nothing (2026-12-13: it was slow).
      - The XYZ tile (editor and garden): click a dot and the view turns there; the dot becomes a circle with its letter glowing in it.
      - Left panel: **Form 形态**. Right panel: **Styling 风格材质**.
+     - Since 2026-12-13 Styling starts with Variation and one parametric Pattern (noise, wave, cells, veins) that can drive color, bumps, shine, metal, glow and holes at once; Looks and the eight fixed patterns below are no longer offered.
      - Styling, consolidated (2026-12-10, the professor's review): Looks (rendered pictures), then **Color** (one free color per part, no palettes since 2026-12-13,
        **Color Distribution**: Solid or Gradient with a direction: Base to tip, Bottom to top, Center to rim,
        Blotchy; **Tone**: Saturation, Contrast, Light map) and **Surface** (**Light** sliders: Roughness, Metal, Clarity, Light through, Edge glow, Color

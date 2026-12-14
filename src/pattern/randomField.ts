@@ -1,21 +1,21 @@
 // #pattern: variations of a field at a chosen distance. 0 = the same, 1 = anything. Below one half only numbers move; above
 // it the generator, the palette and what the pattern drives may change too (owner's plan: one Variation slider, locks).
-import { FIELD_TYPES, type FieldSpec } from "../scene/field";
+import { FIELD_TYPES, calm, type FieldSpec } from "../scene/field";
 import { randomRamp } from "../plant/randomRamp";
 import * as THREE from "three";
 
 export interface SurfaceSpec { gloss: number; metal: number; glass: number; iridescence: number; sheen: number }
-export interface Style { field: FieldSpec; surface: SurfaceSpec }
+export interface Style { field: FieldSpec; surface: SurfaceSpec; /** vary() gave it a new palette */ fresh?: boolean }
 export type Lock = "pattern" | "color" | "drives" | "surface";
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const RANGE: Partial<Record<keyof FieldSpec, [number, number, number]>> = { // low, high, and how much the low end is favoured
-  scale: [1.5, 22, 1.8], shape: [0, 1, 1], random: [0, 1, 0.7], distort: [0, 1, 1.4], detail: [0, 1, 1.3], stretch: [0, 1, 2], direction: [-90, 90, 1], layers: [1, 9, 3], coverage: [0.2, 0.8, 1], softness: [0, 1, 1.3],
+  scale: [1.5, 12, 1.5], shape: [0, 1, 1], random: [0, 1, 0.7], distort: [0, 1, 1.4], detail: [0, 0.8, 1.8], stretch: [0, 1, 2], direction: [-90, 90, 1], layers: [1, 4.5, 2.5], coverage: [0.2, 0.8, 1], softness: [0, 1, 1.3],
 };
 const DRIVES = ["relief", "gloss", "metal", "glow", "holes"] as const;
 
 /** The same colors, turned and shaded a little. */
-function nudge(ramp: string[], amount: number) {
+export function nudge(ramp: string[], amount: number) {
   const turn = rnd(-0.5, 0.5) * amount;
   return ramp.map((c) => "#" + new THREE.Color(c).offsetHSL(turn, rnd(-0.3, 0.3) * amount, rnd(-0.25, 0.25) * amount).getHexString());
 }
@@ -43,5 +43,5 @@ export function vary({ field, surface }: Style, amount: number, locks: Lock[]): 
     s.gloss = surface.gloss + (rnd(0.05, 1) - surface.gloss) * amount;
     if (jump) { const r = Math.random(); s.metal = r < 0.15 ? rnd(0.5, 1) : 0; s.glass = 0; s.iridescence = r > 0.7 ? rnd(0.4, 1) : 0; s.sheen = r > 0.45 && r < 0.6 ? rnd(0.4, 1) : 0; }
   }
-  return { field: f, surface: s };
+  return { field: calm(f), surface: s, fresh: jump && !locks.includes("color") };
 }

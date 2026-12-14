@@ -10,7 +10,7 @@ import { Choice, Slider } from "../ui/controls";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, DEFAULT_SPEC, type MaterialSpec, type PartName, type PlantSpec } from "../plant/spec";
 import { PlantView } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
-import { FIELD_DEFAULT, type FieldSpec, type FieldType } from "../scene/field";
+import { FIELD_DEFAULT, FIELD_MAX, type FieldSpec, type FieldType } from "../scene/field";
 import { buildPartMaterials, tickMaterials } from "../scene/partMaterial";
 import { STILL, makeSpecimens } from "../lab/LabView";
 import { STARTERS, type Recipe } from "../lab/labStore";
@@ -113,7 +113,7 @@ const TYPES: { value: FieldType; label: string }[] = [{ value: "noise", label: "
 const SHAPE: Record<FieldType, string> = { noise: "Shape 形状：云 → 棱线", wave: "Shape 形状：直线 → 圆环", cells: "Shape 形状：点 → 色块 → 网", veins: "Shape 形状：羽状 → 网状" };
 type NumKey = { [K in keyof FieldSpec]: FieldSpec[K] extends number ? K : never }[keyof FieldSpec];
 const unit = (k: NumKey, label: string): [NumKey, string, number, number, number] => [k, label, 0, 1, 0.01];
-const MAIN = [["scale", "Scale 大小（右边更密）", 1, 30, 0.5], unit("distort", "Distortion 扭曲"), unit("coverage", "Coverage 覆盖"), unit("stretch", "Stretch 拉长"), ["layers", "Layers 层数", 1, 12, 0.1]] as [NumKey, string, number, number, number][];
+const MAIN = [["scale", "Scale 大小（右边更密）", 1, FIELD_MAX.scale, 0.1], unit("distort", "Distortion 扭曲"), unit("coverage", "Coverage 覆盖"), unit("stretch", "Stretch 拉长"), ["layers", "Layers 层数", 1, FIELD_MAX.layers, 0.1]] as [NumKey, string, number, number, number][];
 const MORE = [unit("softness", "Softness 软硬"), unit("detail", "Detail 细节"), unit("random", "Irregular 不规则"), ["direction", "Direction 方向", -90, 90, 1], ["steps", "Color steps 分几色（0 = 平滑）", 0, 8, 1], ["seed", "Seed 换一块", 0, 100, 1]] as typeof MAIN;
 const DRIVE = [unit("color", "Color 颜色"), unit("relief", "Bumps 凹凸"), unit("gloss", "Gloss 光泽"), unit("metal", "Metal 金属"), unit("glow", "Glow 发光"), unit("holes", "Holes 镂空")];
 const SURFACE: [keyof SurfaceSpec, string][] = [["gloss", "Roughness 粗糙"], ["metal", "Metal 金属"], ["glass", "Clarity 透明"], ["iridescence", "Color shift 虹彩"], ["sheen", "Edge glow 边缘光"]];

@@ -93,6 +93,8 @@ export function styledParts(parts: PlantSpec["parts"], k: number, sun?: number):
       ...base,
       type: own ? m.type : "natural",
       pattern: { ...base.pattern, amount: base.pattern.amount * kp, bump: base.pattern.bump * kp, holes: base.pattern.holes * kp, glow: base.pattern.glow * kp },
+      // the pattern (scene/field.ts) comes in with the rest; at 0 it is not drawn at all
+      field: base.field && kp > 0 ? { ...base.field, color: base.field.color * kp, relief: base.field.relief * kp, gloss: base.field.gloss * kp, metal: base.field.metal * kp, glow: base.field.glow * kp, holes: base.field.holes * kp } : undefined,
       glow: s(base.glow), edgeFade: s(base.edgeFade), outline: s(base.outline), grain: s(base.grain), glitchFx: s(base.glitchFx),
       lightMap: s(base.lightMap), sheen: base.sheen * kp, iridescence: base.iridescence * kp, metal: s(base.metal),
       // the player's own colors stay at full strength (owner, 2026-12-12: "not all yellow"): plain sets aside only the
@@ -108,6 +110,6 @@ export function styledParts(parts: PlantSpec["parts"], k: number, sun?: number):
 }
 /** The Natural settings a part keeps when its own effect / look is set aside (below 50 %). */
 function pickNatural(m: PlantSpec["parts"][PartName]["material"]) {
-  const { pattern, gloss, translucency, sheen, sheenColor, iridescence, glow, saturation, contrast, lightMap, mapColors, edgeFade, outline, grain, glitchFx, metal } = m;
-  return { pattern, gloss, translucency, sheen, sheenColor, iridescence, glow, saturation, contrast, lightMap, mapColors, edgeFade, outline, grain, glitchFx, metal };
+  const { pattern, field, gloss, translucency, sheen, sheenColor, iridescence, glow, saturation, contrast, lightMap, mapColors, edgeFade, outline, grain, glitchFx, metal } = m;
+  return { pattern, field, gloss, translucency, sheen, sheenColor, iridescence, glow, saturation, contrast, lightMap, mapColors, edgeFade, outline, grain, glitchFx, metal };
 }

@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-13 — The parametric pattern is in the player's Styling
+- Owner: "do it like this" after the trial page. Styling is now **Variation** (How different, Mix parts / Whole plant / the part, Keep Pattern · Color · Surface, Undo, six results to pick from), **Pattern** (Noise, Wave, Cells, Veins; Scale, Distortion, Detail, the rest under More; "Shows as" Color, Bumps, Shine, Metal, Glow, Holes), **Color** (with the pattern's colors), **Surface** (Roughness, Metal, Clarity; the rest, Edge, Start from and Effects under More). Files: `Variation.tsx`, `patternStyle.ts`, `SimpleStyle.tsx`.
+- Taken off the panel: Looks (26), the eight old patterns, the old Randomizer. Their code stays (Lab, a part's Advanced, saved flowers). A part with an older look says so and keeps it until a pattern is picked.
+- Owner: "not too dense, too noisy; set a maximum": `calm()` in `scene/field.ts` limits scale × layers × distortion × detail together, for sliders, random results and drawing; Scale ends at 16, Layers at 5. Near the limit a slider may change little.
+- Garden: the pattern comes out with the rest of the Styling (`bloomStyle.ts`); bumps there use a cheaper sum (`lite`).
+- Checked at 1440×900: new pattern, a picked variation, Mix parts, Undo (exactly the same styling back), Saturation; no console errors. Garden of 146 plants, all styled: noise costs nothing extra; cells with bumps about as fast as plain (render 117 / 113 ms, noisy, other work on the machine).
+- Not checked: phone, Save from the editor with a pattern. Drawing still sits in this panel though it is for all plants.
+
 ## 2026-12-13 — Trial page #pattern: four generators instead of presets
 - Owner: the Looks feel premade; can they be sliders that make really different things? Agreed: a trial page first.
 - **`src/scene/field.ts`**: Noise, Wave, Cells, Veins, each with a Shape slider between its extremes, then scale, distortion, coverage, stretch, layers, softness, detail, irregular, direction, color steps, seed. One pattern can drive color, bumps, gloss, metal, glow and holes at once. `material.field` is optional; missing = off, so saved flowers stay the same.

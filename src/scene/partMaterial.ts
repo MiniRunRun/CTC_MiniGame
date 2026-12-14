@@ -281,7 +281,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
       : new THREE.MeshStandardMaterial(params);
   applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide);
   if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
-  if (m.field) applyField(material, m.field, { size: o.size, round: !o.doubleSide, across: !!o.across, bounds: o.bounds });
+  if (m.field) applyField(material, m.field, { size: o.size, round: !o.doubleSide, across: !!o.across, bounds: o.bounds, lite: o.lite });
   // Color parameters: saturation and contrast of the part's (patterned) color before lighting; Light map re-colors
   // the lit result by its brightness through shadow → main → second color
   const sat = m.saturation ?? 1, con = m.contrast ?? 1, lmap = m.lightMap ?? 0;

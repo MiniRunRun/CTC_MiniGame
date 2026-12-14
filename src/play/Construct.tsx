@@ -24,18 +24,17 @@ import { RenderSwitch } from "./RenderSwitch";
 import SimpleStyle from "./SimpleStyle";
 import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
-import { recolor, recolorLayer, recolorMaterial } from "../plant/recolor";
 import { usePlant } from "../state/store";
-import { PART_SECTIONS, PartForm, PartStyle } from "../ui/Panel";
+import { PartForm, PartStyle } from "../ui/Panel";
 import { Slider } from "../ui/controls";
-import { STARTERS, randomLook, useLab, type Recipe } from "../lab/labStore";
+import type { Recipe } from "../lab/labStore";
 import { usePlay, type Flower } from "./playStore";
 import { Guide } from "./Guide";
 import { AxisTile, ViewBridge } from "./AxisTile";
+import { VariationHead, VariationTiles } from "./Variation";
 import { TileSpin, useLookPictures, usePlantThumbs } from "./Thumbs";
 import CLASSIFICATION from "./classification.json";
 import PUSHED_PRESETS from "./presets.json";
-import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
 import { createPortal, flushSync } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
@@ -314,37 +313,6 @@ export function LookTiles({ recipes, className, onPick }: { recipes: Recipe[]; c
   );
 }
 
-/** A Lab recipe → one part (or every part): color, material, mix. A recipe's motion is not applied: the player's
- *  Styling has no Motion (owner, 2026-12-10), so a Look never starts an animation the player can't turn off. */
-/** keepStyle: the Styling Randomizer, which leaves the locked layers alone (a picked recipe sets everything). */
-function applyRecipe(r: Recipe, target: Pick, keepStyle = false) {
-  const parts = target === "whole" ? PART_SECTIONS.map((s) => s.part) : [target];
-  const { setPart, spec } = usePlant.getState();
-  const lock = keepStyle ? useLocks.getState().style : [];
-  const keepColor = lock.includes("color"), keepMaterial = lock.includes("material");
-  if (keepColor && keepMaterial) return;
-  for (const part of parts) {
-    const { color, material, mix, shape } = spec.parts[part];
-    if (keepMaterial) {
-      // Only the colors change, but all of them: also those of the pattern, of layer B and of the style itself
-      const ramp = r.a.color.ramp, rampB = r.mix.color.ramp;
-      setPart(part, "color", recolorLayer(color, ramp));
-      if (color.by === "part") setPart(part, "shape", recolor(colorsOf(shape), ramp) as never); // Solid = the Form colors
-      setPart(part, "material", recolorMaterial(material, ramp));
-      setPart(part, "mix", { color: recolorLayer(mix.color, rampB), material: recolorMaterial(mix.material, rampB) });
-      continue;
-    }
-    if (!keepColor) setPart(part, "color", r.a.color);
-    // Color kept: the new material comes in the part's own colors
-    const own = color.by === "part" ? Object.values(colorsOf(shape)) : color.ramp;
-    const a = keepColor && own.length ? recolorMaterial(r.a.material, own) : r.a.material;
-    const m = keepColor && own.length ? { ...r.mix, color: recolorLayer(r.mix.color, own), material: recolorMaterial(r.mix.material, own) } : r.mix;
-    setPart(part, "material", { ...a, simple: undefined }); // a Look starts the simple choices afresh
-    setPart(part, "mix", m);
-  }
-}
-/** A part's Form colors (what "Solid" shows). */
-const colorsOf = (shape: object) => Object.fromEntries(Object.entries(shape).filter(([, v]) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v))) as Record<string, string>;
 
 
 // ─── Editor (Figma "NewlyFormed" 482:160) ─────────────────────────────────────────────────────────────────
@@ -466,14 +434,13 @@ function EditorPlant() {
 
 // ── Randomizer locks (owner, 2026-12-10) ────────────────────────────────────────────────────────────────────
 // Chips under each Randomizer: what it must leave alone. Form: Structure, Stem, Leaves, Flower (petals, center,
-// sepals and buds). Styling: Color, Material. The environment response and growth are always kept.
+// sepals and buds). (Styling has its own: Variation.tsx.) The environment response and growth are always kept.
 type FormLock = "structure" | "stem" | "leaves" | "flower";
-type StyleLock = "color" | "material";
-const useLocks = create<{ form: FormLock[]; style: StyleLock[] }>(() => ({ form: [], style: [] }));
-function LockRow<T extends string>({ which, items }: { which: "form" | "style"; items: [T, string][] }) {
-  const on = useLocks((s) => s[which]) as T[];
-  const flip = (k: T) => {
-    const cur = useLocks.getState()[which] as T[]; // the store's, not this render's: two quick clicks both count
+const useLocks = create<{ form: FormLock[] }>(() => ({ form: [] }));
+function LockRow({ which, items }: { which: "form"; items: [FormLock, string][] }) {
+  const on = useLocks((s) => s[which]);
+  const flip = (k: FormLock) => {
+    const cur = useLocks.getState()[which]; // the store's, not this render's: two quick clicks both count
     useLocks.setState({ [which]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] });
   };
   return (
@@ -732,15 +699,6 @@ function useClassList(): ClassItem[] {
     return [...(all.length ? all : FAMILY_LIST), ...big].map((f) => ({ key: `${f.name}:${hashOf(JSON.stringify(f.spec))}`, name: f.name, spec: f.spec }));
   }, [local]);
 }
-/** Lab recipes for Styling: built-in starters, then the owner's saved ones (live + src/play/recipes.json), once each. */
-function useRecipes(): Recipe[] {
-  const local = useLab((st) => st.recipes);
-  return useMemo(() => {
-    const seen = new Set<string>();
-    const own = [...local, ...(PUSHED_RECIPES as Recipe[])].filter((r) => !seen.has(r.name) && seen.add(r.name));
-    return [...STARTERS, ...own];
-  }, [local]);
-}
 /** Marks a tile picture "ready" once it has loaded and been painted blurred, so the blur → real transition plays. */
 function revealWhenLoaded(el: HTMLImageElement | null) {
   if (!el) return;
@@ -840,24 +798,13 @@ export function FlowerEditor() {
   const mode = spec.architecture.mode;
   const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
   const pick = useMemo<PartPick>(() => ({ selected: sel === "whole" ? null : sel, onPick: setSel }), [sel]);
-  const recipes = useRecipes();
-  // Styling Randomizer (owner, 2026-12-13): textures made up on the spot like the Lab's Random (labStore randomLook), never
-  // a preset: a different texture on every part, or one texture on the whole plant; with a
-  // part picked, also that part alone
-  const randomStyle = (how: "parts" | "one" | "this") => {
-    const draw = (part: PartName): Recipe => { const { mix, ...a } = randomLook(part); return { name: "Random", a, mix }; };
-    if (how === "parts") for (const { part } of PART_SECTIONS) applyRecipe(draw(part), part, true);
-    else applyRecipe(draw(how === "one" || sel === "whole" ? "petals" : sel), how === "one" ? "whole" : sel, true);
-  };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
   const haze = useLook() === "haze";
   const plant = useRef<THREE.Group>(null);
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
-  const [rolled, setRolled] = useState({ form: "", style: "" }); // the Randomizer used last in each panel
-  const [moreLooks, setMoreLooks] = useState(false);
-  const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
+  const [rolled, setRolled] = useState({ form: "" }); // the strength used last
   return (
     <div className={haze ? "pl-screen ed whole" : "pl-screen ed"}>
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
@@ -918,25 +865,13 @@ export function FlowerEditor() {
       <aside className="ed-panel right">
         <div className="ed-head">Styling</div>
         <div className="ed-body ed-style">
-          <div className="ed-style-rand">
-            <h4>Randomizer</h4>
-            <div className="ed-rand-row">
-              <button type="button" className={`ed-rand${rolled.style === "parts" ? " on" : ""}`} title="A different texture on every part" onClick={() => { setRolled((r) => ({ ...r, style: "parts" })); randomStyle("parts"); }}>Mix parts</button>
-              <button type="button" className={`ed-rand${rolled.style === "one" ? " on" : ""}`} title="One texture on the whole plant" onClick={() => { setRolled((r) => ({ ...r, style: "one" })); randomStyle("one"); }}>Whole plant</button>
-              {sel !== "whole" && <button type="button" className={`ed-rand${rolled.style === "this" ? " on" : ""}`} title="Only the picked part" onClick={() => { setRolled((r) => ({ ...r, style: "this" })); randomStyle("this"); }}>{GRID_PARTS.find((t) => t.value === sel)?.label}</button>}
-            </div>
-            <LockRow which="style" items={[["color", "Color"], ["material", "Material"]]} />
-          </div>
+          <VariationHead part={sel === "whole" ? undefined : sel} name={GRID_PARTS.find((t) => t.value === sel)?.label} />
           <div className="ed-style-scroll">
-          {/* Styling (owner, 2026-12-10; play/SimpleStyle.tsx): Looks (the recipes) to start, then Color and Surface
+          {/* Styling (owner, 2026-12-10; play/SimpleStyle.tsx): six variations to start, then Pattern, Color and Surface
               for the whole plant or the picked part, and Rendering for every plant (RenderSwitch). The full
               settings wait under Advanced (a part only). */}
           <p className="ss-scope">Editing: <b>{sel === "whole" ? "Whole plant" : GRID_PARTS.find((t) => t.value === sel)?.label}</b></p>
-          <section className="ss-mod">
-            <h4>Looks</h4>
-            <LookTiles className="ed-recipes" recipes={shownLooks} onPick={(r) => applyRecipe(r, sel)} />
-            {recipes.length > 6 && <button type="button" className="ss-ghost" onClick={() => setMoreLooks(!moreLooks)}>{moreLooks ? "Fewer looks" : `All looks (${recipes.length})`}</button>}
-          </section>
+          <VariationTiles part={sel === "whole" ? undefined : sel} />
           <SimpleStyle scope={sel} />
           <RenderSwitch />
           {sel !== "whole" && (
@@ -955,7 +890,7 @@ export function FlowerEditor() {
       <Guide id="guide-edit" steps={[
         { at: ".ed-panel.left .ed-sec.parts", side: "right", text: "Pick a part here, or click it on the flower." },
         { at: ".ed-panel.left .ed-sec.grow", side: "right", text: "Draw its shape: drag the sliders and watch it change." },
-        { at: ".ed-panel.right .ed-recipes", side: "left", text: "Give it a look, then choose any color you like below." },
+        { at: ".ed-panel.right .ed-recipes", side: "left", text: "Pick a variation, then change its pattern and colors below." },
         { at: ".ed-panel.left .ed-rand-row", side: "right", text: "Out of ideas? Let these surprise you." },
         { at: ".ed-save", side: "top", text: "Name it at the top, then save it here." },
       ]} />

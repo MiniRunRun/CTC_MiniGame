@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — The parametric pattern replaces Looks and fixed patterns for players
+- **Choice:** Styling offers Variation and one pattern with sliders; Looks and the old patterns leave the panel but stay in the code. A part's main color is always the pattern's first color. How busy a pattern gets has one shared limit.
+- **Why:** owner's yes after the trial page. Saved flowers must keep their look; plants that don't show their Styling yet need a color that fits; each slider alone can be fine and all together noise.
+- **Alternatives considered:** keeping Looks beside it (two ways to do the same); converting old flowers (they would change); only shorter sliders (combinations still get too busy).
+
 ## 2026-12-13 — Patterns come from one parametric field (on trial)
 - **Choice:** four generators in one shader (`scene/field.ts`); their result drives several surface properties at once. Every setting is a uniform. Old patterns and Looks stay in the code.
 - **Why:** owner: presets feel premade. What makes results differ is distortion, layers and what the pattern drives, not more pattern names; uniforms let sliders move without recompiling.

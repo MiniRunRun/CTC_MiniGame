@@ -14,14 +14,14 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 /** Missing on a material = off (every flower saved before). 0 – 1 unless noted. */
 export interface FieldSpec {
   type: FieldType;
-  scale: number; // 1 – 30 repeats along the part
+  scale: number; // 1 – 16 repeats along the part
   shape: number; // noise: clouds → ridges · wave: lines → rings · cells: spots → mosaic → net · veins: feather → net
   random: number; // how irregular
   distort: number;
   detail: number;
   stretch: number;
   direction: number; // −90 – 90°, 0 = along the part
-  layers: number; // 1 – 12
+  layers: number; // 1 – 5
   coverage: number;
   softness: number;
   steps: number; // 0 = smooth, 2 – 8 flat colors
@@ -33,6 +33,20 @@ export const FIELD_DEFAULT: FieldSpec = {
   type: "noise", scale: 5, shape: 0, random: 1, distort: 0.3, detail: 0.4, stretch: 0, direction: 0, layers: 1, coverage: 0.5, softness: 0.4, steps: 0, seed: 0,
   ramp: ["#f3c9d8", "#e0668e", "#5a2a6e"], color: 1, relief: 0, gloss: 0, metal: 0, glow: 0, holes: 0,
 };
+
+/** How busy a pattern may get (owner, 2026-12-13: "not too dense, too noisy; set a maximum"). Scale, layers, distortion and
+ *  detail each add lines, so what counts is all of them together: over the limit the layers and the detail give way first,
+ *  then the scale. Regular patterns may be denser than irregular ones. */
+const BUSIEST: Record<FieldType, number> = { noise: 11, wave: 10, cells: 9, veins: 14 };
+export const FIELD_MAX = { scale: 16, layers: 5 };
+export function calm(f: FieldSpec): FieldSpec {
+  const max = BUSIEST[f.type], bend = f.type === "veins" ? 0.3 : 1.2;
+  const rest = (layers: number, detail: number) => (1 + 0.7 * (layers - 1)) * (1 + bend * f.distort) * (1 + 0.8 * detail);
+  let layers = Math.min(f.layers, FIELD_MAX.layers), detail = f.detail;
+  const k = Math.min(1, max / (f.scale * rest(layers, detail)));
+  layers = 1 + (layers - 1) * k; detail *= k;
+  return { ...f, layers, detail, scale: Math.min(f.scale, FIELD_MAX.scale, max / rest(layers, detail)) };
+}
 
 const HEAD = /* glsl */ `
 ${HASH}
@@ -151,7 +165,8 @@ vec3 fdRamp(float t) {
 `;
 
 /** Draws the field on three's own Standard / Physical material. `across` = the geometry has aAcross. */
-export function applyField(material: THREE.Material, f: FieldSpec, o: { size: number; round: boolean; across: boolean; bounds?: THREE.Sphere }) {
+export function applyField(material: THREE.Material, spec: FieldSpec, o: { size: number; round: boolean; across: boolean; bounds?: THREE.Sphere; /** seen from afar (the garden) */ lite?: boolean }) {
+  const f = calm(spec);
   const ramp = f.ramp.slice(0, 5).map((c) => new THREE.Color(c));
   while (ramp.length < 5) ramp.push(ramp[ramp.length - 1] ?? new THREE.Color("#fff"));
   const u = {
@@ -161,8 +176,8 @@ export function applyField(material: THREE.Material, f: FieldSpec, o: { size: nu
     uFdSize: Math.max(o.size, 0.01), uFdMid: o.bounds?.center.clone() ?? new THREE.Vector3(),
   };
   const uniforms = Object.fromEntries(Object.entries(u).map(([k, value]) => [k, { value }]));
-  const defs = `${o.round ? "#define FD_ROUND\n" : ""}`;
-  patchShader(material, `field-${o.round ? "r" : "b"}${o.across ? "a" : ""}`, (shader) => {
+  const defs = `${o.round ? "#define FD_ROUND\n" : ""}${o.lite ? "#define FD_LITE\n" : ""}`;
+  patchShader(material, `field-${o.round ? "r" : "b"}${o.across ? "a" : ""}${o.lite ? "l" : ""}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${ALONG}${o.across ? "#ifndef ATTR_ACROSS\n#define ATTR_ACROSS\nattribute float aAcross;\n#endif" : ""}
@@ -197,7 +212,11 @@ if (uFdHoles > 0.0 && fdM > 1.0 - uFdHoles * 0.95) discard;
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 if (uFdRelief > 0.0) { // the height one pixel right and up, read from the field itself: no 2 × 2 steps
   vec3 fdPx = dFdx(vFdP), fdPy = dFdy(vFdP);
-  vec2 fdD = vec2(fdShape(fdAt(vFdP + fdPx), fdAA), fdShape(fdAt(vFdP + fdPy), fdAA)) - fdM;
+  #ifdef FD_LITE
+    vec2 fdD = vec2(dFdx(fdM), dFdy(fdM)); // the garden: from the neighbouring pixels, so the pattern is worked out once, not three times
+  #else
+    vec2 fdD = vec2(fdShape(fdAt(vFdP + fdPx), fdAA), fdShape(fdAt(vFdP + fdPy), fdAA)) - fdM;
+  #endif
   // as high as the pattern is wide, and gone where it gets finer than the pixels
   float fdTall = uFdRelief * uFdSize * 0.22 / max(uFdScale, 1.0) * aaKeep(length(vec2(length(fdPx), length(fdPy))) * uFdScale);
   fdD = clamp(fdD, -0.6, 0.6) * fdTall;

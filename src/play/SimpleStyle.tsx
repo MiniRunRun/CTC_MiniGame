@@ -24,6 +24,8 @@ import { STYLE_NAME } from "../ui/styleNames";
 import { isLook } from "../scene/look";
 import type { ColorBy, MaterialSpec, MaterialType, PartName, PatternType, PlantSpec, SimpleChoice } from "../plant/spec";
 import { TEX_INPUT_DEFAULT } from "../plant/spec";
+import { FIELD_DEFAULT, FIELD_MAX, type FieldSpec, type FieldType } from "../scene/field";
+import { fieldOf, freshField, isOlder, mainOf, putField, setMain } from "./patternStyle";
 
 type Scope = PartName | "whole";
 const ALL: PartName[] = PART_SECTIONS.map((s) => s.part);
@@ -187,24 +189,25 @@ const LIGHT: { key: string; label: string; get: (m: MaterialSpec) => number; set
   { key: "shift", label: "Color shift", get: (m) => m.iridescence, set: (v) => ({ iridescence: v }) },
   { key: "glow", label: "Glow", get: (m) => m.glow ?? 0, set: (v) => ({ glow: v }) },
 ];
-function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scope; children?: React.ReactNode }) {
+/** Always shown; the rest under More. */
+const LIGHT_FIRST = ["rough", "metal", "clear"];
+function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+  const [more, setMore] = useState(false);
   const m = spec.parts[shownPart(spec, scope)].material;
   const effect = readChoice(m).effect;
   const render = readChoice(m).render;
-  const tx = across(spec, scope, (p) => readChoice(spec.parts[p].material).tex.tex);
   const light = across(spec, scope, (p) => { const x = spec.parts[p].material; return LIGHT.map((l) => Math.round(l.get(x) * 100)).join(); });
   const pearl = m.type === "pearl";
   const slide = (l: (typeof LIGHT)[number], v: number) => setMaterial(scope, (x) => ({ ...(x.type === "pearl" ? writeChoice(x, { surface: surfaceOfParams(x) }) : {}), ...l.set(v, x) }));
   return (
-    <Module title="Surface" mixed={light.mixed || tx.mixed}>
-      <h5 className="ss-sub">Light</h5>
-      {effect === "none" && LIGHT.map((l) => (
+    <Module title="Surface" mixed={light.mixed}>
+      {effect === "none" && LIGHT.filter((l) => more || LIGHT_FIRST.includes(l.key)).map((l) => (
         <Slider key={l.key} label={l.label} value={l.get(m)} min={0} max={1} step={0.01} onChange={(v) => slide(l, v)} />
       ))}
       {effect === "none" && pearl && <p className="ss-note">Pearl draws its own light. Move a slider to go back to these.</p>}
       {effect === "none" && render !== "natural" && <p className="ss-note">This part has its own rendering ({STYLE_NAME[render]}, set in Advanced).</p>}
       {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} draws its own light. Set Effect to None to use these; your settings come back.</p>}
-      {patternCapable(m.type) && (
+      {more && patternCapable(m.type) && (
         <>
           <h5 className="ss-sub">Edge</h5>
           <Slider label="Edge fade" value={m.edgeFade ?? 0} min={0} max={1} step={0.01} onChange={(edgeFade) => setMaterial(scope, () => ({ edgeFade }))} />
@@ -213,13 +216,14 @@ function SurfaceModule({ spec, scope, children }: { spec: PlantSpec; scope: Scop
           <Slider label="Glitch" value={m.glitchFx ?? 0} min={0} max={1} step={0.01} onChange={(glitchFx) => setMaterial(scope, () => ({ glitchFx }))} />
         </>
       )}
-      <div className="ss-start">
+      {more && <div className="ss-start">
         <span>Start from</span>
         {SURFACES.map(([v, label]) => (
           <button key={v} type="button" disabled={effect !== "none"} onClick={() => choose(scope, { surface: v })}>{label}</button>
         ))}
-      </div>
-      {children}
+      </div>}
+      {more && <EffectControls spec={spec} scope={scope} />}
+      <button type="button" className="ss-ghost" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
     </Module>
   );
 }
@@ -233,17 +237,6 @@ const SPREADS: [Spread, string][] = [["part", "Solid"], ["along", "Base to tip"]
 /** Color Distribution: Solid, or a Gradient of the two colors in one direction. */
 const DIRECTIONS = SPREADS.filter(([v]) => v !== "part") as [Exclude<Spread, "part">, string][];
 
-/** A part's main color: its Form color when solid, else the first color of its ramp. */
-const mainOf = (spec: PlantSpec, p: PartName) => {
-  const c = spec.parts[p].color;
-  return c.by === "part" ? (spec.parts[p].shape as { color: string }).color : c.ramp[0];
-};
-function setMain(p: PartName, color: string) {
-  const { setPart } = usePlant.getState();
-  const c = usePlant.getState().spec.parts[p].color;
-  setPart(p, "shape", { color } as never);
-  if (c.by !== "part") setPart(p, "color", { ramp: [color, ...c.ramp.slice(1)] });
-}
 function setSecond(p: PartName, color: string) {
   const c = usePlant.getState().spec.parts[p].color;
   usePlant.getState().setPart(p, "color", { ramp: c.ramp.length > 1 ? [...c.ramp.slice(0, -1), color] : [c.ramp[0], color] });
@@ -276,6 +269,7 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const m = spec.parts[shown].material;
   const spread = across(spec, scope, (p) => spec.parts[p].color.by);
   const by = spread.value;
+  const covered = (fieldOf(m)?.color ?? 0) > 0.99; // the pattern brings all the colors
   const setSpread = (v: Spread) => {
     const { setPart } = usePlant.getState();
     for (const p of partsOf(scope)) {
@@ -294,6 +288,8 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           <ColorField label="Second" value={spec.parts[scope].color.ramp[spec.parts[scope].color.ramp.length - 1]} onChange={(c) => setSecond(scope, c)} />
         )}
       </div>
+      <PatternColors spec={spec} scope={scope} />
+      {!covered && <>
       <h5 className="ss-sub">Color Distribution</h5>
       <Chips value={spread.mixed || !SPREADS.some(([v]) => v === by) ? null : by === "part" ? "solid" : "gradient"}
         options={[["solid", "Solid"], ["gradient", "Gradient"]]} cols={2}
@@ -302,6 +298,7 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
         <Chips value={by as Spread} options={DIRECTIONS} onPick={setSpread} cols={2} />
       )}
       {!spread.mixed && !SPREADS.some(([v]) => v === by) && <p className="ss-note">This part's colors are set in Advanced.</p>}
+      </>}
       <h5 className="ss-sub">Tone</h5>
       {patternCapable(m.type) ? (
         <>
@@ -319,48 +316,67 @@ function ColorModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   );
 }
 
-// ── Pattern (in Surface) ────────────────────────────────────────────────────────────────────────────────────
-// Eight patterns in three families that work the same way (the professor's review): Organic (Spots, Dots, Cells),
-// Linear (Stripes, Veins, Wood grain), Noise (Marble, Blotches). Each has three controls: Scale (how big),
-// Density (how much of the part it covers), Intensity (how strongly it shows). How it is applied (Bumps, Glow,
-// Holes, Contours) stays in Advanced; a new pattern is applied as color.
-type Family = "none" | "organic" | "linear" | "noise";
-const FAMILIES: [Family, string, [PatternType, string][]][] = [
-  ["none", "None", []],
-  ["organic", "Organic", [["spots", "Spots"], ["dots", "Dots"], ["cells", "Cells"]]],
-  ["linear", "Linear", [["stripes", "Stripes"], ["veins", "Veins"], ["wood", "Wood"]]],
-  ["noise", "Noise", [["marble", "Marble"], ["noise", "Blotches"]]],
-];
-const familyOf = (t: PatternType | "none"): Family | null => (t === "none" ? "none" : FAMILIES.find(([, , vs]) => vs.some(([x]) => x === t))?.[0] ?? null);
-const EFFECT_CHIPS: [Effect, string][] = [["none", "None"], ...EFFECTS.map((e) => [e, STYLE_NAME[e]] as [Effect, string])];
-function PatternControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
-  const m = spec.parts[shownPart(spec, scope)].material;
-  const tx = { value: readChoice(m).tex, mixed: across(spec, scope, (p) => readChoice(spec.parts[p].material).tex.tex).mixed };
-  const t = tx.value;
-  const fam = familyOf(t.tex);
-  const variants = FAMILIES.find(([f]) => f === fam)?.[2] ?? [];
-  const put = (patch: Partial<Tex>) => setMaterial(scope, (x) => {
-    const cur = readChoice(x).tex;
-    const next = { ...cur, ...patch };
-    if (patch.tex && cur.tex === "none") Object.assign(next, { amount: 0.6, apply: "color" as Apply, density: 0.5 });
-    return writeChoice(x, { tex: next });
-  });
-  const off = t.tex !== "none" && !canApply(m.type, t.apply);
+// ── Pattern ─────────────────────────────────────────────────────────────────────────────────────────────────
+// One parametric pattern (scene/field.ts; owner, 2026-12-13, tried on #pattern first): four generators with sliders, and
+// what the pattern shows as, several at once. It replaced eight fixed patterns and the Looks.
+type NumKey = { [K in keyof FieldSpec]: FieldSpec[K] extends number ? K : never }[keyof FieldSpec];
+const TYPES: [FieldType | "none", string][] = [["none", "None"], ["noise", "Noise"], ["wave", "Wave"], ["cells", "Cells"], ["veins", "Veins"]];
+const SHAPE: Record<FieldType, string> = { noise: "Ridges", wave: "Rings", cells: "Net", veins: "Net" };
+const MAIN: [NumKey, string, number, number, number][] = [["scale", "Scale", 1, FIELD_MAX.scale, 0.1], ["distort", "Distortion", 0, 1, 0.01], ["detail", "Detail", 0, 1, 0.01]];
+const MORE: typeof MAIN = [["coverage", "Coverage", 0, 1, 0.01], ["softness", "Softness", 0, 1, 0.01], ["stretch", "Stretch", 0, 1, 0.01], ["layers", "Layers", 1, FIELD_MAX.layers, 0.1], ["random", "Irregular", 0, 1, 0.01], ["direction", "Direction", -90, 90, 1], ["steps", "Color steps", 0, 8, 1], ["seed", "Seed", 0, 100, 1]];
+const DRIVES: [NumKey, string][] = [["color", "Color"], ["relief", "Bumps"], ["gloss", "Shine"], ["metal", "Metal"], ["glow", "Glow"], ["holes", "Holes"]];
+const tidy = (v: number) => `${Math.round(v * 100) / 100}`;
+/** Changes the pattern of every part in the scope that has one. */
+const setField = (scope: Scope, patch: (f: FieldSpec) => Partial<FieldSpec>) => {
+  for (const p of partsOf(scope)) {
+    const { spec, setPart } = usePlant.getState(), f = fieldOf(spec.parts[p].material);
+    if (f) setPart(p, "material", { field: { ...f, ...patch(f) } });
+  }
+};
+function PatternModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+  const [more, setMore] = useState(false);
+  const part = spec.parts[shownPart(spec, scope)], f = fieldOf(part.material);
+  const kind = across(spec, scope, (p) => fieldOf(spec.parts[p].material)?.type ?? (isOlder(spec.parts[p]) ? "older" : "none"));
+  const pick = (type: FieldType | "none") => {
+    for (const p of partsOf(scope)) {
+      const now = usePlant.getState().spec, m = now.parts[p].material;
+      putField(p, type === "none" ? undefined : { ...(fieldOf(m) ?? freshField(now, p)), type });
+    }
+  };
+  const row = ([k, label, min, max, step]: (typeof MAIN)[number]) => <Slider key={k} label={label} value={f![k]} min={min} max={max} step={step} format={tidy} onChange={(v) => setField(scope, () => ({ [k]: v }))} />;
   return (
-    <>
-      <h5 className="ss-sub">Pattern</h5>
-      <Chips value={tx.mixed || fam === null ? null : fam} options={FAMILIES.map(([f, l]) => [f, l] as [Family, string])} cols={4}
-        onPick={(f) => put({ tex: f === "none" ? "none" : f === fam ? t.tex : FAMILIES.find(([x]) => x === f)![2][0][0] })} />
-      {!tx.mixed && fam === null && <p className="ss-note">A pattern set in Advanced is on this part.</p>}
-      {!tx.mixed && variants.length > 0 && <Chips value={t.tex as PatternType} options={variants} cols={variants.length} onPick={(tex) => put({ tex })} />}
-      {t.tex !== "none" && (
+    <Module title="Pattern" mixed={kind.mixed}>
+      <Chips value={kind.mixed || kind.value === "older" ? null : kind.value} options={TYPES} onPick={pick} cols={5} />
+      {!kind.mixed && kind.value === "older" && <p className="ss-note">An older look is on this part. Pick a pattern to replace it.</p>}
+      {f && (
         <>
-          {off && !tx.mixed && <p className="ss-note">This pattern's {t.apply === "relief" ? "bumps" : "holes"} don't show with {STYLE_NAME[m.type]}. They come back when the effect is off.</p>}
-          <Slider label="Scale" value={t.scale} min={1} max={40} step={0.5} onChange={(scale) => put({ scale })} />
-          {patternCapable(m.type) && <Slider label="Density" value={t.density ?? 0.5} min={0.05} max={1} step={0.01} onChange={(density) => put({ density })} />}
-          <Slider label="Intensity" value={t.amount} min={0} max={1} step={0.01} onChange={(amount) => put({ amount })} />
+          <Slider label={SHAPE[f.type]} value={f.shape} min={0} max={1} step={0.01} format={tidy} onChange={(shape) => setField(scope, () => ({ shape }))} />
+          {MAIN.map(row)}
+          {more && MORE.filter(([k]) => k !== "stretch" || f.type !== "veins").map(row)}
+          <button type="button" className="ss-ghost" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
+          <h5 className="ss-sub">Shows as</h5>
+          <div className="ss-chips" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+            {DRIVES.map(([k, label]) => <button key={k} type="button" className={f[k] > 0 ? "on" : ""} aria-pressed={f[k] > 0} onClick={() => setField(scope, () => ({ [k]: f[k] > 0 ? 0 : k === "color" ? 1 : 0.6 }))}>{label}</button>)}
+          </div>
+          {DRIVES.filter(([k]) => f[k] > 0).map(([k, label]) => row([k, label, 0.01, 1, 0.01]))}
         </>
       )}
+    </Module>
+  );
+}
+/** The pattern's colors after the part's main one (its ground): two to five in all. */
+function PatternColors({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+  const f = fieldOf(spec.parts[shownPart(spec, scope)].material);
+  if (!f || f.color === 0) return null;
+  const n = f.ramp.length;
+  return (
+    <>
+      <h5 className="ss-sub">Pattern colors</h5>
+      <div className="ss-ramp">
+        {f.ramp.slice(1).map((c, i) => <input key={i} type="color" aria-label={`Pattern color ${i + 1}`} value={c} onChange={(e) => { const hex = e.target.value; setField(scope, (x) => ({ ramp: x.ramp.map((y, k) => (k === i + 1 ? hex : y)) })); }} />)}
+        <button type="button" className="ss-ghost" aria-label="Add a color" disabled={n > 4} onClick={() => setField(scope, (x) => (x.ramp.length > 4 ? {} : { ramp: [...x.ramp, lighter(x.ramp[x.ramp.length - 1])] }))}>+</button>
+        <button type="button" className="ss-ghost" aria-label="Remove the last color" disabled={n < 3} onClick={() => setField(scope, (x) => (x.ramp.length < 3 ? {} : { ramp: x.ramp.slice(0, -1) }))}>−</button>
+      </div>
     </>
   );
 }
@@ -375,7 +391,7 @@ const FX_PRESETS: [string, (m: MaterialSpec) => Partial<MaterialSpec>][] = [
   ["Aura", () => ({ glow: 0.55, sheen: 0.8, sheenColor: "#ffffff", lightMap: 0.6, edgeFade: 0.3 })],
   ["Thermal", () => ({ lightMap: 1, mapColors: "heat", glow: 0.3 })],
   ["Glitch", () => ({ glitchFx: 0.7, saturation: 0.3, contrast: 1.5, grain: 0.3 })],
-  ["Video Synth", (m) => ({ glitchFx: 0.35, glow: 0.6, lightMap: 0.6, mapColors: "heat", pattern: { ...m.pattern, type: "stripes", amount: 0.7, scale: 8, flow: 0.6 } })],
+  ["Video Synth", (m) => ({ glitchFx: 0.35, glow: 0.6, lightMap: 0.6, mapColors: "heat", field: { ...(m.field ?? FIELD_DEFAULT), type: "wave", shape: 0, direction: 90, scale: 8 } })],
 ];
 function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const ef = choiceAcross(spec, scope, "effect");
@@ -393,16 +409,14 @@ function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   );
 }
 
-/** Color, then Surface (material, pattern, effect), for the whole plant or one part. */
+/** Pattern, Color, then Surface (its rarer sliders, starts and effects under More), for the whole plant or one part. */
 export default function SimpleStyle({ scope }: { scope: Scope }) {
   const spec = usePlant((s) => s.spec);
   return (
     <div className="ss">
+      <PatternModule spec={spec} scope={scope} />
       <ColorModule spec={spec} scope={scope} />
-      <SurfaceModule spec={spec} scope={scope}>
-        <PatternControls spec={spec} scope={scope} />
-        <EffectControls spec={spec} scope={scope} />
-      </SurfaceModule>
+      <SurfaceModule spec={spec} scope={scope} />
     </div>
   );
 }

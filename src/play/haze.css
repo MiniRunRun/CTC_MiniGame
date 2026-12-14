@@ -95,7 +95,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 
 /* thumbnails and swatches */
 .pl-app.haze :is(.ed-class-row button, .pl-plant > button:first-child, .pl-plant-new) { background: none; box-shadow: none; }
-.pl-app.haze .ss-color input[type="color"] { box-shadow: none; }
+.pl-app.haze :is(.ss-color, .ss-ramp) input[type="color"] { box-shadow: none; }
 .pl-app.haze .pl-grow-meter { background: rgba(36, 20, 26, 0.14); }
 
 /* sliders: Gloss's shape, a thick round bar with an upright line (owner, 2026-12-13; play.css has it) */
