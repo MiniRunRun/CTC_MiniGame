@@ -3,13 +3,14 @@
 // (owner, 2026-12-13). In the garden (`bubbles`) every entry is a bubble of its own in a row from the white round the button
 // to the strip of flowers, stuck to both and to each other (owner, same day): the strip gives way, or the bubbles get longer,
 // so the chain always reaches. Where a screen is too narrow for that, the bubbles hang down from the button instead.
-// All of it comes out as one piece (owner, same day: "as a whole, very slow in, fast, very slow out, not one by one"): the
-// row is finished from the start and slides out from behind the button. One clock outside React, running only while something moves.
+// One after the other, but in one movement (owner, same day): each swells out of the one before it, the next one starting
+// before it is done, so nothing stops on the way; the pace is that of the whole: very slow, fast, very slow. One clock
+// outside React, running only while something moves.
 import { Children, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { reframe } from "./PanelFrame";
 import menuLine from "./figma/menu-line.svg";
 
-const GAP = 12, TIME = 1.6, BACK = 1.3; // px between two pieces; seconds to come out; closing is this much quicker
+const GAP = 12, TIME = 1.8, BACK = 1.4, NEXT = 0.65; // px between two pieces; seconds for all of them; closing is this much quicker; how far one is when the next one starts
 /** The garden's bubbles, px: height, corners, between two of them. Hanging down: their least width, to the screen's white band.
  *  In a row: the line they stand on, how tall the white at the button gets, how much longer one may get, what the strip keeps. */
 const TALL = 40, ROUND = 17, AIR = 9, LEAST = 92, SIDE = 13, LINE = 33, LOW = 36, BASE = 69, MORE = 40, KEEP = 150;
@@ -33,6 +34,9 @@ const gum = (a: number, b: number, m: number) => { const s = 8, e = 22, y = (a +
  *  between them. `k`: how far it has formed. */
 const gumAcross = (a: number, b: number, m: number, k = 1) => { const s = 6 * k, e = 12 * k, x = (a + b) / 2;
   return `M${a - 5} ${m - e}V${m + e}Q${a + 1} ${m + s} ${x} ${m + s}Q${b - 1} ${m + s} ${b + 5} ${m + e}V${m - e}Q${b - 1} ${m - s} ${x} ${m - s}Q${a + 1} ${m - s} ${a - 5} ${m - e}Z`; };
+
+/** One piece coming out: soft at both ends, and two that overlap keep the same speed between them. */
+const swell = (t: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, t)))) / 2;
 
 export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
   open: boolean; onOpen: (open: boolean) => void; bubbles?: boolean; children: ReactNode; extra?: ReactNode;
@@ -72,27 +76,29 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     if (!down) own.reverse();
     const widest = Math.max(LEAST, ...own);
     const gap = bubbles ? AIR : GAP, h = down ? TALL : row ? LOW : H;
-    const hidden = (1 - out) * (n * gap + (down ? n * TALL : own.reduce((m, w) => m + w, 0))); // how much of the row is still behind the button
-    let at = (down ? H : 0) - hidden, d = ""; // the far edge of the piece before
+    const now = out * (1 + NEXT * (n - 1)); // the pieces' own clock: each takes 1 of it
+    let at = down ? H : 0, d = "", long = down || !row ? W : 40; // the far edge and the length of the piece before: first the button's own
     const mid = W - SIDE - widest / 2; // the middle of hanging bubbles; the white round the button grows until it holds them
     if (base.current) {
-      const t = Math.min(1, out * 5); // ready when the first one shows
+      const t = swell(now * 3); // ready when the first one shows
       base.current.style.width = `${W + (down ? widest + 2 * SIDE - W : 0) * t}px`;
       base.current.style.height = `${H + (row ? BASE - H : 0) * t}px`;
     }
     order.forEach((p, k) => {
-      const w = down ? widest : own[k], far = at + gap + (down ? h : w), behind = down ? H - (far - h) : w - far;
+      const t = now - k * NEXT, o = swell(t), w = down ? widest : long + (own[k] - long) * o;
+      const space = gap * o, far = at + space + (down ? h : w) * o;
       p.style.translate = down ? `${mid - w / 2}px ${far - h}px` : `${-far}px ${row ? LINE - h / 2 : 0}px`;
       p.style.width = `${w}px`;
       p.style.height = `${h}px`;
-      p.style.visibility = out > 0 && behind < (down ? h : w) ? "" : "hidden";
-      p.style.clipPath = behind <= 0 ? "" : down ? `inset(${behind}px -30px -30px -30px)` : `inset(-30px ${behind}px -30px -30px)`;
+      p.style.visibility = t > 0 ? "" : "hidden";
       p.style.zIndex = `${-k - 1}`;
+      p.classList.toggle("bare", t < 0.75); // its word comes last
+      if (t <= 0) return;
       if (bubbles) d += down ? bubble(mid - w / 2, far - h, w, h) : bubble(-far, LINE - h / 2, w, h);
-      d += down ? gum(at, at + gap, mid) : row ? gumAcross(-at - gap, -at, LINE) : link(-at - gap, -at, H / 2);
+      if (space > 1) d += down ? gum(at, at + space, mid) : row ? gumAcross(-at - space, -at, LINE) : link(-at - space, -at, H / 2);
       at = far;
+      long = w;
     });
-    if (!out) d = "";
     // the last one sticks to the strip when it comes near
     if (row && at > 0 && reach - at < 2 * AIR) d += gumAcross(-reach, -at, LINE, Math.min(1, 2 - (reach - at) / AIR));
     // they come out from behind the frame, and lay no shade on it
