@@ -36,9 +36,10 @@ function neck(x: number, y: number, { w, h }: Box, pinch: number) {
 /** Between two bubbles side by side, at x = a and b, both at y: thin in the middle. */
 function bridge(a: number, A: Box, b: number, B: Box, y: number): string {
   if (a > b) return bridge(b, B, a, A, y); // always drawn the same way round, or it would cut a hole where it meets a bubble
-  const p = a + A.w - 0.5, q = b - B.w + 0.5, m = (p + q) / 2;
+  const s = Math.min(A.h * 0.45, B.h * 0.45, 11), thin = s * 0.45;
+  const into = ({ h, c }: Box) => 0.5 + c - Math.sqrt(c * c - Math.max(0, s - (h - c)) ** 2); // it may begin where the corner already bends
+  const p = a + A.w - into(A), q = b - B.w + into(B), m = (p + q) / 2;
   if (q <= p) return ""; // still inside each other: the bubbles alone are one shape
-  const s = Math.min(A.h - A.c, B.h - B.c, 11), thin = s * 0.45;
   return `M${f(p, y - s)}Q${f(p, y - thin)} ${f(m, y - thin)}Q${f(q, y - thin)} ${f(q, y - s)}V${(y + s).toFixed(2)}Q${f(q, y + thin)} ${f(m, y + thin)}Q${f(p, y + thin)} ${f(p, y + s)}Z`;
 }
 /** The bubble joined to the bar: the middle one. */

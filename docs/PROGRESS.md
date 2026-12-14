@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — Tool bubbles with the bar's corners
+- Owner: Brush / Area / Row should have the same round corners as CARE · PLANT · BUILD · CLEAR. `barSizes` corner 13 → 17 px, which is what the bar's corners look like; the hollow of the picked one follows. The links between bubbles (`bridge` in `GardenBar.tsx`) start a little farther in, so they stay joined.
+
 ## 2026-12-13 — Gallery → Plants calmer; more room round pressed words
 - **Plants page** (owner): no growth animation any more. It waits ("Loading 5 / 14") until every plant can be drawn, then all fades in together, also on a second visit. The code of the growth is gone (`orderOf`, `thick`, `from`).
 - The shape is light grey inside (`#e6e8ec`, the owner's sample), its middle a little brighter, its raised / pressed edge much wider and softer, no white line round it.
