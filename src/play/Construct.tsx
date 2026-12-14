@@ -6,7 +6,7 @@
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
-import { PanelFrame } from "./PanelFrame";
+import { PanelFrame, reframe } from "./PanelFrame";
 import { roomOf } from "./fit";
 import { useLook } from "./look";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +37,7 @@ import CLASSIFICATION from "./classification.json";
 import PUSHED_PRESETS from "./presets.json";
 import PUSHED_RECIPES from "./recipes.json";
 import { usePresets } from "../state/presets";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { styledParts, styleShare } from "../garden/bloomStyle";
 import { seedlingDays, shownSpec, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
@@ -555,8 +555,12 @@ const NECK_KF: Keyframe[] = [
   { transform: "scaleY(0) scaleX(0.4)", offset: 0 }, { transform: "none", offset: 0.2 }, { transform: "none", offset: 1 },
 ];
 const CONTENT_KF: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1, offset: 1 }];
+// Haze: nothing is cut. What folds away gets softer the further it is, and fades out towards its lower end
+// (owner, 2026-12-13: "the later, the blurrier; no crisp cut"). The white round it is the frame's (PanelFrame.tsx).
+const SOFT_KF: Keyframe[] = [{ filter: "blur(10px)", opacity: 0, offset: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { filter: "blur(0px)", opacity: 1, offset: 1 }];
+const EDGE_KF: Keyframe[] = [{ "--soft": "90px", offset: 0 }, { "--soft": "90px", offset: 0.8 }, { "--soft": "0px", offset: 1 }];
 function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
-  const [fold, setFold] = useState<Fold>("open");
+  const [fold, setFold] = useState<Fold>("open"), haze = useLook() === "haze";
   const sec = useRef<HTMLElement>(null), box = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const anims = useRef<Animation[]>([]);
   useLayoutEffect(() => {
@@ -577,26 +581,28 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
     const o: KeyframeAnimationOptions = { duration: opening ? FOLD.open : FOLD.close, easing: FOLD.easing, direction: opening ? "normal" : "reverse", fill: "both" };
     const list = [
       f.animate([{ maxHeight: "0px", offset: 0 }, { maxHeight: "0px", offset: 0.12 }, { maxHeight: `${h}px`, offset: 1 }], o),
-      b.animate(BODY_KF, o),
-      ...[...b.children].map((c) => c.animate(CONTENT_KF, o)),
+      ...(haze ? [b.animate(SOFT_KF, o), f.animate(EDGE_KF, o)] : [b.animate(BODY_KF, o), ...[...b.children].map((c) => c.animate(CONTENT_KF, o))]),
     ];
     const prev = s.previousElementSibling;
     if (prev) list.push(prev.animate(NECK_KF, { ...o, pseudoElement: "::after" }));
     list.forEach((a) => { a.currentTime = opening ? at * FOLD.open : (1 - at) * FOLD.close; });
     anims.current = list;
-    let live = true;
+    let live = true, frame = 0;
+    const step = () => { reframe(); frame = requestAnimationFrame(step); }; // the white keeps up with the words
+    step();
     list[0].finished.then(() => {
       if (!live) return;
+      flushSync(() => setFold(opening ? "open" : "shut")); // first the resting state, then let go, or it shows open for a frame
       list.forEach((a) => a.cancel());
-      setFold(opening ? "open" : "shut");
+      reframe();
     }, () => {});
-    return () => { live = false; };
+    return () => { live = false; cancelAnimationFrame(frame); };
   }, [fold]);
   const shut = fold === "shut" || fold === "closing";
   const toggle = () => setFold(shut ? "opening" : "closing");
   return (
     <section ref={sec} className={`ed-sec ${className} ${fold === "open" ? "" : fold}`}>
-      <span className="ed-tab" role="button" tabIndex={0} aria-expanded={!shut} onClick={toggle}
+      <span className="ed-tab" role="button" tabIndex={0} aria-expanded={!shut} onClick={toggle} onMouseDown={(e) => e.preventDefault() /* no focus ring from the mouse */}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}>{title}</span>
       <div className="ed-fold" ref={box}><div className="ed-body" ref={body}>{children}</div></div>
     </section>

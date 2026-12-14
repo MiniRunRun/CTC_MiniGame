@@ -85,7 +85,15 @@ export function PanelFrame() {
         if (el.matches(".ed-tiles")) b[3] = at(root.querySelector(".ed-panel.left > .ed-head")!)[1]; // stands on the column
         boxes.push(toEdge(b));
       }
-      for (const el of root.querySelectorAll(WIDE)) { const b = at(el); if (b[3] - b[1] > 1) fine.push(toEdge(b)); }
+      for (const el of root.querySelectorAll(WIDE)) {
+        const b = toEdge(at(el)), tall = b[3] - b[1];
+        if (tall < 1) continue;
+        if (tall < 64 && el.matches(".ed-fold")) { // folding away: it draws in to its title instead of vanishing at full width
+          const t = at(el.previousElementSibling!), k = tall / 64, o = k * k * (3 - 2 * k);
+          b[0] = Math.round(t[0] + (b[0] - t[0]) * o); b[2] = Math.round(t[2] + (b[2] - t[2]) * o);
+        }
+        fine.push(b);
+      }
       for (const el of root.querySelectorAll(TITLES)) fine.push(at(el));
       for (const column of root.querySelectorAll(".ed-panel")) {
         const parts = [...column.children].map(at);

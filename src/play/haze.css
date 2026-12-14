@@ -168,6 +168,10 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.gloss.haze .ed.whole :is(.ed-panel, .ed-drawer, .pl-pull-row) { filter: none; }
 .pl-app.gloss.haze .ed.whole .ed-panel.ed-panel :is(.ed-head, .ed-sec, .ed-body, .ed-tab)::before, .pl-app.gloss.haze .ed.whole .ed-panel.ed-panel :is(.ed-head, .ed-sec, .ed-tab)::after,
 .pl-app.gloss.haze .ed.whole .ed-drawer-tab.ed-drawer-tab.ed-drawer-tab::before, .pl-app.gloss.haze .ed.whole .ed-drawer-tab.ed-drawer-tab.ed-drawer-tab::after { display: none !important; }
+/* a section folding away fades out towards its lower end (Sec in Construct.tsx) */
+@property --soft { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.pl-app.haze .ed-sec:is(.opening, .closing) > .ed-fold { -webkit-mask-image: linear-gradient(#000 calc(100% - var(--soft)), transparent); mask-image: linear-gradient(#000 calc(100% - var(--soft)), transparent); }
+.pl-app.haze .ed-sec > .ed-tab:focus-visible { outline: 1.5px solid rgba(146, 163, 200, 0.6); outline-offset: -3px; border-radius: 999px; }
 /* the bubbles and their necks: lit outside the frame only, so nothing is drawn across where they leave it */
 .pl-app.haze .pl-bar-necks { filter: drop-shadow(0 0 5px rgba(146, 163, 200, 0.5)); /* soft light only, no line round them (owner, 2026-12-13) */ clip-path: inset(-160px -900px 48px -900px); }
 .pl-app.haze .pl-pull.bubbles .pl-pull-necks { filter: drop-shadow(0 0 5px rgba(146, 163, 200, 0.5)); }

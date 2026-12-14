@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Editor sections fold without glitches, and softly
+- Owner: folding Randomizer / Parts / Structure / Advanced glitched and cropped; the later, the blurrier, no crisp cut. Causes: the animation was let go before React drew the folded state (open again for a frame); the white frame was a frame behind the words; it stayed full width and vanished in one step at 1 px.
+- Now (`Sec` in `Construct.tsx`, `PanelFrame.tsx`): folded state first, then let go; the frame is redrawn on every step; under 64 px the white draws in to its title's width. In Haze the content blurs, fades and thins out towards its lower end (`--soft`) instead of being clipped. Flat and Gloss keep their drop shape. A mouse click leaves no focus line; with the keyboard it is a soft one.
+- Checked at 1440: heights only go down while folding, stopped frames look clean. Opening runs the same steps the other way; not looked at on its own.
+
 ## 2026-12-13 — The editor's menu is the garden's
 - Owner: the same animation as in the garden. Back · Garden · Gallery · Tips are the same row of bubbles now, coming out of each other and sticking to the Classification strip, which gives way for them (`PullMenu.tsx`, `bubbles` in Haze). With Classification pulled up the row ends free. Flat and Gloss keep the old pieces.
 - Second round (owner: "copy the garden's, yours still has flaws"): it was drawn inside the zoomed editor, so every size was off. In Haze `EditorNav` now sits outside `.ed-ui` as the same `.pl-menu`, unzoomed; size, type, spacing and place measure the same as in the garden.
