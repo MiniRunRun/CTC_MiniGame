@@ -1066,10 +1066,14 @@ const THIN_FROM = 0.15;
  * and nearer than CROWD_REACH × the larger of their two spacings, 1 − distance / reach is added. Cached per plants list, kinds
  * and whole day, so every plant reading it costs one lookup. Rounded to 0.05 so tiny changes don't redraw plants.
  */
+/** While Grow plays (play/GrowRun.tsx) conditions change a little in every step and would have every plant drawn anew in
+ *  every picture. So the neighbour maps below are made once per garden day then, and each plant looks at its conditions
+ *  when its turn comes, once in `every` pictures (GardenView useTurn). */
+export const calm = { on: false, tick: 0, every: 1 };
 let crowdCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: number; map: Map<number, number> } | null = null;
 export function crowdMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
   const day = Math.floor(s.day);
-  if (crowdCache && crowdCache.plants === s.plants && crowdCache.kinds === s.kinds && crowdCache.day === day) return crowdCache.map;
+  if (crowdCache && (calm.on || crowdCache.plants === s.plants) && crowdCache.kinds === s.kinds && crowdCache.day === day) return crowdCache.map;
   const up = s.plants.filter((p) => s.kinds[p.kind] && isAlive(s, p, day));
   const gap = up.map((p) => spacingOf(s.kinds[p.kind]));
   const sum = new Float32Array(up.length);
@@ -1101,7 +1105,7 @@ let waterCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: 
 /** Water each standing plant loses to its neighbours (whole numbers; cached per plants list, kinds and whole day). */
 export function waterTakenMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
   const day = Math.floor(s.day);
-  if (waterCache && waterCache.plants === s.plants && waterCache.kinds === s.kinds && waterCache.day === day) return waterCache.map;
+  if (waterCache && (calm.on || waterCache.plants === s.plants) && waterCache.kinds === s.kinds && waterCache.day === day) return waterCache.map;
   const up = s.plants.filter((p) => s.kinds[p.kind] && isAlive(s, p, day));
   const roots = up.map((p) => rootsOf(s.kinds[p.kind]) * Math.max(0.3, p.scale));
   const grown = up.map((p) => {
@@ -1239,7 +1243,7 @@ let shadeCache: { plants: GardenPlant[]; kinds: Record<string, PlantSpec>; day: 
 export function shadeMap(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): Map<number, number> {
   const day = Math.floor(s.day);
   const sunDir = s.env.sunDir;
-  if (shadeCache && shadeCache.plants === s.plants && shadeCache.kinds === s.kinds && shadeCache.day === day && shadeCache.sunDir === sunDir) return shadeCache.map;
+  if (shadeCache && (calm.on || shadeCache.plants === s.plants) && shadeCache.kinds === s.kinds && shadeCache.day === day && shadeCache.sunDir === sunDir) return shadeCache.map;
   const up = s.plants.map((p) => ({ p, h: heightOf(s, p, day) })).filter((u) => u.h > 0);
   const map = new Map<number, number>();
   for (const a of up) {

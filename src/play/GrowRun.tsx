@@ -13,7 +13,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
 import { belongsTo, packGarden } from "./gardenSave";
-import { growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
+import { calm, growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
 import { gardenSettled, warmDraw, warming } from "../garden/GardenView";
 import type { EnvField } from "../garden/envField";
 
@@ -52,11 +52,21 @@ function useRun(): Run | null {
 const copyField = (f: EnvField): EnvField => ({ sun: f.sun.slice(), water: f.water.slice(), nutr: f.nutr.slice(), chan: f.chan.slice(), path: f.path.slice(), grass: f.grass.slice(), grassH: f.grassH.slice(), grassC: f.grassC.slice(), pebble: f.pebble.slice(), height: f.height.slice(), sunMark: f.sunMark.slice(), waterMark: f.waterMark.slice(), nutrMark: f.nutrMark.slice(), windX: f.windX.slice(), windZ: f.windZ.slice(), v: f.v + 1 });
 const snap = (): Snap => { const g = useGarden.getState(); return { plants: g.plants, field: g.field, stress: g.stress, steady: g.steady, day: g.day }; };
 
+/** The end: every plant has one more turn to look at its conditions, so they don't all do it in one picture. */
+function calmDown(r: Run, left: number) {
+  if (run === r && left > 0 && calm.on) {
+    calm.tick++;
+    useGarden.setState({});
+    requestAnimationFrame(() => calmDown(r, left - 1));
+  } else if (run === r && r.phase === "done") { calm.on = false; useGarden.setState({}); }
+}
 function play(r: Run) {
   let last = performance.now();
+  Object.assign(calm, { on: true, every: Math.max(1, Math.min(40, Math.round(useGarden.getState().plants.length / 5))) });
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const step = () => {
-    if (run !== r || r.phase === "done") return;
+    if (run !== r || r.phase === "done") { calm.on = false; return; }
+    calm.tick++;
     const now = performance.now();
     r.at = still ? 1 : Math.min(1, r.at + Math.min(LONGEST, (now - last) / 1000) / r.seconds);
     last = now;
@@ -72,7 +82,7 @@ function play(r: Run) {
       const f = r.frames[i];
       if (f) useGarden.setState({ ...f.s, playing: false });
     }
-    if (r.at >= 1) { r.phase = "done"; changed(); return; }
+    if (r.at >= 1) { r.phase = "done"; changed(); return calmDown(r, calm.every); }
     changed();
     requestAnimationFrame(step);
   };
@@ -132,6 +142,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
     if (run?.phase === "grow" || run?.phase === "ready") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); }
     if (run?.phase === "replay") useGarden.setState({ ...run.frames[run.frames.length - 1].s });
     if (run) { run.phase = "done"; changed(); }
+    calm.on = false;
   }, []);
 
   const grow = () => {
@@ -160,6 +171,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   };
   const skip = () => {
     if (!run) return;
+    calm.on = false;
     if (run.phase === "grow" || run.phase === "ready") { const g = useGarden.getState(); g.advance(Math.max(0, run.to - g.day)); run.frames.push({ t: 1, s: snap() }); }
     else useGarden.setState({ ...run.frames[run.frames.length - 1].s });
     run.at = 1;
@@ -168,6 +180,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   };
   const reset = () => {
     if (!run) return;
+    calm.on = false;
     useGarden.setState({ ...run.setup, field: copyField(run.setup.field), playing: false, selected: [] });
     cycles = Math.max(0, run.cycle - 1);
     run = null;

@@ -38,7 +38,7 @@ import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, gardenSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
+import { calm, crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, gardenSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -132,6 +132,26 @@ function SeedWarmup() {
   const kinds = useGarden.getState().kinds;
   return <><KindWarmup seed={seed} />{ids.map((id) => kinds[id] && <KindWarmup key={id} seed={kinds[id]} />)}</>;
 }
+/** The shadow shaders of everything in `g`, side by side like the others: compileAsync alone leaves them out, and the first
+ *  picture then made them one after the other with the page stuck (up to 5 s, 2026-12-14). Set up as three's shadow pass
+ *  sets them up, so it finds them ready. */
+const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+function compileShadows(gl: THREE.WebGLRenderer, g: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene) {
+  const casts = new THREE.Group(), made: THREE.InstancedMesh[] = [];
+  g.traverse((o) => {
+    const m = o as THREE.Mesh, own = m.customDepthMaterial, mat = m.material as THREE.Material;
+    if (!m.isMesh || !m.castShadow || !own || Array.isArray(m.material)) return;
+    own.side = mat.shadowSide ?? SHADOW_SIDE[mat.side];
+    const c = (m as THREE.InstancedMesh).isInstancedMesh ? new THREE.InstancedMesh(m.geometry, own, 1) : new THREE.Mesh(m.geometry, own);
+    if (c instanceof THREE.InstancedMesh) made.push(c);
+    casts.add(c);
+  });
+  const target = new THREE.WebGLRenderTarget(1, 1), was = gl.getRenderTarget();
+  gl.setRenderTarget(target);
+  const wait = gl.compileAsync(casts, camera, scene);
+  gl.setRenderTarget(was);
+  return wait.finally(() => { target.dispose(); made.forEach((m) => m.dispose()); });
+}
 function KindWarmup({ seed }: { seed: PlantSpec }) {
   const env = useGarden((s) => s.env);
   const { gl, camera, scene } = useThree();
@@ -171,7 +191,7 @@ function KindWarmup({ seed }: { seed: PlantSpec }) {
       if (!g) return;
       hide();
       compiling++;
-      gl.compileAsync(g, camera, scene).catch(() => {}).then(() => { compiling--; if (step.current === "make") step.current = "draw"; });
+      Promise.all([gl.compileAsync(g, camera, scene), compileShadows(gl, g, camera, scene)]).catch(() => {}).then(() => { compiling--; if (step.current === "make") step.current = "draw"; });
     }, 150);
     return () => clearTimeout(id);
   }, [specs, gl, camera, scene]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,6 +292,18 @@ function pathAway(f: { path?: Float32Array }, x: number, z: number): string {
   return `${w},${d.toFixed(3)}`;
 }
 
+const GrownView = memo(PlantView);
+/** A condition of plant `id`. While Grow plays it is read only when the plant's turn comes (gardenStore calm). */
+function useTurn<T>(id: number, read: (s: ReturnType<typeof useGarden.getState>) => T): T {
+  const last = useRef<{ v: T } | null>(null);
+  return useGarden((s) => {
+    if (calm.on && last.current && (id + calm.tick) % calm.every) return last.current.v;
+    const v = read(s);
+    last.current = { v };
+    return v;
+  });
+}
+
 const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant }) {
   const gy = useGroundAt(p.x, p.z); // standing on the ground, over a mound too (phase 3)
   const ready = useBuildTurn();
@@ -293,8 +325,8 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // The wind where it stands: global plus the Wind Brush (envField.ts windAt, whole numbers).
   // In steps (wind 10, direction 30°): the sway goes into the plant's materials, so every distinct value is a batch of
   // its own; exact painted wind gave 73 batches for 96 plants (≈1 300 draw calls, 2026-12-10).
-  const localWind = useGarden((s) => Math.round(windAt(s.env, s.field, p.x, p.z).wind / 10) * 10);
-  const localWindDir = useGarden((s) => (Math.round(windAt(s.env, s.field, p.x, p.z).windDir / 30) * 30) % 360);
+  const localWind = useTurn(p.id, (s) => Math.round(windAt(s.env, s.field, p.x, p.z).wind / 10) * 10);
+  const localWindDir = useTurn(p.id, (s) => (Math.round(windAt(s.env, s.field, p.x, p.z).windDir / 30) * 30) % 360);
   const here = useMemo(() => ({ ...env, wind: localWind, windDir: localWindDir }), [env, localWind, localWindDir]);
   const windAmt = swayOf(here) * resp.flex;
   const plantAnimation = useMemo(() => ({ ...kind.plantAnimation, wind: windAmt, windDir: here.windDir }), [kind, windAmt, here.windDir]);
@@ -303,17 +335,17 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Shading (Ecosystem design): taller neighbours' shadows take sun away (gardenStore shadeMap).
   // Topiary: plants in a shape stand close on purpose: no crowding, shading or shared water among them (stressOf)
   const inShape = useGarden((s) => isShrub(s.kinds[p.kind]) && !!topiaryOf(s.topiaries, p.x, p.z));
-  const localSun = useGarden((s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
+  const localSun = useTurn(p.id, (s) => Math.round(fieldSunAt(s.field, p.x, p.z) - (inShape ? 0 : (shadeMap(s).get(p.id) ?? 0) * SHADE_SUN)));
   // less where neighbours' roots share it (gardenStore waterTakenMap, Resource Competition)
   // whole numbers: the share taken is a fraction that moves a little every day as neighbours grow, which re-rendered
   // every plant every quarter day (2026-12-11, lag)
-  const localWater = useGarden((s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
+  const localWater = useTurn(p.id, (s) => Math.round(waterAt(s.field, p.x, p.z) - (inShape ? 0 : waterTakenMap(s).get(p.id) ?? 0)));
   // Crowding (layer 2): hemmed-in plants grow weak until their neighbours are thinned (gardenStore crowdMap).
-  const crowd = useGarden((s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
+  const crowd = useTurn(p.id, (s) => (inShape ? 0 : Math.round((crowdMap(s).get(p.id) ?? 0) * 10) / 10)); // steps of 0.1, as above
   // Nutrients where it stands (whole numbers in steps of 5, so the slow use-up doesn't redraw it every quarter day).
-  const nutr = useGarden((s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
+  const nutr = useTurn(p.id, (s) => 50 + Math.round(sampleField(s.field.nutr, p.x, p.z) / 5) * 5);
   // Regular watering: a steady plant blooms nearer its best (gardenStore steady; steps of 0.1)
-  const steady = useGarden((s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
+  const steady = useTurn(p.id, (s) => Math.round((s.steady[p.id] ?? 0) * 10) / 10);
   // Care (care.ts, 2026-12-11): the Sun, Water and Wind it was brushed with, in steps of 0.1
   const careKey = JSON.stringify(careStep(p.care) ?? null);
   const care = useMemo(() => careStep(p.care), [careKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -322,11 +354,11 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // Survival: stress wilts it (gardenStore stressStep; steps of 0.05 so it redraws now and then, not every tick)
   // below WILT_FROM stress doesn't change the look, so it doesn't redraw the plant either; above it, in steps of 0.1
   // (each step lays the whole plant out again: 2026-12-10, lag)
-  const stress = useGarden((s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
+  const stress = useTurn(p.id, (s) => { const v = s.stress[p.id] ?? 0; return v < WILT_FROM ? 0 : Math.round(v * 10) / 10; });
   // Care quality at Grow (gardenStore careVigor): smaller and sparser with little care, taller and lusher with a lot
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
-  const away = useGarden((s) => pathAway(s.field, p.x, p.z));
+  const away = useTurn(p.id, (s) => pathAway(s.field, p.x, p.z));
   // Topiary (2026-12-12, topiary.ts): the shape this plant stands in, if any. Set before it grew, it grows up to the
   // shape's top and branches out more to fill it; either way what sticks out is cut (PlantView clip).
   const topi = useGarden((s) => (isShrub(s.kinds[p.kind]) ? topiaryOf(s.topiaries, p.x, p.z) : undefined));
@@ -369,9 +401,13 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
   const parts = useMemo(() => gardenParts(kind.parts), [kind.parts]);
   const plain = useMemo(() => gardenParts(styledParts(kind.parts, 0)), [kind.parts]);
+  // read when an organ forms, so a longer care history alone doesn't draw the plant anew
+  const pNow = useRef(p);
+  pNow.current = p;
+  const stemStyled = organStyle(p, 1, timing.germinate) >= 0.5;
   const organ = useMemo<OrganStyle>(
-    () => ({ plain, styled: (seed, born) => organStyle(p, seed, born), stem: organStyle(p, 1, timing.germinate) >= 0.5 }),
-    [plain, p, timing],
+    () => ({ plain, styled: (seed, born) => organStyle(pNow.current, seed, born), stem: stemStyled }),
+    [plain, stemStyled],
   );
   const styled = "one"; // one look for good: the fade below never runs
   const spec = useMemo<PlantSpec>(
@@ -499,7 +535,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
             {ready && [
               <FadeContext.Provider key={String(styled)} value={fades[String(styled)]}>
-                <PlantView spec={spec} driver={driver} organStyle={organ} clip={clip} />
+                <GrownView spec={spec} driver={driver} organStyle={organ} clip={clip} />
               </FadeContext.Provider>,
               leaving.current && (
                 <FadeContext.Provider key={leaving.current.key} value={fades[leaving.current.key]}>

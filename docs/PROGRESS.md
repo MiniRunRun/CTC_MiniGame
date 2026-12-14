@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-14 — Growing runs smoothly in a full garden
+
+- **Turns** (`gardenStore.ts` calm, `GardenView.tsx` useTurn): while Grow or Replay plays, each plant looks at its conditions (light, water, crowding, stress …) only in its turn, about 5 plants a picture, 40 pictures at most between two looks; shade, root water and crowding are worked out once per garden day. At the end every plant gets one more turn.
+- A longer care history or a moved sowing day no longer draws a plant anew (`GrownView`, `pNow`).
+- **Shadow shaders** are made side by side too (`compileShadows`): the first picture of the warm-up could hold the page for 5 s.
+- Measured (fresh Chrome, no shader cache, development build, 150 plants of 3 kinds): a picture while growing 34–39 ms on average (was about 200–360), slowest 0.17–0.22 s (was 1–5 s); ready in 0.7–0.9 s; the whole run 19 s (was 24–43). Replay 39 ms, with one 0.6 s stop at its start as all plants go back to seeds. Replay ends on the same garden, Reset gives the seeds back, Gallery opens without errors.
+- Not touched: the Construct row is still heavy for the graphics card. Phone left out on the owner's word.
+
 ## 2026-12-14 — Screens load first, then show themselves; Grow gets ready first
 
 Owner: load every screen completely, then show it with its motion; Grow too, with its loading time kept in check.

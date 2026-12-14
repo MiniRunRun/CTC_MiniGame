@@ -11,6 +11,12 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — While Grow plays, plants take turns reading their conditions
+
+**Choice:** conditions are read in turns and neighbour maps once per garden day, only during Grow / Replay.
+**Why:** tiny changes in every step had every plant laid out again in every picture, which was most of the slowness.
+**Alternatives considered:** simpler petals or fewer plants (the owner wants full detail); calculating first and replaying (a long wait before anything grows).
+
 ## 2026-12-14 — Screens are built unseen, then shown
 
 **Choice:** one curtain in `PlayApp` (`hold.ts`); each 3D screen reports through `SceneReady`, with a time limit. Grow has its own short preparation.
