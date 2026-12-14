@@ -1065,25 +1065,28 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-gal-none { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; }
 
 .pl-gal-page { flex: none; }
-.pl-app .pl-screen.gallery:has(.pl-index) { background: #f5f6fa; }
 .pl-gal-top > .pl-pill { margin-left: auto; }
 /* Plants (PlantGallery.tsx): whole plants laid side by side on one sheet, in a white shape that follows their outlines, each
    with a small number; the living plants are drawn in one view over it, the mouse is handled by the sheet */
-.pl-index-page { flex: 1; min-height: 0; position: relative; display: flex; }
-.pl-index { flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; padding: 22px 34px 50px; }
-.pl-index-live { position: absolute; inset: 0; pointer-events: none; }
+.pl-index-page { position: absolute; inset: 0; display: flex; } /* the whole screen: the sheet passes under the buttons, no cut edge */
+.pl-gal-top { position: relative; z-index: 2; }
+.pl-gal-top:has(~ .pl-index-page) { pointer-events: none; }
+.pl-gal-top:has(~ .pl-index-page) > * { pointer-events: auto; }
+.pl-index { flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; padding: 88px 34px 50px; }
+.pl-index-clip { position: absolute; overflow: hidden; pointer-events: none; }
+.pl-index-live { position: absolute; left: 0; right: 0; top: 0; }
 .pl-index-live * { pointer-events: none !important; }
 .pl-sheet { position: relative; min-height: 100%; }
 .pl-sheet.over { cursor: pointer; }
 .pl-sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: #e6e8ec; filter: var(--glow-f, drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12))); }
 .pl-sheet-edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* nothing until every plant is ready, then all of it together */
-.pl-index-page > :is(.pl-index, .pl-index-live) { opacity: 0; }
+.pl-index-page > .pl-index { opacity: 0; }
 .pl-index-page:not(.shown) > .pl-index { pointer-events: none; }
-.pl-index-page.shown > :is(.pl-index, .pl-index-live) { opacity: 1; transition: opacity 0.9s ease-in-out; }
+.pl-index-page.shown > .pl-index { opacity: 1; transition: opacity 0.9s ease-in-out; }
 .pl-index-wait { position: absolute; left: 50%; top: 46%; translate: -50% 0; margin: 0; font-variant-numeric: tabular-nums; }
 .pl-app .pl-sheet button { position: absolute; padding: 0; border: 0; background: none; pointer-events: none; }
-.pl-app .pl-sheet span { position: absolute; pointer-events: none; font-size: calc(10px * var(--m-type, 1)) !important; line-height: 14px; font-variant-numeric: tabular-nums; }
+.pl-app .pl-sheet span { position: absolute; pointer-events: none; font-size: var(--fs) !important; font-weight: 500; line-height: 18px; color: var(--ink); font-variant-numeric: tabular-nums; } /* like every other word (owner, 2026-12-13) */
 .pl-app .pl-sheet-name { position: fixed; left: 0; top: 0; z-index: 70; max-width: 150px; pointer-events: none; font-size: calc(15px * var(--m-type, 1)); line-height: 1.15; opacity: 0; transition: opacity 0.25s ease-in-out; }
 .pl-sheet-name.show { opacity: 1; }
 

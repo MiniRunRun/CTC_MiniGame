@@ -75,7 +75,7 @@ export function Gallery() {
   const pick = (id: string) => { setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]); setAsking(false); };
   return (
     <div className="pl-screen gallery">
-      {haze && !plants && <HazeBackdrop kind="garden" />}
+      {haze && <HazeBackdrop kind="garden" />}
       <header className="pl-gal-top">
         <nav className="pl-look pl-gal-page" aria-label="Page">
           <button type="button" className={plants ? "" : "on"} aria-pressed={!plants} onClick={() => setPlants(false)}>Gardens</button>

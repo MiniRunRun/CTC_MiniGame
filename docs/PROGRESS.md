@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Gallery → Plants: plants stay put on scroll, bright middle, moving background
+- The plants' view lies on the scrolled sheet now, so they no longer drift out of their shape while scrolling. It is 1.4 × the window's height and moves along now and then, in the same moment as its new picture (`begin` in `PlantGallery.tsx`).
+- The shape: bright innermost layer under each plant, grey (#e6e8ec) outside. A soft shade round every plant, so white ones can be seen on it.
+- Numbers have the size, weight and color of every other word. The moving haze is behind this page too; the sheet passes under the buttons at the top.
+
 ## 2026-12-13 — Petals open slowly, like real flowers; tips in the middle
 - Owner: the opening was too fast and careless. In Grow it lasted one day of ~200 (a twentieth of a second) with a spring. Now about 3 – 4 s per flower; the bud swells first, outer petals go before inner ones, and in each petal the edges flatten, then the foot leans out, then the tip unbends. No overshoot. GROWTH_RESEARCH §12 (new). Grow runs 11 – 18 s (was 5 – 10).
 - Plants that had already flowered in saved gardens stay in full flower (`gardenSave.ts`).

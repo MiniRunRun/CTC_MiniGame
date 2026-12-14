@@ -23,7 +23,9 @@ function useMade(): Made[] {
 const MAX = 640; // px, a plant's whole square
 const CELL = 8; // px: the sheet is measured in little squares
 const GAP = MARGIN + 5; // px free around every plant; two keep twice that, so their white shapes just run together
-const TAG = { w: 22, h: 14 }; // the number
+const TAG = { w: 28, h: 18 }; // the number
+const SPARE = 0.2; // of the window: how much taller the living view is, above and below
+const PAD = { x: 34, y: 88, foot: 50 }; // px round the sheet (play.css .pl-index)
 const outlines = new Map<string, Outline>(); // by plant key, kept for the visit
 
 /** Where a plant lies, px: its square (the empty edges may reach past the sheet), and its number. */
@@ -112,7 +114,7 @@ export function PlantGallery() {
       const g = c.getContext("2d", { willReadFrequently: true })!;
       g.scale(px, px);
       g.fill(new Path2D(d), "evenodd");
-      mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [22, 85, 0.42], seed: 77 });
+      mixRelief(c, { px, rim: true, bevel: 25, depth: 6, wave: 130, middle: [20, 50, 0.8], seed: 77 });
     }
     setShown(true);
   }, [ready, room.w, high, made, haze]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,9 +123,22 @@ export function PlantGallery() {
   hoverKey.current = made[hover]?.key ?? null;
   const place: Place = (key) => {
     const i = laid.current?.keys.indexOf(key) ?? -1, s = laid.current?.spots[i];
-    if (!ready || !s || !sheetEl.current || !box.current) return null;
-    const a = sheetEl.current.getBoundingClientRect(), b = box.current.getBoundingClientRect();
-    return { left: a.left - b.left + s.left, top: a.top - b.top + s.top, size: s.size };
+    if (!ready || !s) return null;
+    return { left: PAD.x + s.left, top: PAD.y + s.top - from.current, size: s.size };
+  };
+  // The living plants lie on the sheet itself and are scrolled with it (owner, 2026-12-13: "they move when I scroll, they
+  // must stay in their container"): a view that stood still was always a picture late. It is a little taller than the
+  // window and moves along only now and then, in the same moment as its new picture.
+  const live = useRef<HTMLDivElement>(null), from = useRef(0);
+  const begin = () => {
+    const b = box.current, l = live.current;
+    if (!b || !l) return 0;
+    const seen = b.clientHeight, want = Math.max(0, Math.min(b.scrollTop - seen * SPARE, b.scrollHeight - l.offsetHeight));
+    if (Math.abs(want - from.current) > seen * SPARE * 0.4 || (want === 0 && from.current)) {
+      from.current = Math.round(want);
+      l.style.transform = `translateY(${from.current}px)`;
+    }
+    return from.current;
   };
   /** The plant under the mouse, by its outline: squares overlap, plants don't. */
   const under = (x: number, y: number) => spots.findIndex((s, i) => {
@@ -154,10 +169,12 @@ export function PlantGallery() {
               <span style={{ left: s.tagX, top: s.tagY }}>{String(i + 1).padStart(2, "0")}</span>
             </div>
           ))}
+          <div className="pl-index-clip" aria-hidden style={{ inset: `${-PAD.y}px ${-PAD.x}px ${-PAD.foot}px` }}>
+            <div className="pl-index-live" ref={live} style={{ height: room.h ? Math.ceil((room.h + PAD.y + PAD.foot) * (1 + 2 * SPARE)) : "100%" }}>
+              <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} begin={begin} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); setStands((v) => new Set(v).add(key)); }} />
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="pl-index-live" aria-hidden>
-        <PlantStage plants={made} place={place} hover={hoverKey} relief={haze} onOutline={(key, o) => { outlines.set(key, o ?? { x: 0.3, y: 0.3, w: 0.4, h: 0.4, full: new Uint8Array(N * N) }); setStands((v) => new Set(v).add(key)); }} />
       </div>
       <div className={hover >= 0 ? "pl-sheet-name show" : "pl-sheet-name"} ref={name} aria-hidden>{made[hover]?.name}</div>
     </div>

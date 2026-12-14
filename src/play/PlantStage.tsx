@@ -40,7 +40,11 @@ function makeRelief() {
       float tall(vec2 o) { vec4 c = texture2D(map, at + o / size); return c.a * 0.72 + dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * 0.28; }
       void main() {
         vec4 c = texture2D(map, at);
-        if (c.a < 0.004) { gl_FragColor = c; return; }
+        // a soft shade round every plant, so a white one can be seen on the bright middle of its shape
+        float near = 0.0;
+        for (int k = 0; k < 8; k++) { float a = float(k) * 0.7854 + 0.4; vec2 d = vec2(cos(a), sin(a)) * dpr; near += texture2D(map, at + d * 2.2 / size).a + texture2D(map, at + d * 5.5 / size).a; }
+        near *= 0.45 / 16.0;
+        if (c.a < 0.004) { gl_FragColor = vec4(vec3(0.36, 0.43, 0.61) * near, near); return; }
         vec2 slope = vec2(0.0);
         for (int k = 0; k < 8; k++) {
           float a = float(k) * 0.7854; vec2 d = vec2(cos(a), sin(a));
@@ -52,7 +56,7 @@ function makeRelief() {
         float s = dot(normalize(vec3(-slope * up * 2.6, 1.0)), normalize(vec3(lamp, 0.8))) - normalize(vec3(lamp, 0.8)).z;
         vec3 shade = vec3(0.36, 0.43, 0.61);
         c.rgb = s < 0.0 ? mix(c.rgb, c.rgb * shade, min(0.6, -s * 1.5)) : mix(c.rgb, vec3(c.a), min(0.6, s * 1.3));
-        gl_FragColor = c;
+        gl_FragColor = c + vec4(shade * near, near) * (1.0 - c.a);
       }`,
   });
   const scene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -63,7 +67,7 @@ function makeRelief() {
 
 interface Live { group: THREE.Group; cam: THREE.PerspectiveCamera; n: number; compiled: boolean; ready: boolean; angle: number; speed: number; phase: number }
 
-function Director({ live, place, hover, relief, onOutline }: { live: Map<string, Live>; place: Place; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
+function Director({ live, place, hover, relief, begin, onOutline }: { live: Map<string, Live>; place: Place; begin: () => number; relief: boolean; hover: React.RefObject<string | null>; onOutline: (key: string, o: Outline | null) => void }) {
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const made = useRef<ReturnType<typeof makeRelief> | null>(null);
   useEffect(() => () => { made.current?.free(); made.current = null; }, []);
@@ -90,6 +94,7 @@ function Director({ live, place, hover, relief, onOutline }: { live: Map<string,
         onOutline(key, o);
       }
     }
+    const from = begin();
     const r = relief ? (made.current ??= makeRelief()) : null, dpr = gl.getPixelRatio();
     if (r) {
       const w = Math.round(size.width * dpr), h = Math.round(size.height * dpr);
@@ -122,7 +127,7 @@ function Director({ live, place, hover, relief, onOutline }: { live: Map<string,
       gl.setViewport(0, 0, size.width, size.height);
       r.mat.uniforms.size.value.set(r.rt.width, r.rt.height);
       r.mat.uniforms.dpr.value = dpr;
-      r.mat.uniforms.move.value = -(gl.domElement.closest(".pl-index-page")?.querySelector(".pl-index")?.scrollTop ?? 0); // it stays on the plants when the page is scrolled
+      r.mat.uniforms.move.value = -from; // it stays on the plants when the page is scrolled
       const a = (reliefNow().reliefAngle * Math.PI) / 180;
       r.mat.uniforms.lamp.value.set(Math.cos(a), -Math.sin(a));
       gl.clear();
@@ -203,12 +208,12 @@ function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone: () =>
   return x1 > x0 ? { x: x0 / N, y: y0 / N, w: (x1 - x0) / N, h: (y1 - y0) / N, full } : null;
 }
 
-export function PlantStage({ plants, place, hover, relief, onOutline }: { plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
+export function PlantStage({ plants, place, hover, relief, begin, onOutline }: { /** Called before every picture; the px of the sheet where the view begins now. */ begin: () => number; plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
   const live = useRef(new Map<string, Live>()).current;
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const first = plants.findIndex((p) => !seen.has(p.key)), shown = first < 0 ? plants : plants.slice(0, first + 1);
   return (
-    <Canvas gl={{ alpha: true }} dpr={[1, 1.5]}>
+    <Canvas gl={{ alpha: true }} dpr={[1, 1.5]} resize={{ scroll: false }}>
       {/* more light from all around than elsewhere: they turn, so their shaded side is seen too */}
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
       {shown.map((p, i) => (
@@ -216,7 +221,7 @@ export function PlantStage({ plants, place, hover, relief, onOutline }: { plants
           <group><group><PlantView spec={p.spec} /></group></group>
         </group>
       ))}
-      <Director live={live} place={place} hover={hover} relief={relief} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
+      <Director live={live} place={place} hover={hover} relief={relief} begin={begin} onOutline={(key, o) => { onOutline(key, o); setSeen((s) => new Set(s).add(key)); }} />
     </Canvas>
   );
 }
