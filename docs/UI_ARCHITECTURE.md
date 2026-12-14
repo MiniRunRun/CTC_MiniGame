@@ -81,7 +81,6 @@ flowchart LR
 | 元素 | 内容 |
 |---|---|
 | 视角块 | 拖动转视角 |
-| 植物信息 | 科名、喜好（如 Sun-loving）、两个按钮 |
 | Classification 抽屉 | 现成的花的缩略图。点一下整朵替换，之后出现 Undo |
 | 名字 | 输入框 Name your Flower |
 | 导航 | Back、Garden、Gallery、Tips。离开前先问要不要保存 |
@@ -158,7 +157,7 @@ flowchart LR
 ### 4.5 所有画面共用
 - **分步引导**（`Guide.tsx`）：Construct、编辑器、花园第一次进来时一步步指着讲，Next / Skip；开始过就算看过，第二次进来不再出现，菜单里的 Tips 可以再看。花园共 7 步：选花、撒种、圆盘、Care、Grow、视角、菜单；生长时先让开。旧外观的花园仍是一条提示，Got it 关掉。
 - **?**：重新显示所有提示。Title 没有。
-- **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 也用它；编辑器不用：每块保留自己的形状，标签立在面板上，用弧形脖子相连）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
+- **Haze / Flat / Gloss**：界面风格，默认 Haze。切换按钮只在本地开发时出现，正式网站固定 Haze。Haze 花园的布局见 4.4：所有面板连成一个白框（`PanelFrame.tsx`，Construct 和编辑器也用它；编辑器左右两栏保留自己的弧度：标签立在面板上，用细脖子相连）；上方植物条，Grow 挂在它下面，右上 Menu，左下 Brush 圆盘，下中工具条，右下面板；没有 Species / Scene / Light。
 - **Builder、Lab、Digital、Motion**：作者工具的链接，只在本地开发时出现；正式网站上仍可用地址（#builder 等）打开。封面的参数在 #motion → Cover。
 
 ## 5. 花园工具

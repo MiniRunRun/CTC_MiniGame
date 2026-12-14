@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-13 — The editor in a white frame, its curves kept
+- Owner: the editor should look like the garden's screen; try the frame again, but keep the curves there are now, the left column's above all. `PanelFrame.tsx` draws the editor too: a white band round the screen, the view tile standing on the left column, Classification with the name hanging from it, the menu in the corner, Save in a rise at the foot. The columns keep their form: titles standing on their blocks, a thin neck between two, the slots open. Folding a section, pulling Classification up and the menu are followed.
+- The card with the family and "Sun-loving" is out of the editor (owner). How a plant takes sun, water and wind still works the same; it just isn't written there.
+- Flat and Gloss keep separate panels.
+- Checked at 1440×900 and 1000×750: open, one section folded, Classification pulled up, menu out.
+
 ## 2026-12-13 — A step-by-step guide in the garden; Gallery in the editor's menu
 - Owner: the garden needs step-by-step instructions too, on the first visit and not on the second. Seven bubbles (`GUIDE` in `Botanical.tsx`, drawn by `Guide.tsx`): pick a flower, drag it on the ground, the brush dial, Care and Build, Grow, the view, the menu. It replaces the garden's one long tip in Haze. While the garden grows it keeps out of the way; pressing Grow counts as doing that step.
 - A guide counts as seen from the moment it starts, so leaving halfway doesn't bring it back. This holds for Construct's and the editor's too. Tips in the menu shows it again. Players who were in the garden before today see it once.

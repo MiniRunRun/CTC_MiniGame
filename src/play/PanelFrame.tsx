@@ -1,4 +1,4 @@
-// Haze, the garden and Construct (the editor keeps its own shapes): every panel is part of one white frame around the view (owner, 2026-12-13: "all panels joined, forming a
+// Haze, the garden, Construct and the editor: every panel is part of one white frame around the view (owner, 2026-12-13: "all panels joined, forming a
 // frame"). A thin band runs along the screen's edges; each panel is a place where it gets thicker, with rounded corners
 // inside and out. The panels themselves draw no box. The outline is worked out from where the panels stand, only when one
 // of them changes (or says so while it moves: `reframe`).
@@ -8,6 +8,11 @@ const BAND = 14, NEAR = 40, SLOT = 38, R = 20, SNAP = 12; // px: the band; a pan
 const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-menu .pl-pull-base, .pl-dial2, .pl-dial-name, .pl-grow, .pl-bar-span, .pl-dock > *, .pl-tip"
   // Construct
   + ", .pl-top > *, .pl-arrow:not(:disabled), .pl-row-actions, .pl-templates, .pl-help";
+/** The editor (owner, 2026-12-13: "a frame like the garden's, but keep the curves there are now"): its columns stay pieces on
+ *  top of each other, titles standing on them, joined by a thin neck each. They are drawn as they stand: no gap closes. */
+const ALONE = ".ed-tiles, .ed-drawer-body, .ed-drawer-tab, .ed-nav .pl-pull-row, .ed-name, .ed-save";
+const WIDE = ".ed-panel > .ed-head, .ed-panel.left .ed-fold, .ed-panel.right > .ed-body", TITLES = ".ed-panel .ed-tab";
+const ALL = `${PANELS}, ${ALONE}, ${WIDE}, ${TITLES}`, NECK = 44, ROOM = 12; // px: a neck's width; white round the name and Save
 type Box = [x0: number, y0: number, x1: number, y1: number];
 type P = [number, number];
 
@@ -47,7 +52,9 @@ function holes(boxes: Box[], w: number, h: number) {
       const a = corners[(i + n - 1) % n], b = corners[(i + 1) % n];
       const la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), r = Math.min(R, la / 2, lb / 2);
       const to = (q: P, l: number) => `${(p[0] + ((q[0] - p[0]) / l) * r).toFixed(1)} ${(p[1] + ((q[1] - p[1]) / l) * r).toFixed(1)}`;
-      d += `${i ? "L" : "M"}${to(a, la)}Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${to(b, lb)}`;
+      // a thin slot ends in a half circle
+      const turn = r < R / 2 ? `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${(p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) > 0 ? 1 : 0} ` : `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} `;
+      d += `${i ? "L" : "M"}${to(a, la)}${turn}${to(b, lb)}`;
     });
     d += "Z";
   }
@@ -62,16 +69,27 @@ export function PanelFrame() {
     const sizes = new ResizeObserver(() => later());
     const paint = () => {
       const s = stage.getBoundingClientRect(), w = s.width, h = s.height;
-      const boxes: Box[] = [];
-      for (const el of root.querySelectorAll<HTMLElement>(PANELS)) {
-        const q = el.getBoundingClientRect();
-        if (q.width < 2 || q.height < 2 || el.style.visibility === "hidden") continue;
-        const b: Box = [q.left - s.left, q.top - s.top, q.right - s.left, q.bottom - s.top].map(Math.round) as Box;
+      const boxes: Box[] = [], fine: Box[] = []; // fine: the editor's columns
+      const at = (el: Element): Box => { const q = el.getBoundingClientRect(); return [q.left - s.left, q.top - s.top, q.right - s.left, q.bottom - s.top].map(Math.round) as Box; };
+      const toEdge = (b: Box) => {
         if (b[0] < NEAR) b[0] = 0;
         if (b[1] < NEAR) b[1] = 0;
         if (b[2] > w - NEAR) b[2] = w;
         if (b[3] > h - NEAR) b[3] = h;
-        boxes.push(b);
+        return b;
+      };
+      for (const el of root.querySelectorAll<HTMLElement>(`${PANELS}, ${ALONE}`)) {
+        const b = at(el);
+        if (b[2] - b[0] < 2 || b[3] - b[1] < 2 || el.style.visibility === "hidden") continue;
+        if (el.matches(".ed-name, .ed-save")) { b[0] -= ROOM; b[1] -= ROOM; b[2] += ROOM; b[3] += ROOM; }
+        if (el.matches(".ed-tiles")) b[3] = at(root.querySelector(".ed-panel.left > .ed-head")!)[1]; // stands on the column
+        boxes.push(toEdge(b));
+      }
+      for (const el of root.querySelectorAll(WIDE)) { const b = at(el); if (b[3] - b[1] > 1) fine.push(toEdge(b)); }
+      for (const el of root.querySelectorAll(TITLES)) fine.push(at(el));
+      for (const column of root.querySelectorAll(".ed-panel")) {
+        const parts = [...column.children].map(at);
+        parts.slice(1).forEach((b, i) => { const a = parts[i], m = Math.round((a[0] + a[2]) / 2); if (b[1] > a[3]) fine.push([m - NECK / 2, a[3], m + NECK / 2, b[1]]); });
       }
       // edges almost in line with a farther one move out to it: no tiny steps
       for (const b of boxes) for (const q of boxes) {
@@ -88,11 +106,11 @@ export function PanelFrame() {
         if (y1 > y0 && b[0] > a[2] && b[0] - a[2] < SLOT) fill.push([a[2], y0, b[0], y1]);
       }
       const band: Box[] = [[0, 0, w, BAND], [0, h - BAND, w, h], [0, 0, BAND, h], [w - BAND, 0, w, h]];
-      const d = `M0 0H${w}V${h}H0Z${holes([...boxes, ...fill, ...band], w, h)}`;
+      const d = `M0 0H${w}V${h}H0Z${holes([...boxes, ...fine, ...fill, ...band], w, h)}`;
       if (d !== last) path.current?.setAttribute("d", last = d);
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; watch(); paint(); }); };
-    const watch = () => { for (const el of root.querySelectorAll(PANELS)) sizes.observe(el); };
+    const watch = () => { for (const el of root.querySelectorAll(ALL)) sizes.observe(el); };
     const changes = new MutationObserver(later);
     changes.observe(root, { childList: true, subtree: true });
     // panels that slide or unfold with CSS: follow them until they stand
@@ -100,9 +118,9 @@ export function PanelFrame() {
     const follow = () => { paint(); following = performance.now() < until ? requestAnimationFrame(follow) : 0; };
     const moving = (e: Event) => {
       const name = (e as TransitionEvent).propertyName, el = e.target as Element;
-      if (name && !/^(translate|transform|height|width|top|bottom|grid-template-rows)$/.test(name)) return;
-      if (name === "transform" || !(el.matches(PANELS) || el.querySelector(PANELS))) return;
-      until = performance.now() + 900;
+      if (name && !/^(translate|transform|height|width|top|bottom|grid-template-rows|--drawer)$/.test(name)) return;
+      if (name === "transform" || !(el.matches(ALL) || el.querySelector(ALL))) return;
+      until = performance.now() + (name === "--drawer" ? 2000 : 900);
       if (!following) following = requestAnimationFrame(follow);
     };
     for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.addEventListener(t, moving);

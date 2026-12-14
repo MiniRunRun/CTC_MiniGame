@@ -16,8 +16,8 @@ import { OrbitControls } from "@react-three/drei";
 import { PartPickContext, PlantView, type PartPick } from "../scene/Plant";
 import { SceneLights } from "../scene/SceneLights";
 import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
-import { BIG_PLANTS, CLASSES, bigCrown, classify } from "../plant/taxonomy";
-import { responseOf, responseWords, withResponse } from "../plant/response";
+import { BIG_PLANTS, CLASSES, bigCrown } from "../plant/taxonomy";
+import { withResponse } from "../plant/response";
 import { create } from "zustand";
 import { PageBackground } from "./haze";
 import { RenderSwitch } from "./RenderSwitch";
@@ -445,20 +445,6 @@ function FitBig({ spec, plant }: { spec: PlantSpec; plant: React.RefObject<THREE
   });
   return null;
 }
-
-/** The family this plant reads as, and how it takes the garden's sun, water and wind, in a few words (plant/response.ts;
- *  saved with the flower when it is made). The Adjust and Try panels were taken out: they hardly changed anything the
- *  player could see (owner, 2026-12-13). */
-function DataTile({ spec }: { spec: PlantSpec }) {
-  const matches = useMemo(() => classify(shapesOf(spec)), [spec.parts, spec.architecture]); // eslint-disable-line react-hooks/exhaustive-deps
-  const resp = useMemo(() => responseOf(spec), [spec]);
-  return (
-    <div className="ed-tile ed-data" title={`${matches[0].cls.en} · ${Math.round(matches[0].score * 100)}%`}>
-      <b>{matches[0].cls.en}</b>
-      <span className="ed-resp-words">{responseWords(resp).map((w) => <span key={w}>{w}</span>)}</span>
-    </div>
-  );
-}
 /** The editor's plant. */
 function EditorPlant() {
   const spec = usePlant((s) => s.spec);
@@ -857,6 +843,7 @@ export function FlowerEditor() {
   };
   const height = spec.parts.stem.shape.length;
   const k = useFrameScale();
+  const haze = useLook() === "haze";
   const plant = useRef<THREE.Group>(null);
   const [drawer, setDrawer] = useState(true);
     const [fine, setFine] = useState(false);
@@ -864,7 +851,7 @@ export function FlowerEditor() {
   const [moreLooks, setMoreLooks] = useState(false);
   const shownLooks = useMemo(() => (moreLooks ? recipes : recipes.slice(0, 6)), [recipes, moreLooks]);
   return (
-    <div className="pl-screen ed">
+    <div className={haze ? "pl-screen ed whole" : "pl-screen ed"}>
       <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}>
         <PageBackground kind="edit" />
         <StudioLights />
@@ -876,8 +863,9 @@ export function FlowerEditor() {
         <ViewBridge />
       </Canvas>
 
+      {haze && <PanelFrame />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
-      <div className="ed-tiles"><AxisTile /><DataTile spec={spec} /></div>
+      <div className="ed-tiles"><AxisTile /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
       <EditorNav save={() => usePlay.getState().saveEditing(name)} />

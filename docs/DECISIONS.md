@@ -71,6 +71,11 @@ Template:
 **Why:** the owner: what didn't grow must not use up the limit, or the player is stuck half way. Grown plants are what costs time: 200 run at about 25 fps, 300 at about 19 (table in PROGRESS.md).
 **Alternatives considered:** 300 grown (too slow); no limit; a limit by each flower's weight (fairer, but a number the player can't predict); simpler plants far away (rolled back before: zooming must not change plants); lower resolution in full gardens (blurred).
 
+## 2026-12-13 — The editor stands in the white frame too, with its own curves
+**Choice:** one white frame in the garden, Construct and the editor. In the editor the columns stay titles on blocks joined by thin necks; the frame draws those shapes instead of closing the gaps. This replaces "the editor keeps no frame" below.
+**Why:** the owner wants the editor to look like the garden, and to keep the curves of its left column.
+**Alternatives considered:** the plain frame of the garden, every gap closed (tried the same day, the owner asked for the old form back); separate panels without a frame (what it replaces).
+
 ## 2026-12-13 — The flower editor keeps its sections' form, no frame
 **Choice:** the garden and Construct stand in one closed white frame; the editor keeps tab-on-body sections joined by curved necks.
 **Why:** the owner saw both a closed frame and joined boxes in the editor and asked to keep the original form.

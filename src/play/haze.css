@@ -163,6 +163,11 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-sheet svg { filter: drop-shadow(0 0 9px var(--aura)); } /* no white line round it (owner, 2026-12-13) */
 .pl-app.gloss.haze .pl-screen.laid :is(.pl-axes, .pl-strip .pl-plants-body, .pl-dial2, .pl-grow, .pl-dock > *, .pl-tip) { background: none; box-shadow: none; }
 .pl-app.haze .pl-screen.laid :is(.pl-bar, .pl-pull-row) { filter: none; }
+/* the editor: the frame draws its pieces, titles and necks too */
+.pl-app.gloss.haze .ed.whole :is(.ed-head, .ed-tab, .ed-body, .ed-tile, .ed-drawer-body, .ed-drawer-tab) { background: none !important; box-shadow: none !important; }
+.pl-app.gloss.haze .ed.whole :is(.ed-panel, .ed-drawer, .pl-pull-row) { filter: none; }
+.pl-app.gloss.haze .ed.whole .ed-panel.ed-panel :is(.ed-head, .ed-sec, .ed-body, .ed-tab)::before, .pl-app.gloss.haze .ed.whole .ed-panel.ed-panel :is(.ed-head, .ed-sec, .ed-tab)::after,
+.pl-app.gloss.haze .ed.whole .ed-drawer-tab.ed-drawer-tab.ed-drawer-tab::before, .pl-app.gloss.haze .ed.whole .ed-drawer-tab.ed-drawer-tab.ed-drawer-tab::after { display: none !important; }
 /* the bubbles and their necks: lit outside the frame only, so nothing is drawn across where they leave it */
 .pl-app.haze .pl-bar-necks { filter: drop-shadow(0 0 5px rgba(146, 163, 200, 0.5)); /* soft light only, no line round them (owner, 2026-12-13) */ clip-path: inset(-160px -900px 48px -900px); }
 .pl-app.haze .pl-pull.bubbles .pl-pull-necks { filter: drop-shadow(0 0 5px rgba(146, 163, 200, 0.5)); }
@@ -183,12 +188,12 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* Buttons that stand on their own are always pressed in, with their word printed (owner, 2026-12-13: "everything with the
    outer glow gets this one"): white floor, so they read on the haze too. The list is ALWAYS in relief.ts. Under the mouse the
    word turns ink; held down, the floor gets darker. */
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *) {
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .ed-menu) {
   --floor: #fff; --word: linear-gradient(#7d869e, #7d869e); --p: var(--m-print, 1); --s: var(--m-soft, 1);
   background: var(--word) text, var(--relief, none) center / 100% 100% no-repeat border-box, var(--floor) !important; box-shadow: none !important; color: var(--ink) !important; -webkit-text-fill-color: transparent; text-shadow: var(--printed); }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
-.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .ed-menu):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .ed-menu):active:not(:disabled) { --floor: #f5f7fc; }
+.pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .ed-menu):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
 .pl-app.haze .pl-pull-row { filter: none; }
 .pl-app.gloss.haze.haze :is(.pl-pill:not(.quiet, .framed .pl-top *), .ed .pl-pull-item button) { padding-inline: 19px; } /* room between the word and the wall */
 .pl-app.gloss.haze.haze .ed .pl-pull-item button { padding-inline: 12px; } /* four of them fit beside Classification */
