@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 — Buttons with an outer glow are pressed in now (Haze)
+- Owner, with a picture of "Edit 1 / New flower" beside the picked "Construct": everything with that outer glow gets the second one's look. Every button that stands on its own (Edit, New flower, ← Garden, Open garden, Mild / Medium / Wild, Mix parts, Whole plant, Save Your Preset, the flower's name, the editor's menu and what it pulls out) is a hollow from `relief.ts` with a printed word. List: `ALWAYS` in `relief.ts`, the same in `haze.css`.
+- The floor is white, so they read on the haze too. The word is a little darker than a picked one (they start something); under the mouse it turns ink, held down the floor gets darker. Panels, groups of buttons and sliders keep their glow.
+- Checked at 1440×900: Construct, editor with its menu open, garden with tips, Gallery; no console errors. Not checked: phone, the question before leaving the editor.
+
 ## 2026-12-13 — The garden goes on by itself while the player is away; a picked picture looks as before
 - **Away** (`garden/away.ts`, `enterGarden` / `leaveGarden` in `gardenSave.ts`): leaving the garden (another page, another tab, closing) starts the clock; coming back makes up for the real hours at once. A seedling takes 21 – 39 h to full flower. What stood in flower withers after 6 – 72 h, later ones after 40 – 96 h; remains are gone after 20 h. One comes up for each that goes, a few more while there are fewer than 60. About 40 % of the new ones differ a little from their parent (petals, size, hue), at most 7 kinds in a garden. Under 3 minutes nothing changes; after 45 days nothing more.
 - **Gallery**: a picture is tied to its garden. Opening another one keeps the garden as it is now with its picture, with the time it was left, so every saved garden goes on growing on its own. The picture itself stays as it was taken. The last Grow can't be replayed once the garden has changed while away.

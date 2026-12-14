@@ -11,6 +11,11 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-13 — Buttons are hollows, panels glow
+- **Choice:** in Haze a button that stands alone is always pressed in with a printed word; only surfaces (panels, groups, the frame) have the outer glow.
+- **Why:** owner's request. It also separates what can be pressed from what carries it.
+- **Alternatives considered:** the hollow for panels too (nothing would stand out from the haze any more).
+
 ## 2026-12-13 — Gardens live on in real hours while the player is away
 - **Choice:** no simulation runs meanwhile; on return the missed hours are worked out at once (`garden/away.ts`), with chances taken from the plants' ids. Replaces "the garden waits at its day" for the time away; with the player there it still grows only on Grow.
 - **Why:** owner: once the player leaves, the garden grows by itself, slowly, so next time they see other flowers. A static site has no server to run it on.
