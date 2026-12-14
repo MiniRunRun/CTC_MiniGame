@@ -259,7 +259,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Navigation (top right) */
 .ed-nav:has([aria-expanded="true"]) { z-index: 7 !important; } /* its entries may reach over Classification */
-.ed-drawer-body { transition: margin-right 0.4s ease-in-out; }
+.ed-drawer-body { transition: margin-right 1.3s cubic-bezier(0.76, 0, 0.24, 1); /* with the menu (PullMenu.tsx) */ }
 .ed-ui:has(.ed-nav .ed-menu[aria-expanded="true"]) .ed-drawer-body { margin-right: 42px; } /* Classification makes room for the last of them */
 .ed-nav { position: absolute; right: var(--m); top: var(--m); z-index: 4; display: flex; gap: var(--m); }
 .ed-navpill { display: flex; justify-content: space-around; align-items: center; width: 296px; height: var(--block); border-radius: var(--r); background: var(--ed-bg); }
@@ -1102,14 +1102,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-pull-item button:disabled { color: var(--ink-off); cursor: default; }
 .pl-pull-base { position: absolute; right: 0; top: 0; height: 100%; pointer-events: none; }
 .pl-pull.bubbles .pl-pull-item button { background: none; border-radius: 17px; padding-inline: 13px; }
-.pl-pull-item:not(.bare) button { animation: con-label 0.25s ease-out; }
 .pl-pull .pl-pull-more.wait { display: none; }
-.pl-pull-item.bare button { -webkit-text-fill-color: transparent; text-shadow: none !important; }
 .pl-app .pl-pull-item .pl-clear-all { margin: 0; }
 .pl-app .pl-pull-item .asking { color: #b3261e !important; }
 .pl-pull .pl-pull-more { top: calc(var(--block) + 8px); min-width: 250px; animation: ed-ask-in 0.35s ease-in-out both; }
 .pl-pull .pl-pull-more > * { margin-top: 0; padding-top: 0; border-top: 0; }
-@media (prefers-reduced-motion: reduce) { .pl-pull :is(.pl-pull-more, .pl-pull-item button) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pl-pull .pl-pull-more { animation: none !important; } }
 
 /* ── The garden's frame (PanelFrame.tsx, 2026-12-13) ── its panels draw no box of their own */
 .pl-frame { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 0.6s ease-in-out; }

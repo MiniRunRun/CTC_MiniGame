@@ -13,6 +13,9 @@ Template:
 
 ---
 
+## 2026-12-13 — The menu comes out as one piece
+- Owner: the whole row at once, very slow in, fast, very slow out, not one entry after the other. The finished row slides out from behind the menu button in 1.6 s (a quartic ease at both ends) and goes back the same way, a little quicker (`PullMenu.tsx`). The strip of flowers makes room in the same movement. The editor's menu does the same.
+
 ## 2026-12-13 — The editor in a white frame, its curves kept
 - Owner: the editor should look like the garden's screen; try the frame again, but keep the curves there are now, the left column's above all. `PanelFrame.tsx` draws the editor too: a white band round the screen, the view tile standing on the left column, Classification with the name hanging from it, the menu in the corner, Save in a rise at the foot. The columns keep their form: titles standing on their blocks, a thin neck between two, the slots open. Folding a section, pulling Classification up and the menu are followed.
 - The card with the family and "Sun-loving" is out of the editor (owner). How a plant takes sun, water and wind still works the same; it just isn't written there.
