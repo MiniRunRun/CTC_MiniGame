@@ -251,9 +251,9 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 
 /* Name (top, on the top row's line) and Save (on the panels' bottom line) */
 .ed-name, .ed-save { position: absolute; left: 50%; translate: -50% 0; z-index: 2; width: 209px; height: var(--block); box-sizing: border-box;
-  border: 0; border-radius: var(--r); background: var(--ed-bg); font: inherit; font-size: var(--fs); font-weight: 500; color: #000; text-align: center; }
+  border: 0; border-radius: var(--r); background: var(--ed-bg); font: inherit; font-size: var(--fs); font-weight: 500; color: var(--ink); text-align: center; }
 .ed-name { top: var(--panel-top); outline: none; }
-.ed-name::placeholder { color: #000; }
+.ed-name::placeholder { color: var(--ink); }
 .ed-name:focus { box-shadow: inset 0 0 0 1.5px var(--ed-on); }
 .ed-save { bottom: var(--panel-bot); }
 
@@ -311,7 +311,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-adv { gap: calc(var(--m) * 2); }
 .ed .ed-adv .ctl:has(> input[type="range"]) { display: grid; grid-template-columns: 74px 1fr; align-items: center; column-gap: calc(var(--m) * 2); }
 .ed .ed-adv .ctl:has(> input[type="range"]) > .ctl-label { grid-column: 1; line-height: calc(1.14 * var(--m-lead, 1)); }
-.ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: #000; text-transform: none; letter-spacing: var(--m-kern, 0); }
+.ed .ed-adv .ctl > .ctl-label { font-size: var(--fs); font-weight: 500; color: var(--ink); text-transform: none; letter-spacing: var(--m-kern, 0); }
 .ed .ed-adv .ctl > .ctl-value { display: none; }
 .ed .ed-adv .ctl input[type="range"] { width: 100%; height: 10px; margin: 0; -webkit-appearance: none; appearance: none; background: var(--ed-on); border-radius: var(--r); }
 .ed .ed-adv .ctl input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: none; }
@@ -340,7 +340,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-timeline:is(:hover, .active, :focus-within) .ed-mark { opacity: 1; }
 .ed-needle { position: absolute; top: 4px; bottom: 4px; width: 1.5px; border-radius: 1px; background: #000; pointer-events: none; }
 .ed-info { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 6px); translate: -50% 0; white-space: nowrap; pointer-events: none;
-  font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1)); color: #000; transition: bottom 0.3s var(--ease-dial); }
+  font-size: var(--fs); font-weight: 500; line-height: calc(1.14 * var(--m-lead, 1)); color: var(--ink); transition: bottom 0.3s var(--ease-dial); }
 /* hovered: the bar grows up around the info, which stays put (it would hit the buttons above if it rose), and the
    ticks and needle step down under it; the names take the bottom row */
 .ed-timeline:is(:hover, .active, :focus-within) .ed-info { bottom: calc(100% + var(--bar) - 24px); }
@@ -468,7 +468,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .ed-drawer-tab::before, .ed-drawer-tab::after { content: ""; position: absolute; top: 0; width: var(--sh); height: var(--sh); pointer-events: none; }
 .ed-drawer-tab::before { left: calc(-1 * var(--sh)); background: radial-gradient(circle at 0 100%, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
 .ed-drawer-tab::after { right: calc(-1 * var(--sh)); background: radial-gradient(circle at 100% 100%, transparent calc(var(--sh) - 0.5px), var(--ed-bg) var(--sh)); }
-.ed-drawer-tab:hover { background-color: var(--ed-bg); color: #000; }
+.ed-drawer-tab:hover { background-color: var(--ed-bg); color: var(--ink); }
 .ed .pl-tip { top: calc(var(--panel-top) + var(--block) + var(--m)); } /* under the name */
 
 /* Flat hover (owner, 2026-12-09), chosen after looking at flat UIs (Vercel / Linear tab bars, Apple segmented
@@ -980,6 +980,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 66px; height: 66px; }
 .pl-strip .pl-plant-new { position: sticky; right: 0; }
 .pl-menu { position: absolute; z-index: 5; right: var(--m); top: var(--m); }
+.ed > .pl-menu { z-index: 7; } /* over Classification */
 .pl-screen.laid .pl-tip { top: calc(var(--m) * 2 + var(--strip) + 62px); }
 .pl-dial2 { position: absolute; z-index: 3; left: var(--m); bottom: var(--above-bar); box-sizing: border-box; width: var(--side); height: var(--dial); padding: 14px 12px;  border-radius: 22px; background: var(--surface); transition: opacity 0.6s ease-in-out; }
 .pl-dial2 svg { position: absolute; left: 1px; top: 11px; width: 212px; height: 212px; /* in the middle of the white, which runs to the screen's edge */ overflow: visible; touch-action: none; }

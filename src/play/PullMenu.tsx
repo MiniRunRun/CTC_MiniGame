@@ -52,8 +52,8 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     const out = ease(clock.current / TIME);
     const W = b.offsetWidth, H = b.offsetHeight, list = pieces.current.slice(0, n).filter((p): p is HTMLDivElement => !!p);
     const strip = bubbles ? root.current!.closest(".laid")?.querySelector<HTMLElement>(".pl-strip") : null, grow = strip?.parentElement?.querySelector<HTMLElement>(".pl-grow");
-    // the editor: drawn zoomed, so what is measured on the screen is divided by `z`; pulled up, Classification is out of reach
-    const drawer = bubbles ? root.current!.closest(".whole")?.querySelector<HTMLElement>(".ed-drawer-body") : null, z = b.getBoundingClientRect().width / W || 1;
+    // the editor's Classification is drawn zoomed (`z`); pulled up, it is out of reach
+    const drawer = bubbles ? root.current!.closest(".whole")?.querySelector<HTMLElement>(".ed-drawer-body") : null, z = drawer ? drawer.getBoundingClientRect().width / drawer.offsetWidth : 1;
     for (const el of [strip, grow]) if (el) { el.style.width = el.style.maxWidth = el.style.marginLeft = ""; }
     if (drawer) drawer.style.marginRight = "";
     for (const p of list) p.style.width = ""; // their own widths, to measure
@@ -61,14 +61,14 @@ export function PullMenu({ open, onOpen, bubbles = false, children, extra }: {
     const beside = strip ?? drawer, up = !!drawer && drawer.getBoundingClientRect().bottom < 10;
     if (up) { down = false; reach = 900; }
     else if (beside) {
-      const q = beside.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = (x - q.right) / z, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
+      const q = beside.getBoundingClientRect(), x = b.getBoundingClientRect().left, free = x - q.right, need = own.reduce((m, w) => m + w, 0) + (n + 1) * AIR;
       const longer = Math.min(MORE, Math.max(0, (free - need) / n));
       reach = need + n * longer;
-      if (x - reach * z >= q.left + KEEP) {
+      if (x - reach >= q.left + KEEP) {
         down = false;
         own = own.map((w) => w + longer);
         give = (reach - free) * out;
-        if (give && drawer) drawer.style.marginRight = `${give}px`;
+        if (give && drawer) drawer.style.marginRight = `${give / z}px`;
         if (give && strip) { strip.style.maxWidth = "none"; strip.style.width = `${q.width - give}px`; strip.style.marginLeft = `${-give / 2}px`; }
         const g = grow?.getBoundingClientRect(), over = g ? g.right + 24 - (q.right - give) : 0;
         if (grow && give > 0 && over > 0) grow.style.marginLeft = `${-over}px`; // Grow goes on hanging from the strip

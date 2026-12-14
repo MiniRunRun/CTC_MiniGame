@@ -514,7 +514,7 @@ function EditorNav({ save }: { save: () => void }) {
   const tips = () => { setAsk(null); usePlay.setState({ seen: {} }); };
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   return (
-    <div className="ed-nav">
+    <div className={haze ? "pl-menu" : "ed-nav"}>
       <PullMenu bubbles={haze} open={open} onOpen={(o) => { if (o) setAsk(null); setOpen(o); }} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
@@ -864,11 +864,13 @@ export function FlowerEditor() {
       </Canvas>
 
       {haze && <PanelFrame />}
+      {/* the garden's menu as it is there, not zoomed with the rest (owner, 2026-12-13) */}
+      {haze && <EditorNav save={() => usePlay.getState().saveEditing(name)} />}
       <div className={drawer ? "ed-ui drawer-open" : "ed-ui"} style={{ zoom: k, width: `${100 / k}vw`, height: `${100 / k}vh` }}>
       <div className="ed-tiles"><AxisTile /></div>
       <Classification open={drawer} onToggle={() => setDrawer(!drawer)} />
       <input className="ed-name" value={name} placeholder="Name your Flower" onChange={(e) => setName(e.target.value)} />
-      <EditorNav save={() => usePlay.getState().saveEditing(name)} />
+      {!haze && <EditorNav save={() => usePlay.getState().saveEditing(name)} />}
 
       <aside className="ed-panel left">
         <div className="ed-head">Plant Form</div>

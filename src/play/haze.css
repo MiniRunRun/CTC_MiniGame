@@ -195,8 +195,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed .pl-top *, .framed .pl-arrow, .framed + .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):disabled { --word: linear-gradient(#c3c8d6, #c3c8d6); opacity: 1; }
 .pl-app.haze .pl-pull-row { filter: none; }
-.pl-app.gloss.haze.haze :is(.pl-pill:not(.quiet, .framed .pl-top *), .ed .pl-pull-item button) { padding-inline: 19px; } /* room between the word and the wall */
-.pl-app.gloss.haze.haze .ed .pl-pull-item button { padding-inline: 13px; } /* as in the garden */
+.pl-app.gloss.haze.haze .pl-pill:not(.quiet, .framed .pl-top *) { padding-inline: 19px; } /* room between the word and the wall */
 /* the Randomizers read like the other choices: words, and only the one used last is pressed in (owner, 2026-12-13: "not all of them picked") */
 .pl-app.gloss.haze.haze .ed-rand:not(.on, :active) { background: none !important; box-shadow: none !important; color: var(--ink-off); }
 .pl-app.gloss.haze.haze .ed-rand:is(:hover, :focus-visible) { color: var(--ink); }
