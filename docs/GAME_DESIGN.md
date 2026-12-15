@@ -282,7 +282,7 @@ to see all of it.
 The garden grows by growth cycles, not by days, years or seasons: no timeline, no time controls, no speed, no span to
 pick. The flow is **Construct → Plant → Grow → Intervene → Grow → … → Save**.
 - **Construct** shows the finished, fully grown plant (no Seedling only, Show grown or preview timeline). Save Your
-  Preset goes to the Gallery, Plants page, at the plant just saved (2026-12-14; before, to the Garden). It is in hand when the player goes to the Garden.
+  Preset goes to the saved flower's own page in Construct (2026-12-15; before, the Gallery's Plants page, and before that the Garden). It is in hand when the player goes to the Garden.
 - **Plant** sows seeds. Nearly all come up (90 – 100 %); each seed's spot is marked on the ground (dark soil, a pale
   seed) until it sprouts (`garden/Seeds.tsx`).
 - **Grow** (`play/GrowRun.tsx`) runs one cycle, played live once (5 – 10 s, slow in, slow out), then pauses and the

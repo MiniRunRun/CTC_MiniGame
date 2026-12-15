@@ -157,13 +157,14 @@ export const usePlay = create<PlayState>((set, get) => {
         const title = name.trim(), own = { id: newId(), name: title && title !== was.name ? title : `My ${was.name}`, spec, changed: Date.now() }, i = get().flowers.indexOf(was);
         keep({ flowers: [...get().flowers.slice(0, i + 1), own, ...get().flowers.slice(i + 1)] });
         useGarden.getState().setSeed(own.spec, own.name, own.id);
-        return set({ editing: null, fromPlants: true, justSaved: own.id, screen: "gallery", current: i + 1 });
+        return set({ editing: null, fromPlants: false, screen: "construct", current: i + 1 }); // to its own page, beside the example
       }
       keep({ flowers: get().flowers.map((f) => (f.id === id ? { ...f, name: name.trim() || f.name, spec, changed: Date.now() } : f)) });
-      // Saved, then to the Gallery, on its Plants page where it lies now (owner, 2026-12-14; before: to the Garden). It is in hand there
+      // Saved, then to the flower's own page in Construct (owner, 2026-12-15: "after saving it should go to the other flower, not
+      // to the Gallery"; before: the Gallery's Plants page, 2026-12-14, and before that the Garden). It is in hand in the garden too.
       const f = get().flowers.find((x) => x.id === id);
       if (f) useGarden.getState().setSeed(f.spec, f.name, f.id);
-      set({ editing: null, fromPlants: true, justSaved: id, screen: "gallery" });
+      set({ editing: null, fromPlants: false, screen: "construct", current: Math.max(0, get().flowers.findIndex((x) => x.id === id)) });
     },
     addFlower: (name, spec) => {
       const id = newId();

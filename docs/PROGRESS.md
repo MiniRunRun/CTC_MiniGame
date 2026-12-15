@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-15 — After Save, to the flower, not the Gallery
+
+- Owner: "after Save it should jump to the other flower, not to the plant gallery". `playStore.ts` `saveEditing`: Save now goes to Construct on the saved flower's own page. Saving a changed preset makes a new flower beside it, so the row opens on that new one; saving one's own flower opens on it. It is still in hand for the garden. `GAME_DESIGN.md` updated.
+**Checked:** `npm run build` (types). Not tried by clicking Save: that writes the saved flowers, and my test tab shares storage with the owner's phone viewer, so I left it. **Committed and pushed** (with the docs; the preview switches in `scheme.ts` / `main.tsx` stay out).
+
+## 2026-12-15 — Picked options slide over, sticky (B)
+
+- Owner picked B on `.claude/goo.html`, at its numbers (650 ms, stickiness 7). `stickySlide.ts` (new), called from `PlayApp.tsx` next to `useRelief`: when, in one group, an option loses `on` while a sibling gains it, three white blobs (back, a small middle one, front) run from the old option to the new on one fixed layer over the page, melted by an SVG filter and shown only by their soft top-left shade (multiplied). The new option's pressed picture waits (`.pl-sliding` in `haze.css`) until they arrive. Groups: the editor's grids and choices, Start from, chips, shapes, brush options, grow spans, view buttons, nav pills, looks, class rows. Not Keep (several can be picked). Off with reduced motion.
+**Checked:** `npm run build`; own tab at 390 × 844, editor Parts Whole → Fruit across two lines: the neck drawn at 280 ms, after it the blobs are gone and Fruit has its pressed picture again. Big screen and the garden's groups not looked at. **Undone** the same day at the owner's word after trying it: `stickySlide.ts` deleted, its line in `PlayApp.tsx` and its rule in `haze.css` removed; `.claude/goo.html` keeps the preview.
+
+## 2026-12-15 — Picked: a sticky slide (preview)
+
+- Owner: after a click, can the picked state slide over with the sticky (gooey) joins? `.claude/goo.html` (not committed): the pressed floor is a layer under the words, made sticky by an SVG filter (blur, then raise and cut the alpha, then a soft inner shadow so it reads pressed in). A: the old floor lets go, a drop runs over, the new one swells. B: a front and a back of the same floor, the front leaving first, the back following, a small one between keeping the neck. Sliders for time and stickiness. Rows of three and a two-line grid of seven.
+**Checked:** the page in my own tab, frames held at 40 % and 65 %: necks between old and new in both, across lines too. Not in the game yet; the game's pressed look is the relief picture (relief.ts), which the preview stands in for with a flat floor.
+
 ## 2026-12-15 — A warm middle layer; the photo's glow, worked out
 
 - Owner: "don't change the colours, add a layer of 4C3524 in the middle". `scheme.ts` `?scheme=brown`: an SVG filter that lays #4C3524 only over the middle tones (none at the grey .5 and the slate .75 of the usual ramp, full at .62); every other colour stays exactly as it is. `.claude/covers.html` now shows Now and + 4C3524.
