@@ -13,6 +13,37 @@ Template:
 
 ---
 
+## 2026-12-15 — A warm middle layer; the photo's glow, worked out
+
+- Owner: "don't change the colours, add a layer of 4C3524 in the middle". `scheme.ts` `?scheme=brown`: an SVG filter that lays #4C3524 only over the middle tones (none at the grey .5 and the slate .75 of the usual ramp, full at .62); every other colour stays exactly as it is. `.claude/covers.html` now shows Now and + 4C3524.
+- Owner: work out the glow in a CRT photo of "-grotesk" (not a plain outer glow; the letters' light slightly joins). Read as: the light of nearby letters adds up and is clipped at full white, so narrow gaps fill (blur the letters a little → raise and cut the alpha, the "gooey" threshold), plus a wide faint halo, the letters themselves a little soft, scan lines. `.claude/glow.html` (not committed): Now vs New on dark and on our light screens, with sliders (core spread, bridging gain, cut, halo size and strength, softness, scan lines).
+- Then (owner): the glow white after all, but one with the grey glow outside it, not a white rim on a blue glow. The light screens' filter now adds the bridged core and the halo into one amount of light and colours it by that amount: white near the letters, the aura's blue-grey where it thins out. "Core strength" control added.
+- Then (owner): four layers from the inside out: the grey letters, a tight glow in their own grey, the bridged white, a wide glow in the same grey. Controls for each.
+- The owner's tuned glow was tried on all of the game's text (`?glow=bloom`), then undone at the owner's word ("撤销"); only `.claude/glow.html` keeps it.
+**Checked:** `npm run build`; both pages drawn. The glow is a preview page only, not in the game. Not committed.
+
+## 2026-12-15 — The two colour schemes on every screen (preview)
+
+- Owner: "in the preview every screen in the same colours". The cover-only shader changes are undone; instead `scheme.ts` lays a gradient map over the whole page with `?scheme=violet | mist`: an SVG filter on `<body>` (lightness → the place on the usual haze ramp → the owner's swatch there). Called from `main.tsx`; without the query nothing happens.
+- So haze, word, frame, bubbles, text, plants and garden all take the scheme. Colours that were not grey (red warnings, natural plant colours) are mapped by lightness too.
+- `.claude/covers.html`: Now / Violet / Mist as three phone frames you can click through.
+**Checked:** `npm run build`; own tab at 390 × 844: Violet cover, Construct and editor; Mist cover and Construct; no console errors. Garden and Gallery not looked at. Speed of the filter on a real phone not measured. Not committed.
+
+## 2026-12-15 — Trying two colour schemes on the cover
+
+- Owner: "change the cover's colour scheme to these two and show me" (two gradients: pink-white → violet blue → olive black; pale grey-blue mist → grey-green → green-black).
+- `scheme.ts` (new): `?scheme=violet` or `?scheme=mist` swaps the haze's colour ramp. Used by `hazePaint.ts` (the backdrop), `glowWord.ts` (the word) and `Title2.tsx` (grain and the cover's background). Without the query nothing changes; the haze worker (loading haze) always keeps the usual ramp.
+- `.claude/covers.html` (not committed): the three covers side by side at phone size.
+- Then the owner's exact swatches: violet EFEFEF, F4DFF7, CB97FF, 5A63FF, 37362B, 201E0C at the usual ramp's places (0, .12, .28, .5, .75, 1); mist F0F6F9, 727E7F, 58534A, 4C3524, 141B14 at 0, .28, .5, .75, 1.
+**Checked:** `npm run build`; the three covers drawn in the owner's tab. Only the cover's colours, not the interface's or other screens'. Not committed.
+
+## 2026-12-15 — The loading bar: 1 px, no fill
+
+- Owner: loading bar width to 3 pt, then "the thinnest". `.pl-load-bar` height 10 px → 1 px in `play.css`; length (210 px) and the upright line's width (3 px) unchanged.
+- Then "no colour for what is loaded, 1 px": `LoadBar.tsx` no longer draws the haze in the bar (one canvas and worker less while loading); only the white line and its upright mark, which moves along it.
+- `.claude/loadbar.html` (not committed): the thicknesses side by side, without the fill.
+**Checked:** `npm run build`; own tab: the bar is 1 px high, white with its soft light, no canvas in it, mark 3 × 1 px in #78808e, no console errors; the owner approved it from the comparison page. **Committed and pushed** (only `LoadBar.tsx` and `play.css`; the preview switches in `scheme.ts` / `main.tsx` are not committed).
+
 ## 2026-12-14 — No line under the cover
 
 - Owner: remove "Move, and it grows" from the cover. Gone from `Title2.tsx` with what only it used (the moved state, Trail's onMove) and its style in `haze.css`.

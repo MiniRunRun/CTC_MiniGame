@@ -1220,15 +1220,12 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app:has(> .pl-loading-haze) { isolation: isolate; }
 .pl-loading-haze { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
 .pl-loading-haze .pl-backdrop { z-index: 0; }
-/* the loading bar (LoadBar.tsx): what is loaded is a window onto the moving haze; when the screen comes in it fills up and fades */
+/* the loading bar (LoadBar.tsx): a 1 px line and its upright mark, no colour for what is loaded; when the screen comes in it fills up and fades */
 .pl-loading { position: absolute; z-index: 9; inset: 0; display: grid; place-items: center; pointer-events: none; animation: pl-come 0.5s ease-in-out 0.5s backwards; }
 .pl-app.in > .pl-loading { opacity: 0; transition: opacity 0.3s ease-in-out 0.15s; }
-.pl-load-bar { position: relative; display: block; overflow: hidden; width: 210px; height: 10px; border-radius: 999px; background: var(--picked); }
+.pl-load-bar { position: relative; display: block; overflow: hidden; width: 210px; height: 1px; /* the thinnest line (owner, 2026-12-15) */ border-radius: 999px; background: var(--picked); }
 .pl-load-bar i { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc(3px - 100%)); }
-.pl-load-bar i > div { position: absolute; inset: 0; transform: translateX(calc(100% - 3px)); }
 .pl-load-bar i::after { content: ""; position: absolute; right: 0; top: 0; width: 3px; height: 100%; border-radius: 1px; background: var(--ink); } /* the sliders' upright line */
-.pl-load-bar .pl-backdrop { z-index: 0; }
-.pl-load-bar canvas { object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .pl-app > * { transition: none !important; } .pl-app.in *, .pl-loading { animation: none !important; } }
 .pl-no-3d { position: fixed; inset: 0; display: grid; place-items: center; background: #dfe4ee; } .pl-no-3d p { max-width: 30em; margin: 24px; line-height: 1.4; }
 /* the arrows (Arrow.tsx): the owner's drawings, in the ink of the words (--word in Haze, where the words are printed) */

@@ -5,6 +5,10 @@ Why the project is built the way it is. Newest first. Add one entry per real cho
 Template:
 
 ```
+## The loading bar is a 1 px line with no fill (2026-12-15)
+
+Owner: the thinnest line, and no colour for what is loaded. The haze window in the bar (2026-12-14) is gone; only the upright mark shows how far it is. Also saves the bar's own haze canvas while loading.
+
 ## YYYY-MM-DD — decision
 **Choice:** what was picked
 **Why:** reason
