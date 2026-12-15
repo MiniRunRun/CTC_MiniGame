@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-15 — Why a plant withered, and what to do
+
+- Owner: "if a plant dies, tell the player why, so they know what to do".
+- `gardenStore.ts`: a plant that withers keeps why (`why`): at Grow (fate "die" / "dud") the one or two worst conditions where it stands (`stressOf`), or "untended" when nothing is wrong there but it got too little Sun, Water and Feed, or "luck" when it was cared for and lost anyway; when its stress kills it on the way, the worst conditions then.
+- `GrowRun.tsx` `Withered`: after a Grow, under the Grow buttons, "N plants withered." and one line per reason with what to do (too little sun → paint Sun or Prune what shades them; too dry → Water or a Channel; too wet; poor soil → Feed; too crowded → Thin or sow fewer; too windy; not cared for; bad luck). OK closes it. Style in `play.css`.
+**Checked:** `npm run build`; the real garden code run in Node (a scratch script, not kept): 60 seeds each in dry, dark, wet and good-but-untended ground gave "Thirsty", "Too dark", "Too wet", and mostly "untended" (some "Too dark" from shading, "Hungry"). Then in my own tab on 127.0.0.1 (its own storage, apart from the owner's): edited a preset, Save went to its page in Construct, sowed 12 seeds untended, Grow, Skip: "8 plants withered. 8 too dry: Water them, or dig a Channel to them." under the Grow bar; OK closed it. Phone not looked at. **Committed and pushed.**
+
 ## 2026-12-15 — After Save, to the flower, not the Gallery
 
 - Owner: "after Save it should jump to the other flower, not to the plant gallery". `playStore.ts` `saveEditing`: Save now goes to Construct on the saved flower's own page. Saving a changed preset makes a new flower beside it, so the row opens on that new one; saving one's own flower opens on it. It is still in hand for the garden. `GAME_DESIGN.md` updated.

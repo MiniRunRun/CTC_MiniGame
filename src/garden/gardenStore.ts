@@ -61,7 +61,11 @@ export interface GardenPlant {
   cq?: number;
   /** Real hours it stays in flower yet while the player is away (away.ts). */
   left?: number;
+  /** Why it withered, when it did (owner, 2026-12-15: "tell the player why, so they know what to do"): the worst conditions
+   *  where it stood, or "untended" (nothing wrong there, but too little Sun, Water and Feed given), or "luck". */
+  why?: Why[];
 }
+export type Why = StressCause | "untended" | "luck";
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
 export type BrushMode = "mound" | "pebble" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
@@ -898,9 +902,14 @@ export function startGrowth(): void {
     const lost = f >= DIE && luckOf(p.id, 1) < witherChance(f);
     const fate: Fate = f < DUD ? "dud" : f < DIE || lost ? "die" : f < STUNT ? "seedling" : "bloom";
     const t = timingOf(s, p), sprout = sproutAge(t);
+    // why it won't make it: what is wrong where it stands; else too little care; else (cared for) bad luck
+    const why: Why[] | undefined = fate === "dud" || fate === "die" ? (() => {
+      const bad = worst(stressOf(s, p).causes);
+      return bad.length ? bad : f < GOOD ? ["untended"] : ["luck"];
+    })() : undefined;
     // a sprout that doesn't make it withers away during the run (its life ends now, then its decline)
-    if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f };
-    return { ...p, sowDay: s.day - sprout, fate, endAge: lost ? witherAge(t, luckOf(p.id, 2)) : fateEnd(t, fate), cut: undefined, qh: undefined, cq: f };
+    if (fate === "dud") return { ...p, sowDay: s.day - sprout, fate, endAge: sprout + t.decline, cut: sprout, qh: undefined, cq: f, why };
+    return { ...p, sowDay: s.day - sprout, fate, endAge: lost ? witherAge(t, luckOf(p.id, 2)) : fateEnd(t, fate), cut: undefined, qh: undefined, cq: f, why };
   });
   if (changed) useGarden.setState({ plants });
 }
@@ -1299,6 +1308,8 @@ export const STEADY_BLOOM = 0.35;
 /** A plant as dry as it gets grows at this share of its pace until it flowers (stressStep). */
 export const THIRST_SLOW = 0.3;
 export type StressCause = "Too dark" | "Thirsty" | "Too wet" | "Hungry" | "Crowded" | "Windswept";
+/** The one or two conditions that count most (worst first), for telling the player why a plant withered. */
+const worst = (causes: [StressCause, number][]): StressCause[] => causes.filter((c, i) => c[1] > 0.1 && (i === 0 || c[1] > 0.5 * causes[0][1])).slice(0, 2).map((c) => c[0]);
 
 /** How bad each condition is where the plant stands (0 fine … 1 as bad as it gets), the worst first. */
 export function stressOf(s: Pick<GardenState, "plants" | "kinds" | "env" | "field" | "day">, p: GardenPlant): { total: number; causes: [StressCause, number][] } {
@@ -1362,7 +1373,8 @@ export function stressStep(s: GardenState, day: number, days: number, cap = 1): 
     if (now >= 1) {
       // dead of it: its decline begins now (the same as a plant reaching its life)
       const age = day - p.sowDay;
-      here.plants = plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age } : q));
+      const why: Why[] = worst(causes).length ? worst(causes) : ["untended"];
+      here.plants = plants = plants.map((q) => (q.id === p.id ? { ...q, cut: age, why } : q));
       continue;
     }
     if (now > 0) stress[p.id] = now;

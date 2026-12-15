@@ -1239,3 +1239,10 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-app.haze .pl-arr-lit { filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1.5px var(--rim)) drop-shadow(0 0 7px var(--aura)); }
 .pl-app.haze.small .pl-arr-lit { filter: drop-shadow(0 0 0.75px var(--rim)) drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 4px var(--aura)); }
 .pl-app.haze .pl-arr.pl-arr { background: rgba(69, 78, 96, 0.34); } /* the grey of the plant's numbers (.pl-one-all i; owner, 2026-12-14) */
+/* why plants withered in the last Grow (GrowRun.tsx Withered): a line of its own under the Grow buttons */
+.pl-grow:has(.pl-grow-why) { flex-wrap: wrap; justify-content: center; max-width: min(92vw, 460px); white-space: normal; border-radius: 18px; }
+.pl-grow-why { flex: 0 0 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 6px 8px 2px; text-align: center; }
+.pl-grow-why p { margin: 0; line-height: 1.35; }
+.pl-grow-why p:first-child { margin-bottom: 2px; }
+.pl-grow-why b { font-weight: inherit; color: var(--ink); }
+.pl-grow-why button { margin-top: 6px; }

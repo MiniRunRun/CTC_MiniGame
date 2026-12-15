@@ -13,7 +13,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { takePicture } from "../garden/picture";
 import { useGallery } from "./galleryStore";
 import { belongsTo, hasGarden, packGarden, standing } from "./gardenSave";
-import { calm, growthLeft, startGrowth, useGarden, type GardenState } from "../garden/gardenStore";
+import { calm, growthLeft, startGrowth, useGarden, type GardenPlant, type GardenState, type Why } from "../garden/gardenStore";
 import { gardenSettled, warmDraw, warming } from "../garden/GardenView";
 import { growthRate } from "../garden/speed";
 import type { EnvField } from "../garden/envField";
@@ -229,6 +229,48 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
           {save && stands && <SaveButton />}
         </>
       )}
+      {r && r.phase === "done" && <Withered r={r} />}
+    </div>
+  );
+}
+
+/** Why plants withered in the last Grow, and what to do about it (owner, 2026-12-15: "if a plant dies, tell the player why,
+ *  so they know what to do"). Tool names as on the screen (Care: Sun, Water, Feed, Wind, Thin; Prune; Water's Channel). */
+const WHY: Record<Why, [string, string]> = {
+  "Too dark": ["too little sun", "paint Sun there, or Prune what shades them"],
+  Thirsty: ["too dry", "Water them, or dig a Channel to them"],
+  "Too wet": ["too wet", "water less there, or rub out the Channel"],
+  Hungry: ["poor soil", "Feed the ground there"],
+  Crowded: ["too crowded", "Thin them, or sow fewer seeds"],
+  Windswept: ["too windy", "shelter them, or paint less Wind"],
+  untended: ["not cared for", "give them Sun, Water and Feed before you Grow"],
+  luck: ["bad luck", "the better they are cared for, the rarer this is"],
+};
+/** The plants that withered in this run: started by it and fated to, or killed by their conditions on the way. */
+function witheredIn(r: Run, now: GardenPlant[]): Why[] {
+  const before = new Map(r.setup.plants.map((p) => [p.id, p]));
+  const out: Why[] = [];
+  for (const p of now) {
+    const b = before.get(p.id);
+    const fated = (p.fate === "die" || p.fate === "dud") && !b?.fate;
+    const killed = p.cut !== undefined && b?.cut === undefined && p.fate !== "die" && p.fate !== "dud";
+    if ((fated || killed) && p.why?.length) out.push(p.why[0]);
+  }
+  return out;
+}
+function Withered({ r }: { r: Run }) {
+  const plants = useGarden((s) => s.plants);
+  const [shut, setShut] = useState<number | null>(null);
+  const whys = witheredIn(r, plants);
+  if (!whys.length || shut === r.cycle) return null;
+  const count = new Map<Why, number>();
+  for (const w of whys) count.set(w, (count.get(w) ?? 0) + 1);
+  const lines = [...count].sort((a, b) => b[1] - a[1]);
+  return (
+    <div className="pl-grow-why" role="status">
+      <p>{whys.length === 1 ? "1 plant withered." : `${whys.length} plants withered.`}</p>
+      {lines.map(([w, n]) => <p key={w}><b>{n} {WHY[w][0]}</b>: {WHY[w][1]}.</p>)}
+      <button type="button" onClick={() => setShut(r.cycle)}>OK</button>
     </div>
   );
 }
