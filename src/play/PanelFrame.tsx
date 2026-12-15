@@ -96,9 +96,17 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
         if (el.matches(".ed-tiles")) b[3] = at(root.querySelector(".ed-panel.left > .ed-head")!)[1]; // stands on the column
         boxes.push(toEdge(b));
       }
-      const sheet = root.classList.contains("small"); // its columns have no pieces there
-      if (!sheet) for (const el of root.querySelectorAll(WIDE)) {
-        const b = toEdge(at(el)), tall = b[3] - b[1];
+      // A small screen's editor (owner, 2026-12-14: "bring the web version's joins in"): the shown column's pieces too, as far
+      // as they can be seen in its scrolling sheet; they slide under the two names at its top, which they hang from.
+      const sheet = root.classList.contains("small"), shown = sheet ? [...root.querySelectorAll<HTMLElement>(".ed-panel")].find((p) => p.offsetHeight > 0) : null;
+      const seen = shown ? at(shown) : null, names = sheet ? root.querySelector(".ed-sheet") : null;
+      const clip = (b: Box): Box | null => { if (!seen) return b; const c: Box = [b[0], Math.max(b[1], seen[1]), b[2], Math.min(b[3], seen[3])]; return c[3] - c[1] < 1 ? null : c; };
+      const mine = (el: Element) => !sheet || (!!shown && shown.contains(el));
+      for (const el of root.querySelectorAll(WIDE)) {
+        if (!mine(el)) continue;
+        const cut = clip(at(el));
+        if (!cut) continue;
+        const b = toEdge(cut), tall = b[3] - b[1];
         if (tall < 1) continue;
         const full = Number((el as HTMLElement).dataset.full); // set while it folds (Sec): its open height
         if (full) { // it draws in to its title from the first step on, and is as narrow before it gets thin: never a strip
@@ -107,10 +115,12 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
         }
         fine.push(b);
       }
-      if (!sheet) for (const el of root.querySelectorAll(TITLES)) fine.push(at(el));
-      if (!sheet) for (const column of root.querySelectorAll(".ed-panel")) {
-        const parts = [...column.children].map(at);
-        parts.slice(1).forEach((b, i) => { const a = parts[i], m = Math.round((a[0] + a[2]) / 2); if (b[1] > a[3]) fine.push([m - NECK / 2, a[3], m + NECK / 2, b[1]]); });
+      for (const el of root.querySelectorAll(TITLES)) { if (!mine(el)) continue; const b = clip(at(el)); if (b) fine.push(b); }
+      for (const column of root.querySelectorAll(".ed-panel")) {
+        if (!mine(column)) continue;
+        const parts = [...column.children].filter((el) => (el as HTMLElement).offsetHeight > 0).map(at);
+        if (names && parts.length) parts.unshift(at(names)); // the first piece hangs from the names
+        parts.slice(1).forEach((b, i) => { const a = parts[i], m = Math.round((b[0] + b[2]) / 2), n = clip([m - NECK / 2, a[3], m + NECK / 2, b[1]]); if (b[1] > a[3] && n) fine.push(n); });
       }
       // edges almost in line with a farther one move out to it: no tiny steps
       for (const b of boxes) for (const q of boxes) {
@@ -147,11 +157,14 @@ export function PanelFrame({ under = false }: { under?: boolean }) {
       if (!following) following = requestAnimationFrame(follow);
     };
     for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.addEventListener(t, moving);
+    const scrolled = (e: Event) => { if ((e.target as Element).matches?.(".ed-panel")) later(); }; // the small editor's sheet
+    root.addEventListener("scroll", scrolled, true);
     sizes.observe(stage);
     repaint = paint;
     later();
     return () => {
       for (const t of ["transitionrun", "transitionend", "animationstart", "animationend"]) root.removeEventListener(t, moving);
+      root.removeEventListener("scroll", scrolled, true);
       turned(); cancelAnimationFrame(following); cancelAnimationFrame(frame); sizes.disconnect(); changes.disconnect(); if (repaint === paint) repaint = null; };
   }, []);
   return <>

@@ -9,7 +9,7 @@
    - what isn't picked is paler, what is picked or under the pointer is full ink.
    Only the garden's tools (Console.tsx) and the view switch have a layout of their own. */
 .pl-app.gloss.haze {
-  --ink: #454e60; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: rgba(69, 78, 96, 0.81); /* halfway between --ink and the 0.62 it was (owner, 2026-12-14) */ --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
+  --ink: #78808e; --ink-2: var(--ink); --ink-3: var(--ink); --ink-soft: var(--ink); --ink-off: #78808e; /* every dark blue-grey is #78808e (owner, 2026-12-14: "try it"; was #454e60 and that at 0.81) */ --rim: #fff; --aura: rgba(146, 163, 200, 0.62);
   /* everything is white and stands out by the light around it (owner, 2026-12-13: "white with an outer glow, no more pale grey-blue underneath") */
   --silver: #fff; --bubble: #fff; --lift: 0 0 2px rgba(120, 138, 180, 0.35), 0 0 11px 2px rgba(146, 163, 200, 0.6); --haze: var(--silver);
   --surface: var(--silver); --ed-bg: var(--silver); --picked: var(--bubble); --ed-on: rgba(36, 20, 26, 0.1); --line: rgba(36, 20, 26, 0.14);
@@ -37,7 +37,6 @@
 .pl-t.tr { right: var(--m); top: var(--m); width: 34%; display: flex; justify-content: space-between; }
 .pl-t.bl { left: var(--m); bottom: var(--m); max-width: 30%; }
 .pl-t.br { right: var(--m); bottom: var(--m); }
-.pl-t.start { left: 50%; bottom: var(--m); translate: -50% 0; }
 
 /* ── The mouse ── (owner, 2026-12-13: "the cursor should look like the UI") a white rounded arrow with the same outer glow;
    over anything that can be clicked or dragged it turns ink with a white rim. Type fields keep the text cursor. */
@@ -121,7 +120,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 /* the axes and the views in the background's own blues (owner, 2026-12-13) */
 .pl-app.haze { --ax-near: #6d7fa8; --ax-far: #b9c5dd; }
 .pl-app.haze .ed-axes:not(.active) .ax-dot { fill: #8a9abd; }
-.pl-app.haze .pl-view button:not(.on, :hover) { color: #56678f !important; }
+.pl-app.haze .pl-view button:not(.on, :hover) { color: #78808e !important; }
 .pl-app.haze .pl-dock { top: calc(var(--m) * 2 + var(--block)) !important; }
 
 /* the view: the axes at half size, the fixed views in a column beside them (2026-12-13) */
@@ -193,7 +192,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
    outer glow gets this one"): white floor, so they read on the haze too. The list is ALWAYS in relief.ts. Under the mouse the
    word turns ink; held down, the floor gets darker. */
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *) {
-  --floor: #fff; --word: linear-gradient(#7d869e, #7d869e); --p: var(--m-print, 1); --s: var(--m-soft, 1);
+  --floor: #fff; --word: linear-gradient(#78808e, #78808e); --p: var(--m-print, 1); --s: var(--m-soft, 1);
   background: var(--word) text, var(--relief, none) center / 100% 100% no-repeat border-box, var(--floor) !important; box-shadow: none !important; color: var(--ink) !important; -webkit-text-fill-color: transparent; text-shadow: var(--printed); }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):is(:hover, :focus-visible):not(:disabled) { --word: linear-gradient(var(--ink), var(--ink)); }
 .pl-app.gloss.haze.haze.haze :is(.pl-pill:not(.quiet), .pl-arrow, .pl-help, .ed-save, .ed-menu, .pl-pull-item:not(.bare) button, .ed-name, .ed-ask-row button, .pl-plants-tab, .pl-grow-go):not(.on, .asking, .framed :is(.pl-top, .pl-gal-top, .pl-one) *, .framed .pl-arrow, .framed + .pl-help, .laid + .pl-help, .whole .pl-help, .laid .pl-pull-row *, .whole .pl-pull-row *):active:not(:disabled) { --floor: #f5f7fc; }
@@ -238,7 +237,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.haze .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 92px; height: 92px; }
 .pl-app.gloss.haze .pl-strip .pl-plant > button:first-child { padding: 16px; border-radius: 20px; } /* rounder than the wall is wide: no creases in its corners */
 .pl-app.haze .pl-strip .pl-plant img { object-fit: contain; }
-.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: rgba(69, 78, 96, 0.62) !important; }
+.pl-app.gloss.haze.haze.haze .pl-grow .pl-grow-go:disabled { opacity: 1; color: rgba(120, 128, 142, 0.62) !important; }
 .pl-app.gloss.haze .hover-group:has(> .on:hover) > .hover-pill { opacity: 0; } /* nor does the sliding pill lie under it */
 /* the light spot stays off what is picked, it read as a gradient */
 .pl-app.gloss.haze.haze.haze :is(button, .pl-chip, .pl-pill).on::after { opacity: 0 !important; }
@@ -294,8 +293,8 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.small.tall .pl-blob > .pl-pop { width: min(320px, calc(100vw - 48px)); left: auto; right: 0; }
 .pl-app.small.tall .pl-pop.wide { left: 12px; right: 12px; width: auto; }
 .pl-app.small .pl-screen.two + .pl-help { top: 24%; }
-.pl-app.small:has(.pl-screen.two) .pl-fold { top: calc(24% + 46px); }
-.pl-app.small.flat .pl-screen.two + .pl-help { top: 64px; } .pl-app.small.flat:has(.pl-screen.two) .pl-fold { top: 122px; }
+.pl-app.small:has(.pl-screen.two) .pl-fold { top: calc(24% + 84px); }
+.pl-app.small.flat .pl-screen.two + .pl-help { top: 64px; } .pl-app.small.flat:has(.pl-screen.two) .pl-fold { top: 148px; }
 .pl-app.small.bare .pl-screen.two :is(.pl-one-all, .pl-blobs), .pl-app.small.bare .pl-screen.two + .pl-help { display: none; }
 
 /* The editor: the flower above, one sheet below (lying down: beside it) with Plant Form and Styling as its two pages */
@@ -309,16 +308,22 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.small .ed-panel.ed-panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: calc(var(--sheet) - 50px); z-index: 3; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 18px; box-sizing: border-box; display: none; }
 .pl-app.small .show-form .ed-panel.left, .pl-app.small .show-style .ed-panel.right { display: block; }
 .pl-app.small .ed-panel :is(.ed-sec, .ed-body, .ed-style-scroll) { overflow: visible !important; height: auto; max-height: none; }
+/* its sections as on a big screen (owner, 2026-12-14: "the levels were unclear; bring the web version's joins in"): the frame
+   draws them as they scroll (PanelFrame.tsx): its title a tab standing on each piece, a neck to the next, the first hanging from
+   the two names (Plant Form, Styling); near the sides they join the frame. */
+.pl-app.small .ed-sheet.ed-sheet { height: 52px; bottom: calc(var(--sheet) - 52px); }
+.pl-app.small .ed-panel.ed-panel { padding: 16px 20px 24px; }
 .pl-app.small .ed-panel.right .ed-body { margin-top: 0; }
-.pl-app.small .ed-sec { margin-top: 4px; }
+.pl-app.small .ed-sec { margin-top: 16px; } /* the neck between two pieces is never shorter than this (owner, 2026-12-14: "too thin" at 4) */
 .pl-app.small .ed-canvas { bottom: var(--sheet) !important; height: auto !important; }
-.pl-app.small .ed-drawer { left: 0; right: 64px; --drawer-h: 96px; }
+.pl-app.small .ed-drawer { left: 0; right: 0; --drawer-h: 96px; } /* the whole width, joined to the frame on both sides (owner, 2026-12-14); its plants keep clear of the menu */
+.pl-app.small .ed-drawer-body { padding-right: 60px !important; }
 .pl-app.small .ed-ui.drawer-open { --drawer: 96px; } .pl-app.small .ed { --drawer-h: 96px; }
-.pl-app.small .ed-drawer-tab { width: calc(100% - 16px); }
+.pl-app.small .ed-drawer-tab { width: 150px; margin: 0 0 0 calc(50vw - 75px); } /* Saved Plants: a tab hanging from the frame, as on a big screen, not a line along it (owner, 2026-12-14) */
 .pl-app.small .ed-name { top: calc(var(--drawer) + 56px); width: 200px; }
 .pl-app.small .ed-save { bottom: calc(var(--sheet) + 14px); }
 .pl-app.small .ed .pl-help { right: 0; top: 34%; bottom: auto; }
-.pl-app.small:has(.ed) .pl-fold { top: calc(34% - 62px); }
+.pl-app.small:has(.ed) .pl-fold { top: calc(34% - 84px); }
 .pl-app.small.flat .ed { --sheet: 0px; --side-sheet: min(360px, 46%); }
 .pl-app.small.flat .ed-sheet { left: auto; width: var(--side-sheet); top: 0; height: auto; }
 .pl-app.small.flat .ed-pages { padding-right: 62px; }
@@ -338,12 +343,13 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.small.tall .pl-strip .ed-class-row { height: 80px; }
 .pl-app.small.tall .pl-strip :is(.pl-plant, .pl-plant > button:first-child, .pl-plant-new) { width: 76px; height: 80px; }
 .pl-app.small.tall .pl-strip .pl-plant-new { width: 40px; }
-.pl-app.small.tall .pl-screen.laid .pl-axes { top: calc(var(--strip) + 44px); left: 0; padding: 4px 4px 4px 6px; }
+.pl-app.small.tall .pl-screen.laid .pl-axes { top: calc(var(--strip) + 10px); /* right under the plants (owner, 2026-12-14) */ left: 0; padding: 4px 4px 4px 6px; }
 .pl-app.small.tall .pl-screen.laid .pl-axes .ed-axes { display: none; }
-.pl-app.small.tall .pl-screen.laid .pl-axes .pl-view { zoom: 1; } .pl-app.small.tall .pl-axes .pl-view button { height: 30px; }
-.pl-app.small.tall .pl-walk-go.pl-walk-go { top: calc(var(--strip) + 180px); }
+.pl-app.small.tall .pl-screen.laid .pl-axes .pl-view { zoom: 1; } .pl-app.small.tall .pl-axes .pl-view button { height: 22px; } /* half the room between the lines (owner, 2026-12-14) */
+/* Walk, "?" and Hide: each a bubble of its own on the frame, so at least a closing gap (SLOT, PanelFrame.tsx) from the next (owner, 2026-12-14) */
+.pl-app.gloss.haze.haze.haze.small.tall .pl-walk-go { top: calc(var(--strip) + 130px); }
 .pl-app.small.tall .laid + .pl-help { top: calc(84px + 60px); }
-.pl-app.small.tall:has(.laid) .pl-fold { top: calc(84px + 122px); }
+.pl-app.small.tall:has(.laid) .pl-fold { top: calc(84px + 146px); }
 .pl-app.small.tall .pl-screen.laid .pl-bar { zoom: 1; --zoomed: 1; }
 .pl-app.small.tall .pl-bar .pl-con-name { font-size: 16px !important; }
 .pl-app.small.tall .pl-bar .pl-con-tools button { font-size: 13px !important; letter-spacing: -0.04em; }
@@ -366,6 +372,30 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.small.tall .pl-gal-top .pl-look:not(.pl-gal-page) { order: 3; flex: 0 1 auto; max-width: 100%; }
 /* the garden on a phone lying down: one under the other beside the garden */
 .pl-app.small.flat:has(.laid) .pl-fold { top: 62px; }
-.pl-app.small.flat .laid + .pl-help.pl-help { top: 116px; }
+.pl-app.small.flat .laid + .pl-help.pl-help { top: 142px; }
 .pl-app.small.flat .pl-screen.laid .pl-walk-go.pl-walk-go { top: 128px; }
 .pl-app.small.tall .pl-gal-foot { flex-direction: column; align-items: center; gap: 0; width: max-content; max-width: 100%; } /* speed, and under it the pictures */
+
+/* ── Small screens, 2026-12-14 (owner) ── */
+/* a little less light round everything: at full size it looked blurred */
+.pl-app.haze.small { --glow-f: drop-shadow(0 0 0.75px var(--rim)) drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 5px var(--aura)); --glow: 0 0 2px 1px var(--rim), 0 0 13px 2px var(--aura);
+  text-shadow: 0 0 1px var(--rim), 0 0 2px var(--rim), 0 0 5px var(--aura); }
+/* a row's name for what follows (Keep, Start from) stands on its own line, in the titles' ink: not one more choice */
+.pl-app.haze.small :is(.ed-locks, .ss-start) { flex-wrap: wrap; }
+.pl-app.haze.small :is(.ed-locks, .ss-start) > span { flex: 0 0 100%; margin: 4px 0 2px; color: var(--ink) !important; }
+.pl-app.haze.small .ed-locks > span { text-align: center; } .pl-app.haze.small .ss-start > span { padding-left: 4px; }
+/* one left edge for every word in the editor's columns (owner, 2026-12-14: "nothing left-aligned lines up"): titles, labels and
+   notes stand on the body's content edge; a row of plain words (Start from) moves out by its buttons' padding, so its words
+   stand on it too. Chips with a picked pill keep the pill on the edge. Phone and big screen alike. */
+.pl-app.haze .ed-panel :is(.ss-scope, .ss-sub, .ss-note, .ss-mod h4, .ed-style-note) { margin-left: 0; }
+.pl-app.haze .ed-panel .ss-start.ss-start { margin-left: -12px !important; }
+.pl-app.haze .ed-panel .ss-start > span { margin-left: 12px; padding-left: 0 !important; }
+/* the open menu's row runs along the top of a phone: what stands there steps aside, nothing under it (owner, 2026-12-14) */
+.pl-app.small :is(.ed-drawer, .pl-strip, .pl-top > :not(.pl-menu, .pl-one-all), .pl-gal-top > :not(.pl-menu)) { transition: opacity 0.4s ease-in-out; }
+.pl-app.small:has(.ed-menu[aria-expanded="true"]) :is(.ed-drawer, .pl-strip, .pl-top > :not(.pl-menu, .pl-one-all), .pl-gal-top > :not(.pl-menu)) { opacity: 0; pointer-events: none; }
+/* on a small screen "?" is one of the menu's bubbles (Help.tsx), not a notch on the frame (owner, 2026-12-14) */
+.pl-app.small .pl-help { display: none !important; }
+/* every option a faint button (owner, 2026-12-14, after Randomizer's Medium): a pill of soft light round it, until it is picked
+   (then it is pressed into the white) */
+.pl-app.gloss.haze.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .ed-rand, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button):not(.on, :active, :disabled) {
+  border-radius: 999px; box-shadow: 0 0 1.5px rgba(120, 138, 180, 0.2), 0 0 9px 1px rgba(146, 163, 200, 0.24) !important; }

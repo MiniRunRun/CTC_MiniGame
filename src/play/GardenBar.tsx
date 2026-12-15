@@ -30,10 +30,11 @@ function box(x: number, y: number, { w, h, c }: Box) {
   return `M${f(x - w + c, y - h)}H${(x + w - c).toFixed(2)}${a(c, c)}V${(y + h - c).toFixed(2)}${a(-c, c)}H${(x - w + c).toFixed(2)}${a(-c, -c)}V${(y - h + c).toFixed(2)}${a(c, -c)}Z`;
 }
 /** The neck from the edge at x straight up to the lower side of a bubble at (x, y): wide at both ends, pinched in the middle,
- *  as soft as the ones between the bubbles. */
+ *  as soft as the ones between the bubbles. Its feet on the wall are always the menu's 44 px (PullMenu.tsx, gum): only its top
+ *  keeps to the bubble's flat underside, which a phone's narrow bubbles make short (owner, 2026-12-14: the feet were missing). */
 function neck(x: number, y: number, { w, h, c }: Box, pinch: number) {
-  const low = y + h, foot = 8, m = low / 2, e = Math.min(22, w - c), s = e - (e - 9) * pinch; // foot: how far it reaches in under the bar
-  return `M${f(x - e, foot)}V0Q${f(x - s, 0)} ${f(x - s, m)}Q${f(x - s, low)} ${f(x - e, low - 1)}H${(x + e).toFixed(2)}Q${f(x + s, low)} ${f(x + s, m)}Q${f(x + s, 0)} ${f(x + e, 0)}V${foot}Z`;
+  const low = y + h, foot = 8, m = low / 2, E = 22, e = Math.max(0, Math.min(E, w - c)), s = Math.min(e, 9 + (E - 9) * (1 - pinch)); // foot: how far it reaches in under the bar
+  return `M${f(x - E, foot)}V0Q${f(x - s, 0)} ${f(x - s, m)}Q${f(x - s, low)} ${f(x - e, low - 1)}H${(x + e).toFixed(2)}Q${f(x + s, low)} ${f(x + s, m)}Q${f(x + s, 0)} ${f(x + E, 0)}V${foot}Z`;
 }
 /** Between two bubbles side by side, at x = a and b, both at y: the menu's neck (PullMenu.tsx, gumAcross; owner, 2026-12-13).
  *  It leaves their round ends where they slope by 45°, so there is no edge between them. */

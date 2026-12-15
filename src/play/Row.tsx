@@ -1,5 +1,6 @@
 // Construct's row (owner, 2026-12-14): one large plant at a time (PlantPage.tsx), its buttons in two bubbles along the foot. A plant
 // clicked in the Gallery opens here too, with a way back ("one page for both, take the others out"; owner, same day).
+import { Arrow } from "./Arrow";
 import { useState } from "react";
 import { HazeBackdrop } from "./haze";
 import { loadTurn, sceneDone } from "./hold";
@@ -21,7 +22,7 @@ export function ConstructRow() {
   // two lines each
   const [by, ...when] = mid ? from(mid) : [], who = mid ? [by, ...(when.length ? [when.join(", ")] : [])] : [];
   const words = mid ? responseWords(responseOf(mid.spec)) : [], likes = words.length ? [words[0], words.slice(1).join(", ")].filter(Boolean) : [];
-  const toGarden = <button type="button" className={back ? "pl-pill" : "pl-pill go"} disabled={!n} onClick={() => go("garden")}>Garden ▶</button>;
+  const toGarden = <button type="button" className={back ? "pl-pill" : "pl-pill go"} disabled={!n} onClick={() => go("garden")}>Garden<Arrow to="right" /></button>;
   return (
     <div className="pl-screen framed two">
       <HazeBackdrop kind="garden" />
@@ -30,11 +31,11 @@ export function ConstructRow() {
         <div className="pl-top">
           {mid && <Numbers spec={mid.spec} />}
           {/* from the Gallery two ways out: they share one bubble, like the buttons along the foot */}
-          {back ? <div className="go pl-outs"><button type="button" className="pl-pill" onClick={() => go("gallery")}>◀ Plants</button>{toGarden}</div> : toGarden}
+          {back ? <div className="go pl-outs"><button type="button" className="pl-pill" onClick={() => go("gallery")}><Arrow to="left" />Plants</button>{toGarden}</div> : toGarden}
           <RowMenu />
         </div>
-        <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => step(-1)}>◀</button>
-        <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => step(1)}>▶</button>
+        <button type="button" className="pl-arrow left" aria-label="Previous flower" disabled={n < 2} onClick={() => step(-1)}><Arrow to="left" /></button>
+        <button type="button" className="pl-arrow right" aria-label="Next flower" disabled={n < 2} onClick={() => step(1)}><Arrow to="right" /></button>
         {/* bubbles along the foot (owner, 2026-12-14: Edit and New flower in one, Duplicate and Delete in one); the name hangs across the middle (frameWord.ts) */}
         <div className="pl-blobs" onMouseDown={(e) => e.preventDefault() /* no focus ring from the mouse */}>
           {mid && <p className="pl-blob">{who.map((t) => <span key={t}>{t}</span>)}</p>}

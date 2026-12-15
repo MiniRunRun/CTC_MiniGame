@@ -6,6 +6,9 @@
 //   right:  Species 物种 (edit a planted species: every plant of it updates; overwrite the flower or save as new) ·
 //           Scene 场景 · Light 光影 · Time 时间 (Light and Time work, Scene is a placeholder)
 //   bottom: timeline = garden days. Growth runs in real time; drag to skip ahead (or back).
+import { useSmall } from "./small";
+import { HelpItem } from "./Help";
+import { Arrow } from "./Arrow";
 import { createContext, Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
@@ -848,7 +851,7 @@ function ErasePanel() {
 /** Haze: everything that isn't a tool, top right (owner's layout sketch, 2026-12-13). */
 function GardenMenu() {
   const [open, setOpen] = useState(false);
-  const stands = useGarden((s) => s.plants.length > 0);
+  const stands = useGarden((s) => s.plants.length > 0), small = useSmall((s) => s.small);
   return (
     <div className="pl-menu">
       <PullMenu open={open} onOpen={setOpen} bubbles extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
@@ -856,6 +859,7 @@ function GardenMenu() {
         <button type="button" onClick={() => usePlay.getState().go("construct")}>Construct</button>
         <button type="button" onClick={() => usePlay.getState().go("gallery")}>Gallery</button>
         {stands && <SaveButton />}
+        {small && <HelpItem />}
       </PullMenu>
     </div>
   );
@@ -1037,8 +1041,8 @@ export function Botanical() {
         {!haze && <YourPlants open={plantsOpen} onToggle={() => setPlantsOpen(!plantsOpen)} onPick={holdPlant} />}
         <GrowBar save={!haze} onStart={() => { setTool(null); setPlace(null); setSide(null); setPlantsOpen(false); }} />
         {!haze && <div className="pl-ways">
-          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}>◀ Construct</button>
-          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery ▶</button>
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("construct")}><Arrow to="left" />Construct</button>
+          <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("gallery")}>Gallery<Arrow to="right" /></button>
         </div>}
         {!haze && <Tip id="garden" text="Set up the garden: sow your flowers, shape the ground's sun, water and soil, add shapes. Then press Grow and watch them grow into full bloom; change things and Grow again." />}
         {haze && <Guide id="guide-garden" steps={GUIDE} wait={growing || walking} />}

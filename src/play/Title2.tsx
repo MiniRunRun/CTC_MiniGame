@@ -122,7 +122,7 @@ function lay(p: Pick<Plant, "vine" | "turn" | "up">, line: THREE.Vector3[], unit
   return end;
 }
 
-function Trail({ onMove }: { onMove: () => void }) {
+function Trail() {
   const { camera, size, gl } = useThree();
   const [plants, setPlants] = useState<Plant[] | null>(null);
   const groups = useRef<(THREE.Group | null)[]>([]);
@@ -146,11 +146,10 @@ function Trail({ onMove }: { onMove: () => void }) {
       l.push(at.clone());
       moved.current = clock.current;
       fresh.current = true;
-      onMove();
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, [camera, ray, gl, onMove]);
+  }, [camera, ray, gl]);
 
   /** A plant that is free to grow along a new line; if that was the last one, the oldest makes room for the next. */
   const take = () => {
@@ -315,8 +314,6 @@ function Grain() {
 
 /** `demo`: on the #motion page, where a click starts nothing. */
 export function Title2({ font, demo }: { font: string; demo?: boolean }) {
-  const [moved, setMoved] = useState(false);
-  const onMove = useMemo(() => () => setMoved(true), []);
   useLayoutEffect(() => { WITHER_UI.value = 1; return () => { WITHER_UI.value = 0; }; }, []); // withers in the interface's colors
   return (
     <button type="button" className="pl-title-screen two" onClick={() => { if (!demo) usePlay.getState().go("construct"); }}>
@@ -327,11 +324,10 @@ export function Title2({ font, demo }: { font: string; demo?: boolean }) {
         <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />
         <Frame sheet={STAGE} fill={FILL} />
         <Word font={font} />
-        <Trail onMove={onMove} />
+        <Trail />
         <Grain />
         {!demo && <Shown />}
       </Canvas>
-      <span className="pl-t start" style={{ opacity: moved ? 0 : undefined, transition: "opacity 0.6s ease-in-out" }}>Move, and it grows</span>
     </button>
   );
 }

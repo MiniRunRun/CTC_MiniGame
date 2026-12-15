@@ -11,6 +11,19 @@ Template:
 **Alternatives considered:** ...
 ```
 
+## 2026-12-14 — One ink: #78808e (on trial)
+The owner asked to try every dark blue-grey as #78808e, picked and unpicked words alike; a picked word still differs by being pressed
+in. Arrows take the plant numbers' grey. Every left-aligned word in an editor column stands on the body's content edge.
+
+## 2026-12-14 — On a phone the editor keeps its pieces
+The phone editor's sheet was one white sheet with titles and options alike, so its levels were unclear (owner). Now the frame
+draws its pieces as on a big screen (tab on body, necks of at least 16 px), clipped to the scrolling sheet and joined to the frame
+where they come near it. On a phone all light is about half as wide. Small bubbles on the frame (Walk, "?", Hide) keep more than SLOT apart so they stay their own.
+A neck onto a wall always has the menu's 44 px feet, however narrow its bubble.
+
+## 2026-12-14 — The big plant stands in the middle, not on a foot line
+The owner wants every plant in Construct's row in the very middle of the page, however big or small. Its outline through a whole turn is centered on the page both ways; its size is what fits evenly above and below. Arrows are the owner's two drawings (`Arrow.tsx`), never the ◀ ▶ characters.
+
 ## 2026-12-14 — Topiary is gone, also from saved gardens
 
 - Owner: remove it. The code went too, not only the button: shapes left in saved gardens would otherwise go on cutting plants with no tool to move or delete them. Replaces the three Topiary entries of 2026-12-12.

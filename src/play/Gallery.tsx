@@ -2,6 +2,7 @@
 // A picture keeps its garden with it: Open garden goes back to it. The garden that stands then is kept here too, if it
 // wasn't yet, so nothing is lost.
 // Two pages: Gardens (these pictures) and Plants (PlantGallery.tsx). In Gardens: click pictures to pick them, then export: one as a PNG, several as a ZIP. Nothing picked = everything shown.
+import { Arrow } from "./Arrow";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useGallery, type Shot } from "./galleryStore";
 import { PlantGallery } from "./PlantGallery";
@@ -131,7 +132,7 @@ export function Gallery() {
           <button type="button" className={filter.star ? "on" : ""} onClick={() => show({ star: true })}>Starred</button>
           {flowers.map((f) => <button key={f} type="button" className={filter.flower === f ? "on" : ""} onClick={() => show({ flower: f })}>{flowerName(f)}</button>)}
         </nav>}
-        <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("garden")}>◀ Garden</button>
+        <button type="button" className="pl-pill" onClick={() => usePlay.getState().go("garden")}><Arrow to="left" />Garden</button>
       </header>
       {plants ? <PlantGallery /> : <><div className="pl-gal-grid">
         {haze && <CardNecks />}

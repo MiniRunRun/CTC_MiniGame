@@ -6,7 +6,7 @@
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
 import { Pop } from "./Pop";
-import { Help } from "./Help";
+import { Help, HelpItem } from "./Help";
 import { PanelFrame, reframe } from "./PanelFrame";
 import { roomOf } from "./fit";
 import { useLook } from "./look";
@@ -53,12 +53,13 @@ function StudioLights() {
 
 /** The menu in the corner, the same as in the garden and the editor; pushed out to the left (owner, 2026-12-14). */
 export function RowMenu() {
-  const [open, setOpen] = useState(false), haze = useLook() === "haze", go = usePlay((s) => s.go);
+  const [open, setOpen] = useState(false), haze = useLook() === "haze", go = usePlay((s) => s.go), small = useSmall((s) => s.small);
   return (
     <div className="pl-menu">
       <PullMenu bubbles={haze} open={open} onOpen={setOpen} extra={OWNER && <><LookSwitch className="ed-menu-look" /><LabLinks className="ed-menu-labs" /></>}>
         <button type="button" onClick={() => go("title")}>Home</button>
         <button type="button" onClick={() => go("gallery")}>Gallery</button>
+        {small && <HelpItem />}
       </PullMenu>
     </div>
   );
@@ -267,7 +268,7 @@ function randomForm(spec: PlantSpec, level: "mild" | "medium" | "wild"): PlantSp
 type Leave = "title" | "construct" | "garden" | "gallery";
 function EditorNav({ save }: { /** Missing while the flower is still an example: nothing to save. */ save?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [ask, setAsk] = useState<Leave | null>(null), haze = useLook() === "haze";
+  const [ask, setAsk] = useState<Leave | null>(null), haze = useLook() === "haze", small = useSmall((s) => s.small);
   const go = (to: Leave) => usePlay.setState({ editing: null, screen: to });
   const leave = (to: Leave) => { setOpen(false); setAsk(to); };
   const question = ask && (
@@ -287,6 +288,7 @@ function EditorNav({ save }: { /** Missing while the flower is still an example:
         <button type="button" onClick={() => leave("construct")}>Back</button>
         <button type="button" onClick={() => leave("garden")}>Garden</button>
         <button type="button" onClick={() => leave("gallery")}>Gallery</button>
+        {small && <HelpItem />}
       </PullMenu>
       {haze ? <Pop down open={!!ask}>{question}</Pop> : question}
     </div>

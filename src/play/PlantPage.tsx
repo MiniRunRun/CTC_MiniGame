@@ -123,13 +123,15 @@ export function BigPlant({ one, next, haze, mid, onStep, onReady, children }: { 
     addEventListener("keydown", press);
     return () => removeEventListener("keydown", press);
   }, []);
-  /** Its outline through a whole turn stands on the foot line and fills the height, or the width between the texts. */
+  /** Its outline through a whole turn stands in the middle of the page and fills the height, or the width between the texts. */
   const place = (key: string) => {
     const o = outlines.get(key);
     if (!o || key !== one?.key || !room.w) return null;
     const top = small && tall ? (panels ? 0.25 : 0.12) : TOP; // upright, its numbers stand above it
-    const size = Math.min(((FOOT - top) * room.h) / o.h, (room.w * (small && tall ? 0.8 : 0.62)) / o.w);
-    return { left: room.w / 2 - (o.x + o.w / 2) * size, top: FOOT * room.h - (o.y + o.h) * size, size };
+    // in the very middle of the page, however big or small (owner, 2026-12-14): as high as fits evenly above and below it
+    const half = Math.min(0.5 - top, FOOT - 0.5);
+    const size = Math.min((2 * half * room.h) / o.h, (room.w * (small && tall ? 0.8 : 0.62)) / o.w);
+    return { left: room.w / 2 - (o.x + o.w / 2) * size, top: room.h / 2 - (o.y + o.h / 2) * size, size };
   };
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.button !== 0) return;

@@ -1231,3 +1231,14 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
 .pl-load-bar canvas { object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .pl-app > * { transition: none !important; } .pl-app.in *, .pl-loading { animation: none !important; } }
 .pl-no-3d { position: fixed; inset: 0; display: grid; place-items: center; background: #dfe4ee; } .pl-no-3d p { max-width: 30em; margin: 24px; line-height: 1.4; }
+/* the arrows (Arrow.tsx): the owner's drawings, in the ink of the words (--word in Haze, where the words are printed) */
+.pl-arr { display: inline-block; flex: none; width: 0.8em; height: 1.2em; font-style: normal; background: var(--word, currentColor); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.pl-arr.left { -webkit-mask-image: url("./arrow-left.svg"); mask-image: url("./arrow-left.svg"); margin-right: 0.4em; }
+.pl-arr.right { -webkit-mask-image: url("./arrow-right.svg"); mask-image: url("./arrow-right.svg"); margin-left: 0.4em; }
+.pl-arrow .pl-arr { width: 18px; height: 27px; margin: 0; vertical-align: 0; }
+/* lit like the words beside them (owner, 2026-12-14): the words' ink and their white rim and light, as a filter */
+.pl-arr-lit { display: inline-flex; font-style: normal; vertical-align: -0.28em; }
+.pl-arrow .pl-arr-lit { vertical-align: 0; }
+.pl-app.haze .pl-arr-lit { filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1.5px var(--rim)) drop-shadow(0 0 7px var(--aura)); }
+.pl-app.haze.small .pl-arr-lit { filter: drop-shadow(0 0 0.75px var(--rim)) drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 4px var(--aura)); }
+.pl-app.haze .pl-arr.pl-arr { background: rgba(69, 78, 96, 0.34); } /* the grey of the plant's numbers (.pl-one-all i; owner, 2026-12-14) */

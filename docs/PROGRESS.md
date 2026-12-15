@@ -13,6 +13,62 @@ Template:
 
 ---
 
+## 2026-12-14 — No line under the cover
+
+- Owner: remove "Move, and it grows" from the cover. Gone from `Title2.tsx` with what only it used (the moved state, Trail's onMove) and its style in `haze.css`.
+**Checked:** `npm run build`; the cover shows only the word, no console errors.
+**Committed** with the rounds below (phone layout, centered plant, arrows, ink). **Not pushed.**
+
+## 2026-12-14 — Drawer joined, options as faint buttons, "?" in the menu on phones
+
+- Owner: the plant drawer joined left and right; every option a faint button like Randomizer's Medium; "?" into the menu.
+- **Saved Plants drawer** (phone): the whole width, so the frame joins it on both sides; its plants keep 60 px clear of the menu.
+- **Options** (`haze.css`): every unpicked choice in the editor and the garden's tool options has a soft pill of light round it; picked ones are still pressed in. Phone and big screen.
+- **"?"** (`Help.tsx` HelpItem): on a small screen the last bubble of the garden's, Construct's and the editor's menu; the notch on the frame is gone there. Big screens keep the notch.
+**Checked:** `npm run build`; own tab at 390 × 844 (drawer open, menu items Home Back Garden Gallery ?, no notch) and 1440 × 900 (no "?" in the menu, notch shown, pills on options).
+**Not finished / known issues:** Hide still stands where it made room for "?". Not on a real phone.
+
+## 2026-12-14 — One ink, one left edge, nothing under the menu
+
+- Owner: arrows in the grey of the plant's numbers; every left-aligned word lined up, phone and desktop; the open menu must not lie over anything (it covered Saved Plants on a phone); Top / Front / Side right under the plants; all dark blue-grey #78808e "to try".
+- **Ink** (`haze.css`): `--ink` and `--ink-off` #78808e (were #454e60 and it at 0.81); the printed words' #7d869e, the views' #56678f and the disabled Grow follow. Unpicked and picked words are now one ink; picked is still pressed in.
+- **Arrows**: rgba(69, 78, 96, 0.34), the numbers' grey.
+- **Left edge** (`haze.css`): in the editor's columns titles, notes, the "Editing" line and "Start from" no longer stand 4 px in; the Start from row moves out by its buttons' padding, so its words are on the same edge. Measured: all on one line, 390 × 844 and 1440 × 900.
+- **Menu on a phone**: while it is open, Saved Plants, the plant strip, Construct's ways out and the Gallery's top fade out (0.4 s).
+- **Top / Front / Side** (phone garden): 2 px under the plant strip, so the frame joins them; Walk moved up with it and stays its own bubble.
+**Not finished / known issues:** the menu's bubbles did not draw in the background test tab (their clock waits for a visible page), so only the fading was seen. Not on a real phone.
+
+## 2026-12-14 — Phone: levels at the top, softer light, the editor joined to the frame
+
+- Owner, from phone screenshots: what stands at the top (Saved Plants, "Start from") had no clear level; the arrows' ink and light like the other words; all light on a phone a little smaller ("blurred"); everything close to the frame joined to it; a minimum length for necks (4 px was too thin).
+- **Saved Plants** (phone): a 150 px tab hanging from the frame in the middle, as on a big screen, no longer a line along the top.
+- **Row labels** (Keep, Start from; phone): on their own line in the titles' ink, not one more choice.
+- **Light** (`haze.css`, small): `--glow-f`, `--glow` and the words' text-shadow about half as wide.
+- **Arrows**: the unpicked words' ink; their white rim and light on a wrapper (`.pl-arr-lit`, `Arrow.tsx`), since a mask cut a filter away.
+- **Phone editor** (`PanelFrame.tsx`): the frame draws the shown column's pieces, titles and necks again, clipped to the scrolling sheet and redrawn on scroll; the first hangs from Plant Form / Styling by a neck; pieces near the sides grow into the frame. Replaces the CSS pieces of the entry below. Necks there are at least 16 px long.
+**Checked:** `npm run build`; own tab at 390 × 844: Construct row arrows, editor Plant Form (also scrolled) and Styling; editor at 1440 × 900 unchanged; no console errors.
+**Not finished / known issues:** beside the Saved Plants tab a small hole stays next to the menu (the drawer is full width since). Not on a real phone.
+
+## 2026-12-14 — Phone layout: own bubbles, the bar's neck, the editor's levels
+
+- Owner, from phone screenshots: Top / Front / Side with half the room between the lines; Walk its own bubble; "?" and Hide two small bubbles; the bar's bubbles joined to the wall like the others; a 1 pt outline on the two arrows; the phone editor's levels unclear, bring in the web version's joins.
+- **View list** (`haze.css`): 22 px a line on an upright phone (was 30).
+- **Own bubbles**: Walk, "?" and Hide stand at least 46 px from the next panel, more than the frame closes (SLOT 38, `PanelFrame.tsx`): in the garden, Construct's row (upright and lying) and the editor.
+- **Bar neck** (`GardenBar.tsx` neck): its feet on the wall are always 44 px, like the menu's (gum); before, a phone's narrow bubbles made them as narrow as the neck, so it met the wall with hard corners.
+- **Arrows**: a 34-unit outline in both SVGs, about 1.3 px on the row's arrows, a little less in the buttons; the row's arrows 18 × 27 px.
+- **Phone editor** (`haze.css`, small): the frame has only the Plant Form / Styling names; the sections below are the editor's own CSS pieces, as on a big screen: white body, its title a tab standing on it, a neck to the next, on the haze.
+**Checked:** `npm run build`; the built page in an own tab at 390 × 844: garden with Care open (neck path: 44 px feet), gaps measured (Walk 48 px, Hide 46 px), Construct row, editor Plant Form and Styling; the editor at 1440 × 900 unchanged.
+**Not finished / known issues:** the garden's 3D view stayed white in the test tab, so the bumps were judged by measurement more than by eye. Not on a real phone.
+
+## 2026-12-14 — The big plant in the middle; the owner's arrows
+
+- Owner: in Construct's row every plant stands in the very middle, whatever its size; all arrows become the two SVGs the owner drew.
+- **Centered** (`PlantPage.tsx` place): the outline of its whole turn is centered on the page's middle, both ways, and as large as fits evenly above and below (before, it stood on the foot line, so small ones sat low). Upright on a phone that leaves it a little smaller than before.
+- **Arrows** (`Arrow.tsx`, `arrow-left.svg`, `arrow-right.svg`, `.pl-arr` in `play.css`): a mask in the words' own ink, in place of every ◀ ▶: the row's two big arrows, Garden / Plants, the Gallery's Garden, the garden's Construct / Gallery. "▶ Grow" is a play sign and stays.
+**Checked:** `npm run build`; the built page in an own tab at 375 × 812 and 1440 × 900: three plants of different sizes centered, arrows drawn, no console errors.
+**Not finished / known issues:** not on a real phone; the garden's arrows were not looked at on screen.
+**Next:** the owner looks at it in the phone viewer (`.claude/phone.html`, not committed).
+
 ## 2026-12-14 — Save goes to the Gallery, randomize first, no Topiary
 
 - Owner: after constructing and saving a plant go back to the Gallery; step one in Construct should tell players to randomize; remove Topiary.
