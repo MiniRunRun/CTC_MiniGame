@@ -145,19 +145,6 @@ export function spreadWater(water: Float32Array, chan: Float32Array, days: numbe
   return true;
 }
 
-/** Plants drinking 吸收: takes up to `amount` × the soft brush weight from the watered part only (never below 0). */
-export function drinkField(a: Float32Array, x: number, z: number, radius: number, amount: number) {
-  const cx = cell(x), cz = cell(z), rc = (radius / (2 * GROUND_HALF)) * FIELD_N;
-  const i0 = Math.max(0, Math.floor(cx - rc * 1.5)), i1 = Math.min(FIELD_N - 1, Math.ceil(cx + rc * 1.5));
-  const j0 = Math.max(0, Math.floor(cz - rc * 1.5)), j1 = Math.min(FIELD_N - 1, Math.ceil(cz + rc * 1.5));
-  for (let j = j0; j <= j1; j++)
-    for (let i = i0; i <= i1; i++) {
-      const k = j * FIELD_N + i;
-      if (a[k] <= 0) continue;
-      const w = Math.exp((-((i - cx) ** 2 + (j - cz) ** 2) / Math.max(0.25, rc * rc)) * 2);
-      a[k] = Math.max(0, a[k] - amount * w);
-    }
-}
 
 /** Path dab: a disc of `radius` (m) set to 1, with a soft edge one cell wide; `erase` clears it instead. */
 export function paintPath(a: Float32Array, x: number, z: number, radius: number, erase = false) {

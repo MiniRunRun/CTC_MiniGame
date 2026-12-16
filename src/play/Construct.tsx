@@ -3,6 +3,7 @@
 //   Editor: the owner's Figma design (NewlyFormed, node 482:160), see the Editor section below. Click a part →
 //           selected (PartPickContext in scene/Plant.tsx).
 // The editor edits the builder store (usePlant): the flower is loaded into it and saved back (playStore).
+import { Unbounded } from "../scene/Unbounded";
 import { LabLinks, LookSwitch, OWNER } from "./LookSwitch";
 import { PullMenu } from "./PullMenu";
 import { Pop } from "./Pop";
@@ -23,7 +24,7 @@ import { create } from "zustand";
 import { PageBackground } from "./haze";
 import { RenderSwitch } from "./RenderSwitch";
 import SimpleStyle from "./SimpleStyle";
-import { STAGES, cycleDays, stageOf, timingOf } from "../plant/growth";
+import { timingOf } from "../plant/growth";
 import { randomizeLevel } from "../plant/randomize";
 import { usePlant } from "../state/store";
 import { PartForm, PartStyle } from "../ui/Panel";
@@ -45,10 +46,11 @@ import { useGarden } from "../garden/gardenStore";
 import { isExample, looksOf } from "./examples";
 import { uiPlant } from "./uiPlant";
 
-const lifeOf = (spec: PlantSpec) => cycleDays(timingOf(spec.growth, shapesOf(spec)).timing);
 
+/** The editor's shadow map: 1024² (a quarter of the 2048² default): the shadow pass was half of each frame (PERFORMANCE_RULES 18). */
+const SHADOW_SIZE = 1024;
 function StudioLights() {
-  return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} />;
+  return <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} shadowSize={SHADOW_SIZE} />;
 }
 
 /** The menu in the corner, the same as in the garden and the editor; pushed out to the left (owner, 2026-12-14). */
@@ -371,107 +373,6 @@ function Sec({ title, children, className = "" }: { title: string; children: Rea
   );
 }
 
-/** The timeline on every player screen (editor, flower list, garden). Owner, 2026-12-09, with a reference of a dial
- *  ruler under a fixed needle: keep the grey bar of ticks (black = past), but
- *  - the info (e.g. "62% · 340 Days") always sits in the middle, above a fixed needle; the ruler moves under it
- *    (the whole span is twice the bar's width, so the current moment is always at the needle);
- *  - hovering the timeline doubles its height (growing upward, nothing else moves) and shows the names in the ruler
- *    (life stages such as "Declining"; the one at the needle in ink);
- *  - while the pointer is over it, scrolling turns the ruler like a dial (1px of scroll = 1px of ruler); dragging
- *    pulls it; a click moves that spot to the needle. Arrow keys step. */
-export type TimelineMark = { at: number; name: string };
-export function TickTimeline({ value, max, step, label, onChange, onRelease, marks = [] }: {
-  value: number; max: number; step: number; label: React.ReactNode; onChange: (v: number) => void; onRelease?: () => void; marks?: TimelineMark[];
-}) {
-  const bar = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(600);
-  // device pixels per bar px (the editor UI is CSS-zoomed) and the bar's left edge in device px, so every tick can
-  // be put on a whole device pixel and drawn equally thick
-  const [px, setPx] = useState({ k: 2, left: 0 });
-  useLayoutEffect(() => {
-    const el = bar.current;
-    if (!el) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-      setW(el.clientWidth);
-      if (el.clientWidth) setPx({ k: (r.width / el.clientWidth) * dpr, left: r.left * dpr });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  // Owner, 2026-12-09: every line the same thickness, the same spacing. The gap and the line width are whole device
-  // pixels (about 48 and 1.5 bar px), and the ruler's shift is snapped so each tick starts on a whole device pixel.
-  const GAP = Math.max(4, Math.round(48 * px.k)) / px.k; // owner: fewer ticks, light grey (the past dark grey, not black)
-  const LINE = Math.max(1, Math.round(1.5 * px.k)) / px.k;
-  const count = Math.max(2, Math.round((w * 2) / GAP) + 1);
-  const span = (count - 1) * GAP; // ruler length in the bar's own px, a whole number of gaps (about twice the bar)
-  const snap = (x: number) => (Math.round(px.left + x * px.k) - px.left) / px.k; // → a whole device pixel on screen
-  const mid = snap(w / 2);
-  const f = max > 0 ? Math.min(1, Math.max(0, value / max)) : 1;
-  const set = (v: number) => onChange(Math.min(max, Math.max(0, Math.round(v / step) * step)));
-  const perPx = max > 0 ? max / span : 0;
-  /** screen px → the bar's own px (the editor UI is CSS-zoomed) */
-  const unzoom = () => { const el = bar.current; return el && el.clientWidth ? el.clientWidth / el.getBoundingClientRect().width : 1; };
-  const drag = useRef<{ x: number; v: number; moved: boolean } | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const idle = useRef(0);
-  const onWheel = (e: React.WheelEvent) => {
-    e.stopPropagation(); // not the Construct row's flower switch
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    set(value + (e.deltaMode === 1 ? d * 30 : d) * perPx);
-    clearTimeout(idle.current);
-    if (onRelease) idle.current = window.setTimeout(onRelease, 400);
-  };
-  const stage = marks.length ? marks.reduce((cur, m) => (m.at <= value + 1e-6 ? m : cur), marks[0]) : null;
-  const named = marks.map((m, k) => {
-    const to = k + 1 < marks.length ? marks[k + 1].at : max;
-    return { ...m, mid: (m.at + to) / 2, wide: ((to - m.at) / Math.max(max, 1e-6)) * span };
-  });
-  return (
-    <div className={dragging ? "ed-timeline active" : "ed-timeline"} onWheel={onWheel}>
-      <div className="ed-info">{label}</div>
-      <div className="ed-bar" ref={bar} role="slider" tabIndex={0} aria-label="Timeline" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
-        onPointerDown={(e) => { drag.current = { x: e.clientX, v: value, moved: false }; setDragging(true); e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={(e) => {
-          const g = drag.current;
-          if (!g) return;
-          const dx = (e.clientX - g.x) * unzoom();
-          if (Math.abs(dx) > 3) g.moved = true;
-          if (g.moved) set(g.v - dx * perPx);
-        }}
-        onPointerUp={(e) => {
-          const g = drag.current;
-          drag.current = null;
-          setDragging(false);
-          if (g && !g.moved) {
-            const r = e.currentTarget.getBoundingClientRect();
-            set(value + (e.clientX - (r.left + r.width / 2)) * unzoom() * perPx);
-          }
-          onRelease?.();
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-          e.preventDefault();
-          set(value + (e.key === "ArrowRight" ? 1 : -1) * Math.max(step, max / (count - 1)));
-          onRelease?.();
-        }}>
-        <div className="ed-ruler" style={{ width: span, ["--line" as string]: `${LINE}px`, transform: `translateX(${snap(mid - f * span)}px)` }}>
-          {Array.from({ length: count }, (_, i) => (
-            <span key={i} className={i / (count - 1) <= f + 1e-6 ? "ed-tick was" : "ed-tick"} style={{ left: i * GAP }} />
-          ))}
-          {named.map((m) => (
-            <span key={m.at} className={m === named.find((x) => x.at === stage?.at) ? "ed-mark on" : "ed-mark"}
-              style={{ left: `${(m.mid / Math.max(max, 1e-6)) * 100}%`, opacity: m.wide < 56 ? 0 : undefined }}>{m.name}</span>
-          ))}
-        </div>
-        <span className="ed-needle" style={{ left: mid, width: LINE }} />
-      </div>
-    </div>
-  );
-}
-
 /** Saved Plants (top center, above the name): the player's own row, the presets and what they saved (owner, 2026-12-14: "make this
  *  Saved Plants, and update a changed plant right away"; before, it was Classification, the owner's presets only). The
  *  plant being edited is in it as it is now, under the name it has now. Picking another one loads its form and style into
@@ -598,7 +499,6 @@ export function FlowerEditor() {
   const spec = usePlant((s) => s.spec);
   const save = isExample(spec) ? undefined : () => usePlay.getState().saveEditing(name);
   const mode = spec.architecture.mode;
-  const life = useMemo(() => lifeOf(spec), [spec.growth.auto, spec.growth.timing, spec.architecture, spec.parts]);
   const pick = useMemo<PartPick>(() => ({ selected: sel === "whole" ? null : sel, onPick: setSel }), [sel]);
   const height = spec.parts.stem.shape.length;
   // a pixel where the camera can come closest (a part stands nearer than what it turns about)
@@ -619,7 +519,8 @@ export function FlowerEditor() {
         <PartPickContext.Provider value={pick}>
           <SightContext.Provider value={sight}><group ref={plant}><EditorPlant /></group></SightContext.Provider>
         </PartPickContext.Provider>
-        <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={9} />
+        <OrbitControls makeDefault target={[0, height * 0.6, 0]} enablePan={false} minDistance={0.25} maxDistance={Infinity} />
+        <Unbounded />
         <FitBig spec={spec} plant={plant} />
         <SceneReady />
         <SmoothChange />

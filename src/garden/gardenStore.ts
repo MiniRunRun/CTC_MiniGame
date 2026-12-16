@@ -41,6 +41,9 @@ export interface GardenPlant {
   sowed?: boolean;
   /** Times it was cut back with Prune (Ecosystem design §7, 2026-12-10): each makes it bushier and a little lower. */
   pruned?: number;
+  /** Trimmed (owner, 2026-12-15: "a trim tool, by brush or by box; the box trims them to one height"): the most it may
+   *  stand, in metres as drawn. Lower plants are not changed; it stays through later Grows. */
+  trim?: number;
   /** Came up from a neighbour's dropped seed, not sown by the player. */
   wild?: boolean;
   /** When it was sown by hand (ms): it grows in on screen over a few seconds (GardenView), as a drawn vine does. */
@@ -68,7 +71,7 @@ export interface GardenPlant {
 export type Why = StressCause | "untended" | "luck";
 export type Fate = "dud" | "die" | "seedling" | "bloom";
 
-export type BrushMode = "mound" | "pebble" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
+export type BrushMode = "mound" | "pebble" | "grass" | "path" | "sow" | "erase" | "clean" | "thin" | "prune" | "trim" | "look" | "select" | "shape" | "sun" | "water" | "irrigate" | "nutr" | "wind" | "prop" | "vine";
 
 /** A vine (owner, 2026-12-09): a Construct plant grown along a stroke painted on the shapes (garden/vine.ts). */
 export interface GardenVine {
@@ -116,6 +119,9 @@ export interface Brush {
   /** Mound brush (Shape tool phase 3): the dome's height at its middle (m); sign + raises, − lowers. */
   moundHeight?: number;
   grassHeight?: number;
+  /** Trim tool: by brush or by a box dragged out on the ground, and the height (m) it trims to. */
+  trimHow?: "brush" | "box";
+  trimTop?: number;
 }
 
 /** Digital Garden Light 光影: soft 柔光 (white daylight) or cinema 电影光 ("stage 3", scene/SceneLights.tsx). */
@@ -129,9 +135,9 @@ export interface GardenLight {
 /** Plant cap (owner, 2026-12-13: what didn't grow must not use it up, or the player is stuck half way). Only plants
  *  that grew up and flower (fate "bloom") count: they are what the garden costs to draw (docs/DECISIONS.md). Seeds
  *  waiting for Grow, seedlings that stayed small and withered plants take no place. */
-export const MAX_PLANTS = 200;
+export const MAX_PLANTS = 500; // was 200 (owner, 2026-12-15: "500 plants")
 /** Grown plants and seeds waiting for Grow together: a Grow can't make more than this. */
-const MAX_WITH_SEEDS = 300;
+const MAX_WITH_SEEDS = 750; // was 300: 1.5 × MAX_PLANTS
 /** How full the garden is on its day: plants grown, seeds waiting for Grow, and how many more seeds fit. */
 export function plantRoom(s: Pick<GardenState, "plants" | "kinds" | "env" | "day">): { grown: number; seeds: number; left: number } {
   let grown = 0, seeds = 0;
@@ -160,8 +166,11 @@ export interface GardenState {
   seedId?: string;
   kinds: Record<string, PlantSpec>;
   kindMeta: Record<string, KindMeta>;
-  /** Player garden: the plants picked with the Select tool (painted over with its brush). */
+  /** Player garden: the plants picked with the Select tool (painted over with its brush), growing or withered. */
   selected: number[];
+  /** …and the objects and vines it picked (owner, 2026-12-15: "Select in Clear: pick anything, then delete it"). */
+  pickedProps: number[];
+  pickedVines: number[];
   plants: GardenPlant[];
   day: number;
   playing: boolean;
@@ -251,11 +260,14 @@ export interface GardenState {
   /** Change a species (kind) in place: every plant sown from it updates. */
   editKind: (kind: string, fn: (s: PlantSpec) => PlantSpec) => void;
   setKindMeta: (kind: string, meta: KindMeta) => void;
-  /** Set the selection (ids). */
+  /** Set the plant selection (ids); an empty one lets go of the picked objects and vines too. */
   select: (ids: number[]) => void;
-  /** Select tool's brush: add every plant standing within the brush radius of (cx, cz). */
+  /** Select tool's brush: add everything within the brush radius of (cx, cz): plants (growing, withered or still a
+   *  seed), objects, vines. */
   selectAt: (cx: number, cz: number) => void;
   removePlants: (ids: number[]) => void;
+  /** Delete everything picked with Select. */
+  removePicked: () => void;
   /** Put back a saved garden (player site, play/gardenSave.ts). */
   restore: (saved: Pick<GardenState, "kinds" | "kindMeta" | "plants" | "day" | "env">) => void;
   editSeed: (fn: (s: PlantSpec) => PlantSpec) => void;
@@ -270,6 +282,10 @@ export interface GardenState {
   thin: (cx: number, cz: number) => void;
   /** Prune 修剪: cut back the plants under the brush that are budding or past it; they regrow and flower again. */
   cutBack: (cx: number, cz: number) => void;
+  /** Trim: every plant (growing or still to come up) under the brush at (cx, cz), or inside the box from a to b, to
+   *  brush.trimTop metres high at most. */
+  trimAt: (cx: number, cz: number) => void;
+  trimBox: (a: [number, number], b: [number, number]) => void;
   clear: () => void;
   setEnv: (patch: Partial<Environment>) => void;
   setBrush: (patch: Partial<Brush>) => void;
@@ -351,9 +367,19 @@ export const spacingOf = (spec: PlantSpec) => bigCrown(spec)
  * All of them twice as large again since 2026-12-14 (owner: "still too small, everything × 2"): GARDEN_SCALE.
  */
 const GARDEN_SCALE = 2;
+// Less evening-out since 2026-12-15 (owner: "too many big ones, too few small ones; more variation in height"): small
+// designs grow at most 2 × (was 3 ×) and less steeply (power 0.4, was 0.6), so a design's own height shows more.
 export function gardenSize(spec: PlantSpec): number {
   const h = Math.max(0.1, spec.parts.stem.shape.length, spec.parts.leaves.shape.count > 0 ? spec.parts.leaves.shape.size : 0);
-  return GARDEN_SCALE * Math.max(1, Math.min(bigCrown(spec) ? 1.25 : 3, 2.4 * Math.pow(0.6 / h, 0.6)));
+  return GARDEN_SCALE * Math.max(1, Math.min(bigCrown(spec) ? 1.25 : 2, 2.4 * Math.pow(0.6 / h, 0.4)));
+}
+/** How large one plant is drawn (2026-12-15, same wish): its kind's garden size times its own share, which is mostly small
+ *  and now and then large. A plant's `scale` (0.8 – 1.25, its luck at sowing) is read as a place 0 – 1 and squared, so
+ *  about half the plants come out at 0.45 – 0.7 ×, a quarter at 0.7 – 1 × and the last quarter at 1 – 1.5 ×.
+ *  Drawing only, like gardenSize: spacing, shade, roots and crowding keep `scale`. Old gardens change too (no save change). */
+export function drawnSize(p: Pick<GardenPlant, "scale">, spec: PlantSpec): number {
+  const u = Math.min(1, Math.max(0, (p.scale - 0.8) / 0.45));
+  return gardenSize(spec) * (0.45 + 1.05 * u * u);
 }
 
 let nextId = 1;
@@ -398,6 +424,8 @@ export const useGarden = create<GardenState>((set, get) => ({
   kinds: {},
   kindMeta: {},
   selected: [],
+  pickedProps: [],
+  pickedVines: [],
   plants: [],
   day: 0,
   hideShapes: false,
@@ -582,19 +610,41 @@ export const useGarden = create<GardenState>((set, get) => ({
     }),
   editKind: (kind, fn) => set((s) => (s.kinds[kind] ? { kinds: { ...s.kinds, [kind]: fn(s.kinds[kind]) } } : s)),
   setKindMeta: (kind, meta) => set((s) => ({ kindMeta: { ...s.kindMeta, [kind]: meta } })),
-  select: (ids) => set({ selected: ids }),
+  select: (ids) => set(ids.length ? { selected: ids } : { selected: [], pickedProps: [], pickedVines: [] }),
   selectAt: (cx, cz) =>
     set((s) => {
-      const r2 = s.brush.radius ** 2;
-      const add = s.plants.filter((p) => isAlive(s, p, s.day) && (p.x - cx) ** 2 + (p.z - cz) ** 2 <= r2 && !s.selected.includes(p.id)).map((p) => p.id);
-      return add.length ? { selected: [...s.selected, ...add] } : s;
+      const r = s.brush.radius, r2 = r * r, near = (x: number, z: number, more = 0) => (x - cx) ** 2 + (z - cz) ** 2 <= (r + more) ** 2;
+      // anything that shows: growing, a seed still to come up, or what is left of it after it withered
+      const add = s.plants.filter((p) => !s.selected.includes(p.id) && (p.x - cx) ** 2 + (p.z - cz) ** 2 <= r2 && (isAlive(s, p, s.day) || p.sowDay > s.day || isLitter(s, p, s.day))).map((p) => p.id);
+      const props = s.props.filter((p) => !s.pickedProps.includes(p.id) && near(p.x, p.z, p.size * 0.5)).map((p) => p.id);
+      const vines = s.vines.filter((v) => {
+        if (s.pickedVines.includes(v.id)) return false;
+        const st = worldStroke(v, s.props);
+        for (let i = 0; i < st.length; i += 6) if (near(st[i], st[i + 2])) return true;
+        return false;
+      }).map((v) => v.id);
+      if (!add.length && !props.length && !vines.length) return s;
+      return { selected: [...s.selected, ...add], pickedProps: [...s.pickedProps, ...props], pickedVines: [...s.pickedVines, ...vines] };
+    }),
+  removePicked: () =>
+    set((s) => {
+      const plants = new Set(s.selected), props = new Set(s.pickedProps), vines = new Set(s.pickedVines);
+      return {
+        plants: s.plants.filter((p) => !plants.has(p.id)),
+        props: s.props.filter((p) => !props.has(p.id)),
+        // a vine on a deleted object that was not picked itself stays where it is, in garden space (as removeProp)
+        vines: s.vines.filter((v) => !vines.has(v.id)).map((v) => (v.host !== undefined && props.has(v.host) ? { ...v, stroke: worldStroke(v, s.props), host: undefined } : v)),
+        selected: [], pickedProps: [], pickedVines: [],
+        selProp: s.selProp !== null && props.has(s.selProp) ? null : s.selProp,
+        selVine: s.selVine !== null && vines.has(s.selVine) ? null : s.selVine,
+      };
     }),
   removePlants: (ids) => set((s) => ({ plants: s.plants.filter((p) => !ids.includes(p.id)), selected: s.selected.filter((id) => !ids.includes(id)) })),
   restore: (saved) => {
     // New ids must not clash with the restored ones.
     nextId = Math.max(nextId, ...saved.plants.map((p) => p.id + 1), ...Object.keys(saved.kinds).map((k) => Number(k.slice(1)) + 1).filter(Number.isFinite));
     lastSeed = null;
-    set({ ...saved, ...mergeKinds(saved.kinds, saved.kindMeta, saved.plants), selected: [] });
+    set({ ...saved, ...mergeKinds(saved.kinds, saved.kindMeta, saved.plants), selected: [], pickedProps: [], pickedVines: [] });
   },
   editSeed: (fn) => set((s) => ({ seed: fn(s.seed) })),
   sow: (cx, cz) =>
@@ -767,7 +817,9 @@ export const useGarden = create<GardenState>((set, get) => ({
       });
       return changed ? { plants } : s;
     }),
-  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [] }),
+  trimAt: (cx, cz) => trimWhere((p, r) => (p.x - cx) ** 2 + (p.z - cz) ** 2 <= r * r),
+  trimBox: ([ax, az], [bx, bz]) => trimWhere((p) => p.x >= Math.min(ax, bx) && p.x <= Math.max(ax, bx) && p.z >= Math.min(az, bz) && p.z <= Math.max(az, bz)),
+  clear: () => set({ plants: [], kinds: {}, kindMeta: {}, day: 0, selected: [], pickedProps: [], pickedVines: [] }),
   setEnv: (patch) => set((s) => ({ env: { ...ENV_DEFAULT, ...s.env, ...patch } })),
   setBrush: (patch) => set((s) => ({ brush: { ...s.brush, ...patch } })),
   setPlaying: (on) => set({ playing: on }),
@@ -983,42 +1035,19 @@ export function endOf(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant): nu
   const end = p.sowDay + (p.cut ?? t.life) + t.decline;
   return p.pulled !== undefined ? Math.min(end, p.pulled) : end;
 }
-/** Its remains lie on the ground on `day`: what withered in a Grow stays until erased (owner, 2026-12-13); where the
- *  days run on (Digital Garden) it rots away in ROT_DAYS. */
+/** Share of remains that rot away by themselves (owner, 2026-12-15: "fallen leaves go only with Clean, never for no
+ *  reason; a small part may rot"). Picked from the plant's id, so the same ones always rot. */
+export const ROT_SHARE = 0.15;
+export const rotsAway = (p: GardenPlant) => ((Math.sin(p.id * 12.9898) * 43758.5453) % 1 + 1) % 1 < ROT_SHARE;
+/** Its remains lie on the ground on `day`: whatever ended (withered, pulled, or at the end of its life) stays until
+ *  Clean takes it away (owner, 2026-12-15); only a few (rotsAway) rot into the soil over ROT_DAYS. */
 export function isLitter(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   if (!s.kinds[p.kind]) return false;
   const end = endOf(s, p);
-  return day >= end && ((withers(p) && p.pulled === undefined) || day < end + ROT_DAYS) && (p.cleared === undefined || day < p.cleared);
+  return day >= end && (!rotsAway(p) || day < end + ROT_DAYS) && (p.cleared === undefined || day < p.cleared);
 }
 /** Days litter takes to rot away into the soil (Ecosystem design §5 / §8 Decomposition, 2026-12-10). */
 export const ROT_DAYS = 10; // was 60 (owner, 2026-12-11)
-/** Time-lapse span (owner, 2026-12-09): from the first sowing to the last plant gone, of the plants still to come,
- *  growing or not yet sown on `day` (all plants when none are). Null with no plants. */
-export function lifeSpan(s: Pick<GardenState, "kinds" | "env" | "plants" | "day">): { from: number; to: number } | null {
-  const known = s.plants.filter((p) => s.kinds[p.kind]);
-  const live = known.filter((p) => endOf(s, p) > s.day);
-  const list = live.length ? live : known;
-  if (!list.length) return null;
-  return { from: Math.min(...list.map((p) => p.sowDay)), to: Math.max(...list.map((p) => endOf(s, p))) };
-}
-/**
- * Time-lapse pacing (owner, 2026-12-09: "the living time should take 90 %"): the span is cut into buckets, each one
- * "living" (some plant is sown and not yet in its decline) or not (only declining plants, or none). Living buckets
- * share `living` of the playing time, the rest share what's left, so the dying goes by quickly. Returns the garden
- * speed (days per second) for each bucket; uniform when the span is all one or the other.
- */
-export function lapsePace(s: Pick<GardenState, "kinds" | "env" | "plants">, span: { from: number; to: number }, seconds: number, living = 0.9, buckets = 300): number[] {
-  const known = s.plants.filter((p) => s.kinds[p.kind]);
-  const lives = known.map((p) => [p.sowDay, p.sowDay + (p.cut ?? timingOf(s, p).life)]);
-  const size = (span.to - span.from) / buckets;
-  const alive = Array.from({ length: buckets }, (_, i) => {
-    const d = span.from + (i + 0.5) * size;
-    return lives.some(([a, b]) => d >= a && d < b);
-  });
-  const nL = alive.filter(Boolean).length, nD = buckets - nL;
-  const share = nL && nD ? living : nL ? 1 : 0;
-  return alive.map((on) => size / ((on ? share / nL : (1 - share) / nD) * seconds));
-}
 /** Sown by `day` and not gone yet. */
 export function isAlive(s: Pick<GardenState, "kinds" | "env">, p: GardenPlant, day: number): boolean {
   return day >= p.sowDay && day < endOf(s, p) && !!s.kinds[p.kind];
@@ -1048,6 +1077,22 @@ function prune(plants: GardenPlant[], kinds: Record<string, PlantSpec>, s: Pick<
   if (plants.length <= KEEP) return plants;
   const st = { kinds, env: s.env };
   return [...plants].sort((a, b) => endOf(st, b) - endOf(st, a)).slice(0, KEEP);
+}
+
+/** Trim (useGarden trimAt / trimBox): the plants `inside` (given the brush radius) that stand or are still to come up
+ *  get the brush's height as their most. */
+export const TRIM_TOP = 0.6; // m, the height a trim starts at
+function trimWhere(inside: (p: GardenPlant, r: number) => boolean) {
+  useGarden.setState((s) => {
+    const top = s.brush.trimTop ?? TRIM_TOP, r = s.brush.radius;
+    let changed = false;
+    const plants = s.plants.map((p) => {
+      if (p.trim === top || !inside(p, r) || !(isAlive(s, p, s.day) || p.sowDay > s.day)) return p;
+      changed = true;
+      return { ...p, trim: top };
+    });
+    return changed ? { plants } : s;
+  });
 }
 
 /** Prune: how far back a cut takes a plant (share of its growing time before flowering), and how often it can be cut. */

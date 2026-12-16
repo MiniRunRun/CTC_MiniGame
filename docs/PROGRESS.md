@@ -13,6 +13,301 @@ Template:
 
 ---
 
+## 2026-12-16 — Clicking a Styling ball no longer stalls (desktop)
+
+- Owner: "clicking a Styling material ball stalls" (live Construct).
+- Measured (own headless Chrome, 6 tile clicks a run, CPU profile): 3 of 4 runs had a freeze of 0.8 – 3 s after a click; the profile showed the time in `getProgramParameter` under three's first use of a program (the page waiting for the graphics card to finish a shader), inside SmoothChange's own render. SmoothChange only waited for materials it had not seen; a program made again in place (or first needed by another pass) was drawn before it was ready.
+- `play/SceneReady.tsx` SmoothChange: a visible material whose program was never drawn with (`cachedUniforms` unset) also counts as new, so it goes through makeShaders + drawInSteps first, and the picture before stays meanwhile.
+**Checked:** tsc, no unused code; 2 runs × 6 clicks after: worst frame 17 – 33 ms, no long task. Release preview rebuilt. Not committed.
+
+## 2026-12-16 — Construct editing: measured; less memory
+
+- Owner: "editing the flower is slow (the live site's Construct), reduce memory".
+- Measured (own headless Chrome, `src/dev/perfProbe.ts`, GPU included, 20 Height edits): each edit 10 – 18 ms, frame about 10 ms; the shadow pass is half of the frame. Two first runs had one edit of 1.5 – 1.7 s (no new shader program, not in the CPU profile); not seen again in four runs. Slowness on the owner's machine not reproduced.
+- Changes: Construct's sun shadow map 1024² instead of 2048² (`SceneLights` `shadowSize`; 16 → 4 MB, no speed change measured). Brush strokes: strokes-only films 256² (6 → 1.5 MB), a 12-step first coat, stop 2 s after painting, never shown wet; Random / New strokes pick one of 8 stroke sets with the default brushes, so films are shared, not made anew each click; the film key is worked out once a material, not every draw.
+
+## 2026-12-16 — Natural's default has brush strokes (strokes only, no paint colour, random)
+
+- Owner, after comparing Natural and Paint: "normal的defult就要带brush的质感", then "保持纹路去掉颜色,随机".
+- `plant/spec.ts`: `PaintFilmSpec.color` (0 – 1, missing 1; 0 = strokes only) and `seed`; `BRUSH_DEFAULT` (color 0, relief 2, seed 1) and `brushLayer()`; the default material (`material()`) has `layers: [brushLayer()]` (B's Pearl default none). Flowers saved with their own layers keep them.
+- Strokes only (`scene/paintFilm.ts`, `paint/paintSurface.ts` uPaintColor): the relief and gloss of the strokes, and a light / dark shading of the part's own color (STROKE_SHADE 0.6, tone, no hue); the film key has no colors, so every part with the same brushes shares one film (the default flower: one film a screen). Wear stays on under a strokes-only layer.
+- Random: "Brush strokes chance 笔触层概率" (`paintLayerChance`, now default 1): Natural / drawn looks get strokes on top with a new seed each time (added as one more layer, the top one if 4 already). Editor: "+ Add brush layer 加一层笔触", "🎲 New strokes 换笔触", "Paint color 颜料颜色" slider (0 = strokes only).
+**Checked:** tsc, no unused code; Random: every Natural / look build has one strokes layer, none elsewhere. Headless #lab: plain vs brush (strokes show, no new colours) and seed 777 gives other strokes; 🎲 × 12 no errors. Visual check: 164 of 203 pictures change (every case with a Natural part), as meant; **baseline not rewritten** until the owner accepts the look. The headless Builder page hangs (also before this change), so the comparison was made in the Lab. Not checked: garden speed with every plant brushed, phones.
+
+## 2026-12-16 — The owner's third set of Random ranges
+
+- Owner pasted their ranges JSON again. Saved whole as `src/play/patternRanges.json` (62 entries). Against the set before only Glitch (stripes 0.3–1 → 0–1) and Hydra changed (genScale 1–7.63, warp 0–0.5, rows 1, levels 2–8, contrast 3.963, and the rest of its sliders now set). It has no `bwChance` / `paintLayerChance` yet, so those stay at their defaults (0.2 / 0.15).
+**Checked:** every key is read by the code; 62 entries load, 29 textures pickable, none switched off picked, Size in range. Owner copy rebuilt.
+
+## 2026-12-16 — Paint 颜料 as a stackable layer
+
+- Owner: "把颜料做成可以叠的纹路层".
+- `plant/spec.ts`: `PatternLayer.type` may be "paint", with its brushes in `paint` (PaintFilmSpec); Opacity scales its Amount. `scene/patternLayers.ts`: `layersOn` leaves paint layers out, `paintLayerOf` finds one. `scene/partMaterial.ts`: Natural and the drawn looks lay the film of the part's paint layer (one a part; always over the texture layers; not under the Paint look, which has its own); Wear stays off with it.
+- `lab/RecipeEditor.tsx`: "+ Add paint layer 加一层颜料" under Pattern layers (Natural / drawn looks, one per part), the layer shows Opacity and the Paint controls (`PaintFilmControls`, now exported).
+- Random: Build setting `paintLayerChance` "Paint layer chance 颜料层概率" (default 0.15): Natural or a drawn look then gets a paint layer as its top layer, brushes from the Paint ranges, painting in the look's colors.
+**Checked:** tsc, no unused code. 1000 builds each: chance 1 → every Natural / look build has one paint layer, none on Pearl / algorithms / the Paint look; 0.15 → 40 of 245; 0 → none; brushes in range, palette set. Headless #lab: stripes + paint layer, paint over the stripes, at 40 % the stripes show through; 🎲 × 12 no errors.
+
+## 2026-12-16 — Random: a black-and-white chance
+
+- Owner: "lab添加一个randomnize的参数是黑白pattern,纯黑白然后contrast拉满".
+- Build setting `bwChance` "Black & white chance 黑白图案概率" (default 0.2), in All random settings → Build. When it hits, the whole look (A and B) is rolled together as pure black and white: colors #000 / #fff (either way round), texture layers black or white with their TSL colors black / white and Sharp 1, Saturation 0, Contrast 2 (the most), no iridescence; Natural, Pearl or a drawn look (never an algorithm texture, they bring their own colors). In the Lab's 🎲 All / Textures, Random all parts, and Styling Wild (`randomLook`).
+**Checked:** 400 looks each: chance 1 → 400 black and white, 0.2 → 78, 0 → none; none with a stray color, saturation or contrast. Headless #lab at chance 1: black-and-white patterns (shots), 🎲 × 12 no errors. Owner copy rebuilt. Not committed.
+
+## 2026-12-16 — Styling Medium also gives the looks made before
+
+- Owner (showing the four Frosted tubes): "can these earlier styles show up in Medium".
+- `pattern/wildLayer.ts` `madeLook`: one of the Lab's 24 starters (Frosted tubes, Pearl Spots, Hazy Clouds, Thermal, Chrome, Glass…) or the owner's saved recipes, whole, with its name. `play/Variation.tsx`: Medium uses one half the time (`MADE_SHARE` 0.5), otherwise the clear pattern as before. Keep Color puts the part's own colors on it, as with Wild. The tiles show the look's name.
+**Checked:** 300 draws: all 24 starters come up; Frosted Blue Flecks lands on the petals with its flecks. Headless Construct, Styling → Medium: the six tiles mix patterns and made looks (Wavy Glass, Pearl Spots), the plant took Cartoon Spots, no errors. Owner copy rebuilt. Not committed.
+
+## 2026-12-16 — Lab: texture layer Blend hidden; Random layers always Normal
+
+- Owner: "lab把所有的叠加效果隐藏" (pointing at the layer's Blend 混合 row), then "只用 Normal".
+- `lab/RecipeEditor.tsx`: the Blend picker and the blend name in each layer's title are gone. `lab/patternRanges.ts`: `pickLayerBlend` removed, `randomTextureLayer` always gives "normal"; the "Texture layer blends" checks in All random settings and `__layerBlends` in patternRanges.json removed. Layer B's own "Blend 融合方式" (how A and B mix) is unchanged. Saved flowers keep the blends they have.
+**Checked:** tsc, no unused code; 1000 random looks: 1775 layers, all Normal; every ranges key still read. Owner copy rebuilt. Not committed.
+
+## 2026-12-16 — Paint 颜料: the justpainting wet paint as a Lab texture (in progress)
+
+- Owner: the "painting" meant is the justpainting.wtf film (source-code analysis), made a Lab texture, replacing the old posterized Paint look.
+- Material type `paint` now draws `scene/paintFilm.ts`: the #paint page's simulation (512² atlas, 4 × 4 squares), shared per screen and per brush settings (at most 6), stepped from the material's onBeforeRender once a frame, a 2 s quick coat on first draw, brushes for `time` s, then it dries and stops; freed ~1 s after its last material; a film nobody showed restarts clean. `MaterialSpec.paint` (`PaintFilmSpec`, default: the part's own colors as paint, 4 s). Old mode-3 shader removed from look.ts. Editors: Paint controls (brushes, color, wet paint, shows as). Random: Paint's settings and choices in the style ranges; recolor puts the random colors in its palette; the old `style:paint` levels range dropped from patternRanges.json.
+- Fixed in passing: a texture's own setting named like a general one (Protozoa "amount") showed the general range in the Lab rows.
+**Checked:** tsc; headless #lab: Paint in part colors and a palette, wet and dry pictures; 🎲 × 12 no errors; all pages open with 0 errors. Visual check: other looks pixel-identical (shader text changed only).
+**Not finished:** `style-paint-withB` picture still differs run to run (two films, timing); owner copy not rebuilt yet (add src/scene/paintFilm.ts, src/scene/look.ts, src/ui/styleNames.ts and the other touched files to the list); garden with many painted plants not measured; no DECISIONS entry yet. Not committed.
+
+## 2026-12-16 — The owner's second set of Random ranges saved as the defaults
+
+- Owner pasted an updated set. `src/play/patternRanges.json` replaced with it, again without `__general` `size` / `amount` / `m_*` (no longer read).
+- New or changed: Build numbers (texture layers 1 – 2; layers on an algorithm 0 – 4; algorithm, look and surface-map chances each 0 – 1); mask size 1 – 40; own ranges for spots, veins, neon, caustics, crumpled, karst; Dream fringe / flow; Ink outline; Retro 3D (ps1); Clouds switched off.
+- Every key checked against the code: all are read (now also the Build numbers and `__layerBlends`).
+**Checked:** `tsc -b`, build. Test: 64 entries load; 29 textures can be picked; Size always inside its range; switched-off textures never picked (0 of 689). 2000 builds: algorithm base 53 %, with 0 – 4 layers each about evenly; Natural / Pearl bases have 1 or 2 layers; 252 got a drawn look. Headless #lab 🎲 All × 12, 0 errors. Owner copy rebuilt. Not committed.
+
+## 2026-12-15 — The owner's Random ranges are the site's defaults
+
+- Owner pasted their whole Lab ranges ("这是我定的min和max"). Saved to `src/play/patternRanges.json`, the committed defaults every browser starts from (a browser's own Lab edits still win over it).
+- Left out: `__general` `size`, `amount` and `m_*`, the old shared "Every pattern" settings removed in the entry below; the code no longer reads them. Every other key was checked against the code (textures, their settings, style settings, general and mask numbers, blends): all are read.
+- `lab/patternRanges.ts`: the JSON import is cast through `unknown` (JSON gives `number[]`, not `[lo, hi]`).
+- 13 textures Random may pick have no own Size, so they use the default 3 – 14: scales, circles, clouds, crumpled, karst, neon, processedWood, paving, rust, tiger, zebra, gasGiant, hammered.
+**Checked:** `tsc -b`, build. Test: the file loads (59 entries); 30 textures can be picked; Size always inside the owner's range; textures switched off were never picked (0 of 682 layers). Headless #lab 🎲 All × 12, 0 errors. Owner copy rebuilt. Not committed.
+
+## 2026-12-15 — No shared "Every pattern" ranges; all unused code removed
+
+- Owner: "去掉Every pattern 所有纹路的全局设置 / 清理所有代码".
+- **Shared ranges removed** (`lab/patternRanges.ts`, `lab/LabPanel.tsx`): gone are `commonSpan`, `MERGED` / `mergedOf` / `mergedSpan` / `valueAt` (and their tables), the "Every pattern 所有纹路" block, and the "shared 共用" labels. Each texture's rows now say "set 已设", "default 默认" or "not set: stays at its default"; "Not set 不设（用默认）" clears a row. `rollParams` = own range else default; `commonSpanOf` = own else the built-in default range.
+- **Unused code removed, project-wide** (found by `tsc --noUnusedLocals --noUnusedParameters` plus a scan for exports no file uses, repeated until both were empty):
+  - Unused exports: `drinkField` (envField), `lifeSpan` and `lapsePace` (gardenStore), `defaultMat` (shapeMaterials), `budDefaults` (budForm), `inBloom` (bloomStyle), `setSeedlingOnly` and the dead saved-setting read (reveal), and `TickTimeline` / `TimelineMark` (Construct), together with its ~30 lines of `.ed-timeline` / `.ed-bar` / `.ed-ruler` / `.ed-tick` / `.ed-mark` / `.ed-needle` / `.ed-info` CSS in play.css and haze.css.
+  - The 19 unused names (GardenView `inBloom` / `quietParts` / `POOR_BLOOM`; VineView `sampleField` / `VineOptions` / `PlantLook` / `PROP_MAT`; bloomStyle `mixHex`; Botanical `useRef` / `sproutChance` / `MAX_PRUNES` / `water`; Construct `STAGES` / `stageOf` / `life` / `lifeOf` / `cycleDays`; SimpleStyle `ReactNode`; Walk `FAST`; Plant `StemTube`; Panel `material`), plus `pctFmt` (LabPanel).
+  - Kept: `src/dev/attachCheck.ts` (run by every `npm run build`) and `src/dev/perfProbe.ts` (the speed-test tool, loaded by hand).
+**Checked:** `tsc -b`; unused names 0; unused exports 0. `npm run build` (attachment check: 90 plants, 0 loose). `tools/visual` check: 203 cases, 0 differ. Ranges test, 500 rolls: own ranges used, unset → defaults, old shared values ignored, 0 wrong. Headless: player, #builder, #lab, #digital, #motion, #pattern, #paint all open with 0 errors; #lab 🎲 All × 12, 0 errors, "Every pattern" no longer shown. Owner copy rebuilt. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 7: clean-up of code proven unused
+
+- Owner: "清理确认不用的旧代码。"
+- Found by `tsc --noUnusedLocals --noUnusedParameters`, compared with the last commit (159338c), plus a search for exports no file imports. Only what this work left unused was removed: in `lab/labStore.ts` the old Random's style list `STYLES`, blend list `BLENDS`, `rnd`, and the `PATTERNS` / `PatternType` imports; in `lab/patternRanges.ts` `pickStyle` (the Random no longer picks a Style; Build does). 19 unused names that were already unused at the last commit (Garden, Botanical, Construct, Walk, Plant, Panel, SimpleStyle, bloomStyle, VineView) belong to other features and were left alone. No shader, style, editor or saved-data path was removed: the six algorithms, the looks, Pattern, Field and the Style picker (still used by the Builder) all stay.
+- `tools/visual`: the reference pictures were written again in one full run (the parity ones came out byte-identical); `layers-on-B` had been made in a short run and was 1 px off by 1 in every full run.
+**Checked:** `tsc -b`, builds; no newly unused code left. `tools/visual` check twice: 203 cases, 0 differ. Random test (limits) as before; headless #lab 🎲 All × 12, no errors. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 4: texture layers over the six algorithms
+
+- Owner: "做第 4 步".
+- `scene/patternLayers.ts`: `over: "output"` — on Dream, Frost, Heat, Aura, Glitch, Hydra the layers go over the algorithm's finished color, just before each `<colorspace_fragment>` (their fragment shaders have no `<common>`: the layer code is put at the top with it). The algorithm itself runs unchanged underneath; halos (Dream, Aura) are their own material and get no layers. No layer on → no patch.
+- `partMaterial.ts`: `overLayers` on the six. `recipe.ts` `takesLayers` (every material); the Lab's Build panel shows Pattern layers on all eight materials.
+- Random (Build): an algorithm base now gets 0 – 2 textures over it ("Texture layers on an algorithm", new range under Build).
+- `tools/visual`: 6 `layers-over-*` cases (spots + surface stripes over each algorithm).
+**Checked:** `tsc -b`, builds. Visual check: the 64 style cases and all 185 parity cases 0 differ (pixels and shader text); `layers-on-B` 1 px off by 1 again in the full run (new case only, GPU). The six with layers: no shader errors, each algorithm still recognisable under the textures (contact sheet). Node, 600 random looks: about 2 in 3 algorithm bases carry 1 – 2 textures. Headless #lab: 🎲 All × 12, no errors. Not checked: phones, garden speed. Not committed.
+
+## 2026-12-15 — Random: the look comes from the textures (no Style + Pattern draw)
+
+- Owner: "我不想要风格和pattern是分开的,我想要texture randomnize 形成这个style" — restated and confirmed ("对，照你说的做"), with the six own-algorithm styles treated as textures.
+- `patternRanges.ts` Build: `buildMaterial(m, ramp, extra)` replaces "pick a Style, then maybe a Pattern". A base Natural / Pearl gets 1 – 4 random texture layers (`randomTextureLayer`: a texture from the Pattern groups, size / opacity (its Amount) / sharpness / own settings in their ranges, a color from the palette, a blend, sometimes the along-surface map); or (by "Algorithm texture chance") the base is one of Dream, Frost, Heat, Aura, Glitch, Hydra, whole and exact, numbers rolled in their ranges and recolored; a Natural base sometimes gets a drawn look ("Drawn look chance"). The old Pattern and Field are left off in random looks (layers replace them). On Pearl (white base) layers only get Normal / Multiply, the others would not show. Layer B is another build over the mask, so an algorithm texture can also come as the masked layer.
+- `labStore.ts`: Lab 🎲 All / Textures, "Random all parts" and `randomLook` (Styling's Wild) all use it. The Lab button "Styles 风格" is now "Textures 纹路".
+- Lab "All random settings": "Styles" became "Build 构成" (texture layer count 1 – 4, algorithm texture chance, drawn look chance, along-surface chance, texture layer blends) + "Bases", "Algorithm textures", "Drawn looks" (each with its check and numbers, as before).
+**Checked:** `tsc -b`, builds. Node, 600 random looks: Natural / Pearl bases always have 1 – 3 layers (each count about as likely), algorithm bases none, no old Pattern / Field; all 5 blends; ~25 % along the surface; B often an algorithm. Limits held (4 layers, no algorithms, always a look, only Multiply, no Pearl, no Toon → 300 looks all so). Pearl: 800 looks → only Normal / Multiply. Headless #lab: 🎲 All × 12, no errors, layers visible on Pearl after the blend fix. `tools/visual` check: the 185 parity cases 0 differ (renderer not changed); `layers-on-B` 1 px off by 1 again in a full run (GPU, new case only). Not checked: phones, garden speed with many layered plants. Not committed.
+
+## 2026-12-15 — Every texture lists all its lowest / highest
+
+- Owner: "把所有的最高最低给我我重新设置" (after asking why many textures had none: their settings had all gone into the shared groups).
+- "All random settings → Pattern groups": each texture (and variant) now lists every setting — Size, Amount, Sharpness, then all its own sliders, including the ones in a shared group and the "no visible effect" ones (marked). A row shows the range in use and where it comes from ("shared 共用: <group>" or "own 单独设"); moving a slider sets it for that texture only; "Use shared 用共用" clears it.
+- `patternRanges.ts`: `commonSpanOf(type, key)` (a texture's own Size / Amount / Sharpness, else the shared one; `rollCommon` uses it), `ownSpan`; `rollParams`: a texture's own range wins over its shared group and over NO_EFFECT, then the group, then the default. Ranges already set elsewhere are unchanged.
+**Checked:** `tsc -b`, builds. Node, 500 rolls: Zebra thinness own 0.3–0.4 inside a shared Coverage of 90–100 %, Rust noise own, Marble size own 20–22, Spots amount own 0.1–0.2 → all inside; Clouds density and Noise size still follow the shared ranges; 0 out of range. Headless #lab: Marble shows 6 rows, Spots 3, marked shared; no errors. Not committed.
+
+## 2026-12-15 — Pattern layers easier to find (owner: "我不会用在哪用")
+
+- The Lab had two things called "Recipes / Recipe 配方" (saved experiments; the new panel) and two called "Layers 图层" (the A / B list; the new fold), and the pattern layers sat inside a closed fold. Now: the panel is "Build 构成 (Material + Pattern layers + Effects)", the Pattern layers list shows right under Material with a one-line hint and "+ Add pattern layer 加一层图案", and the fold with the old Pattern / Field lines is "Pattern & Field 图案 · 图案场".
+**Checked:** `tsc -b`, builds; headless #lab screenshots before / after "+ Add pattern layer": spots on all four specimens, no errors. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 3: Pattern Layers
+
+- Owner: "开始第 3 步".
+- Spec: `MaterialSpec.layers?: PatternLayer[]` (max 4; `PatternLayer` = on, type, scale, color, opacity, blend normal / multiply / screen / add / overlay, sharp, bleed, flow, map, TSL params / colors; `LAYER_DEFAULT`, `MAX_LAYERS`, `LAYER_BLENDS`).
+- `scene/patternLayers.ts` (new): each layer is the shared texture engine (`textureSetup`, prefixes L0 – L3) in the part's own shader; the layers share one set of varyings (solid "La", plus surface "Lb" only when a layer uses the surface map) so 4 layers fit phones' varying limit. Inserted just before `<alphamap_fragment>`: after the Pattern, Field, Input; before Saturation / Contrast, lighting and looks. A TSL texture is a full color image (as in Pattern). No layer on → no patch: the program is the one from before. Natural, the 8 looks, Pearl (MeshMatcap), and layer B (the same build). Wear stays off when a layer is on (as with a Pattern). Flow clocks: `userData.layerTimes`, ticked by `tickMaterials` and the garden batch (`batchPatch.ts`).
+- Lab Recipe → Layers: "Pattern layers" list (top first): add (up to 4), eye, up / down, remove; texture, blend, opacity, color, scale (or the TSL texture's own sliders and colors), sharp, bleed, flow, map.
+- `tools/visual`: shader compile errors now fail a case; 12 new `layers-*` cases (one layer, four layers, with Pattern + Field, on Toon, on Pearl, on B, flowing, each blend alone, an off layer).
+- Owner asked mid-step why many textures have no lowest / highest of their own: 11 basic / surface patterns have no own settings, 25 TSL textures have all theirs in the shared (merged) groups, 8 keep own rows. Offered: list each texture's shared settings under it, with an optional per-texture range. Waiting for the owner.
+**Checked:** `tsc -b`, builds. Visual check, the 185 parity cases: 0 differ (pixels and shader text). `layers-off` (a layer with its eye off) = Natural default, same picture and same program. Layer cases: no shader errors; repeat 0 px on two runs (one earlier full run had 1 px off by 1 on `layers-on-B`, not seen again). Headless #lab: + Layer twice → two spot layers on all four specimens, no errors. Contact sheet looked at: blends, surface stripes along each blade, Pearl, B. Found while checking: a TSL texture (e.g. Marble) covers the whole part, and Screen / Add / Overlay of light colors hardly show on untinted Pearl (its base is white) — noted in the editor. Not checked: phones (varying / uniform limits with Pattern + Field + 4 layers), the garden with many layered plants (speed). Random / Wild do not make layers yet (Phase 6). Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 2: every style setting in the Lab and its Random
+
+- Owner: "开始第 2 步".
+- Editors: compared every field of PearlSpec, DreamSpec, GlitchSpec, FrostSpec, HeatSpec, AuraSpec, the Hydra GlitchFxSpec and LookSpec with the Lab editors: all are already editable (Hydra's through GlitchFxEditor; Trails / drift are screen-effect only and not used by the Hydra material). No editor change needed.
+- Random ranges (`lab/patternRanges.ts` STYLE_LIST, "All random settings → Styles"): added the numbers that had no range: Hydra repeat X / Y, thin bands + step, cells across / down, blocks + block size, offset, dither, stripes + width + from level, grain, jumps / sec (and widened its flow 0–2, columns 1–12, rows 1–24, contrast 0.3–4 to the editor's limits); Frost layer from / to / end fade; Heat palette cycling. New: choices (`StyleChoice`): Hydra source and invert, Frost second layer, Heat palette, Pearl tint. A choice keeps the default until its "Random picks" box is ticked (`params["key?"]`), then picks among the ticked options (`params["key=value"]` = left out). More whole-number keys are rounded. Colors were already rolled by `recolorStyle`.
+**Checked:** `tsc -b`, builds. Node: with nothing set `rollStyle` returns the same material for all 16 styles; all 109 style settings written at their highest reach their field; Hydra source limited to Bands + Cells and cells across 10–20 → 400 rolls: only osc / voronoi, all whole numbers in range, invert untouched. `tools/visual` check: 185 cases, 0 differ. Headless #lab: Hydra range opens, Source → Cells shows on the tray, no errors. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 1: Recipe panel in the Lab
+
+- Owner: "开始第 1 步".
+- `src/recipe/recipe.ts` (new): a stored `type` read as Material (natural, pearl, dream, frost, heat, aura, glitch, hydra) + look Effect (the 8 looks, Natural only); `typeFor` / `chooseMaterial` / `chooseLook` write back only `type`. Effects (looks, Edge, Color, Light map, Wear) on Natural only; Pattern on Natural; Field on Natural and Pearl, as the renderer does today.
+- `src/lab/RecipeEditor.tsx` (new), on top of Lab layer A and layer B: Material choice; Effects (look + its settings, Edge fade / Outline / Grain / Glitch, Saturation / Contrast / Light map, Wear: the Lab had no place for these before); Layers (Pattern listed, edited below as before; Field on / type / scale / shape / distort / coverage / softness / color / relief). On the six own-shader materials a note says Effects are not offered (no approximations). `MaterialEditor` takes `recipe` to hide its own Style picker and look controls in the Lab (everywhere else unchanged).
+- Texture relief is not in the Lab's Layers yet: the Lab tray does not pass a texture to the material (LabView), so it would not show; adding it changes the tray picture, left for a step with a new baseline.
+**Checked:** `tsc -b`, builds. Node: all 16 styles map to Material + Effect and back to the same `type`; choosing patches only `type`; no look on non-Natural materials. `node tools/visual/run.mjs check`: 185 cases, 0 differ (pixels and shader text). Headless #lab: Effects → Toon and Layers → Field Cells draw on the tray, layer A reads "Toon", no errors. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor, Phase 0: visual baseline
+
+- Owner: "照做" to the plan's five questions (DECISIONS.md: baseline = working copy, Field as a layer source, 4 layers max, no looks on the six own-shader styles, baseline pictures committed).
+- `tools/visual/` (new): `render.html` / `render.ts` draws the Lab's four specimens through `buildPartMaterials` with fixed canvas (256², DPR 1), camera, Lab lights + room light, ACES tone mapping, background and time; `run.mjs` (Vite dev + headless system Chrome) writes `baseline/<case>.png` and `programs.json` (a hash of each compiled GLSL program), or checks against them (pixels and shader text; red difference maps into `out/`, git-ignored). 185 cases: 16 styles × default / set / moving / with B, 4 blends × 2 masks, 54 patterns as Pattern and as Mask, 4 Field types, Field on Pearl.
+- No renderer code changed.
+**Checked:** baseline written (185 cases, 4.3 MB, ~1.5 min); `check` right after: 0 of 185 differ (pixels and shader text), no page errors; contact sheet of the 32 "set" / "with B" cases looked at, all 16 styles draw. Not covered yet: a whole plant (instancing, batching) — the specimens share the material pipeline. Not committed.
+
+## 2026-12-15 — Style & Pattern refactor: analysis and plan (no code)
+
+- Owner's brief: rebuild the Lab's Style and Pattern systems into Material + Pattern Layers + Effects, Styles as editable Recipes, A/B + Mask kept, strict visual parity, baseline images first, no extra mesh / pass per layer. "Analysis and plan first, don't change code."
+- Read every style's build path (`partMaterial.ts` buildMaterial, look.ts, matcap.ts, dream / frost / heat / aura / glitch / hydra materials) and the pattern engines (`texture.ts`, `glsl.ts` patternAt / surfPattern, `tslTextures.ts` BODY, `field.ts`). Written up in `docs/STYLE_PATTERN_REFACTOR_PLAN.md`: 4 render mechanisms (Natural PBR; the 8 looks = Natural + a final patch; Pearl matcap; 6 own shaders kept whole), 54 patterns in one engine (6 basic, 6 surface, 42 TSL), Recipes as a read-time view of today's fields, Pattern Layers as extra `textureSetup` prefixes in the same shader, a visual regression harness as Phase 0, 7 phases each at zero pixel diff, 5 questions for the owner.
+**Checked:** pattern counts from the real modules (54: TSL 42, basic 6, surface 6). No code changed for this. Not committed.
+
+## 2026-12-15 — Glitch on the surface; styles' own colors in the Random
+
+- Owner (screenshots of Glitch and Hydra in the Lab): "this effect should stick to the surface, not be a mask, and its colors should be randomized; can picture 2 be reached with the existing textures' settings?"
+- `scene/glitchMaterial.ts`: stripes, bands, accent blocks and grain were in screen pixels (gl_FragCoord), so they stood still while the plant moved, like a mask. Now in the part's surface coordinates (aAcross × aAlong × 150, as hydraMaterial.ts does): they wrap round and move with the part. Stripe width and band size keep their meaning in those units (no device-pixel factor).
+- `patternRanges.ts` `recolorStyle`: Glitch (dark / mid / light + two accents), Hydra palette, Pearl's four, the drawn looks' paper / ink (+ Airbrush lines), Frost edge / layer colors, Aura palette / glow, Heat palette and core take the look's random palette (dark → light) and two fresh accents. Used by `randomLayer`, `randomLook` and the Lab's Colors button. Before, they kept their defaults: Glitch was always grey + green, Hydra always mint + violet.
+- Picture 2 (Hydra): its swirls come close with a pattern texture (Fordite / Crumpled with high Sharpness and a 3-color ramp); its shifted rectangular blocks no pattern has. Hydra already draws on the surface; it stays a style, now with random colors. Not tried as a render.
+**Checked:** `tsc -b`, builds. Node: 400 randomLooks gave 15 / 21 / 27 different Glitch / Hydra / Pearl colors. Headless #lab: Glitch with Colors: new colors, stripes follow the ball to its poles and bands run along the part, no errors. Not committed.
+
+## 2026-12-15 — Lab starts with layer B off
+
+- Owner (screenshot of the Lab ball): "why does your default always have these cracks?" They were layer B: the Lab's start (labStore `start()`, since acc52f0) turned the default Mix on: Pearl through a Cells mask, 6, half each, so pale lines showed on every new experiment and after Reset. Owner: "turn it off".
+- `start()` now keeps B off (A alone, clean); Reset goes there too. The "Pearl Cells 默认" starter keeps B on, so that look is still one click away. Other starters set B themselves.
+**Checked:** `tsc -b`, builds; headless #lab: plain pink petal / ball, B listed as off, no errors. Not committed.
+
+## 2026-12-15 — Lab ranges: styles and mask too
+
+- Owner: "the lowest / highest settings should also take the styles' and the mask's".
+- `patternRanges.ts`: STYLE_LIST = the Random's 16 styles, each with its own numbers (Natural translucency / glow; Pearl highlight / softness / edge / light; Dream; Glitch; Hydra; Frost; Heat; Aura; the drawn looks' size / levels / outline, Airbrush gap / edge light / chrome). Per style (`style:<type>`): In Random, and a range per number (not set = the style's default, as before). `pickStyle`, `rollStyle`, `withStyleValues` (sub-specs like Aura start from their default; levels / rows rounded).
+- Mask (layer B): Layer B chance (was 0.6), Mask size (was 2–14, now its own, not the patterns' Size), sharpness, smear, drift, invert chance (was 0.5), Along / Up chance (was ~2 in 46), Layer B share and edge softness (moved here from Look), and which blends Random may use (`__blends`). `randomMask` / `randomLook` / `randomizeParts` use them.
+- Lab list: Look → Styles (each a row: check, Show lowest / highest / Roll, its numbers; moving one shows it on layer A) → Mask (moving one shows it on layer B, turned on) → Every pattern → textures.
+**Checked:** `tsc -b`, builds. Node: only Aura + Toon checked, Aura strength 1.8–2 / levels 2, Toon levels 3–4, layer B always on, mask size 30–31, no invert, no Along / Up, only Multiply: 300 randomLooks, 0 outside, A and B only Aura / Toon. Headless #lab: groups in order, Aura opened shows 11 rows and draws Aura on the tray, 4 blend checks, no errors. Not committed.
+
+## 2026-12-15 — Lab ranges: judged by eye; look-alike textures joined, dead settings out
+
+- Owner: "judge by eye, take out what looks the same" (both patterns and settings), then "if they look the same, merge the settings that change them, so one texture reaches different effects".
+- All 54 patterns drawn side by side, and every TSL setting at its lowest and highest (headless Chrome, the project's GLSL; scratch script).
+- Look-alike textures joined (`patternRanges.ts` FAMILIES): Noise + Perlin + Static, Scales + Voronoi + Hammered, Cells + Paving, Dots + Polka + Halftone, Stripes + Zebra + Circles, Tiger + Processed Wood. Random (`pickPattern`) picks a texture, then one of its checked variants, so a family is no more likely than another texture; the texture gets the variants' settings (Balance / Contrast, Facet, direction …). 44 textures in Random. Lab list: a family is one row with its variants inside, each with a check, Show lowest / highest / Roll and its own settings.
+- Settings with no visible change from lowest to highest, or the same change as another of its pattern, are left at their default, not rolled, not listed (`NO_EFFECT`): Veins Reticulation / Organelles, Rust Noise / Noise Scale, Smoke Details, Circle Decor Grains, Bricks Joint Span, Wood Fiber Density, Cork Straight, Protozoa Amount (= its Scale).
+**Checked:** `tsc -b`, builds. Node: 44 textures usable; 4000 picks: Noise family 89 (Noise 30 / Perlin 25 / Static 34) vs Spots 98; Perlin unchecked → 0 of 2000. Headless #lab: Noise row shows Perlin / Static variants, no errors. Not looked at: the settings that only change color (grey pictures show the value). Not committed.
+
+## 2026-12-15 — Lab ranges merged by how the shader works
+
+- Owner: "merge when different textures use the same principle" (the merge below went by name and meaning).
+- `patternRanges.ts` MERGED regrouped by the GLSL in `tslTextures.ts` BODY, member = "pattern.setting" (the same name can work differently: Zebra Thinness moves a threshold, Marble Thinness narrows veins). 127 TSL settings → 14 merged: Inner zoom (every Scale, e^scale), Coverage (threshold offset; Zebra Thinness, Waves Level flipped), Contrast (noise multiplied), Edge softness (smoothstep width), Band count, Detail layers (octaves; Brain Smooth flipped), Fine grain, Grain size, Warp (domain warp; Cork Straight flipped), Stretch, Line / dot size (Grid / Marble Thinness flipped), Color variation, Grain angle, Speed. 19 unlike any other keep their own range in their pattern (e.g. Wood Fiber density, Bricks Shift, Zebra Phi / Theta, Waves Height).
+**Checked:** `tsc -b`, builds. Node: every member exists in TSL; 19 left own; Coverage 90–100 % → Zebra Thinness 0.05, Clouds Density 0.93. Headless #lab: 43 rows (7 look, 3 common, 14 merged, 19 own), no errors. Not committed.
+
+## 2026-12-15 — Lab ranges: alike settings merged
+
+- Owner: "merge every setting in there that is alike into one".
+- `patternRanges.ts`: Size, Amount, Sharpness are one range for all patterns (`commonSpan`, in `__general`). The 59 own settings of the TSL patterns are merged into 13 (`MERGED`): Inner scale, Density / count, Thickness (Thinness flipped), Blur / soft edge, Noise / grain, Noise size, Wobble / turbulence (Straight flipped), Strength / contrast, Variation, Length, Direction, Balance / level, Speed. Their spans differ per pattern, so a merged range is a share (0 – 100 %) of each pattern's own span (`valueAt`); not set = each pattern keeps its default. None is left per pattern; a pattern row keeps its In Random check and Show lowest / highest / Roll.
+- Lab list: Look (7 general) → Every pattern (Size, Amount, Sharpness + 13 merged, each "Not set" to clear) → patterns by group. A merged slider shows its value on the pattern opened last (or the first that has it).
+- Ranges set per pattern before this (only in the owner's browser, same day) are no longer read for Size / Amount / Sharpness or merged settings.
+**Checked:** `tsc -b`, builds. Node: all 59 settings fall in a group; Thickness 90–100 % gives Marble thinness ≤ 1 (of 0–10), Zebra ≤ 0.1, Protozoa fat ≥ 0.9; Size 5–6 holds, 0 of 800 outside. Headless #lab: 23 rows, no errors. Not committed.
+
+## 2026-12-15 — Lab: lowest / highest of every random setting, with its effect
+
+- Owner: "in the Lab I want to set the highest and lowest of every pattern", then "I set them by hand: list every usable setting at the bottom of the Lab, let me set max and min, and show the effect".
+- `lab/patternRanges.ts` (new): per pattern In Random on/off and a [low, high] for Size, Amount, Sharpness and each of its own settings (tslTextures); General (`__general`): Gloss, Metal, Iridescence, Sheen, Color repeat, Layer B share and edge softness. Missing = the Random's old ranges / the setting's default. Stored in localStorage `lab-pattern-ranges`; under `vite` also written to `src/play/patternRanges.json` (vite.config.ts `/__ranges`), which is the site's default once committed.
+- `labStore`: `randomMask` / `randomTexture` / `randomLook` / the toolbar Random roll inside the ranges (pattern pick only among checked ones). So Styling's Wild (randomLook) does too.
+- `LabPanel` last section "All random settings": General rows, then the 54 patterns by group, each a checkbox (In Random) and closed rows with Lowest / Highest sliders. Opening a pattern or moving a slider shows that value on the Lab tray (layer A, Natural); Show lowest / Show highest / Roll; Reset; Copy all.
+**Checked:** `tsc -b`, builds. Node: 300 randomLooks with only Marble + Tiger checked and Marble's ranges set: only those two picked, nothing outside the ranges. Headless Chrome on #lab: 54 patterns listed, Marble opened and Show highest put Marble on the tray, no errors. Phone layout not looked at. Not committed.
+
+## 2026-12-15 — Wild is the Lab's Random again
+
+- Owner: "put the Styling randomizer from before the change, like the Lab's, back as Wild; this version is still wrong" and "don't take the presets directly, follow the Lab's randomizer". The preset looks and the made-up layer of the entry below are gone.
+- `pattern/wildLayer.ts` rewritten: `wildLook(part)` = `labStore.randomLook` (what Construct's Styling Randomizer used before 8938739): any of the 16 styles, fresh palettes, often a pattern, and 6 in 10 a layer B with its own style and colors over a random mask and blend. Whole plant: one look on every part; Mix parts: one each. Keep Color: the part's own colors (`rampFrom`) in place of the palettes. `Style.look` replaces `Style.layer`; `putStyle` lays it instead of the pattern and keeps the part's Texture; Mild / Medium go back to one layer. The Wild tiles show the look with its layer B.
+**Checked:** `tsc -b`, builds. Node, the real code: three whole-plant Wilds (Dither + Aura B, Toon, Hydra + Airbrush B), Mix parts (Toon / Dither / Glitch, each its own B), Keep Color (own colors), Medium after (Natural pattern, B off). Headless Chrome: four Styling Wilds, each a different look. Not committed.
+
+## 2026-12-15 — Pearl's own controls; two-layer looks back in Wild
+
+- Owner asked whether Jade Thistle's styling can be made with today's Styling. It can't: Pearl (a matcap: it ignores Metal and Glass) with four set colors, and a second layer B (Airbrush, masked by scales). Owner: "add Pearl's four colors and Pearl with Metal / Glass"; then "look at the Styling before it was made simple; add it to ours; the two-layer textures can come up in Wild".
+- Surface with Pearl on shows Pearl's own controls (`SimpleStyle.tsx` PearlControls): Body, Shadow, Glow, Highlight colors; Highlight size, Softness, Edge, Light from; Pearl colors or × part colors; the surfaces to leave it. The light sliders are hidden there: they did nothing on Pearl (no Metal or Glass on a matcap), moving one only turned Pearl off.
+- Pearl now draws the Pattern and the Texture (`partMaterial.ts` pearl branch; `patternStyle.ts` fieldOf / isOlder / CLEAR keep Pearl; `surfaceTexture.ts` roughness only under STANDARD).
+- `pattern/wildLayer.ts` (new): Variation → Wild gives a second layer about half the time: half of those a preset's (starters + presets) whole two-layer styling part by part in turned colors (own colors with Keep Color), half the Wild pattern as A with a new B: a random look (Natural metal / iridescent, Pearl, Airbrush, Toon, Halftone, Dither, Paint, Retro 3D, Frost), colors, mask (20 patterns), size and blend. Not with Keep Pattern or Keep Surface. `Style.layer`, `putStyle` lays it; Mild / Medium take it off again (putField). The six Wild tiles show it too.
+**Checked:** `tsc -b`, both builds. Headless Chrome: Jade Thistle shows the Pearl controls, Cells and Scaly draw on its Pearl; Styling's Wild clicked 8 ×, one brought a Pearl preset look. Node, the real code: 400 Wild plans = 53 % none, 22 % preset look, 25 % new layer; both kinds land on petals, leaves and stem, and Medium takes B off. The layer pictures were not looked at one by one. Second layers draw the part again (PERFORMANCE_RULES 9), only where Wild put one. Not committed.
+
+## 2026-12-15 — Garden holds 500 plants
+
+- Owner: "plants up to 500". `MAX_PLANTS` 200 → 500, `MAX_WITH_SEEDS` 300 → 750 (1.5 ×), remains drawn `MAX_PIECES` 3 200 → 8 000. `PERFORMANCE_RULES.md` rule 6 updated.
+**Checked:** `tsc -b`, both builds (owner's copy and local `dist`); the built copy has 500 and 750. Speed with 500 grown plants not measured. Not committed.
+
+## 2026-12-15 — Texture for plant surfaces; fallen remains stay until Clean
+
+- Owner: "every plant surface is smooth; are there more choices?" → picked: a row of ready textures, and a light texture by default; plus the Paint page in their copy.
+- `scene/surfaceTexture.ts` (new): a relief on top of a Natural part's colors and Pattern: Smooth · Fine · Wrinkled · Dimpled · Pebbled · Scaly · Cracked, with Depth and Size. Drawn in the part's rest position, so it follows bends; each copy its own stretch. Type, depth and size are uniforms (one program for all). Fine detail fades out by its own size, so far parts don't sparkle. In the garden (lite) the slope comes from neighbouring pixels, as the Pattern does.
+- `plant/spec.ts`: `MaterialSpec.texture?` (`TextureType`, `TextureSpec`). Missing = the part's light default (`textureOf`): petals / sepals / stem Fine, leaves Wrinkled, center Pebbled, fruit Dimpled. So the presets and the owner's flowers now have a little texture too; Smooth turns it off per part.
+- `play/SimpleStyle.tsx`: Construct → Styling → **Texture** module after Surface (for Whole or one part).
+- Paint (`#paint`, the other session's work: `src/paint/`, `App.tsx`, `ModeTabs.tsx`, `Panel.tsx`) is built into the owner's copy too. Not committed.
+- Owner: "fallen leaves should go only with Clean, never disappear for no reason; a small part may rot". `isLitter`: every plant that ends (withered, pulled, or at the end of its life) leaves remains until Clean; only `rotsAway` (15 % of plants, by id) rot over ROT_DAYS. `Litter.tsx` draws remains of every ended plant (before: plants with a good fate left none) and keeps up to 3 200 pieces (was 1 600: past it the oldest vanished).
+**Checked:** `tsc -b`, builds. Texture in my own headless Chrome (scratchpad script), Construct close-ups of two presets: every texture shows on petals and fruit, the default is a light grain, Smooth is as before. Before the fix the relief was too shallow to see (depth ×3.75). Shader count: on the main view moving Depth / Size / pattern Scale makes no new programs; the small picture canvas (168 px, Thumbs) makes 11 per change, which it didn't before for a Pattern change — not found why; it compiles without stopping the page. Remains: logic only (rot share 14.6 % of 5 000 ids); not watched in a garden. Phone layout of the Texture module not looked at.
+
+## 2026-12-15 — Painted Plant page (#paint)
+
+- Owner: copy the plant debug screen and lay a paint material (like justpainting.wtf's wet / dry paint) over the plant's surface, so it looks built up from paint; only the plant's debug panel, nothing else.
+- New `src/paint/`: `#paint` tab "Paint 颜料". Left: a Paint section, then the Builder's Plant Type, part sections and Architecture (exported `Section` / `PartSection` from `ui/Panel.tsx`; same plant store as #builder). Right: the plant alone on a plain background (no ground, grass, effects).
+- `paintSim.ts`: two half-float textures (WET: colour × µm, µm; DRY: colour over a 0.5 grey ground, µm), ping-ponged; brushes (CPU) walk curved strokes in a tiles × tiles atlas and draw this frame's deposit with bristle streaks; one step lands it, lets film over 90 µm run toward the tip or base (Bingham thin film), and dries µm/s into the dry stack, with stochastic rounding so tiny changes count.
+- `paintSurface.ts`: one more `patchShader` (last) on MeshStandard / Physical: per copy (gl_InstanceID) one atlas square; tone mode shades the part's own colour (0.5 = unchanged), palette mode lays the paint's colour; wet = glossy, dry = matte; relief from the film's slope. Leaves, petals and buds have no UVs: `ensurePaintUv` adds (aAcross, aAlong), else a flat projection.
+- Controls: Painting / Quick coat / Clear, brushes, speed, width, length, thickness, curve, bristles, colour mode + palette, light / warm variation, drying, runs + direction, paint shown, relief, wet / dry roughness, 16 or 64 different copies.
+**Checked:** types; own dev server on 5177, own tab with storage writes blocked: no console errors, all 10 plant materials take the patch, the simulation fills (read back), strokes visible on stem, leaves and petals in both colour modes. `npm run build` passes.
+**Not finished / known issues:** only Natural materials (Pearl, Dream, looks are left as they are). Stroke direction is in each part's own UV, not world-aware (runs go to tip / base, not "down"). Copies share 16 / 64 paintings. No hand brush yet (raycasts hit the unbent geometry, so it needs care). Flower-center pieces use a flat projection, so their strokes stretch on the sides. Not in the player site or the garden.
+**Next:** owner's look round; then maybe a hand brush, world-down runs, and the paint as a Lab Layers style (the owner's rule for looks) if it should reach the player.
+
+## 2026-12-15 — What is built follows the view's axis
+
+- Owner: "when the player uses Top / Front / Side, what they build follows that axis" (picked B: still on the ground, but straight along the axis).
+- `garden/viewAxis.ts` (new): `viewAxis.id` (set by `AxisTile.tsx` ViewSwitch while Top / Front / Side is on; free view: null) and `alongAxis`. `GardenView.tsx`: from Front a wall, a row of pillars / frames / arches, a path or a channel runs straight left – right (x), from Side straight front – back (z), from Top along whichever of the two the drag is nearer to; a drawn tube keeps its depth (Front: z, Side: x).
+- Also in the owner's copy (`.claude/pushed/`) and local `dist`.
+**Checked:** `tsc -b`, both builds; in my own tab on 127.0.0.1: Front, Path, a diagonal drag; from Top the path is one straight left – right band. Walls, rows, channels, tubes and Side / Top not tried one by one. Not committed.
+
+## 2026-12-15 — Trim tool (Brush or Box, to one height)
+
+- Owner: "add a trim tool; it trims by box or by brush; the box trims them to one height".
+- Care → Trim (`Botanical.tsx` TrimPanel, `GardenDial.tsx`): Brush or Box, and a Height (0.1 – 3 m, starts at 0.6). Brush: plants under it (growing or still to come up) get that height as their most; Box: drag a rectangle on the ground (the Plant tool's Row outline, without dots), every plant in it the same.
+- `gardenStore.ts`: `GardenPlant.trim` (m, saved with the plant, stays through later Grows), `trimAt`, `trimBox`, `TRIM_TOP`; brush `trimHow`, `trimTop`. `GardenView.tsx`: the stem is shortened to reach the height; what still stands above it (a rosette's leaves, a flower head) is pressed down (y scale, at least 0.15), so a trimmed patch has one top. Lower plants are left as they are; trimming again higher lets them up.
+- Also in the owner's copy (`.claude/pushed/`) and local `dist`.
+**Checked:** `tsc -b`, both builds; in my own tab on 127.0.0.1: Trim in Care; Box at 0.3 m trimmed 10 plants (saved `trim: 0.3`); Brush at 2.5 m size trimmed the rest (35): from the front the bed went low and level, one plant outside the brush still tall. Box drags were unreliable in a background tab (pointer moves), not the tool. Phone not looked at. Not committed.
+
+## 2026-12-15 — More small plants, few big ones
+
+- Owner (screenshot of a full garden): "too many, too busy; more variation in height: too many big ones, too few small ones".
+- `gardenStore.ts`: `gardenSize` evens out less (small designs at most 2 ×, was 3 ×; power 0.4, was 0.6). New `drawnSize(p, kind)`: a plant's own `scale` (0.8 – 1.25) read as 0 – 1 and squared, × 0.45 – 1.5: about half the plants 0.45 – 0.7 ×, a quarter 0.7 – 1 ×, a quarter 1 – 1.5 ×. Used by `GardenView.tsx` and `Litter.tsx`. Drawing only (spacing, shade, roots, crowding unchanged); saved gardens change too, nothing in the save changes.
+- Also in the owner's copy (`.claude/pushed/`, presets unlocked) and local `dist`.
+**Checked:** `tsc -b`, both builds; in my own tab on 127.0.0.1: cleared the test garden, sowed Ember Orb in 12 dabs, Grow, Skip: a few large plants among many small ones. Phone not looked at. Not committed.
+
+## 2026-12-15 — The view zooms out without limit
+
+- Owner: "the view must be able to zoom out without limit".
+- `scene/Unbounded.tsx` (new): keeps the camera's far plane past what it looks at however far it is (far = 4 × the distance, at least 1000; near = 1/1000 of it, at least 0.1). Garden (`GardenView.tsx`) and Construct (`Construct.tsx`): OrbitControls `maxDistance={Infinity}`, with `<Unbounded />`. `SmallView.tsx` no longer lowers the limit on a phone.
+- Also built into the owner's copy of the pushed version with presets unlocked (`.claude/pushed/`, 159338c + `owner.ts` + these files; not committed) and into local `dist` (`VITE_OWNER=1`).
+**Checked:** `tsc -b` and both builds; in my own tab on 127.0.0.1 (`.claude/pushed/`), wheel out in the garden: the whole bed shrinks to a small dot in the middle, far past the old limit (11 m), nothing cut off. Construct and the phone not looked at. Not committed.
+
+## 2026-12-15 — Presets work in the local build
+
+- Owner: "presets still can't be used" (in the built copy on localhost:8000, where their own flowers are).
+- Presets were locked everywhere but the dev server (`OWNER` = `import.meta.env.DEV`). `src/play/owner.ts`: a local build is the owner's too when built with `VITE_OWNER=1 npm run build`; the deploy workflow builds without it, so the website stays as it was. `?player` still shows it as players see it.
+- Local `dist` is built that way now. Note: a plain `npm run build` (e.g. to check a commit) locks the presets in the local copy again: rebuild with `VITE_OWNER=1` after.
+**Checked:** in my own tab on 127.0.0.1, the garden's plant strip lists every preset without the preset lock ("Shift-click to mix", no `data-example`). Not committed.
+
+## 2026-12-15 — Select in Clear: pick anything, then delete it
+
+- Owner: "Select doesn't work; Clear gets a Select, so the player can pick anything and delete it".
+- Why it "didn't work": Select picked only growing plants, so after a Grow the withered ones lying about (most of a garden) could not be picked; objects and vines never could.
+- Now (`gardenStore.ts` `selectAt`, `removePicked`, `pickedProps`, `pickedVines`): the brush picks plants growing, withered or still seeds, objects (within the brush plus half their size) and vines (any point of their stroke). Delete takes it all out; a vine on a deleted object that was not picked stays where it is (as removeProp).
+- Haze bar: Select moved from Build to Clear, first in the row; greyed when there is nothing to pick. Its panel: a line on how to use it; once something is picked, "Picked", what (e.g. "6 plants, 3 withered plants, 1 object"), Delete and ✕. One growing plant still shows its details. Picked objects glow green like the edited one; picked vines show their stroke as a green line (`VineView.tsx` `PickedVines`).
+**Checked:** `npm run build`; in my own tab on 127.0.0.1 (apart from the owner's storage): Build no longer has Select, Clear has it first; placed an object; Select + Shift-clicks picked "6 plants, 3 withered plants, 1 object"; Delete removed them (Clear's Objects went grey, no console errors). Vines not tried (no vine in that garden); phone not looked at. Not committed.
+
 ## 2026-12-15 — Why a plant withered, and what to do
 
 - Owner: "if a plant dies, tell the player why, so they know what to do".

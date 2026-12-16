@@ -1,8 +1,10 @@
 // Glitch material (故障材质): a part drawn like a broken digital video frame.
 // Built from the parts of the user's reference image (a grey glitch frame with green/cyan accents):
 //   1. grey levels   → light is posterized into a few flat greys (dark / mid / light)
-//   2. stripes       → thin vertical lines in screen pixels, on bright areas and on random bands
-//   3. bands         → the screen is cut into horizontal bands; some get stripes or accents
+//   2. stripes       → thin lines across the part, on bright areas and on random bands
+//   3. bands         → the part is cut into bands along its length; some get stripes or accents
+// Stripes, bands, blocks and grain sit on the part's own surface (across × along, like hydraMaterial.ts), so they
+// move with it (owner, 2026-12-15: "the effect should stick to the surface, not be a mask"; they were in screen pixels).
 //   4. accents       → neon green / cyan on the edges between grey levels and in random blocks
 //   5. grain         → fine noise
 // The material is a still image. Tearing and the jumping of blocks/grain are in Animation (scene/animation.ts,
@@ -10,12 +12,18 @@
 // Works with InstancedMesh for the same reason as dreamMaterial.ts (three.js chunks handle instanceMatrix).
 import * as THREE from "three";
 import type { GlitchSpec } from "../plant/spec";
-import { HASH } from "./glsl";
+import { ALONG, HASH } from "./glsl";
 
 const vertexShader = /* glsl */ `
 #include <common>
+${ALONG}
+#ifndef ATTR_ACROSS
+#define ATTR_ACROSS
+attribute float aAcross;
+#endif
 varying vec3 vNormalV;
 varying vec3 vViewPos;
+varying vec2 vGlS; // (across 0–1, along 0–1)
 void main() {
   #include <beginnormal_vertex>
   #include <defaultnormal_vertex>
@@ -23,6 +31,7 @@ void main() {
   #include <project_vertex>
   vNormalV = normalize(transformedNormal);
   vViewPos = -mvPosition.xyz;
+  vGlS = vec2(aAcross, aAlong);
 }`;
 
 const fragmentShader = /* glsl */ `
@@ -30,6 +39,7 @@ uniform vec3 uDark, uMid, uLight, uAccent, uAccent2;
 uniform float uLevels, uStripes, uStripePx, uAccents, uGrain, uTime, uBandPx;
 varying vec3 vNormalV;
 varying vec3 vViewPos;
+varying vec2 vGlS;
 ${HASH}
 
 void main() {
@@ -38,7 +48,7 @@ void main() {
   vec3 v = normalize(vViewPos);
   // Simple light from the upper left, plus a little "faces the camera" so nothing goes fully black.
   float l = 0.15 + 0.65 * max(dot(n, normalize(vec3(-0.4, 0.8, 0.5))), 0.0) + 0.25 * abs(dot(n, v));
-  vec2 px = gl_FragCoord.xy;
+  vec2 px = vGlS * 150.0; // surface units: ~150 across and along a part (stripes, bands and grain keep their old look on a part seen whole)
   float step_ = floor(uTime * 10.0);
   float band = floor(px.y / uBandPx);
   l += (hash21(px + fract(step_ * 0.37) * 91.0) - 0.5) * uGrain * 0.25; // grain before posterizing → speckled edges
@@ -72,7 +82,6 @@ void main() {
 
 export function makeGlitchMaterial(g: GlitchSpec, doubleSide = false): THREE.ShaderMaterial {
   const c = (hex: string) => new THREE.Color(hex); // linear; colorspace_fragment converts back to sRGB
-  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -86,10 +95,10 @@ export function makeGlitchMaterial(g: GlitchSpec, doubleSide = false): THREE.Sha
       uAccent2: { value: c(g.accent2) },
       uLevels: { value: g.levels },
       uStripes: { value: g.stripes },
-      uStripePx: { value: g.stripeWidth * dpr },
+      uStripePx: { value: g.stripeWidth },
       uAccents: { value: g.accents },
       uGrain: { value: g.grain },
-      uBandPx: { value: (6 + g.block * 90) * dpr },
+      uBandPx: { value: 6 + g.block * 90 },
       uTime: { value: 0 }, // pattern motion (Animation → Pattern), set by Plant.tsx
     },
   });

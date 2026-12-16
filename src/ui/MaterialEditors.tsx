@@ -15,9 +15,9 @@ import { paintMatcap } from "../scene/matcap";
 import { leafLookOn } from "../scene/leafLook";
 import { isLook, type LookType } from "../scene/look";
 import { GlitchFxEditor } from "./GlitchFxEditor";
-import { AURA_DEFAULT, AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS } from "../plant/spec";
+import { AURA_DEFAULT, AIRBRUSH_DEFAULT, AIRBRUSH_LINE_COLORS, FROST_DEFAULT, GLASS_IOR_DEFAULT, HEAT_DEFAULT, TEX_INPUT_DEFAULT, HYDRA_MATERIAL_DEFAULT, PAINT_FILM_DEFAULT, WEAR_DEFAULT, LEAF_OFF, PETAL_LOOK_DEFAULT, RAMP_PRESETS, strokeSeed } from "../plant/spec";
 import type { MonoSpec } from "../plant/spec";
-import type { FrostSpec, HeatSpec, MaskBy, TexInputSpec } from "../plant/spec";
+import type { FrostSpec, HeatSpec, MaskBy, PaintFilmSpec, TexInputSpec } from "../plant/spec";
 import type { AnimationSpec, BuildSpec, ColorBy, ColorSpec, DreamSpec, GlitchSpec, LeafLookSpec, LookSpec, MaterialSpec, MaterialType, PatternSpec, PearlSpec } from "../plant/spec";
 
 export const COLOR_BY = [
@@ -197,7 +197,7 @@ export function ColorEditor({ c, set, style, build, lab = false }: {
  * Material category (材质) of every part section. Materials are still images; motion is in Animation.
  * Natural / Pearl 珍珠 / Dream 梦境 / Glitch 故障, each with its own settings, stored in spec.parts[part].material.
  */
-export function MaterialEditor({ m, set, latest, halo, blade = true, petal = false, onOutline }: {
+export function MaterialEditor({ m, set, latest, halo, blade = true, petal = false, onOutline, recipe = false }: {
   m: MaterialSpec;
   set: (patch: Partial<MaterialSpec>) => void;
   /** The latest stored value: nested settings start from it so quick successive changes don't undo each other. */
@@ -207,6 +207,8 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
   petal?: boolean; // petals: shows Petal look 花瓣质感
   /** Leaf photo → the part's Form outline (Drawn); omitted where there is no Form (Lab). */
   onOutline?: (profile: number[]) => void;
+  /** The Lab's Recipe panel (lab/RecipeEditor.tsx) picks the Material and the look: no Style picker / look controls here. */
+  recipe?: boolean;
 }) {
   const setType = (type: MaterialType) => set({ type });
   const setPearl = (patch: Partial<PearlSpec>) => set({ pearl: { ...latest().pearl, ...patch } });
@@ -215,7 +217,7 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
   const setPattern = (patch: Partial<PatternSpec>) => set({ pattern: { ...latest().pattern, ...patch } });
   return (
     <>
-      <Choice
+      {!recipe && <Choice
         label="Style 风格"
         value={m.type}
         onChange={setType}
@@ -230,15 +232,15 @@ export function MaterialEditor({ m, set, latest, halo, blade = true, petal = fal
           { value: "aura", label: `${STYLE_NAME.aura} 光晕` },
           { value: "halftone", label: `${STYLE_NAME.halftone} 网点` },
           { value: "dither", label: `${STYLE_NAME.dither} 抖动` },
-          { value: "paint", label: `${STYLE_NAME.paint} 绘画` },
+          { value: "paint", label: `${STYLE_NAME.paint} 颜料` },
           { value: "ink", label: `${STYLE_NAME.ink} 水墨` },
           { value: "toon", label: `${STYLE_NAME.toon} 木刻卡通` },
           { value: "pixel", label: `${STYLE_NAME.pixel} 像素` },
           { value: "ps1", label: `${STYLE_NAME.ps1}` },
           { value: "airbrush", label: `${STYLE_NAME.airbrush} 喷枪` },
         ]}
-      />
-      {isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} />}
+      />}
+      {!recipe && isLook(m.type) && <LookControls type={m.type} l={m.look} set={(patch) => set({ look: { ...latest().look, ...patch } })} paint={m.paint} setPaint={(patch) => set({ paint: { ...PAINT_FILM_DEFAULT, ...latest().paint, ...patch } })} />}
       {(m.type === "natural" || isLook(m.type)) && (
         <>
           {/* Surface 质感: light through / rainbow / velvet. Under a drawn look it is the Natural shading beneath it. */}
@@ -435,7 +437,7 @@ function FrostControls({ f, set }: { f: FrostSpec; set: (patch: Partial<FrostSpe
 const LOOK_HINT: Record<LookType, string> = {
   halftone: "Printed look: CMYK dots on paper.",
   dither: "Ordered dots in a few tones between Ink (dark) and Paper (light).",
-  paint: "Shading in a few bands with brush-like edges and streaks.",
+  paint: "Wet paint brushed on: strokes lay paint, thick paint runs, then it dries and stays (like justpainting.wtf). Tone shades the part's own color; Palette lays the colors below. 湿颜料一笔笔刷上、流挂、变干。",
   ink: "Dark outline where the surface turns away, flat color washed onto paper.",
   toon: "Woodblock-print cel shading: 2–4 flat light bands with rough cut edges, cool shadows, an ink outline.",
   pixel: "Flat facets snapped to a coarse pixel grid, fewer colors.",
@@ -472,8 +474,52 @@ function AirbrushControls({ l, set }: { l: LookSpec; set: (patch: Partial<LookSp
   );
 }
 
-/** Drawn looks (scene/look.ts): halftone … ps1. They sit on top of Natural, so its settings follow below. */
-function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (patch: Partial<LookSpec>) => void }) {
+/** Paint 颜料 (scene/paintFilm.ts): the brushes, the paint, how it runs and dries, how it shows. */
+export function PaintFilmControls({ p: own, set }: { p?: PaintFilmSpec; set: (patch: Partial<PaintFilmSpec>) => void }) {
+  const p = { ...PAINT_FILM_DEFAULT, ...own };
+  const n = (label: string, key: keyof PaintFilmSpec, min: number, max: number, step: number, format: (v: number) => string = (v) => v.toFixed(2)) => (
+    <Slider label={label} value={p[key] as number} min={min} max={max} step={step} format={format} onChange={(v) => set({ [key]: v })} />
+  );
+  return (
+    <>
+      <span className="ctl-label group-title">Brushes 笔刷</span>
+      <button type="button" className="ghost" onClick={() => set({ seed: strokeSeed(p.seed) })}>🎲 New strokes 换笔触</button>
+      {n("Brushes 笔刷数", "brushes", 1, 32, 1, (v) => String(v))}
+      {n("Speed 速度", "speed", 0.2, 4, 0.1, (v) => v.toFixed(1))}
+      {n("Width 笔宽", "size", 0.03, 0.6, 0.01)}
+      {n("Length 笔长", "length", 0.1, 3, 0.05)}
+      {n("Thickness 厚度 (µm)", "thickness", 5, 120, 1, (v) => `${Math.round(v)}`)}
+      {n("Curve 弯曲", "curve", 0, 1, 0.01, pct)}
+      {n("Bristles 笔毛", "bristles", 0, 1, 0.01, pct)}
+      {n("Painting time 作画时长 (s)", "time", 1, 60, 1, (v) => `${Math.round(v)} s`)}
+      <span className="ctl-label group-title">Color 颜色</span>
+      <Slider label="Paint color 颜料颜色" value={p.color ?? 1} min={0} max={1} step={0.01} format={(v) => (v === 0 ? "0 · strokes only 只留笔触" : pct(v))} onChange={(color) => set({ color })} />
+      <Choice<PaintFilmSpec["colourMode"]> label="Colors 颜色来源" value={p.colourMode} onChange={(colourMode) => set({ colourMode })}
+        options={[{ value: "palette", label: "Paint colors 颜料色" }, { value: "tone", label: "Tone 本色深浅" }]} />
+      {p.colourMode === "palette" && !p.palette && <p className="hint">Paints in the part's own colors. 用部件自己的颜色。<button type="button" className="ghost" onClick={() => set({ palette: ["#e8d9b8", "#6f8f5a", "#c4553d", "#2f3a52"] })}>Own colors 自选颜色</button></p>}
+      {p.colourMode === "palette" && p.palette?.map((c, i, all) => (
+        <ColorPicker key={i} label={`Paint ${i + 1} 颜料${i + 1}`} value={c} onChange={(v) => set({ palette: all.map((x, j) => (j === i ? v : x)) })} />
+      ))}
+      {p.colourMode === "palette" && p.palette && <button type="button" className="ghost" onClick={() => set({ palette: undefined })}>Part colors 用部件颜色</button>}
+      {n("Light / dark 明暗变化", "valueJitter", 0, 1, 0.01, pct)}
+      {n("Warm / cool 冷暖变化", "hueJitter", 0, 0.5, 0.01, pct)}
+      <span className="ctl-label group-title">Wet paint 湿颜料</span>
+      {n("Drying 干燥速度 (µm/s)", "dry", 0.5, 30, 0.5, (v) => v.toFixed(1))}
+      {n("Runs 流挂", "runs", 0, 4, 0.05)}
+      <Choice<PaintFilmSpec["runDir"]> label="Runs toward 流向" value={p.runDir} onChange={(runDir) => set({ runDir })}
+        options={[{ value: "tip", label: "Tip 尖端" }, { value: "base", label: "Base 根部" }]} />
+      <span className="ctl-label group-title">Shows as 显示</span>
+      {n("Paint shown 颜料显示", "amount", 0, 1, 0.01, pct)}
+      {n("Relief 厚涂起伏", "relief", 0, 3, 0.05)}
+      {n("Wet roughness 湿时粗糙", "wetGloss", 0, 1, 0.01, pct)}
+      {n("Dry roughness 干后粗糙", "dryRough", 0, 1, 0.01, pct)}
+    </>
+  );
+}
+
+/** Drawn looks (scene/look.ts): halftone … ps1, and Paint 颜料 (paintFilm.ts). They sit on top of Natural, so its settings follow below. */
+export function LookControls({ type, l, set, paint, setPaint }: { type: LookType; l: LookSpec; set: (patch: Partial<LookSpec>) => void; paint?: PaintFilmSpec; setPaint?: (patch: Partial<PaintFilmSpec>) => void }) {
+  if (type === "paint") return <div className="subgroup"><p className="hint">{LOOK_HINT.paint}</p>{setPaint && <PaintFilmControls p={paint} set={setPaint} />}</div>;
   const size = LOOK_SIZE[type];
   return (
     <div className="subgroup">
@@ -483,7 +529,7 @@ function LookControls({ type, l, set }: { type: LookType; l: LookSpec; set: (pat
         <Slider label={type === "toon" ? "Bands 色块层数" : "Levels 色阶"} value={l.levels} min={2} max={type === "toon" ? 4 : 16} step={1} format={(v) => String(v)} onChange={(levels) => set({ levels })} />
       )}
       {(type === "ink" || type === "toon") && <Slider label="Outline 描边" value={l.outline} min={0} max={1} step={0.01} format={pct} onChange={(outline) => set({ outline })} />}
-      {(type === "halftone" || type === "dither" || type === "paint" || type === "ink" || type === "toon") && (
+      {(type === "halftone" || type === "dither" || type === "ink" || type === "toon") && (
         <ColorPicker label={type === "toon" ? "Highlight 高光" : "Paper 纸色"} value={l.paper} onChange={(paper) => set({ paper })} />
       )}
       {(type === "halftone" || type === "dither" || type === "ink" || type === "toon") && <ColorPicker label="Ink 墨色" value={l.ink} onChange={(ink) => set({ ink })} />}

@@ -250,3 +250,15 @@ button.layer-eye:hover { border-color: #7fbf8f; }
 .publish .hint { margin: 0; }
 .publish-msg { margin: 0; font-size: 12px; color: #ff8a7a; }
 .publish-msg.ok { color: #8fe3a6; }
+
+/* Lab · All random settings (LabPanel RangesSection) */
+.range-group { margin: 14px 0 4px; font-size: 12px; font-weight: 600; opacity: 0.75; }
+.range-pattern { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 0; }
+.range-pattern > summary { cursor: pointer; padding: 4px 0; font-size: 13px; }
+.range-pattern > summary input { vertical-align: middle; margin: 0 4px 0 0; }
+.range-pattern[open] { padding-bottom: 10px; }
+.range-row { margin: 6px 0 8px; }
+.range-row > .ctl-label { display: block; margin-bottom: 2px; }
+.range-hint { display: block; font-size: 11px; opacity: 0.6; margin: 0 0 2px; }
+.range-unset { font-size: 11px; padding: 2px 8px; margin: -4px 0 8px; }
+.range-check { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 10px; }

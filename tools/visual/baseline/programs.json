@@ -1,0 +1,1576 @@
+{
+ "style-natural-default": [
+  "64c46551",
+  "64c46551",
+  "ccd24a6c",
+  "efbcdcc2"
+ ],
+ "style-natural-set": [
+  "98eb44ef",
+  "98eb44ef",
+  "88fa9036",
+  "88fa9036"
+ ],
+ "style-natural-moving": [
+  "98eb44ef",
+  "98eb44ef",
+  "88fa9036",
+  "88fa9036"
+ ],
+ "style-natural-withB": [
+  "98eb44ef",
+  "d34991e8",
+  "98eb44ef",
+  "d34991e8",
+  "88fa9036",
+  "f6e76b79",
+  "88fa9036",
+  "f6e76b79"
+ ],
+ "style-pearl-default": [
+  "8168de74",
+  "8168de74",
+  "c8984443",
+  "c8984443"
+ ],
+ "style-pearl-set": [
+  "8168de74",
+  "8168de74",
+  "c8984443",
+  "c8984443"
+ ],
+ "style-pearl-moving": [
+  "8168de74",
+  "8168de74",
+  "c8984443",
+  "c8984443"
+ ],
+ "style-pearl-withB": [
+  "8168de74",
+  "a201d6b5",
+  "8168de74",
+  "a201d6b5",
+  "c8984443",
+  "83ee39f8",
+  "c8984443",
+  "83ee39f8"
+ ],
+ "style-dream-default": [
+  "a01ba74e",
+  "335d6a7f",
+  "a01ba74e",
+  "335d6a7f",
+  "212fe707",
+  "a38324d4",
+  "212fe707",
+  "a38324d4"
+ ],
+ "style-dream-set": [
+  "8f873ed3",
+  "335d6a7f",
+  "8f873ed3",
+  "335d6a7f",
+  "6984c904",
+  "a38324d4",
+  "6984c904",
+  "a38324d4"
+ ],
+ "style-dream-moving": [
+  "8f873ed3",
+  "335d6a7f",
+  "8f873ed3",
+  "335d6a7f",
+  "6984c904",
+  "a38324d4",
+  "6984c904",
+  "a38324d4"
+ ],
+ "style-dream-withB": [
+  "8f873ed3",
+  "a201d6b5",
+  "335d6a7f",
+  "8f873ed3",
+  "a201d6b5",
+  "335d6a7f",
+  "6984c904",
+  "83ee39f8",
+  "a38324d4",
+  "6984c904",
+  "83ee39f8",
+  "a38324d4"
+ ],
+ "style-glitch-default": [
+  "c9ed77b2",
+  "c9ed77b2",
+  "f4d09b85",
+  "f4d09b85"
+ ],
+ "style-glitch-set": [
+  "c9ed77b2",
+  "c9ed77b2",
+  "f4d09b85",
+  "f4d09b85"
+ ],
+ "style-glitch-moving": [
+  "c9ed77b2",
+  "c9ed77b2",
+  "f4d09b85",
+  "f4d09b85"
+ ],
+ "style-glitch-withB": [
+  "c9ed77b2",
+  "a201d6b5",
+  "c9ed77b2",
+  "a201d6b5",
+  "f4d09b85",
+  "83ee39f8",
+  "f4d09b85",
+  "83ee39f8"
+ ],
+ "style-hydra-default": [
+  "8e3beca3",
+  "8e3beca3",
+  "64f390b2",
+  "64f390b2"
+ ],
+ "style-hydra-set": [
+  "8e3beca3",
+  "8e3beca3",
+  "64f390b2",
+  "64f390b2"
+ ],
+ "style-hydra-moving": [
+  "8e3beca3",
+  "8e3beca3",
+  "64f390b2",
+  "64f390b2"
+ ],
+ "style-hydra-withB": [
+  "8e3beca3",
+  "a201d6b5",
+  "8e3beca3",
+  "a201d6b5",
+  "64f390b2",
+  "83ee39f8",
+  "64f390b2",
+  "83ee39f8"
+ ],
+ "style-frost-default": [
+  "4324a02e",
+  "4324a02e",
+  "b7ff22d3",
+  "b7ff22d3"
+ ],
+ "style-frost-set": [
+  "4324a02e",
+  "4324a02e",
+  "b7ff22d3",
+  "b7ff22d3"
+ ],
+ "style-frost-moving": [
+  "4324a02e",
+  "4324a02e",
+  "b7ff22d3",
+  "b7ff22d3"
+ ],
+ "style-frost-withB": [
+  "4324a02e",
+  "a201d6b5",
+  "4324a02e",
+  "a201d6b5",
+  "b7ff22d3",
+  "83ee39f8",
+  "b7ff22d3",
+  "83ee39f8"
+ ],
+ "style-heat-default": [
+  "80a15614",
+  "80a15614",
+  "261f8ceb",
+  "261f8ceb"
+ ],
+ "style-heat-set": [
+  "80a15614",
+  "80a15614",
+  "261f8ceb",
+  "261f8ceb"
+ ],
+ "style-heat-moving": [
+  "80a15614",
+  "80a15614",
+  "261f8ceb",
+  "261f8ceb"
+ ],
+ "style-heat-withB": [
+  "80a15614",
+  "a201d6b5",
+  "80a15614",
+  "a201d6b5",
+  "261f8ceb",
+  "83ee39f8",
+  "261f8ceb",
+  "83ee39f8"
+ ],
+ "style-aura-default": [
+  "3b4d877c",
+  "91e681df",
+  "3b4d877c",
+  "91e681df",
+  "03677da5",
+  "a2d67250",
+  "03677da5",
+  "a2d67250"
+ ],
+ "style-aura-set": [
+  "3b4d877c",
+  "91e681df",
+  "3b4d877c",
+  "91e681df",
+  "03677da5",
+  "a2d67250",
+  "03677da5",
+  "a2d67250"
+ ],
+ "style-aura-moving": [
+  "3b4d877c",
+  "91e681df",
+  "3b4d877c",
+  "91e681df",
+  "03677da5",
+  "a2d67250",
+  "03677da5",
+  "a2d67250"
+ ],
+ "style-aura-withB": [
+  "3b4d877c",
+  "a201d6b5",
+  "91e681df",
+  "3b4d877c",
+  "a201d6b5",
+  "91e681df",
+  "03677da5",
+  "83ee39f8",
+  "a2d67250",
+  "03677da5",
+  "83ee39f8",
+  "a2d67250"
+ ],
+ "style-halftone-default": [
+  "a0bbf4bd",
+  "a0bbf4bd",
+  "801a6892",
+  "848e2142"
+ ],
+ "style-halftone-set": [
+  "e3159299",
+  "e3159299",
+  "a035ce8e",
+  "a035ce8e"
+ ],
+ "style-halftone-moving": [
+  "e3159299",
+  "e3159299",
+  "a035ce8e",
+  "a035ce8e"
+ ],
+ "style-halftone-withB": [
+  "e3159299",
+  "a201d6b5",
+  "e3159299",
+  "a201d6b5",
+  "a035ce8e",
+  "83ee39f8",
+  "a035ce8e",
+  "83ee39f8"
+ ],
+ "style-dither-default": [
+  "1e9f7495",
+  "1e9f7495",
+  "03f618c8",
+  "5ebf6dd4"
+ ],
+ "style-dither-set": [
+  "33f88223",
+  "33f88223",
+  "276b5fa6",
+  "276b5fa6"
+ ],
+ "style-dither-moving": [
+  "33f88223",
+  "33f88223",
+  "276b5fa6",
+  "276b5fa6"
+ ],
+ "style-dither-withB": [
+  "33f88223",
+  "a201d6b5",
+  "33f88223",
+  "a201d6b5",
+  "276b5fa6",
+  "83ee39f8",
+  "276b5fa6",
+  "83ee39f8"
+ ],
+ "style-paint-default": [
+  "d2d0133b",
+  "d2d0133b",
+  "574d015c",
+  "adc4f88c"
+ ],
+ "style-paint-set": [
+  "022bf1b9",
+  "022bf1b9",
+  "15ea2f9e",
+  "15ea2f9e"
+ ],
+ "style-paint-moving": [
+  "022bf1b9",
+  "022bf1b9",
+  "15ea2f9e",
+  "15ea2f9e"
+ ],
+ "style-paint-withB": [
+  "022bf1b9",
+  "a201d6b5",
+  "022bf1b9",
+  "a201d6b5",
+  "15ea2f9e",
+  "83ee39f8",
+  "15ea2f9e",
+  "83ee39f8"
+ ],
+ "style-ink-default": [
+  "b3b4e4bd",
+  "b3b4e4bd",
+  "1f72ac58",
+  "91f3d910"
+ ],
+ "style-ink-set": [
+  "6d7d0abd",
+  "6d7d0abd",
+  "cf81822a",
+  "cf81822a"
+ ],
+ "style-ink-moving": [
+  "6d7d0abd",
+  "6d7d0abd",
+  "cf81822a",
+  "cf81822a"
+ ],
+ "style-ink-withB": [
+  "6d7d0abd",
+  "a201d6b5",
+  "6d7d0abd",
+  "a201d6b5",
+  "cf81822a",
+  "83ee39f8",
+  "cf81822a",
+  "83ee39f8"
+ ],
+ "style-toon-default": [
+  "3345c3a5",
+  "3345c3a5",
+  "1e4a4366",
+  "3e256712"
+ ],
+ "style-toon-set": [
+  "55043d73",
+  "55043d73",
+  "9c5ffd72",
+  "9c5ffd72"
+ ],
+ "style-toon-moving": [
+  "55043d73",
+  "55043d73",
+  "9c5ffd72",
+  "9c5ffd72"
+ ],
+ "style-toon-withB": [
+  "55043d73",
+  "a201d6b5",
+  "55043d73",
+  "a201d6b5",
+  "9c5ffd72",
+  "83ee39f8",
+  "9c5ffd72",
+  "83ee39f8"
+ ],
+ "style-pixel-default": [
+  "5added7a",
+  "5added7a",
+  "892fb64f",
+  "e18a9429"
+ ],
+ "style-pixel-set": [
+  "1b09b548",
+  "1b09b548",
+  "95574557",
+  "95574557"
+ ],
+ "style-pixel-moving": [
+  "1b09b548",
+  "1b09b548",
+  "95574557",
+  "95574557"
+ ],
+ "style-pixel-withB": [
+  "1b09b548",
+  "a201d6b5",
+  "1b09b548",
+  "a201d6b5",
+  "95574557",
+  "83ee39f8",
+  "95574557",
+  "83ee39f8"
+ ],
+ "style-ps1-default": [
+  "f6ace4bc",
+  "f6ace4bc",
+  "1ecdcce5",
+  "c8fdf0f3"
+ ],
+ "style-ps1-set": [
+  "d3344db6",
+  "d3344db6",
+  "9ee29fa9",
+  "9ee29fa9"
+ ],
+ "style-ps1-moving": [
+  "d3344db6",
+  "d3344db6",
+  "9ee29fa9",
+  "9ee29fa9"
+ ],
+ "style-ps1-withB": [
+  "d3344db6",
+  "a201d6b5",
+  "d3344db6",
+  "a201d6b5",
+  "9ee29fa9",
+  "83ee39f8",
+  "9ee29fa9",
+  "83ee39f8"
+ ],
+ "style-airbrush-default": [
+  "f5dddcdd",
+  "f5dddcdd",
+  "83bfe500",
+  "63ebabf0"
+ ],
+ "style-airbrush-set": [
+  "d12be4a5",
+  "d12be4a5",
+  "42cf6052",
+  "42cf6052"
+ ],
+ "style-airbrush-moving": [
+  "d12be4a5",
+  "d12be4a5",
+  "42cf6052",
+  "42cf6052"
+ ],
+ "style-airbrush-withB": [
+  "d12be4a5",
+  "a201d6b5",
+  "d12be4a5",
+  "a201d6b5",
+  "42cf6052",
+  "83ee39f8",
+  "42cf6052",
+  "83ee39f8"
+ ],
+ "blend-cut-noise": [
+  "c5b963d7",
+  "5024bd00",
+  "c5b963d7",
+  "5024bd00",
+  "5fda3c54",
+  "346163f1",
+  "5fda3c54",
+  "346163f1"
+ ],
+ "blend-cut-stripes": [
+  "c5b963d7",
+  "3a0da55e",
+  "c5b963d7",
+  "3a0da55e",
+  "5fda3c54",
+  "8da733c9",
+  "5fda3c54",
+  "8da733c9"
+ ],
+ "blend-mix-noise": [
+  "c5b963d7",
+  "b9e39a69",
+  "c5b963d7",
+  "b9e39a69",
+  "5fda3c54",
+  "b4d1a9e6",
+  "5fda3c54",
+  "b4d1a9e6"
+ ],
+ "blend-mix-stripes": [
+  "c5b963d7",
+  "f25d0543",
+  "c5b963d7",
+  "f25d0543",
+  "5fda3c54",
+  "1bb8f02c",
+  "5fda3c54",
+  "1bb8f02c"
+ ],
+ "blend-add-noise": [
+  "c5b963d7",
+  "b9e39a69",
+  "c5b963d7",
+  "b9e39a69",
+  "5fda3c54",
+  "b4d1a9e6",
+  "5fda3c54",
+  "b4d1a9e6"
+ ],
+ "blend-add-stripes": [
+  "c5b963d7",
+  "f25d0543",
+  "c5b963d7",
+  "f25d0543",
+  "5fda3c54",
+  "1bb8f02c",
+  "5fda3c54",
+  "1bb8f02c"
+ ],
+ "blend-multiply-noise": [
+  "c5b963d7",
+  "c146456a",
+  "c5b963d7",
+  "c146456a",
+  "5fda3c54",
+  "79295a09",
+  "5fda3c54",
+  "79295a09"
+ ],
+ "blend-multiply-stripes": [
+  "c5b963d7",
+  "dfb10106",
+  "c5b963d7",
+  "dfb10106",
+  "5fda3c54",
+  "93cc27c7",
+  "5fda3c54",
+  "93cc27c7"
+ ],
+ "pattern-noise": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-noise": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-cells": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-cells": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-spots": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-spots": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-scales": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-scales": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-cracks": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-cracks": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-marble": [
+  "cee2a9bb",
+  "cee2a9bb",
+  "114be1ec",
+  "114be1ec"
+ ],
+ "mask-marble": [
+  "64c46551",
+  "428b196e",
+  "64c46551",
+  "428b196e",
+  "ccd24a6c",
+  "933c9053",
+  "efbcdcc2",
+  "933c9053"
+ ],
+ "pattern-wood": [
+  "9a981443",
+  "9a981443",
+  "85ad4f78",
+  "85ad4f78"
+ ],
+ "mask-wood": [
+  "64c46551",
+  "e47b875e",
+  "64c46551",
+  "e47b875e",
+  "ccd24a6c",
+  "2ae3be03",
+  "efbcdcc2",
+  "2ae3be03"
+ ],
+ "pattern-brain": [
+  "4ce0666a",
+  "4ce0666a",
+  "ea2378b7",
+  "ea2378b7"
+ ],
+ "mask-brain": [
+  "64c46551",
+  "afef3dbd",
+  "64c46551",
+  "afef3dbd",
+  "ccd24a6c",
+  "898c5c26",
+  "efbcdcc2",
+  "898c5c26"
+ ],
+ "pattern-bricks": [
+  "57574805",
+  "57574805",
+  "5bc840a4",
+  "5bc840a4"
+ ],
+ "mask-bricks": [
+  "64c46551",
+  "b8b67856",
+  "64c46551",
+  "b8b67856",
+  "ccd24a6c",
+  "89a03e49",
+  "efbcdcc2",
+  "89a03e49"
+ ],
+ "pattern-camouflage": [
+  "42d54b4c",
+  "42d54b4c",
+  "db7b0e69",
+  "db7b0e69"
+ ],
+ "mask-camouflage": [
+  "64c46551",
+  "1046ba6b",
+  "64c46551",
+  "1046ba6b",
+  "ccd24a6c",
+  "31a790d4",
+  "efbcdcc2",
+  "31a790d4"
+ ],
+ "pattern-caustics": [
+  "8dec246c",
+  "8dec246c",
+  "75c03e57",
+  "75c03e57"
+ ],
+ "mask-caustics": [
+  "64c46551",
+  "bae8aefd",
+  "64c46551",
+  "bae8aefd",
+  "ccd24a6c",
+  "b2bb24f4",
+  "efbcdcc2",
+  "b2bb24f4"
+ ],
+ "pattern-circleDecor": [
+  "8bb52739",
+  "8bb52739",
+  "9edd7bb8",
+  "9edd7bb8"
+ ],
+ "mask-circleDecor": [
+  "64c46551",
+  "b211cede",
+  "64c46551",
+  "b211cede",
+  "ccd24a6c",
+  "acf7e515",
+  "efbcdcc2",
+  "acf7e515"
+ ],
+ "pattern-circles": [
+  "0dc8a8d6",
+  "0dc8a8d6",
+  "b0cf8a6d",
+  "b0cf8a6d"
+ ],
+ "mask-circles": [
+  "64c46551",
+  "ccd3a89f",
+  "64c46551",
+  "ccd3a89f",
+  "ccd24a6c",
+  "fd14ad12",
+  "efbcdcc2",
+  "fd14ad12"
+ ],
+ "pattern-clouds": [
+  "4ce3a55b",
+  "4ce3a55b",
+  "fbe8ae8a",
+  "fbe8ae8a"
+ ],
+ "mask-clouds": [
+  "64c46551",
+  "a45d3ca4",
+  "64c46551",
+  "a45d3ca4",
+  "ccd24a6c",
+  "fff1c5f3",
+  "efbcdcc2",
+  "fff1c5f3"
+ ],
+ "pattern-concrete": [
+  "226baf0f",
+  "226baf0f",
+  "2f1416d2",
+  "2f1416d2"
+ ],
+ "mask-concrete": [
+  "64c46551",
+  "14dc57f0",
+  "64c46551",
+  "14dc57f0",
+  "ccd24a6c",
+  "2a7f3a27",
+  "efbcdcc2",
+  "2a7f3a27"
+ ],
+ "pattern-cork": [
+  "9bd132a2",
+  "9bd132a2",
+  "a3ec216b",
+  "a3ec216b"
+ ],
+ "mask-cork": [
+  "64c46551",
+  "af9d4f09",
+  "64c46551",
+  "af9d4f09",
+  "ccd24a6c",
+  "c4e00d66",
+  "efbcdcc2",
+  "c4e00d66"
+ ],
+ "pattern-crumpled": [
+  "e9504812",
+  "e9504812",
+  "547d465d",
+  "547d465d"
+ ],
+ "mask-crumpled": [
+  "64c46551",
+  "2081c61b",
+  "64c46551",
+  "2081c61b",
+  "ccd24a6c",
+  "dc83be2e",
+  "efbcdcc2",
+  "dc83be2e"
+ ],
+ "pattern-dalmatian": [
+  "ea626c92",
+  "ea626c92",
+  "69d3511d",
+  "69d3511d"
+ ],
+ "mask-dalmatian": [
+  "64c46551",
+  "a6728efb",
+  "64c46551",
+  "a6728efb",
+  "ccd24a6c",
+  "a0cb4f6e",
+  "efbcdcc2",
+  "a0cb4f6e"
+ ],
+ "pattern-entangled": [
+  "07971339",
+  "07971339",
+  "16f6c0e0",
+  "16f6c0e0"
+ ],
+ "mask-entangled": [
+  "64c46551",
+  "6e73d676",
+  "64c46551",
+  "6e73d676",
+  "ccd24a6c",
+  "70a6b5dd",
+  "efbcdcc2",
+  "70a6b5dd"
+ ],
+ "pattern-fordite": [
+  "11b6a752",
+  "11b6a752",
+  "827a9329",
+  "827a9329"
+ ],
+ "mask-fordite": [
+  "64c46551",
+  "bb7fe80f",
+  "64c46551",
+  "bb7fe80f",
+  "ccd24a6c",
+  "2488d816",
+  "efbcdcc2",
+  "2488d816"
+ ],
+ "pattern-grid": [
+  "73394696",
+  "73394696",
+  "3caa4059",
+  "3caa4059"
+ ],
+ "mask-grid": [
+  "64c46551",
+  "d218a6b7",
+  "64c46551",
+  "d218a6b7",
+  "ccd24a6c",
+  "a51e9062",
+  "efbcdcc2",
+  "a51e9062"
+ ],
+ "pattern-halftone": [
+  "3d80f87c",
+  "3d80f87c",
+  "a5c6bd2f",
+  "a5c6bd2f"
+ ],
+ "mask-halftone": [
+  "64c46551",
+  "5d68aa75",
+  "64c46551",
+  "5d68aa75",
+  "ccd24a6c",
+  "02b6abd4",
+  "efbcdcc2",
+  "02b6abd4"
+ ],
+ "pattern-isolayers": [
+  "883e6671",
+  "883e6671",
+  "ff63354e",
+  "ff63354e"
+ ],
+ "mask-isolayers": [
+  "64c46551",
+  "5295dc54",
+  "64c46551",
+  "5295dc54",
+  "ccd24a6c",
+  "2aa6bbdd",
+  "efbcdcc2",
+  "2aa6bbdd"
+ ],
+ "pattern-isolines": [
+  "5625614c",
+  "5625614c",
+  "df36c0a5",
+  "df36c0a5"
+ ],
+ "mask-isolines": [
+  "64c46551",
+  "5cd54fb3",
+  "64c46551",
+  "5cd54fb3",
+  "ccd24a6c",
+  "1be9ea4c",
+  "efbcdcc2",
+  "1be9ea4c"
+ ],
+ "pattern-karst": [
+  "7a3b8f0a",
+  "7a3b8f0a",
+  "63a61a91",
+  "63a61a91"
+ ],
+ "mask-karst": [
+  "64c46551",
+  "5ded21fb",
+  "64c46551",
+  "5ded21fb",
+  "ccd24a6c",
+  "a42f1146",
+  "efbcdcc2",
+  "a42f1146"
+ ],
+ "pattern-neon": [
+  "399db0ac",
+  "399db0ac",
+  "8d468a15",
+  "8d468a15"
+ ],
+ "mask-neon": [
+  "64c46551",
+  "f9e8c59f",
+  "64c46551",
+  "f9e8c59f",
+  "ccd24a6c",
+  "4a208974",
+  "efbcdcc2",
+  "4a208974"
+ ],
+ "pattern-perlin": [
+  "5a19c56b",
+  "5a19c56b",
+  "5fcf2bc0",
+  "5fcf2bc0"
+ ],
+ "mask-perlin": [
+  "64c46551",
+  "23d924de",
+  "64c46551",
+  "23d924de",
+  "ccd24a6c",
+  "3f442653",
+  "efbcdcc2",
+  "3f442653"
+ ],
+ "pattern-polka": [
+  "b44b0744",
+  "b44b0744",
+  "c92b493b",
+  "c92b493b"
+ ],
+ "mask-polka": [
+  "64c46551",
+  "42add9b9",
+  "64c46551",
+  "42add9b9",
+  "ccd24a6c",
+  "19e8e994",
+  "efbcdcc2",
+  "19e8e994"
+ ],
+ "pattern-processedWood": [
+  "9bb644f7",
+  "9bb644f7",
+  "f54c7354",
+  "f54c7354"
+ ],
+ "mask-processedWood": [
+  "64c46551",
+  "85a65872",
+  "64c46551",
+  "85a65872",
+  "ccd24a6c",
+  "7b7bf9af",
+  "efbcdcc2",
+  "7b7bf9af"
+ ],
+ "pattern-protozoa": [
+  "6e1195dc",
+  "6e1195dc",
+  "320222b7",
+  "320222b7"
+ ],
+ "mask-protozoa": [
+  "64c46551",
+  "dc9341cd",
+  "64c46551",
+  "dc9341cd",
+  "ccd24a6c",
+  "a7d75114",
+  "efbcdcc2",
+  "a7d75114"
+ ],
+ "pattern-veins": [
+  "425facf5",
+  "425facf5",
+  "1e797ff4",
+  "1e797ff4"
+ ],
+ "mask-veins": [
+  "64c46551",
+  "2b9c155a",
+  "64c46551",
+  "2b9c155a",
+  "ccd24a6c",
+  "83156d09",
+  "efbcdcc2",
+  "83156d09"
+ ],
+ "pattern-paving": [
+  "19ddd2b2",
+  "19ddd2b2",
+  "baab705b",
+  "baab705b"
+ ],
+ "mask-paving": [
+  "64c46551",
+  "914c74cd",
+  "64c46551",
+  "914c74cd",
+  "ccd24a6c",
+  "243251e6",
+  "efbcdcc2",
+  "243251e6"
+ ],
+ "pattern-clay": [
+  "f34a119f",
+  "f34a119f",
+  "6f2d1c1c",
+  "6f2d1c1c"
+ ],
+ "mask-clay": [
+  "64c46551",
+  "9da504ee",
+  "64c46551",
+  "9da504ee",
+  "ccd24a6c",
+  "f2d7a2f7",
+  "efbcdcc2",
+  "f2d7a2f7"
+ ],
+ "pattern-eggs": [
+  "e0b19de0",
+  "e0b19de0",
+  "43031e49",
+  "43031e49"
+ ],
+ "mask-eggs": [
+  "64c46551",
+  "342d7393",
+  "64c46551",
+  "342d7393",
+  "ccd24a6c",
+  "c83d3938",
+  "efbcdcc2",
+  "c83d3938"
+ ],
+ "pattern-rust": [
+  "f6b61c7a",
+  "f6b61c7a",
+  "80b608d1",
+  "80b608d1"
+ ],
+ "mask-rust": [
+  "64c46551",
+  "ddfe402f",
+  "64c46551",
+  "ddfe402f",
+  "ccd24a6c",
+  "d530e48e",
+  "efbcdcc2",
+  "d530e48e"
+ ],
+ "pattern-satin": [
+  "8067e1a0",
+  "8067e1a0",
+  "5ebd8787",
+  "5ebd8787"
+ ],
+ "mask-satin": [
+  "64c46551",
+  "ef3831d1",
+  "64c46551",
+  "ef3831d1",
+  "ccd24a6c",
+  "26d52280",
+  "efbcdcc2",
+  "26d52280"
+ ],
+ "pattern-static": [
+  "42022060",
+  "42022060",
+  "80358279",
+  "80358279"
+ ],
+ "mask-static": [
+  "64c46551",
+  "a6279f1f",
+  "64c46551",
+  "a6279f1f",
+  "ccd24a6c",
+  "de843df0",
+  "efbcdcc2",
+  "de843df0"
+ ],
+ "pattern-tiger": [
+  "16ce9b09",
+  "16ce9b09",
+  "83119114",
+  "83119114"
+ ],
+ "mask-tiger": [
+  "64c46551",
+  "2de78c5e",
+  "64c46551",
+  "2de78c5e",
+  "ccd24a6c",
+  "afd2cb05",
+  "efbcdcc2",
+  "afd2cb05"
+ ],
+ "pattern-smoke": [
+  "f93db81d",
+  "f93db81d",
+  "21d36eda",
+  "21d36eda"
+ ],
+ "mask-smoke": [
+  "64c46551",
+  "5363e8e4",
+  "64c46551",
+  "5363e8e4",
+  "ccd24a6c",
+  "40b481d9",
+  "efbcdcc2",
+  "40b481d9"
+ ],
+ "pattern-voronoi": [
+  "af691e61",
+  "af691e61",
+  "d29df71c",
+  "d29df71c"
+ ],
+ "mask-voronoi": [
+  "64c46551",
+  "47ded2fe",
+  "64c46551",
+  "47ded2fe",
+  "ccd24a6c",
+  "8a52c105",
+  "efbcdcc2",
+  "8a52c105"
+ ],
+ "pattern-drops": [
+  "b448438f",
+  "b448438f",
+  "bfb2af44",
+  "bfb2af44"
+ ],
+ "mask-drops": [
+  "64c46551",
+  "6141fcfe",
+  "64c46551",
+  "6141fcfe",
+  "ccd24a6c",
+  "24688117",
+  "efbcdcc2",
+  "24688117"
+ ],
+ "pattern-watermelon": [
+  "69012daa",
+  "69012daa",
+  "30e6cf93",
+  "30e6cf93"
+ ],
+ "mask-watermelon": [
+  "64c46551",
+  "bc4180dd",
+  "64c46551",
+  "bc4180dd",
+  "ccd24a6c",
+  "a7cdac66",
+  "efbcdcc2",
+  "a7cdac66"
+ ],
+ "pattern-waves": [
+  "a0398b67",
+  "a0398b67",
+  "064a27c2",
+  "064a27c2"
+ ],
+ "mask-waves": [
+  "64c46551",
+  "90e03ef0",
+  "64c46551",
+  "90e03ef0",
+  "ccd24a6c",
+  "98dbf8b7",
+  "efbcdcc2",
+  "98dbf8b7"
+ ],
+ "pattern-zebra": [
+  "76891894",
+  "76891894",
+  "97ec83c1",
+  "97ec83c1"
+ ],
+ "mask-zebra": [
+  "64c46551",
+  "c5d2e217",
+  "64c46551",
+  "c5d2e217",
+  "ccd24a6c",
+  "e68bbd8c",
+  "efbcdcc2",
+  "e68bbd8c"
+ ],
+ "pattern-stars": [
+  "330fac4f",
+  "330fac4f",
+  "9b29868e",
+  "9b29868e"
+ ],
+ "mask-stars": [
+  "64c46551",
+  "d5d2c680",
+  "64c46551",
+  "d5d2c680",
+  "ccd24a6c",
+  "4d90d03f",
+  "efbcdcc2",
+  "4d90d03f"
+ ],
+ "pattern-gasGiant": [
+  "c05ad5a1",
+  "c05ad5a1",
+  "aa5dab3c",
+  "aa5dab3c"
+ ],
+ "mask-gasGiant": [
+  "64c46551",
+  "c9e52e1a",
+  "64c46551",
+  "c9e52e1a",
+  "ccd24a6c",
+  "0ac6176d",
+  "efbcdcc2",
+  "0ac6176d"
+ ],
+ "pattern-photosphere": [
+  "3805a1c9",
+  "3805a1c9",
+  "1f36da5c",
+  "1f36da5c"
+ ],
+ "mask-photosphere": [
+  "64c46551",
+  "8808e74a",
+  "64c46551",
+  "8808e74a",
+  "ccd24a6c",
+  "b67da6b5",
+  "efbcdcc2",
+  "b67da6b5"
+ ],
+ "pattern-hammered": [
+  "ff35e294",
+  "ff35e294",
+  "55759a0b",
+  "55759a0b"
+ ],
+ "mask-hammered": [
+  "64c46551",
+  "a201d6b5",
+  "64c46551",
+  "a201d6b5",
+  "ccd24a6c",
+  "83ee39f8",
+  "efbcdcc2",
+  "83ee39f8"
+ ],
+ "pattern-stripes": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-stripes": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "pattern-bands": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-bands": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "pattern-dots": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-dots": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "pattern-triangles": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-triangles": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "pattern-zigzag": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-zigzag": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "pattern-checker": [
+  "6de72e3c",
+  "6de72e3c",
+  "6f07f091",
+  "6f07f091"
+ ],
+ "mask-checker": [
+  "64c46551",
+  "7c4b7283",
+  "64c46551",
+  "7c4b7283",
+  "ccd24a6c",
+  "d98c354a",
+  "efbcdcc2",
+  "d98c354a"
+ ],
+ "field-noise": [
+  "ba9b73ec",
+  "ba9b73ec",
+  "16285ae6",
+  "07e45d68"
+ ],
+ "field-wave": [
+  "ba9b73ec",
+  "ba9b73ec",
+  "16285ae6",
+  "07e45d68"
+ ],
+ "field-cells": [
+  "ba9b73ec",
+  "ba9b73ec",
+  "16285ae6",
+  "07e45d68"
+ ],
+ "field-veins": [
+  "ba9b73ec",
+  "ba9b73ec",
+  "16285ae6",
+  "07e45d68"
+ ],
+ "field-on-pearl": [
+  "c24b8100",
+  "c24b8100",
+  "a017254e",
+  "a017254e"
+ ],
+ "layers-natural-1": [
+  "7cd11e61",
+  "7cd11e61",
+  "a346c910",
+  "86425930"
+ ],
+ "layers-natural-4": [
+  "9e8e557b",
+  "9e8e557b",
+  "82b8beb1",
+  "82b8beb1"
+ ],
+ "layers-pattern-field-4": [
+  "919dc8db",
+  "919dc8db",
+  "5b333970",
+  "5b333970"
+ ],
+ "layers-toon-2": [
+  "8c363adf",
+  "8c363adf",
+  "5cbc7505",
+  "5cbc7505"
+ ],
+ "layers-pearl-2": [
+  "730cef47",
+  "730cef47",
+  "9419f626",
+  "9419f626"
+ ],
+ "layers-on-B": [
+  "c5b963d7",
+  "5e95a698",
+  "c5b963d7",
+  "5e95a698",
+  "5fda3c54",
+  "b1af4ecd",
+  "5fda3c54",
+  "b1af4ecd"
+ ],
+ "layers-flow": [
+  "896d0d11",
+  "896d0d11",
+  "fd5b3ca4",
+  "fd5b3ca4"
+ ],
+ "layers-off": [
+  "32c74629",
+  "32c74629",
+  "9ada1d14",
+  "5b3209e8"
+ ],
+ "layers-single-0-noise-multiply": [
+  "896d0d11",
+  "896d0d11",
+  "fd5b3ca4",
+  "fd5b3ca4"
+ ],
+ "layers-single-1-stripes-screen": [
+  "00bb2e62",
+  "00bb2e62",
+  "57dbdf93",
+  "57dbdf93"
+ ],
+ "layers-single-3-dots-overlay": [
+  "00bb2e62",
+  "00bb2e62",
+  "57dbdf93",
+  "57dbdf93"
+ ],
+ "layers-single-2-marble-multiply": [
+  "033996ec",
+  "033996ec",
+  "2852b19d",
+  "2852b19d"
+ ],
+ "layers-over-dream": [
+  "1ce167fa",
+  "335d6a7f",
+  "1ce167fa",
+  "335d6a7f",
+  "2cce31a4",
+  "a38324d4",
+  "2cce31a4",
+  "a38324d4"
+ ],
+ "layers-over-frost": [
+  "998c98ae",
+  "998c98ae",
+  "6f78b41a",
+  "6f78b41a"
+ ],
+ "layers-over-heat": [
+  "4a6d4616",
+  "4a6d4616",
+  "5cc6740e",
+  "5cc6740e"
+ ],
+ "layers-over-aura": [
+  "ca899125",
+  "91e681df",
+  "ca899125",
+  "91e681df",
+  "17478511",
+  "a2d67250",
+  "17478511",
+  "a2d67250"
+ ],
+ "layers-over-glitch": [
+  "61da39a6",
+  "61da39a6",
+  "3224f460",
+  "3224f460"
+ ],
+ "layers-over-hydra": [
+  "169aced9",
+  "169aced9",
+  "5761e127",
+  "5761e127"
+ ]
+}

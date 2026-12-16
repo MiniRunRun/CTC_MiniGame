@@ -3,9 +3,10 @@
 import { FIELD_TYPES, calm, type FieldSpec } from "../scene/field";
 import { randomRamp } from "../plant/randomRamp";
 import * as THREE from "three";
+import type { WildLook } from "./wildLayer";
 
 export interface SurfaceSpec { gloss: number; metal: number; glass: number; iridescence: number; sheen: number }
-export interface Style { field: FieldSpec; surface: SurfaceSpec; /** vary() gave it a new palette */ fresh?: boolean }
+export interface Style { field: FieldSpec; surface: SurfaceSpec; /** vary() gave it a new palette */ fresh?: boolean; /** Wild: the Lab's Random look in place of the pattern (wildLayer.ts) */ look?: WildLook }
 export type Lock = "pattern" | "color" | "drives" | "surface";
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);

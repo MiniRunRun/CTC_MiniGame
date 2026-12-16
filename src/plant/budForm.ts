@@ -128,10 +128,6 @@ export function budSpecOf(sepals: SepalSpec, petals: PetalSpec, center: CenterSp
   return { ...p, form, aestivation: F.aest, opening: F.open, lobes: Math.max(3, Math.min(8, petals.count > 8 ? 5 : petals.count || 5)), ratio: F.ratio, show: F.show };
 }
 
-/** The defaults a form gives before the flower adjusts them (for the Advanced sliders' starting values). */
-export function budDefaults(form: BudForm): BudParams {
-  return { ...BASE, ...FORMS[form].p };
-}
 
 /** How the flower's own closed petals fold (scene/bloom.ts): twist about their length, roll across the width,
  *  pleats across the width, and extra flick back as they open. */

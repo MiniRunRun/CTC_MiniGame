@@ -6,6 +6,8 @@
 // The sun setting dims or brightens the lights (and the shadows), the background stays white.
 // Light 光影 → Cinema swaps the white daylight for the "stage 3" light (scene/SceneLights.tsx) and, when every sown
 // kind is Natural / Pearl, the photo finish (PhotoPost: crevice darkening, vignette, grain; no depth of field).
+import { alongAxis, viewAxis } from "./viewAxis";
+import { Unbounded } from "../scene/Unbounded";
 import { PictureTaker } from "./picture";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -30,13 +32,13 @@ import Litter, { remainsUnder } from "./Litter";
 import Grass from "./Grass";
 import Pebbles from "./Pebbles";
 import { buildSkirt, heightMask, moundMaterials, useGroundAt, useGroundGeometry, useGroundKey } from "./terrain";
-import { bloomDay, inBloom, quietParts, styledParts } from "./bloomStyle";
+import { bloomDay, styledParts } from "./bloomStyle";
 import { encodeFade, FadeContext, type Fade } from "../scene/fade";
 /** Seconds the cross-fade between a plant's plain look and its Styling takes. */
 const FADE_S = 2.2;
 import { bloomLook, crowdLook, genesOf, lookOf, nutrientLook, prunedLook, saturationOf, stressedLook, swayOf, variedLook, variedTiming } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { calm, crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, gardenSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
+import { calm, crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, drawnSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
 
@@ -227,8 +229,6 @@ function targetDay(e: Shown, day: number): number {
 const SHOWN = new Set<Shown>();
 const GROWTH_BUDGET = 6; // ms per frame (82 plants in a 30 s time-lapse: 19 fps before, 33–37 fps with this)
 const MIN_LAG = 0.002; // of a life: below this a plant is up to date (≈ 0.3 day for a 150-day life)
-/** Below this bloom quality (plant/environment.ts genes.bloom) a plant stays plain, with no Styling. */
-const POOR_BLOOM = 0.5;
 function GrowthScheduler() {
   useFrame(() => {
     const day = useGarden.getState().day;
@@ -360,7 +360,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
   const cv = careVigor(p.cq ?? 0.5);
   // Paths (owner, 2026-12-11): a plant beside a path leans away from it, into its own bed (up to PATH_LEAN°)
   const away = useTurn(p.id, (s) => pathAway(s.field, p.x, p.z));
-  const size = p.scale * gardenSize(kind); // its size in the garden (gardenStore gardenSize)
+  const size = drawnSize(p, kind); // its size in the garden (gardenStore drawnSize)
   const shaped = useMemo(() => {
     const l = stressedLook(prunedLook(look, p.pruned ?? 0), stress, WILT_FROM);
     let lean = l.lean, leanDir = l.leanDir;
@@ -371,9 +371,15 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
       lean = Math.min(72, Math.hypot(lx, lz)); // layout caps the whole lean at 75°
       leanDir = (Math.atan2(lz, lx) * 180) / Math.PI;
     }
-    const out = { ...l, lean, leanDir, height: l.height * cv.size, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
+    // Trim: no higher than p.trim metres as drawn (the stem's length × its height share × its garden size)
+    const tall = kind.parts.stem.shape.length * l.height * cv.size * size, cap = p.trim !== undefined && tall > p.trim ? p.trim / tall : 1;
+    const out = { ...l, lean, leanDir, height: l.height * cv.size * cap, thick: l.thick * (0.5 + cv.size * 0.5), leaf: l.leaf * (0.6 + cv.size * 0.4), vigor: l.vigor * cv.count, flower: l.flower * cv.flower };
     return out;
-  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot]);
+  }, [look, p.pruned, stress, cv.size, cv.count, cv.flower, away, p.rot, p.trim, kind, size]);
+  // Trim, the rest: what still stands above p.trim once the stem is shorter (a rosette's leaves, a flower head) is
+  // pressed down, so a trimmed patch has one top (as drawn: the tallest of stem + half a flower, and the leaves)
+  const kp = kind.parts, top = Math.max(kp.stem.shape.length * shaped.height + kp.petals.shape.size * 0.5, kp.leaves.shape.count > 0 ? kp.leaves.shape.size * shaped.leaf : 0) * size;
+  const squash = p.trim !== undefined && top > p.trim ? Math.max(0.15, p.trim / top) : 1;
   // Styling by care (owner, 2026-12-11; gardenStore organStyle): the designed plant is its full potential. Each new
   // organ comes out styled, partly styled or plain by how well the plant was growing when it began to form (its care
   // history); organs already grown keep their look. No look change over the whole plant any more (no fade).
@@ -507,7 +513,7 @@ const GardenPlantView = memo(function GardenPlantView({ p }: { p: GardenPlant })
         <group ref={perk}>
         <group
           rotation={[0, p.rot, 0]}
-          scale={size}
+          scale={[size, size * squash, size]}
         >
           <PlantClockContext.Provider value={clock}>
             {/* one keyed list, so the view that is leaving keeps its built plant (no remount) */}
@@ -644,6 +650,8 @@ function DrawPen() {
         const d = q.distanceTo(ray.ray.origin);
         if (d < best) { best = d; p.copy(q); }
       }
+      // along the view's axis (viewAxis.ts): from Front it keeps its depth (z), from Side its x
+      if (best < Infinity && g.drawing) { if (viewAxis.id === "front") p.z = g.drawing[2]; else if (viewAxis.id === "side") p.x = g.drawing[0]; }
       if (best < Infinity) g.drawAt(p.x, Math.max(0, p.y), p.z);
     };
     window.addEventListener("pointermove", move);
@@ -725,12 +733,15 @@ function Bed() {
   const plan = useRef<{ how: "area" | "rows"; pts: Pt[] } | null>(null);
   const [, redrawPlan] = useState(0);
   // Hold-and-drag row of walls / pillars / frames / arches: where the next piece starts, and how many so far
-  const row = useRef<{ x: number; z: number; placed: number } | null>(null);
+  const row = useRef<{ x: number; z: number; sx: number; sz: number; placed: number } | null>(null);
+  /** Where a path or channel stroke began (it runs along the view's axis from there: viewAxis.ts). */
+  const strokeStart = useRef<[number, number] | null>(null);
   // Wall being drawn along the drag (ground points)
   const wallLine = useRef<Pt[] | null>(null);
   useEffect(() => {
     const up = () => {
       painting.current = null;
+      strokeStart.current = null;
       // a wall drawn along the drag: one curved wall; a click with hardly any drag: one straight wall as before
       const wl = wallLine.current;
       if (wl) {
@@ -752,7 +763,9 @@ function Bed() {
       if (pl) {
         plan.current = null;
         redrawPlan((n) => n + 1);
-        useGarden.getState().plantPoints(planRows(pl));
+        // Trim's box trims what stands inside it; the Plant tool's outline plants it
+        if (useGarden.getState().brush.mode === "trim") { if (pl.pts.length === 2) useGarden.getState().trimBox(pl.pts[0], pl.pts[1]); }
+        else useGarden.getState().plantPoints(planRows(pl));
       }
     };
     window.addEventListener("pointerup", up);
@@ -765,6 +778,7 @@ function Bed() {
     else if (g.brush.mode === "clean") g.sweep(remainsUnder(pt.x, pt.z, g.brush.radius));
     else if (g.brush.mode === "thin") g.thin(pt.x, pt.z);
     else if (g.brush.mode === "select") g.selectAt(pt.x, pt.z);
+    else if (g.brush.mode === "trim") g.trimAt(pt.x, pt.z);
     else if (g.brush.mode === "sun" || g.brush.mode === "water" || g.brush.mode === "nutr" || g.brush.mode === "irrigate" || g.brush.mode === "path" || g.brush.mode === "grass" || g.brush.mode === "pebble" || g.brush.mode === "mound") g.paintEnv(pt.x, pt.z);
     else if (g.brush.mode === "wind" && (g.brush.sign ?? 1) < 0) g.paintWindAt(pt.x, pt.z, 1, 0); // Calm: no direction needed
     else if (g.brush.mode === "prop" && !g.editing) g.addProp(pt.x, 0, pt.z);
@@ -777,10 +791,13 @@ function Bed() {
   const move = (e: ThreeEvent<PointerEvent>) => {
     moveBreeze(e.point.x, e.point.z);
     if (useGarden.getState().drawing) return; // drawing a tube: DrawPen follows the pointer
+    // a wall, a row, a path or a channel runs along the view's axis (viewAxis.ts): the pointer as it counts for them
+    const from = wallLine.current?.[0] ?? (row.current ? [row.current.sx, row.current.sz] : strokeStart.current), on = e.point.clone();
+    if (from) [on.x, on.z] = alongAxis(from[0], from[1], on.x, on.z);
     const wl = wallLine.current;
     if (wl) {
       const [lx, lz] = wl[wl.length - 1];
-      if (Math.hypot(e.point.x - lx, e.point.z - lz) > 0.12) { wl.push([e.point.x, e.point.z]); redrawPlan((n) => n + 1); }
+      if (Math.hypot(on.x - lx, on.z - lz) > 0.12) { wl.push([on.x, on.z]); redrawPlan((n) => n + 1); }
       return;
     }
     const rw = row.current;
@@ -788,7 +805,7 @@ function Bed() {
       const g = useGarden.getState(), how = ROW_BUILD[g.propType];
       if (!how) return;
       const L = how.gap * g.propSize;
-      let dx = e.point.x - rw.x, dz = e.point.z - rw.z, d = Math.hypot(dx, dz);
+      let dx = on.x - rw.x, dz = on.z - rw.z, d = Math.hypot(dx, dz);
       while (d >= L) {
         dx /= d; dz /= d;
         // a piece's width runs along its own x, which a turn of r points at (cos r, −sin r)
@@ -796,9 +813,9 @@ function Bed() {
         if (how.face === "dots") g.addProp(rw.x + dx * L, 0, rw.z + dz * L, along);
         else g.addProp(rw.x + dx * L * 0.5, 0, rw.z + dz * L * 0.5, how.face === "along" ? along : along + Math.PI / 2);
         rw.x += dx * L; rw.z += dz * L; rw.placed++;
-        dx = e.point.x - rw.x; dz = e.point.z - rw.z; d = Math.hypot(dx, dz);
+        dx = on.x - rw.x; dz = on.z - rw.z; d = Math.hypot(dx, dz);
       }
-      if (ring.current) { ring.current.visible = true; ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z); }
+      if (ring.current) { ring.current.visible = true; ring.current.position.set(on.x, e.point.y + 0.01, on.z); }
       return;
     }
     const pl = plan.current;
@@ -811,7 +828,7 @@ function Bed() {
     if (ring.current) {
       ring.current.position.set(e.point.x, e.point.y + 0.01, e.point.z);
       // Area / Rows draw an outline instead of dabbing a brush
-      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush");
+      ring.current.visible = !(brush.mode === "sow" && (brush.how ?? "brush") !== "brush") && !(brush.mode === "trim" && brush.trimHow === "box");
     }
     const last = painting.current;
     // selecting follows the brush closely; sowing and erasing dab every ~0.6 radius
@@ -825,11 +842,11 @@ function Bed() {
     }
     if (last && (brush.mode === "irrigate" || brush.mode === "path")) {
       // a channel or a path is a line: fill in between pointer events so a quick stroke doesn't leave gaps
-      const step = brush.mode === "path" ? Math.max(0.05, brush.radius * 0.3) : 0.05, n = Math.floor(last.distanceTo(e.point) / step);
+      const step = brush.mode === "path" ? Math.max(0.05, brush.radius * 0.3) : 0.05, n = Math.floor(last.distanceTo(on) / step);
       if (n < 1) return;
       const g = useGarden.getState(), p = new THREE.Vector3();
-      for (let i = 1; i <= n; i++) { p.lerpVectors(last, e.point, i / n); g.paintEnv(p.x, p.z); }
-      painting.current = e.point.clone();
+      for (let i = 1; i <= n; i++) { p.lerpVectors(last, on, i / n); g.paintEnv(p.x, p.z); }
+      painting.current = on;
       return;
     }
     if (last && brush.mode !== "prop" && brush.mode !== "vine" && last.distanceTo(e.point) > brush.radius * (brush.mode === "select" ? 0.15 : brush.mode === "irrigate" ? 0.08 : brush.mode === "sun" || brush.mode === "water" || brush.mode === "nutr" || brush.mode === "grass" || brush.mode === "pebble" || brush.mode === "mound" ? 0.25 : 0.6)) {
@@ -855,16 +872,17 @@ function Bed() {
     const rowType = brush.mode === "prop" && !g0.editing ? ROW_BUILD[g0.propType] : undefined;
     if (rowType) {
       if (rowType.face === "dots") g0.addProp(e.point.x, 0, e.point.z);
-      row.current = { x: e.point.x, z: e.point.z, placed: rowType.face === "dots" ? 1 : 0 };
+      row.current = { x: e.point.x, z: e.point.z, sx: e.point.x, sz: e.point.z, placed: rowType.face === "dots" ? 1 : 0 };
       return;
     }
-    if (brush.mode === "sow" && brush.how && brush.how !== "brush") {
-      plan.current = { how: brush.how, pts: [[e.point.x, e.point.z]] };
+    if ((brush.mode === "sow" && brush.how && brush.how !== "brush") || (brush.mode === "trim" && brush.trimHow === "box")) {
+      plan.current = { how: brush.mode === "trim" ? "rows" : (brush.how as "area" | "rows"), pts: [[e.point.x, e.point.z]] };
       redrawPlan((n) => n + 1);
       return;
     }
     // a new selecting stroke starts a new selection; with Shift it adds to the current one
     if (brush.mode === "select" && !e.shiftKey) useGarden.getState().select([]);
+    strokeStart.current = brush.mode === "path" || brush.mode === "irrigate" ? [e.point.x, e.point.z] : null;
     painting.current = e.point.clone();
     dab(e.point);
   };
@@ -922,7 +940,7 @@ function PlanPreview({ plan }: { plan: { how: "area" | "rows"; pts: Pt[] } }) {
     const lg = new THREE.BufferGeometry().setFromPoints([...outline, outline[0]].map(([x, z]) => new THREE.Vector3(x, y, z)));
     const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: GLOW_GREEN, depthTest: false, transparent: true, opacity: 0.9 }));
     line.renderOrder = 11;
-    const pts = planRows(plan).flat();
+    const pts = useGarden.getState().brush.mode === "trim" ? [] : planRows(plan).flat(); // Trim's box: only its outline
     const dg = new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, y, z)));
     const dots = new THREE.Points(dg, new THREE.PointsMaterial({ color: GLOW_GREEN, size: 9, sizeAttenuation: false, depthTest: false, transparent: true }));
     dots.renderOrder = 11;
@@ -1031,11 +1049,12 @@ export default function GardenView({ realSun = false, sky, children }: { realSun
       {children}
       <Clock />
       {cinema && photo && <PhotoPost garden={false} background={bg} backgroundTop={bgTop} vignette={0.35} cinema={light.dark} dof={false} haze={false} keepWhite />}
+      <Unbounded />
       <OrbitControls
         makeDefault
         target={[0, 0.3, 0]}
         minDistance={0.4}
-        maxDistance={11}
+        maxDistance={Infinity} // no end to zooming out (owner, 2026-12-15; scene/Unbounded.tsx)
         maxPolarAngle={Math.PI * 0.47}
         enablePan={false}
         // Left drag paints, so orbit sits on the right button (or on the left in Look mode).

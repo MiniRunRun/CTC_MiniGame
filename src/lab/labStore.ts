@@ -2,10 +2,10 @@
 // own Color, a mask and a blend). The same MixSpec a flower part stores, so an experiment can be sent to any part
 // and read back. Saved experiments ("recipes") live in localStorage on this browser.
 import PUSHED_RECIPES from "../play/recipes.json";
+import { buildMaterial, BW, pickBlend, pickPattern, recolorStyle, rollBuild, rollGeneral, rollMask, rollParams } from "./patternRanges";
 import { create } from "zustand";
 import { AURA_DEFAULT, type AuraSpec, DEFAULT_SPEC, FROST_DEFAULT, TEX_INPUT_DEFAULT, HEAT_DEFAULT, GLITCH_FX_DEFAULT, MONO_DEFAULT, PART_NAMES, RAMP_PRESETS, type AnimationSpec, type FrostSpec, type GlitchFxSpec, type HeatSpec, type MonoSpec, type ColorSpec, type MaskBy, type MaterialSpec, type MaterialType, type MixSpec, type PartName } from "../plant/spec";
 import { usePlant } from "../state/store";
-import { PATTERNS } from "../scene/patterns";
 import { captureLab } from "./capture";
 import { randomRamp } from "../plant/randomRamp";
 
@@ -48,7 +48,8 @@ const saveRecipes = (r: Recipe[]) => {
 /** Starting experiment: natural petals split by cells into pearl. */
 function start(): { a: LabLayer; mix: MixSpec } {
   const p = DEFAULT_SPEC.parts.petals;
-  return { a: { color: p.color, material: p.material }, mix: { ...p.mix, on: true } };
+  // layer B starts off (owner, 2026-12-15: its default Pearl-through-Cells looked like cracks on every new experiment)
+  return { a: { color: p.color, material: p.material }, mix: { ...p.mix, on: false } };
 }
 
 /** What a part had before the last Send, so Send can be undone. */
@@ -109,7 +110,7 @@ function heat(name: string, h: Partial<HeatSpec>): Recipe {
  * View back to plain (no Mono, default background). B&W print is separate: it also changes the View (monoPrint).
  */
 export const STARTERS: Recipe[] = [
-  { name: "Pearl Cells 默认", ...start() },
+  { name: "Pearl Cells 默认", a: start().a, mix: { ...start().mix, on: true } }, // the old start: B (Pearl) through Cells
   starter("Pearl Spots 珍珠斑点", { type: "natural", color: { by: "along", ramp: ["#f6d6e4", "#e98bb0"], repeat: 1 } }, { type: "pearl" }, { mask: "spots", blend: "cut", scale: 8, balance: 0.45, softness: 0, invert: false }),
   starter("Hazy Clouds 梦境云", { type: "dream", color: { by: "facing", ramp: RAMP_PRESETS["Dream 梦境"], repeat: 1 } }, { type: "natural", color: { by: "up", ramp: ["#ffffff", "#f0b3bd"], repeat: 1 } }, { mask: "clouds", blend: "add", scale: 4, balance: 0.5, softness: 0.4, invert: false }),
   starter("Glitch Cells 故障细胞", { type: "natural" }, { type: "glitch" }, { mask: "cells", blend: "mix", scale: 6, balance: 0.5, softness: 0.2, invert: false }),
@@ -187,18 +188,17 @@ interface LabState {
   reset: () => void;
 }
 
-const STYLES: MaterialType[] = ["natural", "pearl", "dream", "glitch", "hydra", "frost", "heat", "aura", "halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"];
-const MASKS: MaskBy[] = [...PATTERNS.map((p) => p.value), "along", "up"];
-const BLENDS: MixSpec["blend"][] = ["cut", "mix", "add", "multiply"];
 const COLOR_BYS: ColorSpec["by"][] = ["part", "along", "up", "facing", "noise"];
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
-const rnd = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-function randomLayer(l: LabLayer): LabLayer {
+/** `bw`: pure black and white at full contrast (Black & white chance, rolled once for A and B together). */
+function randomLayer(l: LabLayer, bw = false): LabLayer {
   const ramps = Object.values(RAMP_PRESETS);
+  const ramp = bw ? (Math.random() < 0.5 ? BW : [...BW].reverse()) : pick(ramps);
+  const material = buildMaterial(l.material, ramp, bw ? BW : randomRamp(2), bw); // base + textures, or an algorithm texture (patternRanges.ts Build)
   return {
-    color: { ...l.color, by: pick(COLOR_BYS), ramp: pick(ramps), repeat: Math.random() < 0.3 ? rnd(1.5, 3) : 1 },
-    material: { ...l.material, type: pick(STYLES) },
+    color: { ...l.color, by: pick(bw ? COLOR_BYS.filter((x) => x !== "part") : COLOR_BYS), ramp, repeat: Math.random() < 0.3 ? rollGeneral("repeat") : 1 },
+    material: bw ? { ...material, iridescence: 0 } : material,
   };
 }
 
@@ -229,21 +229,9 @@ function sendParts(what: string, parts: readonly PartName[], lab: () => LabState
 
 /** A random mask for layer B. */
 function randomMask(): Partial<MixSpec> {
-  return { mask: pick(MASKS), scale: rnd(2, 14), balance: rnd(0.3, 0.7), softness: rnd(0, 0.5), blend: pick(BLENDS), invert: Math.random() < 0.5 };
-}
-
-/** A random texture for one layer: style and colors (randomLayer), and on Natural often a random Pattern too. */
-function randomTexture(l: LabLayer): LabLayer {
-  const r = randomLayer(l);
-  if (r.material.type !== "natural" || Math.random() < 0.35) return { ...r, material: { ...r.material, pattern: { ...r.material.pattern, type: "none" } } };
-  const ramp = r.color.ramp;
-  return {
-    ...r,
-    material: {
-      ...r.material,
-      pattern: { ...r.material.pattern, type: pick(PATTERNS).value, scale: rnd(3, 16), color: ramp[ramp.length - 1] ?? "#ffffff", amount: rnd(0.5, 1), sharp: rnd(0, 0.9) },
-    },
-  };
+  // a pattern mask inside its Random ranges (patternRanges.ts); Along / Up as before
+  const mask = Math.random() < rollMask("lineMask") ? pick(["along", "up"] as MaskBy[]) : (pickPattern() as MaskBy);
+  return { mask, scale: rollMask("maskSize"), maskParams: rollParams(mask), maskSharp: rollMask("maskSharp"), maskBleed: rollMask("maskBleed"), flow: rollMask("maskFlow"), balance: rollGeneral("balance"), softness: rollGeneral("softness"), blend: pickBlend(), invert: Math.random() < rollMask("invert") };
 }
 
 /** A texture made up on the spot (Construct's Styling Randomizer; owner, 2026-12-13: "really random, like the Texture Lab,
@@ -251,19 +239,18 @@ function randomTexture(l: LabLayer): LabLayer {
  *  surface. It starts from the part's untouched default, so nothing of the look before is left in it. */
 export function randomLook(part: PartName): LabLayer & { mix: MixSpec } {
   const base = DEFAULT_SPEC.parts[part];
+  // Black & white 黑白 (owner, 2026-12-16): the whole look (A and B) a pure black-and-white pattern at full contrast
+  const bw = Math.random() < rollBuild("bwChance");
   const layer = (l: LabLayer): LabLayer => {
-    const t = randomTexture(l), ramp = randomRamp(2 + Math.floor(Math.random() * 3)), by = t.color.by === "part" ? "along" : t.color.by;
+    const ramp = bw ? (Math.random() < 0.5 ? BW : [...BW].reverse()) : randomRamp(2 + Math.floor(Math.random() * 3)), by = pick(COLOR_BYS.filter((x) => x !== "part"));
     const shiny = Math.random();
     return {
-      color: { ...t.color, by, ramp },
-      material: {
-        ...t.material, gloss: rnd(0.05, 0.95), metal: shiny < 0.2 ? rnd(0.4, 1) : 0, iridescence: shiny > 0.7 ? rnd(0.3, 1) : 0, sheen: rnd(0, 0.6),
-        pattern: { ...t.material.pattern, color: pick(ramp) },
-      },
+      color: { ...l.color, by, ramp, repeat: Math.random() < 0.3 ? rollGeneral("repeat") : 1 },
+      material: { ...buildMaterial(l.material, ramp, bw ? BW : randomRamp(2), bw), gloss: rollGeneral("gloss"), metal: shiny < 0.2 ? rollGeneral("metal") : 0, iridescence: !bw && shiny > 0.7 ? rollGeneral("iridescence") : 0, sheen: rollGeneral("sheen") },
     };
   };
   const b = layer({ color: base.mix.color, material: base.mix.material });
-  return { ...layer({ color: base.color, material: base.material }), mix: { ...base.mix, ...randomMask(), on: Math.random() < 0.6, color: b.color, material: b.material } };
+  return { ...layer({ color: base.color, material: base.material }), mix: { ...base.mix, ...randomMask(), on: Math.random() < rollMask("maskOn"), color: b.color, material: b.material } };
 }
 
 const firstRecipes = loadRecipes();
@@ -304,22 +291,18 @@ export const useLab = create<LabState>((set, get) => ({
   swap: () => set((s) => ({ a: { color: s.mix.color, material: s.mix.material }, mix: { ...s.mix, color: s.a.color, material: s.a.material } })),
   randomize: (what) =>
     set((s) => {
-      const mask: Partial<MixSpec> = {
-        mask: pick(MASKS),
-        scale: rnd(2, 14),
-        balance: rnd(0.3, 0.7),
-        softness: rnd(0, 0.5),
-        blend: pick(BLENDS),
-        invert: Math.random() < 0.5,
-      };
+      const mask = randomMask();
       if (what === "mask") return { mix: { ...s.mix, ...mask } };
       if (what === "colors") {
         // new palettes for A and B, nothing else; a layer on its own colors ("part") switches to Along so they show
         const recolor = (c: ColorSpec): ColorSpec => ({ ...c, by: c.by === "part" ? "along" : c.by, ramp: randomRamp(Math.max(2, c.ramp.length)) });
-        return { a: { ...s.a, color: recolor(s.a.color) }, mix: { ...s.mix, color: recolor(s.mix.color) } };
+        // the styles' own colors too (Glitch, Hydra, Pearl …), from the new palettes
+        const ca = recolor(s.a.color), cb = recolor(s.mix.color);
+        return { a: { color: ca, material: recolorStyle(s.a.material, ca.ramp, randomRamp(2)) }, mix: { ...s.mix, color: cb, material: recolorStyle(s.mix.material, cb.ramp, randomRamp(2)) } };
       }
-      const a = randomLayer(s.a);
-      const b = randomLayer({ color: s.mix.color, material: s.mix.material });
+      const bw = Math.random() < rollBuild("bwChance");
+      const a = randomLayer(s.a, bw);
+      const b = randomLayer({ color: s.mix.color, material: s.mix.material }, bw);
       if (what === "styles") return { a, mix: { ...s.mix, color: b.color, material: b.material } };
       return { a, mix: { ...s.mix, ...mask, color: b.color, material: b.material } };
     }),
@@ -349,11 +332,12 @@ export const useLab = create<LabState>((set, get) => ({
     const setPart = usePlant.getState().setPart;
     for (const part of PART_NAMES) {
       const cur = usePlant.getState().spec.parts[part];
-      const a = randomTexture({ color: cur.color, material: cur.material });
-      const b = randomTexture({ color: cur.mix.color, material: cur.mix.material });
+      const bw = Math.random() < rollBuild("bwChance");
+      const a = randomLayer({ color: cur.color, material: cur.material }, bw);
+      const b = randomLayer({ color: cur.mix.color, material: cur.mix.material }, bw);
       setPart(part, "color", a.color);
       setPart(part, "material", a.material);
-      setPart(part, "mix", { ...cur.mix, ...randomMask(), on: Math.random() < 0.6, color: b.color, material: b.material });
+      setPart(part, "mix", { ...cur.mix, ...randomMask(), on: Math.random() < rollMask("maskOn"), color: b.color, material: b.material });
     }
     set({ lastSent: { what: "random", prev } });
   },

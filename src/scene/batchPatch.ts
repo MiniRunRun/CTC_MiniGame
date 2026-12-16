@@ -104,6 +104,7 @@ export function applyGardenBatch(material: THREE.Material, globalTime: { value: 
   const anim = ud.anim as Record<string, object> | undefined;
   if (anim) for (const k of ["uAnTime", "uAnPlantTime", "uAnWTime", "uWdTime"]) if (anim[k]) times.add(anim[k]);
   for (const k of ["surfaceTime", "mixTime", "texInTime", "colorTexTime", "patternTime"]) if (ud[k]) times.add(ud[k]);
+  for (const c of (ud.layerTimes as object[] | undefined) ?? []) times.add(c);
   const u = (material as THREE.ShaderMaterial).uniforms;
   if ((material as THREE.ShaderMaterial).isShaderMaterial && u?.uTime) times.add(u.uTime);
   const dissolve = (ud.dissolve as { uDsAll?: object } | undefined)?.uDsAll;

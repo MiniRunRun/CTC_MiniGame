@@ -3,7 +3,7 @@
 // still work) whose final pixel color is redrawn at the end of the fragment shader:
 //   halftone 网点  CMYK dots on screen grids (rotated per ink), dot size from this pixel's color, on paper
 //   dither  抖动   brightness → `levels` steps between Ink (dark) and Paper (light), picked by a Bayer 8×8 pattern
-//   paint   绘画   shading cut into a few bands with noisy, brush-like edges + streaks along the part
+//   paint   颜料   not drawn here: wet paint brushed on (scene/paintFilm.ts, 2026-12-16; was posterized bands)
 //   ink     水墨   dark outline where the surface turns away (silhouette) + flat bands washed onto paper
 //   toon    木刻卡通 woodblock-print cel shading (Codrops "Still"): the light cut into 2–4 flat bands whose edges are
 //                  pushed around by noise like a cut block, cool shadow tint, warm paper-white highlight, an ink
@@ -18,7 +18,6 @@
 // Motion (Animation → Pattern, uLkTime = the pattern clock, 0 = still):
 //   halftone  dots breathe in rings spreading from the middle of the screen, grids turn slowly
 //   dither    the Bayer pattern re-rolls 12 times a second, like an old screen
-//   paint     brush noise and streaks drift, so strokes change direction
 //   ink       outline "boils" (hand-drawn animation: the wobble re-draws 8 times a second)
 //   toon      a light wave sweeps over the part, pushing the band edges along
 //   pixel     the pixel size swells and shrinks
@@ -33,7 +32,7 @@ import { patchShader, patternTime } from "./shaderPatch";
 export const LOOKS = ["halftone", "dither", "paint", "ink", "toon", "pixel", "ps1", "airbrush"] as const;
 export type LookType = (typeof LOOKS)[number];
 export const isLook = (t: MaterialType): t is LookType => (LOOKS as readonly string[]).includes(t);
-const MODE: Record<LookType, number> = { halftone: 1, dither: 2, paint: 3, ink: 4, pixel: 5, ps1: 6, toon: 7, airbrush: 8 };
+const MODE: Record<Exclude<LookType, "paint">, number> = { halftone: 1, dither: 2, ink: 4, pixel: 5, ps1: 6, toon: 7, airbrush: 8 };
 
 export interface LookUniforms {
   uLkRes: { value: THREE.Vector2 };
@@ -145,15 +144,6 @@ const FRAG_LOOK = /* glsl */ `
     float f = fract(t);
     float lv = (floor(t) + (f > lkBayer(cell) ? 1.0 : 0.0)) / (uLkLevels - 1.0);
     lkC = mix(uLkInk, uLkPaper, lv);
-  #elif LOOK_MODE == 3
-    // Brush: band edges pushed around by noise, plus streaks running along the part.
-    vec3 lkD = vec3(uLkTime * 0.25, uLkTime * 0.4, uLkTime * 0.15); // strokes drift and turn
-    float n = noise3(vLkObj * 3.0 + lkD) - 0.5;
-    float streak = noise3(vLkObj * vec3(2.0, 14.0, 2.0) + vec3(n) + lkD.yxz);
-    lkC = lkBands(lkC, n * 0.25);
-    lkC *= 0.88 + 0.24 * streak;
-    lkC = mix(lkC, lkC * uLkPaper, 0.3);
-    lkC *= 0.95 + 0.05 * hash21(floor(px / 2.0));
   #elif LOOK_MODE == 4
     vec3 lkN = normalize(normal);
     float facing = abs(dot(lkN, normalize(vViewPosition)));
@@ -247,7 +237,7 @@ const srgbVec = (hex: string) => {
 
 /** Adds the drawn look to a Natural-style material. `size` = part length (brush noise scale). `blade` = a thin
  *  double-sided sheet (petal, leaf, sepal): Ink and Toon outline its rim from aAcross. */
-export function applyLook(material: THREE.MeshStandardMaterial, type: LookType, look: LookSpec, size: number, blade = false) {
+export function applyLook(material: THREE.MeshStandardMaterial, type: Exclude<LookType, "paint">, look: LookSpec, size: number, blade = false) {
   const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
   const u = {
     uLkRes: { value: new THREE.Vector2(1, 1) },

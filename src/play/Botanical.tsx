@@ -9,14 +9,14 @@
 import { useSmall } from "./small";
 import { HelpItem } from "./Help";
 import { Arrow } from "./Arrow";
-import { createContext, Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AxisTile, ViewBridge, ViewSwitch } from "./AxisTile";
 import GardenView, { catchUp, gardenSettled, warmDraw, warming } from "../garden/GardenView";
 import { held, useHold } from "./hold";
 import { SceneReady } from "./SceneReady";
 import { useShallow } from "zustand/react/shallow";
-import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, sproutChance, stressOf, WILT_FROM, MAX_PLANTS, plantRoom, MAX_PRUNES, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
+import { gardenPalette, growUntil, waterTakenMap, isAlive, isLitter, kindInfo, TRIM_TOP, stressOf, WILT_FROM, MAX_PLANTS, plantRoom, needsInfo, useGarden, type BrushMode, type GardenPlant } from "../garden/gardenStore";
 import { emptyField } from "../garden/envField";
 import { CLASS_BY_ID } from "../plant/taxonomy";
 import { Choice, ColorPicker, Slider, pct } from "../ui/controls";
@@ -67,12 +67,12 @@ function Clock() {
 
 /** The garden's tools in four groups by what the player wants (owner, 2026-12-13, docs/UI_ARCHITECTURE.md §8.2): what to
  *  plant, what the place is like, keeping it well, tidying up. One group is open at a time. */
-type Tool = "seeds" | "grass" | "vines" | "path" | "ground" | "objects" | "sun" | "water" | "nutr" | "wind" | "thin" | "select" | "clean" | "erase";
+type Tool = "seeds" | "grass" | "vines" | "path" | "ground" | "objects" | "sun" | "water" | "nutr" | "wind" | "thin" | "trim" | "select" | "clean" | "erase";
 type Group = "Plant" | "Build" | "Care" | "Arrange";
 const GROUPS: [Group, [Tool, string][]][] = [
   ["Plant", [["seeds", "Seeds"], ["vines", "Vines"]]],
   ["Build", [["path", "Path"], ["ground", "Ground"], ["grass", "Grass"], ["objects", "Objects"]]],
-  ["Care", [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"]]],
+  ["Care", [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"], ["trim", "Trim"]]],
   ["Arrange", [["select", "Select"], ["clean", "Clean"]]],
 ];
 /** A panel's name. In Haze it stands in a bubble of its own on the panel, as wide as the word, like "Brush" on the dial on
@@ -86,10 +86,11 @@ function Title({ children }: { children: ReactNode }) {
  *  three ways of the one seeds tool. No Vines: a Brush stroke that starts on an object is a vine by itself. */
 type Place = "care" | "plant" | "build" | "clear";
 const BAR: { id: Place; title: string; tools: [string, string][] }[] = [
-  { id: "care", title: "Care", tools: [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"], ["clean", "Clean"]] },
+  { id: "care", title: "Care", tools: [["sun", "Sun"], ["water", "Water"], ["nutr", "Feed"], ["wind", "Wind"], ["thin", "Thin"], ["trim", "Trim"], ["clean", "Clean"]] },
   { id: "plant", title: "Plant", tools: [["brush", "Brush"], ["area", "Area"], ["rows", "Row"]] },
-  { id: "build", title: "Build", tools: [["path", "Path"], ["ground", "Ground"], ["grass", "Grass"], ["objects", "Objects"], ["select", "Select"]] },
-  { id: "clear", title: "Clear", tools: [["erase", "Brush"], ["c-plants", "Plants"], ["c-grass", "Grass"], ["c-ground", "Ground"], ["c-objects", "Objects"], ["c-all", "All"]] },
+  { id: "build", title: "Build", tools: [["path", "Path"], ["ground", "Ground"], ["grass", "Grass"], ["objects", "Objects"]] },
+  // Select is here (owner, 2026-12-15: "Clear gets a Select: pick anything, then delete it"), no longer in Build
+  { id: "clear", title: "Clear", tools: [["select", "Select"], ["erase", "Brush"], ["c-plants", "Plants"], ["c-grass", "Grass"], ["c-ground", "Ground"], ["c-objects", "Objects"], ["c-all", "All"]] },
 ];
 /** What Clear takes away at once (the Brush there clears where it is dragged); each asks "Sure?" first. */
 type ClearWhat = "c-plants" | "c-grass" | "c-ground" | "c-objects" | "c-all";
@@ -100,24 +101,24 @@ const CLEAR_HINT: Record<ClearWhat, string> = {
 const GROUND = ["path", "height", "pebble", "sun", "water", "nutr", "chan", "wind"] as const;
 function clearGarden(what: ClearWhat) {
   const g = useGarden.getState();
-  if (what === "c-all") return useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], props: [], vines: [], selProp: null, selVine: null, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
-  if (what === "c-plants") useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], shapes: [], draft: [], vines: [], selVine: null });
+  if (what === "c-all") return useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], pickedProps: [], pickedVines: [], shapes: [], draft: [], props: [], vines: [], selProp: null, selVine: null, field: { ...emptyField(), v: g.field.v + 1 }, day: g.day });
+  if (what === "c-plants") useGarden.setState({ plants: [], kinds: {}, kindMeta: {}, selected: [], pickedProps: [], pickedVines: [], shapes: [], draft: [], vines: [], selVine: null });
   if (what === "c-grass") g.clearField("grass");
   if (what === "c-ground") GROUND.forEach((f) => g.clearField(f));
-  if (what === "c-objects") useGarden.setState({ props: [], selProp: null, selVine: null, vines: g.vines.filter((v) => v.host === undefined) });
+  if (what === "c-objects") useGarden.setState({ props: [], selProp: null, selVine: null, pickedProps: [], pickedVines: [], vines: g.vines.filter((v) => v.host === undefined) });
 }
 /** Whether there is anything of it to clear, as a string of the ones that have nothing (one value for the store hook). */
 const nothingOf = (s: ReturnType<typeof useGarden.getState>) => {
   const f = s.field, some = (a: Float32Array) => a.some((v) => Math.abs(v) > 0.01);
   const plants = s.plants.length + s.vines.length + s.shapes.length > 0, grass = some(f.grass), objects = s.props.length > 0;
   const ground = [f.path, f.height, f.pebble, f.sun, f.water, f.nutr, f.chan, f.windX, f.windZ].some(some);
-  return [!plants && "c-plants", !grass && "c-grass", !ground && "c-ground", !objects && "c-objects", !(plants || grass || ground || objects) && "c-all", !plants && "erase"].filter(Boolean) as string[];
+  return [!plants && "c-plants", !grass && "c-grass", !ground && "c-ground", !objects && "c-objects", !(plants || grass || ground || objects) && "c-all", !plants && "erase", !(plants || objects) && "select"].filter(Boolean) as string[];
 };
 const HOW: Record<string, string> = { brush: "Drag to sow", area: "Draw round a patch", rows: "Drag a rectangle" };
 /** How each tool is used, when the pointer rests on it. */
 const HINT: Record<Tool, string> = {
   seeds: "Drag to sow", grass: "Drag to paint", vines: "Drag on an object", path: "Drag to draw", ground: "Drag to shape", objects: "Click to place",
-  sun: "Drag over plants", water: "Drag over plants", nutr: "Drag over plants", wind: "Drag its way", thin: "Drag over seedlings", select: "Drag over plants", clean: "Drag over remains", erase: "Drag over plants and vines to take them away",
+  sun: "Drag over plants", water: "Drag over plants", nutr: "Drag over plants", wind: "Drag its way", thin: "Drag over seedlings", trim: "Drag over plants, or a box round them", select: "Drag over anything to pick it", clean: "Drag over remains", erase: "Drag over plants and vines to take them away",
 };
 /** Tools whose panel is tall: the dock may grow higher. */
 const TALL: Tool[] = ["seeds", "grass", "vines", "ground", "objects", "sun", "water", "nutr", "wind"];
@@ -510,7 +511,7 @@ function ClearAllButton() {
     </button>
   );
 }
-const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vines: "sow", path: "path", ground: "mound", objects: "prop", sun: "sun", water: "water", nutr: "nutr", wind: "wind", thin: "thin", select: "select", clean: "clean", erase: "erase" };
+const TOOL_BRUSH: Record<Tool, BrushMode> = { seeds: "sow", grass: "grass", vines: "sow", path: "path", ground: "mound", objects: "prop", sun: "sun", water: "water", nutr: "nutr", wind: "wind", thin: "thin", trim: "trim", select: "select", clean: "clean", erase: "erase" };
 
 /** The flower in hand is an example, not the player's own: it can't be planted (examples.ts). */
 const useExampleInHand = () => isExample(useGarden((s) => s.seed));
@@ -568,7 +569,6 @@ const BRUSH_DEFAULT = { radius: 0.5, density: 6, spread: 1 };
 const R_MIN = 0.15, R_MAX = 2;
 function BrushPanel({ sow }: { sow: boolean }) {
   const brush = useGarden((s) => s.brush);
-  const water = useGarden((s) => s.env.water);
   const setBrush = useGarden((s) => s.setBrush), example = useExampleInHand();
   const mix = useGarden((s) => s.mix.length);
   const planning = sow && (brush.how ?? "brush") !== "brush"; // Area / Rows
@@ -690,6 +690,26 @@ function ThinPanel() {
   );
 }
 
+/** Trim 修剪 (owner, 2026-12-15: "a trim tool; Brush or Box; the box trims them to one height"): plants under the brush,
+ *  or inside a box dragged out on the ground, are cut to the Height (they stay so through later Grows; lower ones are
+ *  left as they are). Trimming again with a greater height lets them up again. */
+function TrimPanel() {
+  const brush = useGarden((s) => s.brush);
+  const g = useGarden.getState(), box = brush.trimHow === "box";
+  return (
+    <div className="pl-float pl-tool-panel">
+      <Title>Trim</Title>
+      <p>{box ? "Drag a box over the ground: every plant in it is cut to the same height." : "Drag over plants to cut them down to the height."}</p>
+      <div className="pl-shape-row pl-wrap">
+        <button type="button" className={box ? "" : "on"} onClick={() => g.setBrush({ trimHow: "brush" })}>Brush</button>
+        <button type="button" className={box ? "on" : ""} onClick={() => g.setBrush({ trimHow: "box" })}>Box</button>
+      </div>
+      <DialSlider label="Height" value={brush.trimTop ?? TRIM_TOP} min={0.1} max={3} step={0.05} onChange={(trimTop) => g.setBrush({ trimTop })} format={(v) => `${v.toFixed(2)} m`} />
+      {!box && <DialSlider label="Size" value={brush.radius} min={0.2} max={2} step={0.05} onChange={(radius) => g.setBrush({ radius })} format={(v) => `${v.toFixed(2)} m`} />}
+    </div>
+  );
+}
+
 /** Clean 清扫 (owner, 2026-12-13): sweep up what withered plants left on the ground (garden/Litter.tsx). */
 function CleanPanel() {
   const radius = useGarden((s) => s.brush.radius);
@@ -703,23 +723,37 @@ function CleanPanel() {
   );
 }
 
-/** Select 选择: paint over plants with the brush to pick them (Shift adds to the picking). One plant: its species,
- *  family, age, life here; more: how many. Remove takes them all out. */
+/** Select 选择 (in Clear): paint over anything with the brush to pick it (Shift adds to the picking): plants, growing,
+ *  withered or still seeds, objects, vines. One growing plant: its species, family, age, life here; else what is
+ *  picked. Delete takes it all out. */
+const many = (n: number, one: string, more = `${one}s`) => (n ? `${n} ${n === 1 ? one : more}` : "");
 function Inspector() {
-  const ids = useGarden((s) => s.selected);
-  const p = useGarden((s) => (s.selected.length === 1 ? s.plants.find((x) => x.id === s.selected[0]) : undefined));
+  const ids = useGarden((s) => s.selected), props = useGarden((s) => s.pickedProps), vines = useGarden((s) => s.pickedVines);
+  const withered = useGarden((s) => s.selected.filter((id) => { const q = s.plants.find((x) => x.id === id); return !!q && isLitter(s, q, s.day); }).length);
+  const p = useGarden((s) => (s.selected.length === 1 && !s.pickedProps.length && !s.pickedVines.length ? s.plants.find((x) => x.id === s.selected[0]) : undefined));
   const kind = useGarden((s) => (p ? s.kinds[p.kind] : undefined));
   const meta = useGarden((s) => (p ? s.kindMeta[p.kind] : undefined));
   const env = useGarden((s) => s.env);
   const day = useGarden((s) => s.day);
-  if (!ids.length) return <div className="pl-float pl-tool-panel"><Title>Select</Title></div>;
+  const live = useGarden((s) => (p ? isAlive(s, p, s.day) : false));
+  const radius = useGarden((s) => s.brush.radius);
+  if (!ids.length && !props.length && !vines.length) return (
+    <div className="pl-float pl-tool-panel">
+      <Title>Select</Title>
+      <p>Drag over anything to pick it: plants, withered plants, objects, vines. Shift adds more. Then Delete.</p>
+      <DialSlider label="Size" value={radius} min={0.1} max={3} step={0.05} onChange={(r) => useGarden.getState().setBrush({ radius: r })} format={(v) => `${v.toFixed(2)} m`} />
+    </div>
+  );
   const actions = (
     <div className="pl-chips">
-      <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePlants(ids)}>Remove</button>
+      <button type="button" className="pl-chip" onClick={() => useGarden.getState().removePicked()}>Delete</button>
       <button type="button" className="pl-chip" onClick={() => useGarden.getState().select([])}>✕</button>
     </div>
   );
-  if (!p || !kind) return <div className="pl-float pl-tool-panel pl-editor"><Title>{ids.length} plants</Title>{actions}</div>;
+  if (!p || !kind || !live) {
+    const parts = [many(ids.length - withered, "plant"), many(withered, "withered plant"), many(props.length, "object"), many(vines.length, "vine")].filter(Boolean);
+    return <div className="pl-float pl-tool-panel pl-editor"><Title>Picked</Title><p>{parts.join(", ")}</p>{actions}</div>;
+  }
   const info = kindInfo(kind, env);
   const fam = CLASS_BY_ID[needsInfo(kind).classId];
   return (
@@ -971,6 +1005,7 @@ export function Botanical() {
         {tool === "grass" && <GrassPanel />}
         {tool === "seeds" && <BrushPanel sow />}
         {tool === "thin" && <ThinPanel />}
+        {tool === "trim" && <TrimPanel />}
         {tool === "clean" && <CleanPanel />}
         {tool === "erase" && <ErasePanel />}
         {(tool === "sun" || tool === "water" || tool === "nutr") && <EnvBrushPanel which={tool} />}

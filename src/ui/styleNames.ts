@@ -14,7 +14,7 @@ export const STYLE_NAME: Record<MaterialType, string> = {
   aura: "Aura", // soft glow with flat color patches
   halftone: "Halftone Dots", // printed dots
   dither: "Grain Print", // two-tone printed grain (was "Dither")
-  paint: "Flat Paint", // flat posterized color bands (was "Paint")
+  paint: "Paint", // wet paint brushed on, running and drying (scene/paintFilm.ts; until 2026-12-16 "Flat Paint", posterized bands)
   ink: "Ink Outline", // inked outline over flat tones (was "Ink")
   toon: "Woodcut Cartoon", // 2–4 hard bands + outline (was "Toon")
   pixel: "Pixel Art", // big square pixels (was "Pixel")

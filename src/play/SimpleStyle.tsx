@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 // Consolidated (owner, 2026-12-10, the professor's review "merge Styling that works the same way"): Color (part
 // colors, picked freely since 2026-12-13: no palettes, Color Distribution: Solid or Gradient with a direction; Tone: Saturation, Contrast, Light map),
 // Surface (Light sliders; Edge: fade, outline, grain) and Surface (material, Pattern: Organic ·
@@ -22,7 +22,8 @@ import { PART_SECTIONS } from "../ui/Panel";
 import { Slider } from "../ui/controls";
 import { STYLE_NAME } from "../ui/styleNames";
 import { isLook } from "../scene/look";
-import type { ColorBy, MaterialSpec, MaterialType, PartName, PatternType, PlantSpec, SimpleChoice } from "../plant/spec";
+import { TEXTURE_START, textureOf } from "../scene/surfaceTexture";
+import type { ColorBy, MaterialSpec, MaterialType, PartName, PatternType, PearlSpec, PlantSpec, SimpleChoice, TextureSpec, TextureType } from "../plant/spec";
 import { TEX_INPUT_DEFAULT } from "../plant/spec";
 import { FIELD_DEFAULT, FIELD_MAX, type FieldSpec, type FieldType } from "../scene/field";
 import { fieldOf, freshField, isOlder, mainOf, putField, setMain } from "./patternStyle";
@@ -201,10 +202,10 @@ function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   const slide = (l: (typeof LIGHT)[number], v: number) => setMaterial(scope, (x) => ({ ...(x.type === "pearl" ? writeChoice(x, { surface: surfaceOfParams(x) }) : {}), ...l.set(v, x) }));
   return (
     <Module title="Surface" mixed={light.mixed}>
-      {effect === "none" && LIGHT.filter((l) => more || LIGHT_FIRST.includes(l.key)).map((l) => (
+      {effect === "none" && !pearl && LIGHT.filter((l) => more || LIGHT_FIRST.includes(l.key)).map((l) => (
         <Slider key={l.key} label={l.label} value={l.get(m)} min={0} max={1} step={0.01} onChange={(v) => slide(l, v)} />
       ))}
-      {effect === "none" && pearl && <p className="ss-note">Pearl is on. Move a slider to turn it off.</p>}
+      {effect === "none" && pearl && <PearlControls m={m} scope={scope} />}
       {effect === "none" && render !== "natural" && <p className="ss-note">This part uses {STYLE_NAME[render]}. Change it in Advanced.</p>}
       {effect !== "none" && <p className="ss-note">{STYLE_NAME[effect]} is on. Set Effect to None to use these.</p>}
       {more && patternCapable(m.type) && (
@@ -216,7 +217,7 @@ function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
           <Slider label="Glitch" value={m.glitchFx ?? 0} min={0} max={1} step={0.01} onChange={(glitchFx) => setMaterial(scope, () => ({ glitchFx }))} />
         </>
       )}
-      {more && <div className="ss-start">
+      {(more || pearl) && <div className="ss-start">
         <span>Start from</span>
         {SURFACES.map(([v, label]) => (
           <button key={v} type="button" disabled={effect !== "none"} onClick={() => choose(scope, { surface: v })}>{label}</button>
@@ -225,6 +226,26 @@ function SurfaceModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
       {more && <EffectControls spec={spec} scope={scope} />}
       <button type="button" className="ss-ghost" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Less" : "More"}</button>
     </Module>
+  );
+}
+
+// Pearl's own light (owner, 2026-12-15: "add Pearl's four colors"): Pearl is a lit picture (matcap) of four colors, so it
+// takes no Roughness, Metal or Clarity; these are its controls instead. A surface under Start from leaves it.
+const PEARL_COLORS: [keyof Pick<PearlSpec, "shadow" | "body" | "glow" | "highlight">, string][] = [["body", "Body"], ["shadow", "Shadow"], ["glow", "Glow"], ["highlight", "Highlight"]];
+const PEARL_SLIDERS: [keyof Pick<PearlSpec, "highlightSize" | "softness" | "rim" | "lightAngle">, string, number, number, number][] = [
+  ["highlightSize", "Highlight size", 0.05, 0.7, 0.01], ["softness", "Softness", 0, 1, 0.01], ["rim", "Edge", 0, 1, 0.01], ["lightAngle", "Light from", 0, 360, 1],
+];
+function PearlControls({ m, scope }: { m: MaterialSpec; scope: Scope }) {
+  const set = (patch: Partial<PearlSpec>) => setMaterial(scope, (x) => (x.type === "pearl" ? { pearl: { ...x.pearl, ...patch } } : {}));
+  return (
+    <>
+      <div className="ss-colors">
+        {PEARL_COLORS.map(([k, label]) => <ColorField key={k} label={label} value={m.pearl[k]} onChange={(c) => set({ [k]: c })} />)}
+      </div>
+      {PEARL_SLIDERS.map(([k, label, min, max, step]) => <Slider key={k} label={label} value={m.pearl[k]} min={min} max={max} step={step} onChange={(v) => set({ [k]: v })} />)}
+      <Chips value={m.pearl.tint ? "own" : "pearl"} options={[["pearl", "Pearl colors"], ["own", "Times part colors"]]} cols={2} onPick={(v) => set({ tint: v === "own" })} />
+      <p className="ss-note">Pearl draws its own light: pick another surface below to leave it.</p>
+    </>
   );
 }
 
@@ -409,6 +430,36 @@ function EffectControls({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
   );
 }
 
+// ── Texture ─────────────────────────────────────────────────────────────────────────────────────────────────
+// Texture 质感 (owner, 2026-12-15: "every surface is smooth"): one click for a raised surface (scene/surfaceTexture.ts),
+// on top of the colors and the Pattern. A part never set shows its light default.
+const TEXTURES: [TextureType, string][] = [["none", "Smooth"], ["fine", "Fine"], ["wrinkled", "Wrinkled"], ["dimpled", "Dimpled"], ["pebbled", "Pebbled"], ["scaly", "Scaly"], ["cracked", "Cracked"]];
+function TextureModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
+  const t = across(spec, scope, (p) => textureOf(spec.parts[p].material, p)?.type ?? "none");
+  const shown = shownPart(spec, scope), cur = textureOf(spec.parts[shown].material, shown);
+  const set = (patch: (t: TextureSpec, p: PartName) => TextureSpec) => {
+    const { setPart } = usePlant.getState();
+    for (const p of partsOf(scope)) {
+      const m = usePlant.getState().spec.parts[p].material;
+      setPart(p, "material", { texture: patch(textureOf(m, p) ?? { type: "none", amount: 0.5, scale: 6 }, p) });
+    }
+  };
+  const pick = (type: TextureType) => set((x) => (type === "none" ? { ...x, type } : { type, ...TEXTURE_START[type] }));
+  const natural = spec.parts[shown].material.type === "natural" || spec.parts[shown].material.type === "pearl";
+  return (
+    <Module title="Texture" mixed={t.mixed}>
+      <Chips value={t.mixed ? null : t.value} options={TEXTURES} onPick={pick} cols={4} />
+      {!natural && <p className="ss-note">This part uses {STYLE_NAME[spec.parts[shown].material.type]}: Texture shows with Natural or Pearl.</p>}
+      {cur && cur.type !== "none" && (
+        <>
+          <Slider label="Depth" value={cur.amount} min={0} max={1} step={0.01} onChange={(amount) => set((x) => ({ ...x, amount }))} />
+          <Slider label="Size" value={18 - cur.scale} min={2} max={16} step={0.1} onChange={(v) => set((x) => ({ ...x, scale: 18 - v }))} />
+        </>
+      )}
+    </Module>
+  );
+}
+
 /** Pattern, Color, then Surface (its rarer sliders, starts and effects under More), for the whole plant or one part. */
 export default function SimpleStyle({ scope }: { scope: Scope }) {
   const spec = usePlant((s) => s.spec);
@@ -417,6 +468,7 @@ export default function SimpleStyle({ scope }: { scope: Scope }) {
       <PatternModule spec={spec} scope={scope} />
       <ColorModule spec={spec} scope={scope} />
       <SurfaceModule spec={spec} scope={scope} />
+      <TextureModule spec={spec} scope={scope} />
     </div>
   );
 }

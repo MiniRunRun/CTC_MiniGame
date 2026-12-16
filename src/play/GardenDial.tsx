@@ -6,7 +6,7 @@
 // The number shows beside the circle only while it is being changed.
 // A circle the tool has no use for is not there. Arrow keys work on the dots too.
 import { useEffect, useRef, useState } from "react";
-import { useGarden } from "../garden/gardenStore";
+import { TRIM_TOP, useGarden } from "../garden/gardenStore";
 import { isDrawn } from "../garden/props";
 
 interface Amount { label: string; value: number; min: number; max: number; step: number; text: string; set: (v: number) => void }
@@ -37,6 +37,7 @@ function useAmounts(tool: string | null): (Amount | undefined)[] {
     case "sun": case "water": case "nutr": return [size(0.1, 3), strength()];
     case "wind": return [size(0.1, 3), (b.sign ?? 1) > 0 ? strength() : undefined];
     case "thin": case "clean": case "erase": case "select": return [size(0.1, 3)];
+    case "trim": return [a("Height", b.trimTop ?? TRIM_TOP, 0.1, 3, 0.05, m, (trimTop) => g.setBrush({ trimTop })), b.trimHow === "box" ? undefined : size(0.1, 3)];
     case "objects":
       if (editing) return prop ? [
         a(isDrawn(prop.type) ? "Scale" : "Size", prop.size, 0.3, 2.5, 0.05, isDrawn(prop.type) ? pc : m, (size) => g.updateProp(prop.id, { size })),

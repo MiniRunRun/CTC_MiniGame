@@ -234,7 +234,7 @@ export const RAMP_PRESETS: Record<string, string[]> = {
  * Materials are still images; all motion lives in AnimationSpec.
  * Materials are their own layer of the part (PartSpec.material), so changing a material never rebuilds geometry.
  */
-/** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 绘画,
+/** natural / pearl / dream / glitch, or a drawn look (scene/look.ts): halftone 网点, dither 抖动, paint 颜料 (scene/paintFilm.ts),
  *  ink 水墨, toon 木刻卡通, pixel 像素, ps1. Drawn looks are Natural underneath, so Translucency / Pattern / Image still apply. */
 export type MaterialType = "natural" | "pearl" | "dream" | "glitch" | "hydra" | "frost" | "heat" | "aura" | "halftone" | "dither" | "paint" | "ink" | "toon" | "pixel" | "ps1" | "airbrush";
 
@@ -253,6 +253,46 @@ export interface LookSpec {
   glow?: number; // 0 – 1
   metal?: number; // 0 – 1, Airbrush chrome reflection
 }
+/**
+ * Paint 颜料 (owner, 2026-12-16: "the painting from the source-code analysis", justpainting.wtf; replaces the old posterized
+ * Paint look): brushes lay wet paint on the part (paint/paintSim.ts), thick paint runs, then it dries and stays. The names
+ * match the #paint page's settings (paint/paintStore.ts PaintSettings).
+ */
+export interface PaintFilmSpec {
+  brushes: number; // 1 – 32 brushes at once
+  speed: number; // 0.2 – 4 surface widths a second
+  size: number; // 0.03 – 0.6 stroke width (share of a surface)
+  length: number; // 0.1 – 3 stroke length (surface widths)
+  thickness: number; // 5 – 120 µm laid by one pass (18 µm hides 63 %)
+  curve: number; // 0 – 1 how much strokes bend
+  bristles: number; // 0 – 1 streaks along a stroke
+  colourMode: "tone" | "palette"; // tone: shades of the part's own color; palette: the colors below
+  palette?: string[]; // missing = the part's own colors (its Color ramp)
+  valueJitter: number; // 0 – 1 lighter / darker strokes
+  hueJitter: number; // 0 – 0.5 warmer / cooler strokes
+  dry: number; // 0.5 – 30 µm a second
+  runs: number; // 0 – 4 how easily thick wet paint runs
+  runDir: "tip" | "base";
+  amount: number; // 0 – 1 paint shown over the part
+  relief: number; // 0 – 3 how much thick paint stands up
+  wetGloss: number; // 0 – 1 roughness while wet
+  dryRough: number; // 0 – 1 roughness once dry
+  time: number; // 1 – 60 s of painting; then the brushes stop and the paint dries and stays
+  /** 0 – 1, how much of the paint's colour shows (missing = 1). 0 = strokes only 只留笔触: the relief and the gloss of
+   *  the strokes on the part's own color (Natural's default brush, owner 2026-12-16). */
+  color?: number;
+  /** Which strokes (missing = from the settings): Random rolls a new one, so the strokes differ. */
+  seed?: number;
+}
+export const PAINT_FILM_DEFAULT: PaintFilmSpec = {
+  // the part's own colors as paint, a few seconds of painting: the strokes stay apart (long painting mixes them to one tone)
+  brushes: 24, speed: 1.5, size: 0.2, length: 0.9, thickness: 40, curve: 0.35, bristles: 0.6, colourMode: "palette",
+  valueJitter: 0.3, hueJitter: 0.08, dry: 6, runs: 1, runDir: "tip", amount: 1, relief: 1.2, wetGloss: 0.08, dryRough: 0.7, time: 4,
+};
+/** Brush 笔触 (owner, 2026-12-16: "Natural's default has the brush feel; keep the strokes, drop the colour, random"):
+ *  the paint's strokes only, on the part's own color. Natural's default top layer (scene/paintFilm.ts). */
+export const BRUSH_DEFAULT: PaintFilmSpec = { ...PAINT_FILM_DEFAULT, color: 0, relief: 2, seed: 1 };
+
 /** Airbrush defaults, after the owner's reference: chrome over black-to-white spray. */
 /** Colors offered when contour lines are switched on (outermost first): red, green, white, blue. */
 export const AIRBRUSH_LINE_COLORS = ["#e8321e", "#1f8a3c", "#f2f2f2", "#2a4fd0"];
@@ -389,6 +429,34 @@ export type PatternType =
   // Surface 沿表面 (scene/surface.ts): drawn in the part's own (across, along) coordinates, so they follow each
   // blade / wrap around each stem — stripes along a leaf, bands across a petal, dots on a ball, ikat zigzags.
   | "stripes" | "bands" | "dots" | "triangles" | "zigzag" | "checker";
+export const LAYER_BLENDS = ["normal", "multiply", "screen", "add", "overlay"] as const;
+export type LayerBlend = (typeof LAYER_BLENDS)[number];
+export const MAX_LAYERS = 4;
+/** One Pattern Layer: a texture of the shared engine (scene/texture.ts) laid over the part's color. */
+export interface PatternLayer {
+  on: boolean; // eye: off = kept but not drawn (and not compiled)
+  /** "paint" = a Paint 颜料 layer (owner, 2026-12-16: wet paint as a layer, scene/paintFilm.ts): its brushes are in
+   *  `paint`, Opacity scales its Amount; one a part, on Natural and the drawn looks; always over the textures. */
+  type: PatternType | "paint";
+  paint?: PaintFilmSpec;
+  scale: number; // 1 – 40
+  color: string; // the layer's color (a TSL Texture uses its own colors)
+  opacity: number; // 0 – 1
+  blend: LayerBlend;
+  sharp: number; // 0 – 1
+  bleed: number; // 0 – 1
+  flow: number; // 0 – 1, drifts with time
+  map: "solid" | "surface";
+  params?: Record<string, number[]>; // TSL Texture sliders, per texture
+  colors?: Record<string, string[]>;
+}
+export const LAYER_DEFAULT: PatternLayer = { on: true, type: "spots", scale: 6, color: "#3a2050", opacity: 0.8, blend: "normal", sharp: 0.4, bleed: 0, flow: 0, map: "solid" };
+/** Natural's default layer: brush strokes only (BRUSH_DEFAULT). */
+/** One of STROKE_SEEDS stroke sets, not `not`: a few only, so parts and plants share the films (scene/paintFilm.ts). */
+export const STROKE_SEEDS = 8;
+export const strokeSeed = (not?: number) => { let k; do k = 1 + Math.floor(Math.random() * STROKE_SEEDS); while (k === not); return k; };
+export const brushLayer = (paint: Partial<PaintFilmSpec> = {}): PatternLayer => ({ ...LAYER_DEFAULT, type: "paint", opacity: 1, paint: { ...BRUSH_DEFAULT, ...paint } });
+
 export interface PatternSpec {
   // none / noise 噪声 (fBm clouds) / cells 细胞 (Voronoi edges) / spots 斑点 / scales 鳞片 (each cell darkens to its
   // rim) / cracks 龟裂 (thin, wavy Voronoi lines at two sizes) / marble 大理石 (noise-bent veins) / wood 木纹 (rings)
@@ -444,6 +512,9 @@ export interface LeafPhotoSpec {
   heightSrc: string; // optional uploaded height / displacement map, same framing ("" = compute)
 }
 
+/** Texture 质感: how the surface is raised (scene/surfaceTexture.ts). */
+export type TextureType = "none" | "fine" | "wrinkled" | "dimpled" | "pebbled" | "scaly" | "cracked";
+export interface TextureSpec { type: TextureType; amount: number; scale: number } // amount 0 – 1, scale 2 – 16
 export interface MaterialSpec {
   type: MaterialType;
   pearl: PearlSpec; // used when type = "pearl"
@@ -453,6 +524,10 @@ export interface MaterialSpec {
   heat?: HeatSpec; // used when type = "heat" (Heat 热感, scene/heatMaterial.ts); missing = HEAT_DEFAULT
   frost?: FrostSpec; // used when type = "frost" (Frosted Dream 磨砂梦幻, scene/frostMaterial.ts); missing = FROST_DEFAULT
   hydra?: GlitchFxSpec; // used when type = "hydra" (Hydra 故障纹理, scene/hydraMaterial.ts); missing = HYDRA_MATERIAL_DEFAULT
+  /** Pattern Layers 图案图层 (scene/patternLayers.ts; docs/STYLE_PATTERN_REFACTOR_PLAN.md Phase 3): up to 4 more patterns
+   *  drawn over the Pattern and the Field, bottom first, in the same shader. Natural, the drawn looks and Pearl.
+   *  Missing / empty = none (every flower saved before: the shader is exactly as before). */
+  layers?: PatternLayer[];
   // Natural only (scene/surface.ts, partMaterial.ts):
   translucency: number; // 0 – 1, light from behind shines through the thin part (透光)
   iridescence: number; // 0 – 1, thin-film rainbow that shifts with the view angle (虹彩, MeshPhysicalMaterial)
@@ -461,6 +536,8 @@ export interface MaterialSpec {
   // Wear 自然痕迹 (scene/wear.ts), Natural with no Pattern / Image only: procedural marks (cell grain, blemishes, dry
   // tips and edges, dew, fibres) that change color, roughness and relief together. 0 – 1; missing = WEAR_DEFAULT.
   wear?: number;
+  /** Texture 质感 (scene/surfaceTexture.ts, 2026-12-15): a relief on top of colors and pattern. Missing = the part's light default. */
+  texture?: TextureSpec;
   // Metal & Glass 金属与玻璃 (partMaterial.ts, after Blender's Glossy / Glass BSDF; docs/BLENDER_SHADERS_RESEARCH.md).
   // All optional (older flowers load): missing = the part's own roughness, no metal, no glass.
   gloss?: number; // 0 – 1 Roughness 粗糙度 override (0 = mirror, 1 = matte)
@@ -494,6 +571,8 @@ export interface MaterialSpec {
   /** Field 图案场 (scene/field.ts): the one parametric pattern, on trial on #pattern. Missing = off. */
   field?: FieldSpec;
   look: LookSpec; // used by the drawn looks (halftone … ps1)
+  /** Paint 颜料 (type "paint", scene/paintFilm.ts): wet paint brushed on, running and drying. Missing = PAINT_FILM_DEFAULT. */
+  paint?: PaintFilmSpec;
   leaf: LeafLookSpec; // Natural on thin blades (leaves, petals, sepals)
   petal?: number; // 0 – 1 petal look 花瓣质感 (Natural on petals, scene/petalLook.ts); missing = PETAL_LOOK_DEFAULT
   input?: TexInputSpec; // Input 输入 (scene/texInput.ts): a texture the style draws with; missing / tex "none" = off
@@ -900,6 +979,7 @@ function material(halo: number, translucency = 0, leaf: LeafLookSpec = LEAF_OFF)
     iridescence: 0,
     sheen: 0,
     sheenColor: "#fff0f6",
+    layers: [brushLayer()], // Brush 笔触: Natural's default (BRUSH_DEFAULT)
     pattern: { type: "none", scale: 8, color: "#3a2a4a", amount: 0.6, bump: 0, holes: 0, depth: 0, fade: 0, glow: 0, flow: 0 },
     look: { size: 6, levels: 4, paper: "#f4efe4", ink: "#1d1a24", outline: 0.5 },
     // Pearl defaults are picked from the user's reference image (lavender-pink highlight, olive glow, off-white body).
@@ -971,7 +1051,7 @@ function paint(ramp: string[]): ColorSpec {
 export function mixDefault(color: ColorSpec): MixSpec {
   return {
     on: false,
-    material: { ...material(0), type: "pearl" },
+    material: { ...material(0), type: "pearl", layers: undefined },
     color,
     mask: "cells",
     scale: 6,

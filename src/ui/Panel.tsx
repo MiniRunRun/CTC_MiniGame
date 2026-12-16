@@ -32,7 +32,7 @@ function useLayer<P extends PartName, L extends PartLayer>(part: P, layer: L) {
 
 const DRAWN = { value: "drawn" as const, label: "Drawn 手绘 ✎" };
 
-function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
+export function Section(props: { num: string; en: string; zh: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="section" open={props.open}>
       <summary>
@@ -156,7 +156,7 @@ function BuildControls({ part }: { part: PartName }) {
 }
 
 /** A flower-part section with its four categories. */
-function PartSection(props: PartSectionDef & { num: string }) {
+export function PartSection(props: PartSectionDef & { num: string }) {
   const Shape = props.Shape;
   return (
     <Section num={props.num} en={props.en} zh={props.zh} open={props.open}>
@@ -505,7 +505,6 @@ function MixControls({ part }: { part: PartName }) {
  */
 function AnimationControls({ part }: { part: PartName }) {
   const [a, set] = useLayer(part, "animation");
-  const material = usePlant((st) => st.spec.parts[part].material.type);
   return (
     <AnimationEditor
       a={a}

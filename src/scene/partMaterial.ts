@@ -2,12 +2,13 @@
 // Used by Plant.tsx for every part: stem, leaves, petals, center, sepals & buds.
 import { isBlade } from "./glsl";
 import * as THREE from "three";
-import { GLASS_IOR_DEFAULT, PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec } from "../plant/spec";
+import { GLASS_IOR_DEFAULT, PAINT_FILM_DEFAULT, PETAL_LOOK_DEFAULT, WEAR_DEFAULT, type AnimationSpec, type ColorSpec, type PartName, type MaterialSpec, type MixSpec, type TextureSpec } from "../plant/spec";
 import { applyPartColor } from "./partColor";
 import { applySurface, makePixelTexture } from "./surface";
 import { applyLeafLook, leafLookOn } from "./leafLook";
 import { applyPetalLook } from "./petalLook";
 import { applyLook, isLook } from "./look";
+import { applyPaintFilm } from "./paintFilm";
 import { applyMask } from "./mix";
 import { applyTexInput } from "./texInput";
 import { applyWither } from "./wither";
@@ -38,6 +39,8 @@ import { applyNaturalMotion } from "./naturalMotion";
 import { patchShader, patternTime } from "./shaderPatch";
 import { applyEdge } from "./edge";
 import { applyField } from "./field";
+import { applyPatternLayers, layersOn, paintLayerOf } from "./patternLayers";
+import { applyTexture } from "./surfaceTexture";
 import { applyDrawing } from "./drawing";
 
 export interface PartInfo {
@@ -67,6 +70,8 @@ export interface PartInfo {
   tune?: boolean;
   /** Tubes (the stem): its thinnest radius, so a moving surface never squeezes it flat (naturalMotion.ts). */
   thin?: number;
+  /** Texture 质感 (surfaceTexture.ts): the part's own or its default (textureOf). */
+  texture?: TextureSpec;
 }
 
 /** The part's animation (see animation.ts): settings, how the part bends, and its length. */
@@ -176,6 +181,7 @@ export function tickMaterials(list: PartMaterials[], t: number, bufferSize: THRE
         const c = m.userData[key] as { value: number } | undefined;
         if (c) c.value = t;
       }
+      for (const c of (m.userData.layerTimes as { value: number }[] | undefined) ?? []) c.value = t;
       const lk = m.userData.look as LookUniforms | undefined;
       if (lk) lk.uLkRes.value.copy(bufferSize);
       // Pattern motion: every style's own motion (Dream bands flow, Glitch re-roll, drawn looks, Pearl, Wear…).
@@ -212,6 +218,10 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     });
     if (m.pearl.tint) applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide); // pearl uses part colors only when tinted
     turnMatcap(material);
+    // the Pattern and the Texture show on Pearl too (2026-12-15): colors tint the pearl, relief turns its light
+    if (m.field) applyField(material, m.field, { size: o.size, round: !o.doubleSide, across: !!o.across, bounds: o.bounds, lite: o.lite });
+    if (o.texture || o.tune) applyTexture(material, o.texture, { size: o.size, lite: o.lite });
+    applyPatternLayers(material, m.layers, { size: o.size, bounds: o.bounds, round: !o.doubleSide });
     if (m.pearl.tint && imageOpt) {
       material.color.set("#ffffff");
       applySurface(material, { image: imageOpt, size: o.size });
@@ -226,6 +236,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     if (m.dream.halo > 0 && o.haloGeometry) {
       halo = makeDreamMaterial(m.dream, { ...info, halo: true, blade: isBlade(o.haloGeometry, o.doubleSide), center: geometryCenter(o.haloGeometry) });
     }
+    overLayers(material, m, o);
     return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
   }
 
@@ -233,27 +244,37 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
     const info = { size: o.size, doubleSide: o.doubleSide };
     const material = makeAuraMaterial(m.aura, info);
     const halo = (m.aura?.glow ?? 0.6) > 0 && o.haloGeometry ? makeAuraMaterial(m.aura, { ...info, halo: true, blade: isBlade(o.haloGeometry, o.doubleSide), center: geometryCenter(o.haloGeometry) }) : null;
+    overLayers(material, m, o);
     return { material, halo, mix: null, disposables: halo ? [material, halo] : [material] };
   }
 
   if (m.type === "heat") {
     const material = makeHeatMaterial(m.heat, o.size, o.doubleSide);
+    overLayers(material, m, o);
     return { material, halo: null, mix: null, disposables: [material] };
   }
 
   if (m.type === "frost") {
     const material = makeFrostMaterial(m.frost, { color: o.paint, size: o.size, doubleSide: o.doubleSide, bounds: o.bounds });
+    overLayers(material, m, o);
     return { material, halo: null, mix: null, disposables: [material] };
   }
 
   if (m.type === "hydra") {
     const material = makeHydraMaterial(m.hydra, o.doubleSide, !o.doubleSide);
+    overLayers(material, m, o);
     return { material, halo: null, mix: null, disposables: [material] };
   }
 
   if (m.type === "glitch") {
     const material = makeGlitchMaterial(m.glitch, o.doubleSide);
+    overLayers(material, m, o);
     return { material, halo: null, mix: null, disposables: [material] };
+  }
+
+  // Pattern Layers over the finished color of an own-algorithm material (Phase 4; none = no patch, the same program).
+  function overLayers(material: THREE.Material, m: MaterialSpec, o: PartInfo) {
+    applyPatternLayers(material, m.layers, { size: o.size, bounds: o.bounds, round: !o.doubleSide, over: "output" });
   }
 
   // Natural (and the drawn looks on top of it). Iridescence / sheen need three's physical material (costlier per pixel), so only when used.
@@ -288,6 +309,7 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   applyPartColor(material, o.paint, o.size, o.bounds, !o.doubleSide);
   if (metal > 0 || glass > 0) boostReflections(material, 1 + 1.5 * Math.max(metal, glass));
   if (m.field) applyField(material, m.field, { size: o.size, round: !o.doubleSide, across: !!o.across, bounds: o.bounds, lite: o.lite });
+  if (o.texture || o.tune) applyTexture(material, o.texture, { size: o.size, lite: o.lite });
   // Color parameters: saturation and contrast of the part's (patterned) color before lighting; Light map re-colors
   // the lit result by its brightness through shadow → main → second color
   const sat = m.saturation ?? 1, con = m.contrast ?? 1, lmap = m.lightMap ?? 0;
@@ -339,15 +361,20 @@ function buildMaterial(m: MaterialSpec, o: PartInfo): PartMaterials {
   const leaf = o.doubleSide && leafLookOn(m.leaf) ? m.leaf : null;
   const petal = o.petal && !leaf ? (m.petal ?? PETAL_LOOK_DEFAULT) : 0;
   applySurface(material, { image: imageOpt, pattern: m.pattern, translucency: leaf || petal > 0 ? 0 : m.translucency, size: o.size, bounds: o.bounds, round: !o.doubleSide });
+  applyPatternLayers(material, m.layers, { size: o.size, bounds: o.bounds, round: !o.doubleSide });
   if (leaf) applyLeafLook(material, leaf, m.translucency, o.size);
   // Petals let a little light through even at Translucency 0 (they are only a few cells thick).
   if (petal > 0) applyPetalLook(material, petal, Math.max(m.translucency, 0.3 * petal), o.size);
   // Wear 自然痕迹: the default look (plain Natural, no Pattern, no Image, no Metal / Glass) gets real-world marks instead of one flat color
   // and one roughness ("stage 2", wear.ts). Applied after the leaf / petal looks so it varies their result too.
-  if (m.type === "natural" && m.pattern.type === "none" && !m.field && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide, o.petal);
+  if (m.type === "natural" && m.pattern.type === "none" && !m.field && !layersOn(m.layers).length && (paintLayerOf(m.layers)?.paint?.color ?? 0) <= 0 && !image && metal === 0 && glass === 0) applyWear(material, m.wear ?? WEAR_DEFAULT, o.size, !!o.doubleSide, o.petal);
   // Natural motion (Animation → Pattern): breathing gloss, color flow, light sweep, ripple (naturalMotion.ts).
   if (m.type === "natural") applyNaturalMotion(material, o.size, o.paint.by !== "part" && o.paint.by !== "image", o.thin);
-  if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
+  // Paint 颜料: wet paint brushed on, running and drying (paintFilm.ts); the other drawn looks redraw the lit color (look.ts)
+  const paintLayer = m.type === "paint" ? undefined : paintLayerOf(m.layers);
+  if (paintLayer) applyPaintFilm(material, { ...PAINT_FILM_DEFAULT, ...paintLayer.paint, amount: (paintLayer.paint?.amount ?? PAINT_FILM_DEFAULT.amount) * paintLayer.opacity }, o.paint.ramp ?? []);
+  if (m.type === "paint") applyPaintFilm(material, m.paint, o.paint.ramp ?? []);
+  else if (isLook(m.type)) applyLook(material, m.type, m.look, o.size, !!o.doubleSide);
   // the global Drawing (drawing.ts): last, on the lit color of plain Natural parts (a part with its own look keeps it)
   else if (m.drawing) applyDrawing(material, m.drawing);
   keepFinite(material);

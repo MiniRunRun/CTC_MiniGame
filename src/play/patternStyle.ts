@@ -5,13 +5,15 @@ import * as THREE from "three";
 import { usePlant } from "../state/store";
 import { DEFAULT_SPEC, TEX_INPUT_DEFAULT, type MaterialSpec, type PartName, type PlantSpec } from "../plant/spec";
 import { FIELD_DEFAULT, type FieldSpec } from "../scene/field";
+import { lookFor } from "../pattern/wildLayer";
 import { nudge, tones, type Level, type Style, type SurfaceSpec } from "../pattern/randomField";
 
 /** The part's pattern, if it has the new kind and its material draws it. */
-export const fieldOf = (m: MaterialSpec): FieldSpec | undefined => (m.type === "natural" ? m.field : undefined);
+// Pearl draws it too (owner, 2026-12-15: the Jade Thistle preset's spotted pearl): its colors tint the pearl's own light.
+export const fieldOf = (m: MaterialSpec): FieldSpec | undefined => (m.type === "natural" || m.type === "pearl" ? m.field : undefined);
 /** Drawn by an older look (its own shader, one of the old patterns, or a second material)? */
 export const isOlder = (p: PlantSpec["parts"][PartName]) =>
-  p.material.type !== "natural" || (!p.material.field && (p.material.pattern.type !== "none" || p.mix.on || !["none", "along", "up"].includes((p.material.input ?? TEX_INPUT_DEFAULT).tex)));
+  (p.material.type !== "natural" && p.material.type !== "pearl") || (!p.material.field && (p.material.pattern.type !== "none" || p.mix.on || !["none", "along", "up"].includes((p.material.input ?? TEX_INPUT_DEFAULT).tex)));
 
 /** A part's main color: its Form color when solid, else the first color of its ramp. */
 export const mainOf = (spec: PlantSpec, p: PartName) => {
@@ -41,7 +43,7 @@ export function styleOf(spec: PlantSpec, p: PartName): Style {
   return { field: f ? { ...f, ramp: [mainOf(spec, p), ...f.ramp.slice(1)] } : freshField(spec, p), surface: surfaceOf(m.type === "natural" ? m : DEFAULT_SPEC.parts[p].material) };
 }
 /** Everything a pattern replaces: the old pattern, an effect or drawn look, the texture input and the second material. */
-const CLEAR = (m: MaterialSpec): Partial<MaterialSpec> => ({ type: "natural", pattern: { ...m.pattern, type: "none" }, input: m.input && { ...m.input, tex: "none" }, simple: undefined });
+const CLEAR = (m: MaterialSpec): Partial<MaterialSpec> => ({ type: m.type === "pearl" ? "pearl" : "natural", pattern: { ...m.pattern, type: "none" }, input: m.input && { ...m.input, tex: "none" }, simple: undefined });
 
 /** Puts a pattern (undefined = none) on a part, and a surface with it if given. */
 export function putField(p: PartName, field: FieldSpec | undefined, surface?: SurfaceSpec) {
@@ -60,6 +62,13 @@ export function putStyle(parts: PartName[], s: Style, level: Level, keepColor: b
   for (const p of parts) {
     const { spec } = usePlant.getState(), own = styleOf(spec, p).field.ramp, home = homeColor(spec, p);
     const ramp = parts.length === 1 || s.fresh || (p === first && !keepColor) ? s.field.ramp : keepColor ? own : level === "wild" ? nudge(own, 1) : tones(home, level);
+    if (s.look) { // Wild: the Lab's Random look, style, colors, pattern and layer B (pattern/wildLayer.ts)
+      const l = lookFor(s.look, keepColor ? home : undefined), { setPart } = usePlant.getState(), texture = usePlant.getState().spec.parts[p].material.texture;
+      setPart(p, "material", { ...l.a.material, texture });
+      setPart(p, "color", l.a.color);
+      setPart(p, "mix", l.mix);
+      continue;
+    }
     putField(p, { ...s.field, ramp }, s.surface);
     if (level === "wild" && !keepColor) strayed.set(p, { wild: ramp[0], home });
   }

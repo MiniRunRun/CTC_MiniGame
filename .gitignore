@@ -5,3 +5,6 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+
+# visual regression: pictures of a failed check (tools/visual/run.mjs)
+tools/visual/out/

@@ -51,10 +51,11 @@ const mixColor = (a: string, b: string, t: number) => "#" + new THREE.Color(a).l
  * shadow side falls; `warm` = how warm the key / how cool the fill.
  */
 /** `env` = Environment 环境光 slider, × the room light (1 = default). */
-export function SceneLights({ white, cinema, dark, warm, env = 1 }: { white: boolean; cinema: boolean; dark: number; warm: number; env?: number }) {
+/** `shadowSize`: the sun's shadow map (default 2048²; Construct 1024², owner 2026-12-16 "editing is slow"). */
+export function SceneLights({ white, cinema, dark, warm, env = 1, shadowSize = 2048 }: { white: boolean; cinema: boolean; dark: number; warm: number; env?: number; shadowSize?: number }) {
   const shadow = {
     castShadow: true,
-    "shadow-mapSize": [2048, 2048] as [number, number],
+    "shadow-mapSize": [shadowSize, shadowSize] as [number, number],
     "shadow-bias": -0.0004,
     "shadow-normalBias": 0.02,
     "shadow-camera-left": -2,

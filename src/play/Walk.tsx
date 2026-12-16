@@ -25,7 +25,7 @@ export const endWalk = () => { const p = useWalk.getState().phase; if (p === "in
 
 const EYE = 0.42, LOW = 0.14, HIGH = 1.4; // m above the ground
 const FOV = 60, NEAR = 0.02;
-const SPEED = 0.85, FAST = 1.8; // m/s; × with Shift
+const SPEED = 0.85; // m/s
 const GLIDE = 1.9; // s, down and back
 const EDGE = GROUND_HALF - 0.12, BODY = 0.16; // m: how far it may go; how near to a wall
 const ease = (t: number) => t * t * t * (t * (6 * t - 15) + 10);

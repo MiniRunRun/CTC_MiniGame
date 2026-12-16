@@ -15,7 +15,7 @@ the end. Details and numbers: `PROGRESS.md`, `DECISIONS.md`; the old audit `PERF
 3. **Free what was replaced, about a second late** (`Plant.tsx`). Never freeing leaks; freeing at once throws the shader program away and it compiles again.
 4. **One 3D screen mounted at a time.** Don't keep hidden screens alive to make switching faster.
 5. **Small pictures** are made once and kept in the browser (`thumbStore.ts`, IndexedDB, 150 at most), not redrawn and not in localStorage (about 5 MB there).
-6. **At most 200 grown plants** (`MAX_PLANTS`). New things that repeat need a limit too.
+6. **At most 500 grown plants** (`MAX_PLANTS`; 200 until 2026-12-15, raised by the owner). New things that repeat need a limit too.
 
 6b. **Replay keeps 30 states a second**, not one for every picture (`GrowRun.tsx` KEPT). No `preserveDrawingBuffer`: whoever needs the picture draws it and copies it at once (`garden/picture.tsx`).
 

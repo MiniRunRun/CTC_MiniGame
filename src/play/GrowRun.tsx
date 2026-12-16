@@ -186,7 +186,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   };
   const replay = () => {
     if (!run || !run.frames.length) return;
-    useGarden.setState({ ...run.setup, field: copyField(run.setup.field), playing: false, selected: [] });
+    useGarden.setState({ ...run.setup, field: copyField(run.setup.field), playing: false, selected: [], pickedProps: [], pickedVines: [] });
     run.phase = "replay";
     run.at = 0;
     onStart();
@@ -205,7 +205,7 @@ export function GrowBar({ onStart, save = true }: { onStart: () => void; save?: 
   const reset = () => {
     if (!run) return;
     calm.on = false;
-    useGarden.setState({ ...run.setup, field: copyField(run.setup.field), playing: false, selected: [] });
+    useGarden.setState({ ...run.setup, field: copyField(run.setup.field), playing: false, selected: [], pickedProps: [], pickedVines: [] });
     cycles = Math.max(0, run.cycle - 1);
     run = null;
     changed();

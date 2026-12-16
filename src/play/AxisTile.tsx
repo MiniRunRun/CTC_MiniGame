@@ -6,6 +6,7 @@
 //   same happens to a dot under the mouse, and whenever the view looks along an axis. Clicked again: the opposite side.
 // Z is drawn as the vertical axis (world up), Y as depth, like CAD tools.
 import { gardenFar } from "./SmallView";
+import { viewAxis } from "../garden/viewAxis";
 import { useEffect, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -228,6 +229,8 @@ export function ViewSwitch({ auto = false, onWalk }: { auto?: boolean; onWalk?: 
     else { move(saved ?? { polar: 0.98, azim: 0, dist: 9.8 }); saved = null; }
   };
   useEffect(() => { toSet = (id) => go(id); });
+  // what is built follows this view's axis (garden/viewAxis.ts)
+  useEffect(() => { viewAxis.id = cur; return () => { viewAxis.id = null; }; }, [cur]);
   useEffect(() => () => { toSet = null; }, []);
   // turned by hand: free again, from where it is
   useEffect(() => {

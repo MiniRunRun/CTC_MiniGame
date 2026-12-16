@@ -85,7 +85,7 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 .pl-app.gloss.haze :is(.pl-float, .pl-side, .pl-tools, .pl-tip, .pl-brush, .ed-tile, .ed-menu-list, .ed-ask, .pl-axes, .pl-plants.open .pl-plants-body, .pl-strip .pl-plants-body, .pl-dial2) { background: var(--haze); border-radius: 22px; box-shadow: var(--gloss-panel-shadow); }
 .pl-app.gloss.haze :is(.ed-navpill, .pl-look, .pl-grow) { background: var(--haze); box-shadow: var(--gloss-shadow-sm); border-radius: 999px; }
 .pl-app.gloss.haze :is(.ed-head, .ed-tab, .ed-drawer-body) { background: var(--silver); box-shadow: none; }
-.pl-app.gloss.haze :is(.ed-body, .ed-bar) { background: var(--silver); box-shadow: none; }
+.pl-app.gloss.haze :is(.ed-body) { background: var(--silver); box-shadow: none; }
 .pl-app.gloss.haze .ed-panel { --neck: var(--silver); filter: var(--glow-f); }
 .pl-app.gloss.haze .pl-axes .ed-tile.ed-axes { background: none; box-shadow: none; }
 .pl-app.gloss.haze .ed-tiles { background: none; box-shadow: none; }
@@ -103,10 +103,10 @@ hover-word { position: absolute; white-space: pre; color: #fff; -webkit-text-fil
 
 /* ── Picked or not ── paler until it is picked, hovered or reached by keyboard */
 .pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
-  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button) {
+  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-menu-list button) {
   color: var(--ink-off) !important; transition: color var(--hover), background-color var(--hover); }
 .pl-app.haze :is(.ed-grid button, .choice button, .ss-chips button, .ss-start button, .ed-locks button, .pl-shape button, .pl-brush-opts button, .pl-grow-spans button, .pl-grow button:not(.pl-grow-go), .pl-view button,
-  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-mark, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
+  .pl-tools button, .pl-con-tools button, .pl-con-name, .pl-look button, .ed-menu-look button, .pl-labs a, .ed-menu-labs a, .pl-pill.quiet, .pl-chip, .ss-ghost, .ed-fine, .pl-env-reset, .ed-menu-list button):is(.on, :focus-visible, :hover:not(:disabled)) {
   color: var(--ink) !important; }
 .pl-app.haze .pl-tools .pl-clear-all.asking { color: #b3261e !important; }
 

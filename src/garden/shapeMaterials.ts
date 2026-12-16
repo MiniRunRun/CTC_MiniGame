@@ -31,8 +31,6 @@ const LEGACY: Record<string, ShapeMat> = { matte: "plaster", chrome: "bronze", g
 /** A shape's material: its own (old names mapped), or rocks stone and everything else plaster. */
 export const lookOf = (mat: string | undefined, type: PropType): ShapeMat =>
   (mat && (LEGACY[mat] ?? (SHAPE_MATS.some((m) => m.id === mat) ? (mat as ShapeMat) : undefined))) || (type === "rock" || type === "scholar" ? "stone" : "plaster");
-/** Kept for callers of the first version. */
-export const defaultMat = (type: PropType): ShapeMat => lookOf(undefined, type);
 
 /** A flower's colour to echo: the most saturated of its petal (or centre) colours. */
 export function echoOf(spec: { parts: Record<string, { color?: { ramp?: string[] } }> }): string {

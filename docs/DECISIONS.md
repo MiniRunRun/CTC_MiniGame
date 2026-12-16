@@ -15,6 +15,81 @@ Owner: the thinnest line, and no colour for what is loaded. The haze window in t
 **Alternatives considered:** ...
 ```
 
+## 2026-12-15 — The look comes from random textures; the six algorithms are textures
+
+Owner: "我不想要风格和pattern是分开的,我想要texture randomnize 形成这个style". The Random (Lab, Random all parts, Styling's Wild) no longer draws a Style and then a Pattern. It builds the look: a base (Natural or Pearl) with 1 – 4 random texture layers, or one of the six own-algorithm textures (Dream, Frost, Heat, Aura, Glitch, Hydra) kept whole and exact, as the base or as layer B over a mask; a Natural base may get a drawn look as an Effect. The owner sets how: layer count, the chances, the blends, which bases / algorithms / looks, and every texture's ranges. Saved flowers and the Style editors are unchanged. Phase 4 (same day): textures can now be laid over an algorithm base too (over its finished color); an algorithm is still not placed on top of other textures, except as layer B over a mask.
+
+## 2026-12-16 — Natural's default: brush strokes, no colour
+
+Owner: Natural's default carries the brush feel, strokes only, random. Done as a default Paint layer with `color: 0` (not a new material field), so it is edited, hidden or removed like any layer. Strokes only never changes hue; the film is shared by all parts with the same brushes (colors are not in its key).
+
+## 2026-12-16 — Paint is also a layer, one a part, on top
+
+Owner: paint as a stackable layer. A paint layer is a `PatternLayer` of type "paint" (so it sits in the same list and Random), but it is drawn by the paint film (lit-material patch), not the texture engine: so only on Natural and the drawn looks, only one a part (one film a material), and always over the texture layers whatever its place in the list. The Paint look keeps its own film and ignores a paint layer.
+
+## 2026-12-16 — Texture layers blend Normal only
+
+Owner: hide the layer Blend in the Lab, "只用 Normal". Random lays every texture layer with the Normal blend; the Lab shows no blend choice for layers. The blend field stays in the spec, so flowers saved with Multiply / Screen / Add / Overlay still draw as before.
+
+## 2026-12-15 — No shared ranges: each texture has only its own
+
+Owner: "去掉Every pattern 所有纹路的全局设置". Replaces the decision below. The "Every pattern 所有纹路" settings (the general Size / Amount / Sharpness spans and the settings merged by shader principle) are gone from the Lab and from Random. Random uses, per setting: the texture's own range, else its default (Size / Amount / Sharpness: their built-in default range; the other settings: their default value). Values the owner had saved for the shared settings stay in storage but are ignored.
+
+## 2026-12-15 — A texture's own range wins over the shared one (replaced above)
+
+Owner: "把所有的最高最低给我我重新设置". The shared groups (settings merged by shader principle) stay, but every texture now shows all its settings and can have its own lowest / highest for any of them, including Size, Amount and Sharpness. Random uses, per setting: the texture's own range → its shared group → its default. "Use shared 用共用" removes the own one.
+
+## 2026-12-15 — Pattern Layers: one shader, shared coordinates, on top of Pattern and Field
+
+Phase 3 of the Style & Pattern refactor. Up to 4 layers per material, drawn in the part's own shader (no mesh, no pass), each the shared texture engine under prefix L0 – L3, so a texture looks the same as a Pattern, Input or Mask. The layers share one set of varyings (and a second only for surface-mapped layers): four separate sets would pass the varying limit of phones. They sit after every <color_fragment> patch (Pattern, Field, Input) and before Saturation / Contrast, lighting and the looks, so Effects act on the layered color. A part with no layer on gets no patch at all: its program is byte-for-byte the old one (checked with tools/visual). Blends: Normal, Multiply, Screen, Add, Overlay. The old Pattern and Field stay as they are (layers 1 and 2 in the Recipe panel); nothing is moved into the layer list.
+
+## 2026-12-15 — Style & Pattern refactor: the owner's five answers
+**Choice:** (1) the visual baseline is the current working copy (with the Glitch-on-surface and style-color changes of the same day); (2) the Field (`field.ts`) becomes one more Pattern Layer source, its code unchanged; (3) at most 4 Pattern Layers per material; (4) the 8 looks are not offered as Effects on Dream / Frost / Heat / Aura / Glitch / Hydra (it would need new code, i.e. an approximation); (5) baseline images are committed under `tools/visual/baseline/`.
+**Why:** owner: "照做" to the recommendations in `docs/STYLE_PATTERN_REFACTOR_PLAN.md` §5. Parity first: every step must match the baseline pixel for pixel.
+**Alternatives considered:** baseline at 159338c (would flag the owner's own changes of the day as regressions); no cap on layers (unbounded per-pixel cost).
+
+## 2026-12-15 — Look-alike textures are one texture with variants in the Random
+**Choice:** patterns that look the same when drawn side by side form a family; the Random picks the family once, then a checked variant. Settings that show no change are left at their default.
+**Why:** owner: judge by eye, and merge look-alikes' settings so one texture reaches different effects. Picking per family keeps look-alikes from crowding the Random; keeping the variants keeps their extra settings. The patterns stay in the game (saved flowers use them by name).
+**Alternatives considered:** dropping the look-alikes from the Random (tried first, same day: lost their settings); deleting the patterns (breaks saved flowers).
+
+## 2026-12-15 — Pattern settings that work the same way share one range
+**Choice:** the Random's ranges are 3 common (Size, Amount, Sharpness) + 14 merged settings, grouped by what the shader does (threshold, multiplier, smoothstep width, octaves, warp …), each a 0 – 100 % share of every member's own span (some flipped); the 19 settings like no other keep a range in their pattern.
+**Why:** owner: merge settings of different textures that use the same principle. Grouping by name was wrong (one name, different math); shares let spans like 0 – 1 and 1 – 200 be one setting.
+**Alternatives considered:** grouping by name or meaning (tried first, same day; mixed unlike settings); absolute values (meaningless across spans).
+## 2026-12-15 — The Random's ranges are the owner's, set in the Lab
+**Choice:** every value the Lab's Random (and so Styling's Wild) rolls has a lowest / highest the owner sets in the Lab (per pattern, plus general ones), and a pattern can be left out. They save to `src/play/patternRanges.json` on the dev server, so the live site uses them once committed.
+**Why:** the owner asked to set them by hand; random looks were often too dense, too faint or ugly at the ends of a slider.
+**Alternatives considered:** fixed ranges tuned by me (the owner wants to judge the look); per-recipe ranges (too many places).
+
+## 2026-12-15 — Wild is the Lab's Random (randomLook); two-layer looks come back through it, not as controls
+**Choice:** Variation → Wild makes its look as the Lab's Random does (labStore randomLook: any style, palettes, pattern, 6 in 10 a layer B over a mask), never from a preset. No Mix controls in the player's Styling. (First tried the same day: half the Wilds a preset's look or a made-up B over the Wild pattern; the owner: "still wrong, don't take presets, follow the Lab's randomizer".)
+**Why:** the owner wants the richer looks of the old Styling, and asked for them in Wild. Mix has a dozen settings that made Styling too complex before; random results keep the panel simple, and the presets show what works.
+**Alternatives considered:** a Layer 2 module with all Mix settings (the complexity the simple Styling removed); only preset looks (fewer new results); only random layers (many ugly ones).
+
+## 2026-12-15 — Pearl shows its own controls instead of the light sliders
+**Choice:** with Pearl on, Surface shows Pearl's colors and light; Pearl also draws Pattern and Texture.
+**Why:** Pearl is a matcap: Roughness, Metal and Clarity can't show on it (Jade Thistle's metal 0.78 / glass 0.58 never did). Its four colors are what make that look.
+
+## 2026-12-15 — Plant Texture is its own relief layer, with a light default
+**Choice:** a separate relief on Natural parts (scene/surfaceTexture.ts), seven ready types with Depth and Size, independent of the Pattern; a part with none set gets a light default by part.
+**Why:** the owner found every plant smooth. The Pattern's Bumps already exist but are hidden behind "Shows as" and tie relief to the colour pattern; a separate layer is one click and keeps the player's Pattern. A default makes old and new flowers less glassy without touching saved files.
+**Alternatives considered:** exposing more of the 40 old patterns (many are colour, not surface; old shader per pattern); baking textures (memory); hair / wax / dew (new work, later if wanted).
+
+## 2026-12-15 — Remains stay until Clean; 15 % rot
+**Choice:** all remains stay until Clean, whatever ended the plant; 15 % of plants (by id) rot over ROT_DAYS.
+**Why:** owner: leaves vanishing by themselves felt random; Clean is the player's tool for it. A few rotting keeps the soil-return idea.
+
+## 2026-12-15 — Select lives in Clear and picks anything
+**Choice:** Select moved from Build to Clear (first in the row). It picks plants growing, withered or still seeds, objects and vines, and its one action is Delete.
+**Why:** owner: "Select doesn't work; add a Select to Clear so the player can pick anything and delete it". Picking was there to take things away, and it only reached growing plants.
+**Alternatives considered:** keeping Select in Build too (two places for one tool); a separate "delete" brush (Clear's Brush already erases by dragging).
+
+## 2026-12-15 — Painted plant: a GPU film simulation laid over the plant's own materials
+**Choice:** the paint is a wet / dry film simulated in an atlas texture (after the analysis of justpainting.wtf's Godot shaders: state in µm, land → run → dry, stochastic rounding), shown by one extra shader patch on the plant's existing Natural materials, on a separate owner page `#paint` that reuses the Builder's panel sections and store.
+**Why:** a patch on the real materials follows every vertex bend (leaf pose, bloom, wind); a second shell mesh would not. A separate page keeps the Builder untouched, and reusing its sections means no copy to drift apart. Colours mix linearly by volume: Mixbox (what the game uses) is CC BY-NC, so it is left out. "Tone" mode (0.5 grey = the surface as it is) lets paint work on any plant without choosing colours.
+**Alternatives considered:** a whole copy of the project (two codebases to keep in step); a Lab Layers style (the owner asked for the plant debug screen only; can follow); 2D painted textures baked once (no wet gloss, drying or runs).
+
 ## 2026-12-14 — One ink: #78808e (on trial)
 The owner asked to try every dark blue-grey as #78808e, picked and unpicked words alike; a picked word still differs by being pressed
 in. Arrows take the plant numbers' grey. Every left-aligned word in an editor column stands on the body's content edge.

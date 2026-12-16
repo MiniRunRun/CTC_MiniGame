@@ -8,15 +8,8 @@ import { shapesOf, type PlantSpec } from "../plant/spec";
 import { styledParts, styleShare } from "../garden/bloomStyle";
 import { useGarden } from "../garden/gardenStore";
 
-const KEY = "ctc-reveal";
-const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
 // Off for good (owner, 2026-12-11: "Construct shows the full grown plant; remove Seedling only and Show grown").
 export const useReveal = create<{ seedling: boolean }>(() => ({ seedling: false }));
-void saved;
-export function setSeedlingOnly(on: boolean) {
-  useReveal.setState({ seedling: on });
-  try { localStorage.setItem(KEY, on ? "seedling" : "full"); } catch { /* private mode */ }
-}
 
 /** The day it is shown on, and the last day the timeline may reach: late in the Seedling stage (growth.ts stageOf:
  *  germinate … germinate + vegetative × 0.25). */

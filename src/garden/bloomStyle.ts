@@ -5,12 +5,6 @@
 // the garden moves between austerity and bloom.
 import { DEFAULT_SPEC, type GrowthTiming, type PartName, type PlantSpec } from "../plant/spec";
 
-/** Bloom window, in days since sowing: from a little before the first flower opens (the buds swelling) to the last
- *  flower's end. The same boundaries as the Flowering stage (growth.ts stageOf), started during budding. */
-export function inBloom(t: GrowthTiming, age: number): boolean {
-  const F = t.germinate + t.vegetative;
-  return age >= F - t.bud * 0.5 && age < Math.min(t.life, F + t.flowering + t.open + t.bloom);
-}
 
 /** A day inside the bloom window (for warming up the shaders). */
 export const bloomDay = (t: GrowthTiming) => t.germinate + t.vegetative + t.open;
@@ -49,11 +43,6 @@ export function styleShare(t: GrowthTiming, age: number): number {
   return SHARE.dead;
 }
 
-const mixHex = (a: string, b: string, k: number) => {
-  const p = (h: string) => { const n = parseInt(h.replace("#", "").slice(0, 6).padEnd(6, "0"), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-  const x = p(a), y = p(b);
-  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, "0")).join("");
-};
 const shares = new WeakMap<PlantSpec["parts"], Map<string, PlantSpec["parts"]>>();
 /** Sun brings the Styling out part by part (owner, 2026-12-11: "有 sun 之后会让他从原来没有任何 style texture 的植物到
  *  这种非常美丽的 visual end states … 一半一半"): the flower first, then its heart and bud cups, the fruit, the leaves,

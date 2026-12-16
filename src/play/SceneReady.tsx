@@ -40,6 +40,8 @@ export function SceneReady({ settled }: { settled?: () => boolean }) {
 }
 
 const WAIT = 8000; // ms at most
+type Prog = { cachedUniforms?: unknown };
+const unused = (gl: THREE.WebGLRenderer, m: THREE.Material) => { const p = (gl.properties.get(m) as { currentProgram?: Prog }).currentProgram; return !!p && p.cachedUniforms === undefined; };
 /** New materials (another style, motion or plant) are made before they are drawn; until then the picture before stays, and
  *  the page goes on. Without it the page stood still for each of them. */
 export function SmoothChange() {
@@ -54,6 +56,9 @@ export function SmoothChange() {
       if (!m || Array.isArray(m)) return;
       const key = `${m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? "" : m.customProgramCacheKey()}${m.transparent}${((m as THREE.MeshPhysicalMaterial).transmission ?? 0) > 0}${(o as THREE.InstancedMesh).isInstancedMesh}`;
       if (s.seen.get(m) !== key) { s.seen.set(m, key); fresh = true; }
+      // a program that was never drawn with (made again in place, or by the shadow / glass pass): drawing it now would
+      // make the page wait for the graphics card (owner, 2026-12-16: "clicking a Styling ball stalls")
+      else if (!s.made && (o as THREE.Mesh).visible && unused(gl, m)) fresh = true;
     });
     if (fresh) { s.made = makeShaders(gl, scene, camera); s.drawn = null; s.t0 ||= performance.now(); }
     if (s.made && performance.now() - s.t0 < WAIT) {

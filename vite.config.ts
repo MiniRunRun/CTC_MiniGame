@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 //   /__classification — Builder "My presets" → the editor's Classification thumbnails → src/play/classification.json
 //   /__presets  — every Builder "My presets" save, automatically → src/play/presets.json (player Classification)
 //   /__recipes  — every Lab recipe save, automatically → src/play/recipes.json (player Styling)
+//   /__ranges   — the Lab's Random ranges per pattern → src/play/patternRanges.json (Lab Random, Styling Wild)
 //   /__publish  — the Builder's "⬆ Publish all to the player page" (owner, 2026-12-09: "make it obvious"): the
 //                 owner's presets become the player's default flowers, Classification and presets, plus the Lab
 //                 recipes; those four files are committed (only them) and pushed, so the live site gets them.
@@ -33,6 +34,7 @@ function devSave(): Plugin {
     "/__classification": { file: "./src/play/classification.json", ok: isFlowerList },
     "/__presets": { file: "./src/play/presets.json", ok: isFlowerList },
     "/__recipes": { file: "./src/play/recipes.json", ok: isRecipeList },
+    "/__ranges": { file: "./src/play/patternRanges.json", ok: (d) => !!d && typeof d === "object" && !Array.isArray(d) },
   };
   const root = fileURLToPath(new URL(".", import.meta.url));
   const PUBLISHED = ["src/play/starters.json", "src/play/classification.json", "src/play/presets.json", "src/play/recipes.json"];

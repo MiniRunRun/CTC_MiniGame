@@ -15,7 +15,7 @@ export function SmallView({ walking }: { walking: boolean }) {
   useLayoutEffect(() => {
     if (!on || !controls) return;
     const was = controls.maxDistance;
-    controls.maxDistance = FARTHEST;
+    controls.maxDistance = Math.max(was, FARTHEST); // the garden has no end to it now (scene/Unbounded.tsx)
     camera.position.set(0, 0.8, 0.75).setLength(FAR).add(controls.target);
     controls.update();
     return () => { controls.maxDistance = was; };

@@ -14,12 +14,11 @@ import type { VineJob } from "./vine.worker";
 import { VINE_DAYS, type VineSkeleton } from "../plant/vineLayout";
 import { lookOf, swayOf } from "../plant/environment";
 import { responseOf } from "../plant/response";
-import { sampleField, shapeFx, sunAt, waterAt, windAt } from "./envField";
+import { shapeFx, sunAt, waterAt, windAt } from "./envField";
 import { useGroundAt, useGroundKey } from "./terrain";
 import { lookOf as shapeLookOf, shapeMaterial, updateWeather, weatherOf } from "./shapeMaterials";
 import { GLOW_GREEN, GLOW_OPACITY, glowTexture, snap } from "./brushGlow";
-import type { VineOptions } from "./vine";
-import type { PlantLook, PlantSpec } from "../plant/spec";
+import type { PlantSpec } from "../plant/spec";
 import { gardenParts } from "./gardenParts";
 
 // ── vine skeletons, grown in a Web Worker (vine.worker.ts) ─────────────────────────────────────────────────────────
@@ -60,7 +59,6 @@ function shownDay(v: GardenVine, start: number): number {
   return Math.min(d, e * VINE_DAYS);
 }
 
-const PROP_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9 });
 const PICKED_MAT = new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.9, emissive: "#2bff5e", emissiveIntensity: 0.25 });
 
 /** Vines being drawn right now (grown live as the stroke goes; VineView Pointer). */
@@ -100,7 +98,7 @@ function Prop({ p, register }: { p: GardenProp; register: (m: THREE.Mesh | null,
     register(m, p.id);
     return () => register(null, p.id);
   }, [p, register, gy]);
-  const picked = useGarden((s) => s.selProp === p.id && s.brush.mode === "prop");
+  const picked = useGarden((s) => (s.selProp === p.id && s.brush.mode === "prop") || s.pickedProps.includes(p.id));
   const look = shapeLookOf(p.mat, p.type); // shared material system (shapeMaterials.ts)
   // Terrazzo gathers the garden's flower colours into its chips
   const palette = useGarden((s) => (look === "terrazzo" ? gardenPalette(s) : ""));
@@ -395,8 +393,33 @@ export default function Props() {
       {props.map((p) => <Prop key={p.id} p={p} register={register} />)}
       <DrawPreview />
       <Pointer targets={targets} />
+      <PickedVines />
     </>
   );
+}
+
+/** The vines picked with Select: their strokes as green lines, like the picked vine of Edit vines. */
+function PickedVines() {
+  const picked = useGarden((s) => s.pickedVines), vines = useGarden((s) => s.vines), props = useGarden((s) => s.props);
+  const lines = useMemo(() => {
+    const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#2bff5e", depthTest: false }));
+    l.renderOrder = 20;
+    l.frustumCulled = false;
+    return l;
+  }, []);
+  useEffect(() => {
+    const pts: THREE.Vector3[] = [];
+    for (const v of vines) {
+      if (!picked.includes(v.id)) continue;
+      const st = worldStroke(v, props);
+      for (let i = 6; i < st.length; i += 6) pts.push(new THREE.Vector3(st[i - 6], st[i - 5] + 0.01, st[i - 4]), new THREE.Vector3(st[i], st[i + 1] + 0.01, st[i + 2]));
+    }
+    lines.geometry.dispose();
+    lines.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    lines.visible = pts.length > 0;
+  }, [picked, vines, props, lines]);
+  useEffect(() => () => { lines.geometry.dispose(); (lines.material as THREE.Material).dispose(); }, [lines]);
+  return <primitive object={lines} />;
 }
 
 /** The tube or the scholar's rock (coarser) being drawn (Shape → Draw), as it will be when the pointer lets go. */

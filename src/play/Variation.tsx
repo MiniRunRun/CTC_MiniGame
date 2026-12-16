@@ -7,6 +7,7 @@ import { PART_SECTIONS } from "../ui/Panel";
 import { usePlant } from "../state/store";
 import { DEFAULT_SPEC, type PartName } from "../plant/spec";
 import { styleAt, type Level, type Lock, type Style } from "../pattern/randomField";
+import { madeLook, recipeOfLook, wildLook } from "../pattern/wildLayer";
 import type { Recipe } from "../lab/labStore";
 import { useLookPictures } from "./Thumbs";
 import { backTo, forgetColors, homeColor, keepStyling, putStyle, styleOf, type Kept } from "./patternStyle";
@@ -14,7 +15,8 @@ import { backTo, forgetColors, homeColor, keepStyling, putStyle, styleOf, type K
 type Keep = "pattern" | "color" | "surface";
 const KEEP: [Keep, string][] = [["pattern", "Pattern"], ["color", "Color"], ["surface", "Surface"]];
 const useVariation = create<{ level: Level; mixed: boolean; keep: Keep[]; past: Kept[] }>(() => ({ level: "mild", mixed: false, keep: [], past: [] }));
-const LEVELS: [Level, string, string][] = [["mild", "Mild", "Plain: soft tones of its own colors"], ["medium", "Medium", "A clear pattern, colors that go together"], ["wild", "Wild", "Anything"]];
+const LEVELS: [Level, string, string][] = [["mild", "Mild", "Plain: soft tones of its own colors"], ["medium", "Medium", "A clear pattern, colors that go together, or one of the looks made before"], ["wild", "Wild", "Anything"]];
+const MADE_SHARE = 0.5; // Medium: share of the clicks that give a look made before (pattern/wildLayer.ts madeLook)
 const locksOf = (keep: Keep[]): Lock[] => keep.flatMap((k): Lock[] => (k === "pattern" ? ["pattern", "drives"] : [k]));
 const ALL = PART_SECTIONS.map((s) => s.part);
 const NAME = { noise: "Noise", wave: "Wave", cells: "Cells", veins: "Veins" };
@@ -29,7 +31,14 @@ function step(change: () => void) {
   change();
   useVariation.setState((s) => ({ past: [...s.past.slice(-19), before] }));
 }
-const draw = (p: PartName) => { const { level, keep } = useVariation.getState(); const spec = usePlant.getState().spec; return styleAt(level, styleOf(spec, p), locksOf(keep), homeColor(spec, p)); };
+const draw = (p: PartName) => {
+  const { level, keep } = useVariation.getState(), spec = usePlant.getState().spec, s = styleAt(level, styleOf(spec, p), locksOf(keep), homeColor(spec, p));
+  // Wild = the Lab's Random, as the Styling Randomizer was before the change (owner, 2026-12-15)
+  if (level === "wild") s.look = wildLook(p);
+  // Medium: half the time one of the looks made before (the Lab's starters and saved recipes), else a clear pattern
+  else if (level === "medium" && Math.random() < MADE_SHARE) s.look = madeLook();
+  return s;
+};
 /** One click: the picked part, or the whole plant in one pattern or a different one on every part. */
 const roll = (part: PartName | undefined, level: Level) => {
   useVariation.setState({ level });
@@ -68,8 +77,8 @@ export function VariationHead({ part, name }: { part?: PartName; name?: string }
 }
 
 const recipeOf = (s: Style): Recipe => {
-  const d = DEFAULT_SPEC.parts.petals;
-  return { name: NAME[s.field.type], a: { color: d.color, material: { ...d.material, ...s.surface, type: "natural", field: s.field } }, mix: d.mix };
+  const d = DEFAULT_SPEC.parts.petals, a = { color: d.color, material: { ...d.material, ...s.surface, type: "natural" as const, field: s.field } };
+  return s.look ? recipeOfLook(s.look) : { name: NAME[s.field.type], a, mix: d.mix };
 };
 export function VariationTiles({ part }: { part?: PartName }) {
   const { level, keep } = useVariation();

@@ -9,11 +9,12 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyCopyState, writeCopyState } from "./copyState";
 import { usePlant } from "../state/store";
-import { disposeLayout, layoutPlant, type PlantLayout, type StemTube } from "../plant/layout";
+import { disposeLayout, layoutPlant, type PlantLayout } from "../plant/layout";
 import { CORE, coreTubes, thinnestStem } from "../plant/joints";
 import { assemble, type AnchoredList, type Assembly } from "../plant/assemble";
 import { buildPart, ensureAlong } from "../plant/build";
 import { WIND_DEFAULT, shapesOf, type PartName, type PlantSpec } from "../plant/spec";
+import { textureOf } from "./surfaceTexture";
 import { useRenderStyle, withRender } from "./renderStyle";
 import { leanGeometry } from "./lean";
 import { withLife } from "./alive";
@@ -470,7 +471,7 @@ function PartMesh({ def, spec, layout, assembly, plant, habit, leafPose, classId
         const bounds = geometry.userData.stemRings ? tubeBounds(layout.stemTubes) : geometry.boundingSphere!;
         const pm = buildPartMaterials(
           ps.material,
-          { tune: pickable, vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher, thin },
+          { tune: pickable, vertexColors, color: vertexColors ? undefined : color, doubleSide: def.doubleSide, petal: def.id === "petal" && list === "petals", roughness: def.roughness, paint: ps.color, size, bounds, across: geometry.hasAttribute("aAcross"), haloGeometry: def.halo ? geometry : undefined, lite: !!batcher, thin, texture: textureOf(ps.material, def.part) },
           { spec: anim, part: def.part, kind, size: animSize ?? size, plant, follow: def.follow },
           ps.mix,
           def.unfold ? size : undefined,

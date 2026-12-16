@@ -1,13 +1,13 @@
 // Remains 残骸 (owner, 2026-12-13: what withers during Grow is left lying on the ground). A withered plant stops being a
 // plant (it takes no place in the garden's count) and its own leaves, seed leaves, petals and stalk drop from where they
-// grew to the ground round its foot, dried and curled (garden/remains.ts). In the player's garden they stay until
-// erased; in the owner's Digital Garden, where the days run on, they rot into the soil over ROT_DAYS.
+// grew to the ground round its foot, dried and curled (garden/remains.ts). They stay until Clean takes them away; only a few
+// (rotsAway, 15 %) rot into the soil over ROT_DAYS (owner, 2026-12-15).
 // All pieces of the garden are one BatchedMesh (one material, every plant kind's own shapes), placed again only when the
 // day, the plants or the ground change.
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { careVigor, endOf, gardenSize, GROUND_HALF, isLitter, ROT_DAYS, sproutAge, timingOf, useGarden, type GardenPlant } from "./gardenStore";
+import { careVigor, drawnSize, endOf, GROUND_HALF, isLitter, ROT_DAYS, rotsAway, sproutAge, timingOf, useGarden, type GardenPlant } from "./gardenStore";
 import type { PlantSpec } from "../plant/spec";
 import { shapesOf } from "../plant/spec";
 import { disposeLayout, layoutPlant, type Placement } from "../plant/layout";
@@ -18,8 +18,8 @@ import { glowTexture } from "./brushGlow";
 import { HASH, NOISE } from "../scene/glsl";
 import { CURLS, dryLeaf, dryPetal, drySeedLeaf, dryStalk, STALK_THICK } from "./remains";
 
-/** Most pieces drawn: the newest remains first (about 200 plants' worth). */
-const MAX_PIECES = 1600;
+/** Most pieces drawn: the newest remains first (about 1 000 plants' worth). */
+const MAX_PIECES = 8000; // was 1600: past it the oldest remains vanished (owner, 2026-12-15: only Clean takes them)
 /** Most leaves / petals / stalks one plant leaves: a big tree would cover the bed. */
 const MOST = { leaf: 12, petal: 12, stalk: 4 };
 
@@ -61,7 +61,7 @@ function piecesOf(s: Pick<ReturnType<typeof useGarden.getState>, "kinds" | "env"
   // before Grow a plant is shown as its sprout, whatever its days (GardenView useShownDay)
   const life = p.pulled !== undefined ? Math.min(t.life, Math.max(p.fate ? 0 : sproutAge(t), p.pulled - p.sowDay)) : Math.min(p.cut ?? t.life, t.life);
   const l = layoutPlant(shapes, makeGrower({ ...t, life: life + 1, hold: true }, life, parts.stem.shape.length));
-  const size = p.scale * gardenSize(kind) * careVigor(p.cq ?? 0.5).size;
+  const size = drawnSize(p, kind) * careVigor(p.cq ?? 0.5).size;
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot);
   const at = (v: THREE.Vector3) => v.clone().multiplyScalar(size).applyQuaternion(turn);
   const out: Piece[] = [];
@@ -188,7 +188,7 @@ class Remains {
     const list: { p: GardenPlant; kind: PlantSpec; end: number; fall: number }[] = [];
     for (const p of s.plants) {
       const kind = s.kinds[p.kind];
-      if (!kind || (p.pulled === undefined && p.fate && p.fate !== "die" && p.fate !== "dud")) continue;
+      if (!kind) continue; // every plant that ends leaves its remains (owner, 2026-12-15)
       // it lets go while the standing plant dissolves (growth.ts: the second half of its decline)
       const end = endOf(s, p), fall = timingOf(s, p).decline * 0.5;
       if (isLitter(s, p, s.day) || (p.cut !== undefined && p.pulled === undefined && s.day < end && s.day > end - fall)) list.push({ p, kind, end, fall });
@@ -218,7 +218,7 @@ class Remains {
       const R = GROUND_HALF - 0.02, x = Math.max(-R, Math.min(R, q.x)), z = Math.max(-R, Math.min(R, q.z));
       // pulled with Thin: time stands still then, so it lies there at once
       const t = p.pulled !== undefined ? 1 : Math.max(0, Math.min(1, ((s.day - (end - fall)) / fall - 0.45 * q.delay) / 0.55));
-      const rot01 = p.fate && p.pulled === undefined ? 0 : Math.max(0, Math.min(1, (s.day - end) / ROT_DAYS)); // only where the days run on
+      const rot01 = rotsAway(p) ? Math.max(0, Math.min(1, (s.day - end) / ROT_DAYS)) : 0; // only the few that rot
       const gone = 1 - smooth((rot01 - 0.4) / 0.6);
       // at rest: flat on the slope it lies on, turned its own way
       const d = 0.03;
