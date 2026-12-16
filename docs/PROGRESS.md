@@ -6,6 +6,13 @@ Template:
 
 ```
 
+
+## 2026-12-16 — Pixel budget for 3D canvases
+
+- Owner: full-screen in Safari and Chrome lags; the smaller Claude pane does not. At 2× a full-screen Retina canvas draws 4–6× the pixels.
+- New `scene/dpr.ts` `useDpr(max)`: the canvas sharpness drops until the window's area in device pixels stays under 2.2 M (about the pane at 2×); follows window resizes; phones and small windows keep their old max. Used by Construct, Viewport, PaintView, LabView, PlantStage (2 large / 1.5) and GardenView (1.5). A full-screen MacBook window gets about 1.2×.
+**Checked:** tsc, no unused code, production build. Not measured in a browser (owner: "不要test").
+
 ## 2026-12-16 — Construct: Advanced panels start folded
 
 - Owner: "advance只有点击part之后才会出现,最开始是不出现的; style 除了color和材质球以外的的slider都归为advanced", then corrected: "不是不要remove advance,就是一开始保持收起状态,然后styling我的意思是新加一个advance panel把剩下的加进去".

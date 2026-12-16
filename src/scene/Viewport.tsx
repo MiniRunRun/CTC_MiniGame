@@ -12,6 +12,7 @@ import { makeGrass } from "./grass";
 import { GRASS_DEFAULT, GRASS_LOOK_DEFAULT, LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT, WIND_DEFAULT, type GrassLookSpec } from "../plant/spec";
 import { usePlant } from "../state/store";
 import { SceneLights } from "./SceneLights";
+import { useDpr } from "./dpr";
 
 /**
  * Growing State: a fixed time-lapse camera (like the reference videos and VegetationGeneratorThreeJS): framed on the
@@ -70,6 +71,7 @@ function Grass({ radius, density, look, white }: { radius: number; density: numb
 }
 
 export default function Viewport() {
+  const dpr = useDpr(2);
   // Aim the camera around the upper part of the stem, where the flower is.
   const stemLength = usePlant((s) => s.spec.parts.stem.shape.length);
   // Scene settings: background color and whether to show the ground (hide it for a clean, graphic image).
@@ -101,7 +103,7 @@ export default function Viewport() {
   useEffect(() => () => groundGeo.dispose(), [groundGeo]);
   useEffect(() => () => soil.dispose(), [soil]);
   return (
-    <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows="percentage" dpr={[1, 2]}>
+    <Canvas camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows="percentage" dpr={dpr}>
       <color attach="background" args={[background]} />
       <SceneLights white={white} cinema={cinema} dark={scene.lightDark ?? LIGHT_DARK_DEFAULT} warm={scene.lightWarm ?? LIGHT_WARM_DEFAULT} env={scene.lightEnv ?? 1} />
 

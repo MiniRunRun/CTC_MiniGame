@@ -45,6 +45,7 @@ import { seedlingDays, useReveal } from "./reveal";
 import { useGarden } from "../garden/gardenStore";
 import { isExample, looksOf } from "./examples";
 import { uiPlant } from "./uiPlant";
+import { useDpr } from "../scene/dpr";
 
 
 /** The editor's shadow map: 1024² (a quarter of the 2048² default): the shadow pass was half of each frame (PERFORMANCE_RULES 18). */
@@ -494,6 +495,7 @@ function useFrameScale() {
 }
 
 export function FlowerEditor() {
+  const dpr = useDpr(2);
   const editing = usePlay((s) => s.flowers.find((f) => f.id === s.editing));
   const [name, setName] = useState(editing?.name ?? "");
   const [sel, setSel] = useState<Pick>("whole");
@@ -512,7 +514,7 @@ export function FlowerEditor() {
   const [rolled, setRolled] = useState({ form: "" }); // the strength used last
   return (
     <div className={haze ? "pl-screen ed whole" : "pl-screen ed"}>
-      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={[1, 2]} onPointerMissed={() => setSel("whole")}
+      <Canvas className="ed-canvas" camera={{ position: [0.9, height * 0.8 + 0.4, 1.7], fov: 40 }} dpr={dpr} onPointerMissed={() => setSel("whole")}
         onCreated={({ gl }) => { gl.transmissionResolutionScale = GLASS_PICTURE; }}>
         <PageBackground kind="edit" />
         <StudioLights />

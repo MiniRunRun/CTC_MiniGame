@@ -41,6 +41,7 @@ import { responseOf } from "../plant/response";
 import { calm, crowdMap, waterTakenMap, SHADE_SUN, shadeMap, STEADY_BLOOM, WILT_FROM, GROUND_HALF, GROUND_RADIUS, careVigor, isAlive, kindInfo, drawnSize, organStyle, spacingOf, sproutAge, useGarden, type GardenPlant } from "./gardenStore";
 import { areaPoints, rowPoints, type Pt } from "./plantPlan";
 import { gardenParts } from "./gardenParts";
+import { useDpr } from "../scene/dpr";
 
 /**
  * Pointer breeze (owner, 2026-12-09, after digitalgarden.si): moving the pointer over the garden is like a hand
@@ -974,6 +975,7 @@ function skyGradient(low: string, top: string): THREE.Texture {
 /** `realSun`: light from the player's real local time, dark at night (player garden). Off = the Digital Garden. */
 /** `sky`: a picture behind the garden instead of the blue gradient (the player site's silver haze). */
 export default function GardenView({ realSun = false, sky, children }: { realSun?: boolean; sky?: THREE.Texture; children?: ReactNode }) {
+  const dpr = useDpr(1.5);
   const real = useRealSun(realSun);
   // Scene light × time of day. Not the garden's Sun any more: that one shapes the plants (owner, 2026-12-09).
   const sun = SCENE_SUN * (real ? real.light : 1);
@@ -1004,7 +1006,7 @@ export default function GardenView({ realSun = false, sky, children }: { realSun
     <Canvas
       camera={{ position: [0, 5.4, 8.2], fov: 42 }} // far enough to see the whole bed (2026-12-10)
       shadows="percentage" // the kind three really draws: with its default every shader made ahead was made again (2026-12-15)
-      dpr={[1, 1.5]}
+      dpr={dpr}
       // No soil to hide them, so seeds and roots below the floor are cut away (renderer-wide clipping plane).
       // (Below the bed's slab, which hides what is just under the surface: BED_DEPTH.)
       onCreated={({ gl }) => (gl.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(BED_DEPTH + 0.01))])}

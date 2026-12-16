@@ -18,6 +18,7 @@ import Effects from "../scene/Effects";
 import { ColorPicker, Slider } from "../ui/controls";
 import { PlantPreview } from "../play/Thumbs";
 import { usePlant } from "../state/store";
+import { useDpr } from "../scene/dpr";
 
 interface Specimen {
   name: string;
@@ -109,6 +110,7 @@ function ViewControls() {
 }
 
 export default function LabView() {
+  const dpr = useDpr(2);
   const specimens = useMemo(makeSpecimens, []);
   useEffect(() => () => specimens.forEach((s) => s.geometry.dispose()), [specimens]);
   const background = useLab((s) => s.background);
@@ -121,7 +123,7 @@ export default function LabView() {
   return (
     <div className="lab-view">
       {/* preserveDrawingBuffer: Save reads this canvas for the recipe thumbnail (capture.ts). */}
-      <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }}>
+      <Canvas camera={{ position: [0, 0, 1.3], fov: 40 }} dpr={dpr} gl={{ preserveDrawingBuffer: true }}>
         <color attach="background" args={[background]} />
         {/* The Garden's room light, so Lab looks like the Garden and Metal & Glass have something to reflect (scene/SceneLights.tsx). */}
         <SoftEnvironment intensity={ENV_SOFT * env} />

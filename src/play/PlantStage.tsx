@@ -13,6 +13,7 @@ import { FRAMES, fitCamera } from "./Thumbs";
 import { drawInSteps, makeShaders } from "./prepare";
 import { keepOutline, outlineOf } from "./thumbStore";
 import { reliefNow } from "./motion";
+import { useDpr } from "../scene/dpr";
 
 /** What a plant covers in its square: the part that has something in it (0 – 1), and which of N × N fields do. */
 export interface Outline { x: number; y: number; w: number; h: number; full: Uint8Array }
@@ -238,6 +239,7 @@ async function look(gl: THREE.WebGLRenderer, scene: THREE.Scene, l: Live, alone:
 /** The picture glass bends, next to the screen's size: half looked the same (compared pixel by pixel for the old row, docs/DECISIONS.md 2026-12-14). */
 export const GLASS_PICTURE = 0.5;
 export function PlantStage({ plants, place, hover, relief, begin, onOutline, large = false, turned }: { /** rad the hand has turned it since the last picture. */ turned?: React.RefObject<number>; /** One plant as high as the page: nothing is left out of it. */ large?: boolean; /** Called before every picture; the px of the sheet where the view begins now. */ begin: () => number; plants: { key: string; spec: PlantSpec }[]; place: Place; hover: React.RefObject<string | null>; relief: boolean; onOutline: (key: string, o: Outline | null) => void }) {
+  const dpr = useDpr(large ? 2 : 1.5);
   const live = useRef(new Map<string, Live>()).current;
   // Cameras are used again: for glass, three keeps a picture as large as the view for every camera it ever saw, and frees none of them
   // (1 GB more with every round through the flowers, 2026-12-14).
@@ -247,7 +249,7 @@ export function PlantStage({ plants, place, hover, relief, begin, onOutline, lar
   const [pixel] = useState(() => 0.5 / (window.innerHeight * Math.min(2, window.devicePixelRatio || 1)));
   const first = plants.findIndex((p) => !live.get(p.key)?.ready), shown = first < 0 ? plants : plants.slice(0, first + 1);
   return (
-    <Canvas gl={{ alpha: true }} dpr={[1, large ? 2 : 1.5]} resize={{ scroll: false }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
+    <Canvas gl={{ alpha: true }} dpr={dpr} resize={{ scroll: false }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; if (large) gl.transmissionResolutionScale = GLASS_PICTURE; }}>
       {/* more light from all around than elsewhere: they turn, so their shaded side is seen too */}
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={2.4} />
       {shown.map((p, i) => (

@@ -11,6 +11,7 @@ import { LIGHT_DARK_DEFAULT, LIGHT_WARM_DEFAULT } from "../plant/spec";
 import { PaintSim } from "./paintSim";
 import { applyPaint, ensurePaintUv } from "./paintSurface";
 import { usePaint } from "./paintStore";
+import { useDpr } from "../scene/dpr";
 
 const COAT_STEPS = 150; // a quick coat: 150 steps of 1/15 s = 10 s of painting in one go
 
@@ -46,12 +47,13 @@ function PaintRig({ group }: { group: React.RefObject<THREE.Group | null> }) {
 }
 
 export default function PaintView() {
+  const dpr = useDpr(2);
   const stemLength = usePlant((s) => s.spec.parts.stem.shape.length);
   const group = useRef<THREE.Group>(null);
   // a new atlas size starts the view afresh: the painted materials hold the old simulation's uniforms
   const tiles = usePaint((p) => p.s.tiles);
   return (
-    <Canvas key={tiles} camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows="percentage" dpr={[1, 2]}>
+    <Canvas key={tiles} camera={{ position: [0.9, 1.45, 1.6], fov: 40 }} shadows="percentage" dpr={dpr}>
       <color attach="background" args={["#eef0f2"]} />
       <SceneLights white cinema={false} dark={LIGHT_DARK_DEFAULT} warm={LIGHT_WARM_DEFAULT} env={1} />
       <group ref={group}>
