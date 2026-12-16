@@ -695,7 +695,7 @@ span.pl-chip > button + button { padding-left: 4px; color: var(--ink-3); }
    belongs to the block ABOVE it (::after), so it can grow while the block below is still being born.
    In Gloss the column also casts ONE shadow (filter: drop-shadow on the panel), so the joined pieces read as one
    shape instead of separate tiles. */
-.ed-panel.left > .ed-sec::before { content: none; }
+.ed-panel > .ed-sec::before { content: none; }
 .ed-panel.left > :is(.ed-head, .ed-sec:not(:last-of-type))::after, .ed-panel.right .ed-body::before {
   content: ""; position: absolute; z-index: 2; top: 100%; left: calc(50% - 30px); width: 60px; height: var(--slit);
   background: var(--neck, var(--ed-bg)); transform-origin: 50% 0; pointer-events: none;

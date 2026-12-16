@@ -461,14 +461,17 @@ function TextureModule({ spec, scope }: { spec: PlantSpec; scope: Scope }) {
 }
 
 /** Pattern, Color, then Surface (its rarer sliders, starts and effects under More), for the whole plant or one part. */
-export default function SimpleStyle({ scope }: { scope: Scope }) {
+/** `show`: "color" = Color only (always shown); "advanced" = Pattern, Surface and Texture (under Advanced, a part picked;
+ *  owner 2026-12-16: "every Styling slider but Color and the balls is Advanced, and not there at first"). */
+export default function SimpleStyle({ scope, show }: { scope: Scope; show: "color" | "advanced" }) {
   const spec = usePlant((s) => s.spec);
   return (
     <div className="ss">
-      <PatternModule spec={spec} scope={scope} />
-      <ColorModule spec={spec} scope={scope} />
-      <SurfaceModule spec={spec} scope={scope} />
-      <TextureModule spec={spec} scope={scope} />
+      {show === "color" ? <ColorModule spec={spec} scope={scope} /> : <>
+        <PatternModule spec={spec} scope={scope} />
+        <SurfaceModule spec={spec} scope={scope} />
+        <TextureModule spec={spec} scope={scope} />
+      </>}
     </div>
   );
 }

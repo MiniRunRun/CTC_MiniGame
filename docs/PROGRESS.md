@@ -5,6 +5,13 @@ Newest entry first. Every agent session adds an entry here (see `AGENTS.md` §5)
 Template:
 
 ```
+
+## 2026-12-16 — Construct: Advanced panels start folded
+
+- Owner: "advance只有点击part之后才会出现,最开始是不出现的; style 除了color和材质球以外的的slider都归为advanced", then corrected: "不是不要remove advance,就是一开始保持收起状态,然后styling我的意思是新加一个advance panel把剩下的加进去".
+- `play/Construct.tsx`: `Sec` takes `folded` (starts shut, opened by its title, same fold motion). Left Advanced is kept (Whole: the plant's proportions, a part: its form) and starts folded. Styling: the body keeps Variation, the six balls and Color; a new folded "Advanced" panel under it holds Pattern, Surface, Texture, Rendering and, with a part picked, the part's full settings (the old in-body Advanced button is gone). `play/SimpleStyle.tsx` `show: "color" | "advanced"`. Owner: "bubble呢" — the frame drew bubbles only for the left column's folding sections: `PanelFrame.tsx` WIDE now takes every `.ed-panel .ed-fold`, and `.ed-panel > .ed-sec::before` (the slit patch) is off on both sides, so the Styling Advanced panel is a bubble of the frame like the left ones.
+**Checked:** tsc, no unused code; headless player → Edit: both Advanced folded at first (screenshot), opened they show the part's form and Pattern / Surface / Texture. Owner copy rebuilt. Not committed.
+
 ## YYYY-MM-DD — short title
 **Done:** ...
 **Not finished / known issues:** ...

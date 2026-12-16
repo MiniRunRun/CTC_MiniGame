@@ -135,6 +135,7 @@ const STRUCTURES = [
 ] as const;
 
 /** Plant data tile: which family the plant reads as, and what it needs (sun, water, wind). */
+
 /** Advanced with Whole picked (owner, 2026-12-10: it was almost empty): the plant's main proportions in one place.
  *  Each slider is the same setting as in its part (Stem, Leaves, Petals), so they stay in step. */
 function WholeForm({ spec }: { spec: PlantSpec }) {
@@ -154,7 +155,6 @@ function WholeForm({ spec }: { spec: PlantSpec }) {
     </>
   );
 }
-
 /** Longest leaf the sliders reach: 1.8 m for palm fronds and banana leaves (was 0.3 before the big plants, 2026-12-10). */
 const LEAF_MAX = 1.8;
 /** Crown structure (big foliage, 2026-12-10): the bunch stalks that carry the flowers and fruits. */
@@ -321,8 +321,9 @@ const CONTENT_KF: Keyframe[] = [{ opacity: 0, offset: 0 }, { opacity: 0, offset:
 // (owner, 2026-12-13: "the later, the blurrier; no crisp cut"). The white round it is the frame's (PanelFrame.tsx).
 const SOFT_KF: Keyframe[] = [{ filter: "blur(10px)", opacity: 0, offset: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.97 }, { filter: "blur(0px)", opacity: 1, offset: 1 }];
 const EDGE_KF: Keyframe[] = [{ "--soft": "90px", offset: 0 }, { "--soft": "90px", offset: 0.8 }, { "--soft": "0px", offset: 1 }];
-function Sec({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
-  const [fold, setFold] = useState<Fold>("open"), haze = useLook() === "haze";
+/** `folded`: starts shut (opened by its title). */
+function Sec({ title, children, className = "", folded = false }: { title: string; children: React.ReactNode; className?: string; folded?: boolean }) {
+  const [fold, setFold] = useState<Fold>(folded ? "shut" : "open"), haze = useLook() === "haze";
   const sec = useRef<HTMLElement>(null), box = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const anims = useRef<Animation[]>([]);
   useLayoutEffect(() => {
@@ -508,7 +509,6 @@ export function FlowerEditor() {
   const plant = useRef<THREE.Group>(null);
   const small = useSmall((s) => s.small), [page, setPage] = useState<"form" | "style">("form"); // small screens show one column at a time
   const [drawer, setDrawer] = useState(() => !useSmall.getState().small);
-    const [fine, setFine] = useState(false);
   const [rolled, setRolled] = useState({ form: "" }); // the strength used last
   return (
     <div className={haze ? "pl-screen ed whole" : "pl-screen ed"}>
@@ -569,7 +569,8 @@ export function FlowerEditor() {
             ))}
           </div>
         </Sec>
-        <Sec title="Advanced" className="grow">
+        {/* Advanced starts folded (owner, 2026-12-16: "keep it, folded at first") */}
+        <Sec title="Advanced" className="grow" folded>
           <div className="pl-editor ed-adv">
             {sel !== "whole" ? <PartForm part={sel} /> : <WholeForm spec={spec} />}
           </div>
@@ -586,17 +587,18 @@ export function FlowerEditor() {
               settings wait under Advanced (a part only). */}
           <p className="ss-scope">Editing: <b>{sel === "whole" ? "Whole plant" : GRID_PARTS.find((t) => t.value === sel)?.label}</b></p>
           <VariationTiles part={sel === "whole" ? undefined : sel} />
-          <SimpleStyle scope={sel} />
-          <RenderSwitch />
-          {sel !== "whole" && (
-            <button type="button" className={fine ? "ed-fine on" : "ed-fine"} aria-expanded={fine} onClick={() => setFine(!fine)}>
-              {fine ? "Hide advanced" : "Advanced"}
-            </button>
-          )}
-          {sel !== "whole" && fine && <div className="pl-editor"><PartStyle part={sel} /></div>}
-          {sel === "whole" && <p className="ed-style-note">Pick a part on the flower for its advanced settings.</p>}
+          <SimpleStyle scope={sel} show="color" />
           </div>
         </div>
+        {/* Styling's own Advanced panel (owner, 2026-12-16): everything but the balls and Color, folded at first */}
+        <Sec title="Advanced" className="grow" folded>
+          <div className="ed-style">
+            <SimpleStyle scope={sel} show="advanced" />
+            <RenderSwitch />
+            {sel !== "whole" && <div className="pl-editor"><PartStyle part={sel} /></div>}
+            {sel === "whole" && <p className="ed-style-note">Pick a part on the flower for its full settings.</p>}
+          </div>
+        </Sec>
       </aside>
 
       <button type="button" className="ed-save" disabled={!save} onClick={save}>{save ? "Save Your Preset" : "Change it to save"}</button>

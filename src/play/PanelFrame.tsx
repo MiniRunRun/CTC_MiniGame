@@ -17,7 +17,7 @@ const PANELS = ".pl-axes, .pl-strip .pl-plants-body, .pl-menu .pl-pull-row, .pl-
 /** The editor (owner, 2026-12-13: "a frame like the garden's, but keep the curves there are now"): its columns stay pieces on
  *  top of each other, titles standing on them, joined by a thin neck each. They are drawn as they stand: no gap closes. */
 const ALONE = ".ed-tiles, .ed-drawer-body, .ed-drawer-tab, .ed-name, .ed-save, .ed-undo";
-const WIDE = ".ed-panel > .ed-head, .ed-panel.left .ed-fold, .ed-panel.right > .ed-body", TITLES = ".ed-panel .ed-tab";
+const WIDE = ".ed-panel > .ed-head, .ed-panel .ed-fold, .ed-panel.right > .ed-body", TITLES = ".ed-panel .ed-tab";
 const ALL = `${PANELS}, ${ALONE}, ${WIDE}, ${TITLES}`, NECK = 44, ROOM = 12; // px: a neck's width; white round the name and Save
 type Box = [x0: number, y0: number, x1: number, y1: number];
 type P = [number, number];
